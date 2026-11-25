@@ -31,10 +31,15 @@ os endereços conhecidos estão em `dados/fontes/iqt/urls.txt`.
 
 **O download automático não funciona.** Em 25/11/2025 o site da SMTR respondeu "Requisição
 Negada" (uma página de 242 bytes no lugar do PDF) para o robô do GitHub, em todos os endereços.
-Os servidores do GitHub são bloqueados pelo site; não há ajuste legítimo do robô que contorne isso.
-O caminho é manual: uma pessoa baixa o PDF pelo navegador e envia para `dados/fontes/iqt/`.
-O robô só lê o que está na pasta (toda segunda e a cada envio). Como são 4 relatórios por ano,
-o esforço é pequeno.
+A sonda (fluxo **Sondar site da SMTR**) mostrou que o bloqueio vale para o site inteiro, inclusive
+a página inicial e a API de mídia, e que não muda com o endereço do arquivo nem com o cabeçalho
+`Referer`. O robô sai de um servidor da Microsoft nos EUA; a ferramenta de leitura de páginas do
+Claude (servidores da Anthropic) também foi recusada. O que decide é o endereço de origem.
+
+Caminhos para automatizar de verdade (ver `docs/OPERACAO.md`): baixar a partir de um endereço que o
+site aceite (computador do gabinete no Brasil), ou pedir à SMTR a liberação ou a publicação do IQT
+como tabela aberta. Enquanto isso, uma pessoa baixa o PDF pelo navegador e envia para
+`dados/fontes/iqt/`. O robô lê tudo o que está na pasta (toda segunda e a cada envio).
 
 Conferências feitas em cada PDF: pelo menos 200 linhas lidas, todas as notas entre 0 e 1,
 nenhuma linha repetida com valores diferentes e IQT igual à média simples dos indicadores (com
