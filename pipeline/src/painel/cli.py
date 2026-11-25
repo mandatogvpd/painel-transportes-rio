@@ -205,6 +205,18 @@ def _colunas_do_subsidio(cliente) -> list[str]:
     return linhas
 
 
+def cmd_explorar(args: argparse.Namespace) -> int:
+    from painel import explorar
+    from painel.bigquery import ClienteBigQuery
+
+    cliente = ClienteBigQuery()
+    linhas = ["# Exploração do data lake", ""]
+    linhas += explorar.subsidio(cliente)
+    linhas += explorar.auditoria(cliente)
+    _escrever_resumo("\n".join(linhas), args.resumo, "Exploração do data lake")
+    return 0
+
+
 def cmd_atualizar(args: argparse.Namespace) -> int:
     from painel.atualizar import atualizar, registrar_execucao, relatorio_markdown
     from painel.bigquery import ClienteBigQuery
@@ -278,6 +290,10 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("testar-acesso", help="confere acesso e custo de cada tabela")
     p.add_argument("--resumo", help="arquivo onde anexar o relatório em Markdown")
     p.set_defaults(func=cmd_testar_acesso)
+
+    p = sub.add_parser("explorar", help="audita todas as tabelas e testa o cálculo do subsídio")
+    p.add_argument("--resumo", help="arquivo onde anexar o relatório em Markdown")
+    p.set_defaults(func=cmd_explorar)
 
     p = sub.add_parser("sondar-smtr", help="testa se o site da SMTR aceita o robô")
     p.add_argument("--resumo", help="arquivo onde anexar o relatório em Markdown")
