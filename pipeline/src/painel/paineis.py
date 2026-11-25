@@ -38,7 +38,9 @@ def _ler(fonte: str, base: Path, colunas: list[str] | None = None, desde: date |
 
 
 def _com_mes(tabela: pa.Table) -> pa.Table:
-    return tabela.append_column("mes", pc.strftime(tabela["data"], format="%Y-%m"))
+    # Corta o texto "AAAA-MM-DD" em vez de strftime (que é muito lento no Windows).
+    texto = pc.cast(tabela["data"], pa.string())
+    return tabela.append_column("mes", pc.utf8_slice_codeunits(texto, 0, 7))
 
 
 def _soma(tabela: pa.Table, grupos: list[str], valores: list[str]) -> pa.Table:

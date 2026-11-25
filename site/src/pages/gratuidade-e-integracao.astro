@@ -51,6 +51,7 @@ const ultimos = tr.meses.slice(-12);
         {catGratuidade && (
           <GraficoBarras
             titulo={`Participação de “${catGratuidade}” nos embarques, por mês`}
+            descricao="Nos primeiros meses a participação é baixa e sobe mês a mês, o que parece acompanhar a implantação gradual do Jaé. Compare meses com cuidado nesse trecho."
             rotulos={tr.meses.map(mesCurto)}
             valores={tr.meses.map((m) => (tr.totalMes(m) ? (tr.valor(m, catGratuidade) / tr.totalMes(m)) * 100 : null))}
             formatar={(v) => `${v.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`}

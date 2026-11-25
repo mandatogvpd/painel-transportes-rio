@@ -12,9 +12,6 @@ const { titulo, rotulos, valores, formatar, descricao } = Astro.props;
 
 const L = 720;
 const A = 240;
-const m = { topo: 16, dir: 8, base: 28, esq: 64 };
-const largura = L - m.esq - m.dir;
-const altura = A - m.topo - m.base;
 const maximo = Math.max(1, ...valores.map((v) => v ?? 0));
 // Escala "redonda": 1, 2 ou 5 vezes uma potência de 10.
 const passo0 = maximo / 4;
@@ -22,6 +19,11 @@ const pot = 10 ** Math.floor(Math.log10(passo0));
 const passo = [1, 2, 5, 10].map((k) => k * pot).find((p) => p >= passo0) ?? passo0;
 const topo = Math.ceil(maximo / passo) * passo;
 const ticks = Array.from({ length: Math.round(topo / passo) + 1 }, (_, i) => i * passo);
+// Margem esquerda do tamanho do maior rótulo do eixo (ex.: "R$ 150,0 mi").
+const maiorRotulo = Math.max(...ticks.map((t) => formatar(t).length));
+const m = { topo: 16, dir: 8, base: 28, esq: Math.max(40, Math.round(maiorRotulo * 7.2) + 14) };
+const largura = L - m.esq - m.dir;
+const altura = A - m.topo - m.base;
 const n = valores.length;
 const banda = largura / Math.max(n, 1);
 const barra = Math.max(2, Math.min(28, banda - 2));
