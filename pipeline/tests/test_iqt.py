@@ -69,10 +69,23 @@ def test_media_muito_diferente_gera_aviso():
     assert any(a.startswith("999") for a in rel.avisos)
 
 
-def test_valor_fora_da_escala_e_erro():
-    texto = texto_completo() + "\n998 1.000,00 1,00 1,00 1,00 1,00 1,00 1,00 1,00 1,50\n"
-    with pytest.raises(iqt.ErroIQT, match="fora de 0 a 1"):
-        iqt.ler_texto(texto, "x.pdf")
+def test_valor_fora_da_escala_e_mantido_com_aviso():
+    texto = texto_completo() + "\n998 1.000,00 1,00 1,00 1,00 1,01 1,00 1,00 1,00 1,01\n"
+    rel = iqt.ler_texto(texto, "x.pdf")
+    servico = next(r for r in rel.linhas if r["servico"] == "998")
+    assert servico["ir"] == 1.01  # exatamente como na fonte
+    assert any("998" in a and "fora de 0 a 1" in a for a in rel.avisos)
+
+
+def test_tabela_com_coluna_de_consorcio():
+    texto = texto_completo() + (
+        "\n891 Intersul 23.730,42 1,00 1,00 0,80 0,77 1,00 1,00 0,21 0,82\n"
+        "892 Santa Cruz 10.000,00 1,00 1,00 0,80 N.A. 1,00 1,00 0,21 0,80\n"
+    )
+    servicos = {r["servico"]: r for r in iqt.ler_texto(texto, "x.pdf").linhas}
+    assert servicos["891"]["km_planejada"] == 23730.42
+    assert servicos["891"]["iqt"] == 0.82
+    assert servicos["892"]["ir"] is None
 
 
 def test_poucos_servicos_e_erro():
@@ -145,3 +158,102 @@ def test_descreve_a_resposta_que_nao_e_pdf():
     assert "text/html" in descricao
     assert "cloudflare" in descricao
     assert "Just a moment" in descricao
+
+
+# ---------------------------------------------------------------- 2026: agregados e página
+
+AGREGADOS = """Tabela 1: IQT por Consórcio
+Km Planejada
+Consórcio N° de Serviços IQT
+(milhões)2
+Intersul 1 0,82 0,02
+Santa Cruz 1 0,80 0,01
+2.3. IQT por Sociedade Consorciada
+Tabela 2: IQT por Sociedade Consorciada
+Sociedade Km Planejada
+N° de Serviços IQT
+Consorciada (milhões) 3
+Braso Lisboa 33 0,83 2,66
+Três Amigos 14 0,75 1,71
+3 A coluna “Km Planejada” se refere à quilometragem prevista.
+Tabela 3: Atualização da Fase 4 do Acordo de 2025
+Internorte 0,83 - ago/28
+"""
+
+
+def texto_2026(agregados: str = AGREGADOS) -> str:
+    base = texto_completo().replace("2T/2025 v1", "2T/2026")
+    base = base.split("Tabela 2 - IQT por Empresa")[0]
+    servicos = (
+        "891 Intersul 23.730,42 1,00 1,00 0,80 0,77 1,00 1,00 0,21 0,82\n"
+        "892 Santa Cruz 10.000,00 1,00 1,00 0,80 N.A. 1,00 1,00 0,21 0,80\n"
+    )
+    return base + servicos + agregados
+
+
+def test_le_tabelas_por_consorcio_e_sociedade():
+    cons, soc = iqt.ler_agregados(AGREGADOS)
+    assert [c["consorcio"] for c in cons] == ["Intersul", "Santa Cruz"]
+    assert cons[0] == {
+        "consorcio": "Intersul",
+        "n_servicos": 1,
+        "iqt": 0.82,
+        "km_planejada_milhoes": 0.02,
+    }
+    assert [s["sociedade"] for s in soc] == ["Braso Lisboa", "Três Amigos"]
+    assert soc[1]["n_servicos"] == 14 and soc[1]["km_planejada_milhoes"] == 1.71
+
+
+def test_relatorio_antigo_nao_tem_agregados():
+    assert iqt.ler_agregados(texto_completo()) == ([], [])
+
+
+def test_agregado_confere_com_media_ponderada_pelo_km():
+    # Só 2 serviços têm consórcio; os 214 sem consórcio não entram na conta dos consórcios.
+    rel = iqt.ler_texto(texto_2026(), "x.pdf")
+    avisos = [a for a in rel.avisos if a.startswith("consórcio")]
+    # A soma dos serviços por consórcio (2) não bate com os 216 lidos: o aviso é esperado.
+    assert any("somam 2 serviços" in a for a in avisos)
+    assert not any("difere da média ponderada" in a for a in avisos)
+
+
+def test_agregado_com_iqt_diferente_gera_aviso():
+    ruim = AGREGADOS.replace("Intersul 1 0,82 0,02", "Intersul 1 0,60 0,02")
+    rel = iqt.ler_texto(texto_2026(ruim), "x.pdf")
+    assert any("Intersul" in a and "difere da média ponderada" in a for a in rel.avisos)
+
+
+def test_coluna_consorcio_so_existe_quando_ha_consorcio():
+    antigo = iqt.para_tabela(iqt.ler_texto(texto_completo(), "x.pdf"))
+    novo = iqt.para_tabela(iqt.ler_texto(texto_2026(), "x.pdf"))
+    assert "consorcio" not in antigo.column_names
+    assert "consorcio" in novo.column_names
+
+
+class _Resposta:
+    def __init__(self, texto: str):
+        self.text = texto
+
+    def raise_for_status(self) -> None:
+        pass
+
+
+RELATORIO_1T = "SMTR-_-Resultado-do-Indice-de-Qualidade-de-Transportes-do-SPPO-1T_2025.pdf"
+PAGINA = f"""<a href="/wp-content/uploads/a/{RELATORIO_1T}">1T</a>
+<a href="https://transportes.prefeitura.rio/wp-content/uploads/a/Nota-Tecnica-01_2025.pdf">nota</a>
+<a href='/wp-content/uploads/a/tabela_indice_qualidade_.pdf?x=1&amp;y=2'>tabela</a>
+<a href="/outra-pagina/">sem pdf</a>"""
+
+
+def test_descobre_relatorios_e_complementares_pela_pagina(monkeypatch):
+    import requests
+
+    monkeypatch.setattr(requests, "get", lambda *a, **k: _Resposta(PAGINA))
+    relatorios = iqt.descobrir_urls(buscar_no_site=True)
+    assert [u.rsplit("/", 1)[-1] for u in relatorios if "1T_2025" in u] == [RELATORIO_1T]
+    assert relatorios[-1].startswith("https://transportes.prefeitura.rio/")
+    complementares = iqt.descobrir_complementares(buscar_no_site=True)
+    assert len(complementares) == 2
+    assert any(u.endswith("Nota-Tecnica-01_2025.pdf") for u in complementares)
+    assert any("tabela_indice_qualidade_.pdf?x=1&y=2" in u for u in complementares)
+    assert iqt.descobrir_complementares(buscar_no_site=False) == []

@@ -99,17 +99,24 @@ def _nome(mundo, arquivo: str) -> str:
     return iqt._nome_arquivo(mundo.url_do_pdf(arquivo))
 
 
-def test_primeira_execucao_envia_so_os_relatorios_de_resultado(mundo, tmp_path):
+def test_primeira_execucao_guarda_todos_os_pdfs_da_pagina(mundo, tmp_path):
     r = _rodar(mundo, tmp_path / "coletor")
     assert r.returncode == 0, _saida(r)
 
     nome_2024 = _nome(mundo, falso.PDF_2024)
     nome_2026 = _nome(mundo, falso.PDF_2026)
+    nome_meto = _nome(mundo, falso.METODOLOGIA)
     assert "Indice" in nome_2026  # o acento saiu, como no robô
+    # relatórios de resultado na pasta principal; os demais PDFs em complementares/
     assert mundo.pdfs_enviados() == {
         f"{falso.PASTA_IQT}/{nome_2024}",
         f"{falso.PASTA_IQT}/{nome_2026}",
+        f"{falso.PASTA_IQT}/complementares/{nome_meto}",
     }, _saida(r)
+    assert (
+        mundo.arquivos[f"{falso.PASTA_IQT}/complementares/{nome_meto}"]
+        == (mundo.pdfs[falso.METODOLOGIA])
+    )
 
     # os PDFs chegam idênticos aos do site
     assert mundo.arquivos[f"{falso.PASTA_IQT}/{nome_2024}"] == mundo.pdfs[falso.PDF_2024]
@@ -117,7 +124,7 @@ def test_primeira_execucao_envia_so_os_relatorios_de_resultado(mundo, tmp_path):
 
     # origem: de onde veio cada PDF, quando, e o hash
     origem = json.loads(mundo.arquivos[f"{falso.PASTA_IQT}/origem.json"])["arquivos"]
-    assert set(origem) == {nome_2024, nome_2026}
+    assert set(origem) == {nome_2024, nome_2026, f"complementares/{nome_meto}"}
     assert origem[nome_2024]["sha256"] == sha256(mundo.pdfs[falso.PDF_2024]).hexdigest()
     assert origem[nome_2024]["bytes"] == len(mundo.pdfs[falso.PDF_2024])
     assert origem[nome_2024]["url"] == mundo.url_do_pdf(falso.PDF_2024)
@@ -125,7 +132,7 @@ def test_primeira_execucao_envia_so_os_relatorios_de_resultado(mundo, tmp_path):
     # sinal de vida, no formato que o robô lê
     texto = mundo.arquivos["dados/fontes/coletor.json"].decode("utf-8")
     sinal = json.loads(texto)
-    assert sinal["novos_na_ultima_execucao"] == 2
+    assert sinal["novos_na_ultima_execucao"] == 3
     assert sinal["falhas_na_ultima_execucao"] == 0
     assert sinal["token_expira_em"] == "2099-12-31"
     arquivo = tmp_path / "sinal.json"
@@ -159,6 +166,7 @@ def test_pdf_enviado_a_mao_nao_e_baixado_de_novo(mundo, tmp_path):
     assert mundo.pdfs_enviados() == {
         f"{falso.PASTA_IQT}/{nome_2024}",
         f"{falso.PASTA_IQT}/{_nome(mundo, falso.PDF_2026)}",
+        f"{falso.PASTA_IQT}/complementares/{_nome(mundo, falso.METODOLOGIA)}",
     }
 
 
@@ -236,7 +244,7 @@ def test_token_criptografado_e_lido_pelo_coletor(mundo, tmp_path):
 
     r = _rodar(mundo, pasta, env=_ambiente())  # sem PAINEL_TOKEN: o token vem do token.dat
     assert r.returncode == 0, _saida(r)
-    assert len(mundo.pdfs_enviados()) == 2
+    assert len(mundo.pdfs_enviados()) == 3
 
 
 @pytest.mark.skipif(not NO_WINDOWS, reason="criptografia e tarefas agendadas são do Windows")

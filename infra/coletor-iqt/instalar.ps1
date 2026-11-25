@@ -16,7 +16,7 @@ function Save-TokenCriptografado([string]$Token, [string]$Pasta) {
 function Register-TarefaDoColetor([string]$Script, [string]$Nome) {
     $acao = New-ScheduledTaskAction -Execute 'powershell.exe' `
         -Argument ('-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "{0}"' -f $Script)
-    $gatilho = New-ScheduledTaskTrigger -Daily -At '09:07'
+    $gatilho = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Monday -At '09:07'
     $config = New-ScheduledTaskSettingsSet -StartWhenAvailable -RunOnlyIfNetworkAvailable `
         -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 30)
     Register-ScheduledTask -TaskName $Nome -Action $acao -Trigger $gatilho -Settings $config -Force `
@@ -86,7 +86,7 @@ function Install-ColetorIQT {
         }
         Write-Host ''
         if ($codigo -eq 0) {
-            Write-Host 'Pronto! O coletor roda todo dia às 9h07 (ou assim que o computador for ligado).' -ForegroundColor Green
+            Write-Host 'Pronto! O coletor roda toda segunda as 9h07 (ou assim que o computador for ligado).' -ForegroundColor Green
         } else {
             Write-Host "A primeira coleta terminou com problema (código $codigo). Veja o registro: $pasta\coletor.log" -ForegroundColor Yellow
             Write-Host 'Se precisar de ajuda, envie as últimas linhas desse arquivo (não tem senha nele).'

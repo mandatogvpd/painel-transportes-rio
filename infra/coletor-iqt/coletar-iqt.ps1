@@ -6,6 +6,9 @@ mandatogvpd/painel-transportes-rio.
 Por que existe: o site da SMTR recusa downloads feitos de servidores (como os do GitHub).
 Este script roda em um computador do gabinete, que o site aceita, e entrega os PDFs ao
 repositorio. O resto (ler os PDFs, conferir, atualizar o painel) continua automatico no GitHub.
+Os PDFs vem da pagina publica do IQT (SiteBase/indicequalidadesppo/). Relatorios de resultado vao
+para dados/fontes/iqt/; os demais PDFs da pagina (nota tecnica, tabelas) vao para
+dados/fontes/iqt/complementares/ e o painel nao os le.
 
 O que ele envia ao repositorio: os PDFs (identicos aos do site), dados/fontes/iqt/origem.json
 (de onde veio cada PDF, quando e o hash SHA-256) e dados/fontes/coletor.json (sinal de vida,
@@ -30,7 +33,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
-$VersaoScript = '1.0'
+$VersaoScript = '1.1'
+$PaginaIQT = "$SiteBase/indicequalidadesppo/"
 $UserAgent = 'Mozilla/5.0 (compatible; PainelTransportesRio/0.1; +https://github.com/mandatogvpd/painel-transportes-rio)'
 
 try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch { }
@@ -148,24 +152,23 @@ function Get-UrlsConhecidas {
     return $lista
 }
 
-function Get-UrlsDoSite {
-    # O site da SMTR e WordPress; a API publica de midia lista os PDFs publicados.
+function Get-PdfsDaPagina {
+    # Le a pagina publica do IQT e devolve todos os links de PDF (a API do WordPress do site da
+    # SMTR responde 401, entao nao e usada). Os relatorios de resultado sao separados dos demais
+    # (nota tecnica, tabelas...) em quem chama.
     $achadas = @()
-    foreach ($termo in @('Qualidade de Transportes do SPPO', 'Indice de Qualidade de Transportes')) {
-        try {
-            $q = [Uri]::EscapeDataString($termo)
-            $r = Invoke-WebRequest -Uri "$SiteBase/wp-json/wp/v2/media?search=$q&per_page=100&mime_type=application/pdf" -UserAgent $UserAgent -UseBasicParsing
-            # No Windows PowerShell 5.1, ConvertFrom-Json devolve a lista inteira como UM objeto;
-            # passar por ForEach-Object desfaz o aninhamento (no PowerShell 7 nao faz mal).
-            $itens = @($r.Content | ConvertFrom-Json | ForEach-Object { $_ })
-            foreach ($item in $itens) {
-                if ($item.source_url -and (Test-RelatorioIQT $item.source_url)) { $achadas += [string]$item.source_url }
-            }
-        } catch {
-            Write-Log "Aviso: a busca de relatorios novos no site falhou ($termo): $($_.Exception.Message)"
+    try {
+        $r = Invoke-WebRequest -Uri $PaginaIQT -UserAgent $UserAgent -UseBasicParsing
+        if ($r.Content -is [byte[]]) { $html = [Text.Encoding]::UTF8.GetString($r.Content) } else { $html = [string]$r.Content }
+        $base = [Uri]$PaginaIQT
+        foreach ($m in [regex]::Matches($html, '(?i)href\s*=\s*["'']([^"'']+?\.pdf[^"'']*)["'']')) {
+            $href = [Net.WebUtility]::HtmlDecode($m.Groups[1].Value)
+            try { $achadas += (New-Object Uri($base, $href)).AbsoluteUri } catch { }
         }
+    } catch {
+        Write-Log "Aviso: nao consegui abrir a pagina do IQT ($PaginaIQT): $($_.Exception.Message)"
     }
-    return $achadas
+    return @($achadas | Select-Object -Unique)
 }
 
 # SHA-256 em .NET puro (nao depende de modulos do PowerShell, que variam entre 5.1 e 7).
@@ -175,7 +178,7 @@ function Get-Sha256([byte[]]$Bytes) {
     return (($resumo | ForEach-Object { $_.ToString('x2') }) -join '')
 }
 
-function Save-Pdf([string]$Url, [string]$Destino) {
+function Save-Pdf([string]$Url, [string]$Destino, [int]$MinimoBytes) {
     Invoke-WebRequest -Uri $Url -OutFile $Destino -UserAgent $UserAgent -UseBasicParsing
     $bytes = [IO.File]::ReadAllBytes($Destino)
     $inicio = [Text.Encoding]::ASCII.GetString($bytes, 0, [Math]::Min(5, $bytes.Length))
@@ -185,7 +188,7 @@ function Save-Pdf([string]$Url, [string]$Destino) {
         if ($trecho -match '<title[^>]*>(.*?)</title>') { $titulo = $Matches[1].Trim() }
         throw "o site nao entregou um PDF (pagina recebida: '$titulo'). Este computador pode estar sendo bloqueado."
     }
-    if ($bytes.Length -lt 50KB) { throw "arquivo pequeno demais para ser um relatorio ($($bytes.Length) bytes)" }
+    if ($bytes.Length -lt $MinimoBytes) { throw "arquivo pequeno demais para ser um PDF de verdade ($($bytes.Length) bytes)" }
     return $true
 }
 
@@ -233,17 +236,32 @@ try {
     $listagem = Get-ArquivoRepo 'dados/fontes/iqt'
     foreach ($item in @($listagem)) { if ($item.name) { $existentes[[string]$item.name] = $true } }
 
-    $urls = @(Get-UrlsConhecidas) + @(Get-UrlsDoSite)
+    # Complementares: PDFs da pagina que nao sao relatorios de resultado (nota tecnica, tabelas).
+    # Ficam em dados/fontes/iqt/complementares/ e o painel nao os le, mas todo PDF e guardado.
+    $existentesComp = @{}
+    $listagemComp = Get-ArquivoRepo 'dados/fontes/iqt/complementares'
+    foreach ($item in @($listagemComp)) { if ($item.name) { $existentesComp[[string]$item.name] = $true } }
+
+    $pagina = @(Get-PdfsDaPagina)
+    $urls = @(@(Get-UrlsConhecidas) + @($pagina | Where-Object { Test-RelatorioIQT $_ }))
     $urls = @($urls | Select-Object -Unique)
+    $complementares = @($pagina | Where-Object { -not (Test-RelatorioIQT $_) })
 
     $pendentes = @()
     foreach ($url in $urls) {
         $nome = Get-NomeArquivo $url
         if (-not $nome.ToLowerInvariant().EndsWith('.pdf')) { Write-Log "Ignorado (nao e PDF): $url"; continue }
         if ($existentes.ContainsKey($nome)) { continue }
-        $pendentes += [pscustomobject]@{ Url = $url; Nome = $nome }
+        $pendentes += [pscustomobject]@{ Url = $url; Nome = $nome; Chave = $nome; Minimo = 51200 }
     }
-    Write-Log ('Relatorios conhecidos: {0}; ja no repositorio: {1}; a coletar: {2}.' -f $urls.Count, ($urls.Count - $pendentes.Count), $pendentes.Count)
+    foreach ($url in $complementares) {
+        $nome = Get-NomeArquivo $url
+        if (-not $nome.ToLowerInvariant().EndsWith('.pdf')) { continue }
+        if ($existentesComp.ContainsKey($nome)) { continue }
+        $pendentes += [pscustomobject]@{ Url = $url; Nome = $nome; Chave = "complementares/$nome"; Minimo = 1024 }
+    }
+    $conhecidos = $urls.Count + $complementares.Count
+    Write-Log ('PDFs conhecidos: {0} ({1} relatorios); ja no repositorio: {2}; a coletar: {3}.' -f $conhecidos, $urls.Count, ($conhecidos - $pendentes.Count), $pendentes.Count)
 
     $novos = 0
     $falhas = 0
@@ -251,18 +269,18 @@ try {
     foreach ($p in $pendentes) {
         $tmp = Join-Path ([IO.Path]::GetTempPath()) ('iqt-' + [Guid]::NewGuid().ToString('N') + '.pdf')
         try {
-            Write-Log "Baixando $($p.Nome) ..."
-            Save-Pdf $p.Url $tmp | Out-Null
+            Write-Log "Baixando $($p.Chave) ..."
+            Save-Pdf $p.Url $tmp $p.Minimo | Out-Null
             $bytes = [IO.File]::ReadAllBytes($tmp)
             $hash = Get-Sha256 $bytes
             if ($SoVerificar) {
-                Write-Log "(somente verificacao) enviaria $($p.Nome): $($bytes.Length) bytes."
+                Write-Log "(somente verificacao) enviaria $($p.Chave): $($bytes.Length) bytes."
                 continue
             }
-            Send-ArquivoRepo "dados/fontes/iqt/$($p.Nome)" $bytes "Adiciona relatorio do IQT: $($p.Nome) (coletado automaticamente)" $null
-            Write-Log "Enviado: $($p.Nome) ($($bytes.Length) bytes, sha256 $hash)."
+            Send-ArquivoRepo "dados/fontes/iqt/$($p.Chave)" $bytes "Adiciona PDF do IQT: $($p.Chave) (coletado automaticamente)" $null
+            Write-Log "Enviado: $($p.Chave) ($($bytes.Length) bytes, sha256 $hash)."
             $novos++
-            $entradas[$p.Nome] = [ordered]@{
+            $entradas[$p.Chave] = [ordered]@{
                 url        = $p.Url
                 baixado_em = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
                 sha256     = $hash
@@ -270,7 +288,7 @@ try {
             }
         } catch {
             $falhas++
-            Write-Log "FALHA em $($p.Nome): $($_.Exception.Message)"
+            Write-Log "FALHA em $($p.Chave): $($_.Exception.Message)"
         } finally {
             Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue
         }

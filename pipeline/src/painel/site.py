@@ -78,7 +78,13 @@ def meta(raiz: Path | None = None) -> dict:
     return {
         "gerado_em": datetime.now(config.FUSO).isoformat(timespec="seconds"),
         "fontes": fontes,
-        "iqt": {"trimestres": trimestres, "ultimo": trimestres[-1] if trimestres else None},
+        "iqt": {
+            "trimestres": trimestres,
+            "ultimo": trimestres[-1] if trimestres else None,
+            "trimestres_com_agregados": sorted(
+                a.stem for a in (base / "iqt_consorcio").glob("*.parquet")
+            ),
+        },
         "ultima_execucao": _ultima_execucao(raiz),
     }
 
@@ -97,9 +103,23 @@ def preparar(raiz: Path | None = None, destino: Path | None = None) -> list[str]
 
     arquivos_iqt = sorted((raiz / "dados" / "historico" / "iqt").glob("*.parquet"))
     if arquivos_iqt:
-        tabela = pa.concat_tables([pq.read_table(a) for a in arquivos_iqt])
-        tabela = tabela.select(["trimestre", "servico", "km_planejada", *INDICADORES, "iqt"])
+        # Só os trimestres de 2026 em diante têm a coluna "consorcio": nos demais fica vazia.
+        tabela = pa.concat_tables(
+            [pq.read_table(a) for a in arquivos_iqt], promote_options="default"
+        )
+        colunas = ["trimestre", "servico"]
+        if "consorcio" in tabela.column_names:
+            colunas.append("consorcio")
+        tabela = tabela.select([*colunas, "km_planejada", *INDICADORES, "iqt"])
         _json(destino / "iqt" / "servicos.json", _colunar(tabela))
         _json(destino / "iqt" / "indicadores.json", NOME_INDICADORES)
         feitos.append(f"iqt/servicos.json ({tabela.num_rows} linhas)")
+    for tipo in ("consorcio", "sociedade"):
+        arquivos = sorted((raiz / "dados" / "historico" / f"iqt_{tipo}").glob("*.parquet"))
+        if not arquivos:
+            continue
+        agregada = pa.concat_tables([pq.read_table(a) for a in arquivos])
+        agregada = agregada.select(["trimestre", tipo, "n_servicos", "iqt", "km_planejada_milhoes"])
+        _json(destino / "iqt" / f"por_{tipo}.json", _colunar(agregada))
+        feitos.append(f"iqt/por_{tipo}.json ({agregada.num_rows} linhas)")
     return feitos

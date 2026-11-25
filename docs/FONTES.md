@@ -38,15 +38,27 @@ Claude (servidores da Anthropic) também foi recusada. O que decide é o endere�
 
 **Como o IQT entra de forma automática:** o site aceita o computador do gabinete (testado em
 25/11/2025: 200, `application/pdf`, 1,7 MB). O **coletor do IQT** (`infra/coletor-iqt/`) roda
-nesse computador todo dia, baixa os relatórios de resultado novos e os envia a `dados/fontes/iqt/`,
-junto com `origem.json` (URL, data e SHA-256 de cada PDF) e o sinal de vida
-`dados/fontes/coletor.json`. O robô do GitHub lê os PDFs a cada envio (e toda segunda) e avisa se
-o coletor parar ou se o token estiver para vencer. Se não houver coletor, ainda dá para enviar o
-PDF pelo navegador. A solução definitiva continua sendo pedir à SMTR o IQT como tabela aberta.
+nesse computador toda segunda (o IQT é trimestral e a SMTR pode publicar ou corrigir um relatório
+até 60 dias depois do fim do trimestre), lê a página pública
+<https://transportes.prefeitura.rio/indicequalidadesppo/> e envia a `dados/fontes/iqt/` os
+relatórios de resultado novos e, em `dados/fontes/iqt/complementares/`, os demais PDFs da página
+(nota técnica, tabelas). Envia também `origem.json` (URL, data e SHA-256 de cada PDF) e o sinal de
+vida `dados/fontes/coletor.json`. A API de mídia do WordPress do site responde 401 e não é usada.
+O robô do GitHub lê os PDFs a cada envio (e toda segunda) e avisa se o coletor parar ou se o token
+estiver para vencer. Se não houver coletor, ainda dá para enviar o PDF pelo navegador. A solução
+definitiva continua sendo pedir à SMTR o IQT como tabela aberta.
 
-Conferências feitas em cada PDF: pelo menos 200 linhas lidas, todas as notas entre 0 e 1,
-nenhuma linha repetida com valores diferentes e IQT igual à média simples dos indicadores (com
-tolerância de 0,011 pelo arredondamento; diferenças maiores viram aviso, não erro).
+Conferências feitas em cada PDF: pelo menos 200 linhas lidas, nenhuma linha repetida com valores
+diferentes e IQT igual à média simples dos indicadores (com tolerância de 0,011 pelo
+arredondamento; diferenças maiores viram aviso, não erro). Valores fora de 0 a 1 (ex.: IR = 1,01
+no 3T/2025) são mantidos como a SMTR publicou, com aviso.
+
+**Agregados (2026 em diante):** a tabela por serviço ganhou a coluna *Consórcio*, e os relatórios
+trazem o IQT por consórcio e por sociedade consorciada (média ponderada pelo km planejado). Saem em
+`dados/historico/iqt_consorcio/` e `iqt_sociedade/` e no site como `iqt/por_consorcio.json` e
+`iqt/por_sociedade.json`, com os números da SMTR. O IQT por consórcio é conferido contra a média
+dos serviços ponderada pelo km; o por sociedade não pode ser recalculado, porque o PDF não traz a
+divisão dos serviços compartilhados.
 
 ## Cuidados conhecidos
 

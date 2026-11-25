@@ -4,15 +4,19 @@
 
 Os relatórios do IQT só existem em PDF, no site da SMTR. O site **recusa downloads feitos por
 servidores** (como os do GitHub), mas aceita um computador comum. Este coletor roda num
-computador do gabinete, baixa os PDFs sozinho todo dia e os entrega ao repositório. O resto
+computador do gabinete, baixa os PDFs sozinho toda semana e os entrega ao repositório. O resto
 (ler o PDF, conferir as notas, atualizar o painel) continua automático no GitHub.
 
 > Prefere rodar à mão, sem token nem instalador? Veja `LEIA-ME-PYTHON.md`.
 
 ## O que ele faz
 
-- Todo dia às 9h07 (ou assim que o computador for ligado, se estava desligado) confere os
-  relatórios de resultado do IQT no site da SMTR e na lista `dados/fontes/iqt/urls.txt`.
+- Toda segunda às 9h07 (ou assim que o computador for ligado, se estava desligado) confere os
+  relatórios de resultado do IQT na página pública da SMTR
+  (<https://transportes.prefeitura.rio/indicequalidadesppo/>) e na lista `dados/fontes/iqt/urls.txt`.
+  O IQT é trimestral e a SMTR pode publicar ou corrigir um relatório até 60 dias depois do fim do
+  trimestre, por isso a conferência semanal basta. Os dados diários do painel seguem atualizando todo
+  dia, por outro fluxo.
 - Baixa só o que ainda não está no repositório e envia o PDF, **idêntico ao do site**.
 - Registra em `dados/fontes/iqt/origem.json` de onde veio cada PDF, quando foi baixado e o
   hash SHA-256 (para qualquer pessoa conferir que o arquivo não foi alterado).

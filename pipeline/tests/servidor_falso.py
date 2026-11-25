@@ -99,12 +99,17 @@ def _manipulador(mundo: Mundo):
         def _site(self, caminho: str) -> None:
             if mundo.negar_site:
                 return self._enviar(200, PAGINA_NEGADA, "text/html; charset=utf-8")
-            if caminho == "/site/wp-json/wp/v2/media":
-                itens = [
-                    {"source_url": mundo.url_do_pdf(PDF_2026)},
-                    {"source_url": mundo.url_do_pdf(METODOLOGIA)},
-                ]
-                return self._enviar(200, itens)
+            if caminho == "/site/wp-json/wp/v2/media":  # como o site real: sem login, 401
+                return self._enviar(401, {"code": "rest_forbidden"})
+            if caminho == "/site/indicequalidadesppo/":
+                pagina = (
+                    "<html><body>"
+                    f'<a href="{mundo.url_do_pdf(PDF_2026)}">2T/2026</a>'
+                    f'<a href="/site/files/{quote(METODOLOGIA)}">Nota tecnica</a>'
+                    '<a href="/site/outra-pagina/">sem pdf</a>'
+                    "</body></html>"
+                )
+                return self._enviar(200, pagina.encode(), "text/html; charset=utf-8")
             if caminho.startswith("/site/files/"):
                 nome = caminho[len("/site/files/") :]
                 if nome in mundo.pdfs:

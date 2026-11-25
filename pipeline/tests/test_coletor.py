@@ -80,17 +80,17 @@ def test_coletor_em_dia_nao_gera_alerta(tmp_path):
 
 
 def test_coletor_parado_ha_alguns_dias_vira_aviso(tmp_path):
-    sinal = _sinal(tmp_path, ultima_verificacao="2026-11-24T09:07:00Z")
+    sinal = _sinal(tmp_path, ultima_verificacao="2026-11-17T09:07:00Z")
     mensagens, _ = iqt.verificar_coletor(sinal, AGORA)
     assert mensagens[0].startswith("⚠️")
-    assert "7 dias" in mensagens[0]
+    assert "14 dias" in mensagens[0]
 
 
 def test_coletor_parado_ha_muito_tempo_vira_erro(tmp_path):
-    sinal = _sinal(tmp_path, ultima_verificacao="2026-11-10T09:07:00Z")
+    sinal = _sinal(tmp_path, ultima_verificacao="2026-11-03T09:07:00Z")
     mensagens, _ = iqt.verificar_coletor(sinal, AGORA)
     assert mensagens[0].startswith("❌")
-    assert "21 dias" in mensagens[0]
+    assert "28 dias" in mensagens[0]
 
 
 def test_falhas_na_ultima_execucao_viram_aviso(tmp_path):

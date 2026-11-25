@@ -19,7 +19,7 @@ export interface FonteMeta {
 export interface Meta {
   gerado_em: string;
   fontes: FonteMeta[];
-  iqt: { trimestres: string[]; ultimo: string | null };
+  iqt: { trimestres: string[]; ultimo: string | null; trimestres_com_agregados?: string[] };
   ultima_execucao: { inicio: string; fim: string; situacoes: Record<string, string> } | null;
 }
 
