@@ -49,7 +49,11 @@ def _ambiente(**extras: str) -> dict[str, str]:
     O Windows PowerShell 5.1 aberto de dentro do PowerShell 7 (como no CI) herda o PSModulePath
     dele e perde comandos básicos; no computador do gabinete isso não acontece.
     """
-    ambiente = {k: v for k, v in os.environ.items() if k not in ("PSModulePath", "PAINEL_TOKEN")}
+    # No Windows o Python guarda os nomes das variáveis em MAIÚSCULAS ("PSMODULEPATH"),
+    # por isso a comparação ignora maiúsculas e minúsculas.
+    ambiente = {
+        k: v for k, v in os.environ.items() if k.upper() not in ("PSMODULEPATH", "PAINEL_TOKEN")
+    }
     ambiente.update(extras)
     return ambiente
 
