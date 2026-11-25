@@ -7,6 +7,7 @@ on:
     branches: [main]
     paths:
       - "dados/fontes/iqt/**"
+      - "pipeline/src/painel/iqt.py"
   schedule:
     - cron: "41 11 * * 1" # segundas às 8h41 em Brasília
   workflow_dispatch:

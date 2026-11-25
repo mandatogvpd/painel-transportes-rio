@@ -278,6 +278,18 @@ def _buscar_no_wordpress() -> list[str]:
     return encontrados
 
 
+def _descrever_resposta(resposta) -> str:
+    """Resume o que o site devolveu no lugar do PDF, para o aviso dizer o motivo."""
+    tipo = resposta.headers.get("content-type", "?").split(";")[0]
+    servidor = resposta.headers.get("server", "?")
+    achado = re.search(r"<title[^>]*>(.*?)</title>", resposta.text[:5000], re.I | re.S)
+    titulo = re.sub(r"\s+", " ", achado.group(1)).strip()[:120] if achado else "sem título"
+    return (
+        f"HTTP {resposta.status_code}, tipo {tipo}, servidor {servidor}, "
+        f"{len(resposta.content)} bytes, título da página: {titulo!r}"
+    )
+
+
 def baixar_faltantes(pasta: Path | None = None, buscar_no_site: bool = True) -> list[str]:
     import requests
 
@@ -289,10 +301,21 @@ def baixar_faltantes(pasta: Path | None = None, buscar_no_site: bool = True) -> 
         if destino.exists():
             continue
         try:
-            resposta = requests.get(url, headers={"User-Agent": config.AGENTE_HTTP}, timeout=120)
+            resposta = requests.get(
+                url,
+                headers={
+                    "User-Agent": config.AGENTE_HTTP,
+                    "Accept": "application/pdf,*/*;q=0.8",
+                    "Accept-Language": "pt-BR,pt;q=0.9",
+                },
+                timeout=120,
+            )
             resposta.raise_for_status()
             if not resposta.content.startswith(b"%PDF"):
-                raise ErroIQT("o endereço não devolveu um PDF (o site pode ter bloqueado o robô)")
+                raise ErroIQT(
+                    "o endereço não devolveu um PDF (o site pode ter bloqueado o robô). "
+                    + _descrever_resposta(resposta)
+                )
             destino.write_bytes(resposta.content)
             mensagens.append(f"⬇️ baixado: {destino.name}")
         except Exception as erro:  # noqa: BLE001

@@ -131,3 +131,17 @@ def test_descobrir_urls_le_a_lista_sem_repetir():
 def test_nome_de_arquivo_seguro():
     url = "https://transportes.prefeitura.rio/wp-content/uploads/sites/31/2026/05/SMTR-%C3%8Dndice%20X.pdf"
     assert iqt._nome_arquivo(url) == "SMTR-Indice-X.pdf"
+
+
+def test_descreve_a_resposta_que_nao_e_pdf():
+    class Resposta:
+        status_code = 200
+        headers = {"content-type": "text/html; charset=UTF-8", "server": "cloudflare"}
+        text = "<html><head><title>Just a moment...</title></head></html>"
+        content = text.encode()
+
+    descricao = iqt._descrever_resposta(Resposta())
+    assert "HTTP 200" in descricao
+    assert "text/html" in descricao
+    assert "cloudflare" in descricao
+    assert "Just a moment" in descricao
