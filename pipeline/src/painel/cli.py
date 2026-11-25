@@ -121,7 +121,22 @@ def _procurar_subsidio(cliente) -> list[str]:
 
 
 # Datasets em que o subsídio apurado deve estar, e que o robô consegue ler.
-DATASETS_SUBSIDIO = ("dashboard_subsidio_sppo", "subsidio")
+DATASETS_SUBSIDIO = (
+    "dashboard_subsidio_sppo",
+    "subsidio",
+    "projeto_subsidio_sppo_encontro_contas_v2",
+)
+
+
+def _cobertura(cliente, tabela: str, coluna: str) -> str:
+    """Primeira e última data da tabela (só lê a coluna de partição, poucos MB)."""
+    try:
+        t = cliente.consultar(
+            f"SELECT MIN({coluna}) AS a, MAX({coluna}) AS b FROM `{tabela}`", {}
+        ).to_pylist()[0]
+        return f"de {t['a']} a {t['b']}"
+    except Exception as erro:  # noqa: BLE001
+        return f"cobertura indisponível: {type(erro).__name__}"
 
 
 def _colunas_do_subsidio(cliente) -> list[str]:
@@ -143,8 +158,13 @@ def _colunas_do_subsidio(cliente) -> list[str]:
             try:
                 d = cliente.descrever_tabela(completo)
                 colunas = ", ".join(f"`{c}`" for c in d["colunas"])
+                particao = (
+                    f"{d['particao']} ({_cobertura(cliente, completo, d['particao'])})"
+                    if d["particao"]
+                    else "—"
+                )
                 linhas.append(
-                    f"| `{completo}` | {d['tipo']} | {d['particao'] or '—'} | "
+                    f"| `{completo}` | {d['tipo']} | {particao} | "
                     f"{d['linhas'] or '—'} | {colunas} |"
                 )
             except Exception as erro:  # noqa: BLE001
