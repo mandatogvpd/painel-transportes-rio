@@ -49,4 +49,6 @@ def main(caminho: str, caminho_log: str | None = None) -> int:
 
 
 if __name__ == "__main__":
+    # No Windows o console usa uma codificação que não aceita acentos e emojis.
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     sys.exit(main(sys.argv[1] if len(sys.argv) > 1 else "junit.xml", sys.argv[2] if len(sys.argv) > 2 else None))
