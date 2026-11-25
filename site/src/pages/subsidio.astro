@@ -1,19 +1,147 @@
 ---
 import Base from "../layouts/Base.astro";
-import EmConstrucao from "../components/EmConstrucao.astro";
+import Cartoes from "../components/Cartoes.astro";
+import BuscaTabela from "../components/BuscaTabela.astro";
+import GraficoBarras from "../components/GraficoBarras.astro";
+import { compacto, decimal, inteiro, lerResumo, mesCurto, percentual, periodoBR, reais, registros } from "../lib/paineis";
+
+const mensalValor = lerResumo("subsidio/mensal_valor.json");
+const mensalOper = lerResumo("subsidio/mensal_operacao.json");
+const porLinha = lerResumo("subsidio/linhas.json");
+
+type MesValor = { mes: string; valor_apurado: number; viagens_remuneradas: number; km_remunerada: number; valor_glosado_tecnologia: number; viagens_com_glosa: number };
+type MesOper = { mes: string; consorcio: string; km_planejada: number; km_apurada: number; faixas: number; faixas_pof_ate_60: number };
+type Linha = MesValor & { servico: string; consorcio: string | null; km_planejada: number | null; km_apurada_faixas: number | null; faixas: number | null; faixas_pof_ate_60: number | null };
+
+const valores = registros<MesValor>(mensalValor);
+const oper = registros<MesOper>(mensalOper);
+const linhas = registros<Linha>(porLinha);
+// Último mês completo: o mais recente costuma estar pela metade (apuração quinzenal).
+const meses = valores.map((v) => v.mes);
+const mesRef = meses.length > 1 ? meses[meses.length - 2] : meses[0];
+const ref = valores.find((v) => v.mes === mesRef);
+const linhasMes = linhas.filter((l) => l.mes === mesRef).sort((a, b) => (b.valor_apurado ?? 0) - (a.valor_apurado ?? 0));
+const consorciosMes = oper.filter((o) => o.mes === mesRef);
+const maxValor = Math.max(1, ...linhasMes.map((l) => l.valor_apurado ?? 0));
 ---
 
 <Base titulo="Subsídio">
-  <EmConstrucao
-    itens={[
-      "Quanto a Prefeitura pagou a cada linha e consórcio, mês a mês",
-      "Quilometragem planejada x rodada e os descontos: glosas, penalidades e valores depositados em juízo",
-      "Subsídio por embarque e quanto entrou pelas passagens em cada linha",
-    ]}
-    fontes={[
-      "apuração do subsídio do SPPO (rj-smtr.dashboard_subsidio_sppo_v2)",
-      "valores pagos pela Jaé às empresas (rj-smtr.financeiro.bilhetagem_servico_operador_dia)",
-    ]}
-    observacao="A apuração do subsídio é revista pela SMTR; o robô relê os últimos 60 dias a cada atualização."
-  />
+  {
+    !mensalValor && !mensalOper ? (
+      <section class="chamada chamada--aviso">
+        <span class="chamada__rotulo">Sem dados no período</span>
+        <p>O robô ainda não trouxe a apuração do subsídio. Esta aba se preenche na próxima atualização.</p>
+      </section>
+    ) : (
+      <>
+        <div class="chamada">
+          <span class="chamada__rotulo">De onde vem o valor</span>
+          <p>
+            A tabela oficial com o valor pago a cada linha não é aberta ao público. O painel
+            <strong> reconstrói o valor apurado</strong> com a regra da própria SMTR: soma da distância
+            de cada viagem válida multiplicada pelo subsídio por quilômetro, só das viagens dentro do
+            limite. Conferimos com o Painel Subsídios oficial da Prefeitura e o resultado bate ao
+            centavo (linha 100 em 31/10/2026: R$ 7.153,59).
+          </p>
+          <p>
+            <strong>O valor mostrado não desconta as penalidades</strong> por faixa horária com
+            operação abaixo de 60% do planejado: as tabelas públicas não trazem esse valor em reais.
+            Por isso mostramos quantas faixas ficaram abaixo de 60%. Período do valor:
+            {" "}{periodoBR(mensalValor?.periodo)}.
+          </p>
+        </div>
+
+        {ref && (
+          <Cartoes
+            itens={[
+              { valor: reais(ref.valor_apurado), rotulo: `subsídio apurado em ${mesCurto(mesRef)} (antes das penalidades)` },
+              { valor: compacto(ref.viagens_remuneradas), rotulo: "viagens remuneradas no mês" },
+              { valor: reais(ref.valor_glosado_tecnologia), rotulo: "glosado por tecnologia do ônibus no mês" },
+            ]}
+          />
+        )}
+
+        <GraficoBarras
+          titulo="Subsídio apurado por mês (antes das penalidades)"
+          descricao="O mês mais recente pode estar incompleto: a apuração é quinzenal e revista."
+          rotulos={valores.map((v) => mesCurto(v.mes))}
+          valores={valores.map((v) => v.valor_apurado)}
+          formatar={(v) => `R$ ${compacto(v)}`}
+        />
+
+        {consorciosMes.length > 0 && (
+          <>
+            <h2 id="consorcios">Operação por consórcio em {mesCurto(mesRef)}</h2>
+            <div class="tabela-rolagem">
+              <table>
+                <caption class="visualmente-oculto">Quilometragem e faixas por consórcio</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Consórcio</th>
+                    <th scope="col" class="num">Km planejada</th>
+                    <th scope="col" class="num">Km rodada</th>
+                    <th scope="col" class="num">Rodada / planejada</th>
+                    <th scope="col" class="num">Faixas abaixo de 60%</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {consorciosMes.map((c) => (
+                    <tr>
+                      <th scope="row">{c.consorcio}</th>
+                      <td class="num">{inteiro(c.km_planejada)}</td>
+                      <td class="num">{inteiro(c.km_apurada)}</td>
+                      <td class="num">{percentual(c.km_apurada, c.km_planejada)}</td>
+                      <td class="num">{inteiro(c.faixas_pof_ate_60)} de {inteiro(c.faixas)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+
+        <h2 id="linhas">Por linha em {mesCurto(mesRef)}</h2>
+        <BuscaTabela alvo="tabela-subsidio" rotulo="Buscar linha ou consórcio" exemplo="Ex.: 100" />
+        <div class="tabela-rolagem tabela-alta">
+          <table id="tabela-subsidio">
+            <caption class="visualmente-oculto">Subsídio apurado por linha no mês</caption>
+            <thead>
+              <tr>
+                <th scope="col">Linha</th>
+                <th scope="col">Consórcio</th>
+                <th scope="col" class="num">Subsídio apurado</th>
+                <th scope="col" class="num">Viagens remuneradas</th>
+                <th scope="col" class="num">Km remunerada</th>
+                <th scope="col" class="num">Rodada / planejada</th>
+                <th scope="col" class="num">Faixas abaixo de 60%</th>
+                <th scope="col" class="num">Glosa por tecnologia</th>
+              </tr>
+            </thead>
+            <tbody>
+              {linhasMes.map((l) => (
+                <tr>
+                  <th scope="row" class="sigla">{l.servico}</th>
+                  <td>{l.consorcio ?? "—"}</td>
+                  <td class="num">
+                    <span class="barrinha" style={`width:${Math.round(((l.valor_apurado ?? 0) / maxValor) * 80)}px`} aria-hidden="true" />
+                    {reais(l.valor_apurado)}
+                  </td>
+                  <td class="num">{inteiro(l.viagens_remuneradas)}</td>
+                  <td class="num">{decimal(l.km_remunerada, 0)}</td>
+                  <td class="num">{percentual(l.km_apurada_faixas, l.km_planejada)}</td>
+                  <td class="num">{l.faixas === null ? "—" : `${inteiro(l.faixas_pof_ate_60)} de ${inteiro(l.faixas)}`}</td>
+                  <td class="num">{reais(l.valor_glosado_tecnologia)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p class="nota-de-rodape">
+          Fontes: <code>rj-smtr.dashboard_subsidio_sppo.viagens_remuneradas</code> (viagens, valor e glosa) e
+          <code> rj-smtr.subsidio.percentual_operacao_faixa_horaria</code> (km planejada e rodada por faixa
+          horária). “Rodada / planejada” acima de 100% é possível: a linha rodou mais que o planejado.
+        </p>
+      </>
+    )
+  }
 </Base>

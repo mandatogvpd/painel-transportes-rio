@@ -1,0 +1,18 @@
+---
+// Números de destaque. Sem cor com significado: o rótulo diz o que é cada número.
+interface Props {
+  itens: { valor: string; rotulo: string }[];
+}
+const { itens } = Astro.props;
+---
+
+<ul class="indicadores-resumo">
+  {
+    itens.map((i) => (
+      <li class="cartao indicador">
+        <span class="indicador__valor">{i.valor}</span>
+        <span class="indicador__rotulo">{i.rotulo}</span>
+      </li>
+    ))
+  }
+</ul>

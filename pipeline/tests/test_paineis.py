@@ -163,5 +163,29 @@ def test_fiscalizacao_resume_autuacoes_e_lacres(tmp_path):
     assert saida["fiscalizacao/lacres_mensal.json"]["linhas"] == [["2026-11", "Intersul", 1, 1]]
 
 
+def test_mapa_media_por_dia_por_hexagono(tmp_path):
+    for d in _dias(2):
+        _gravar(
+            tmp_path,
+            "jae_hexagono_dia",
+            d,
+            [
+                {
+                    "data": d,
+                    "tile_id": "89a8a06a4a3ffff",
+                    "embarques": 20,
+                    "madrugada": 0,
+                    "pico_manha": 10,
+                    "entrepico": 5,
+                    "pico_tarde": 5,
+                    "noite": 0,
+                }
+            ],
+        )
+    m = paineis.mapa(tmp_path)["mapa/hexagonos.json"]
+    assert m["dias"] == 2
+    assert m["linhas"] == [["89a8a06a4a3ffff", 20.0, 0.0, 10.0, 5.0, 5.0, 0.0]]
+
+
 def test_sem_dados_nao_gera_nada(tmp_path):
     assert paineis.preparar(tmp_path) == {}

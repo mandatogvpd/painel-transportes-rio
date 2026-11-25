@@ -1,18 +1,94 @@
 ---
 import Base from "../layouts/Base.astro";
-import EmConstrucao from "../components/EmConstrucao.astro";
+import Cartoes from "../components/Cartoes.astro";
+import BuscaTabela from "../components/BuscaTabela.astro";
+import GraficoBarras from "../components/GraficoBarras.astro";
+import { compacto, inteiro, lerResumo, periodoBR, registros, variacao } from "../lib/paineis";
+
+const resumo = lerResumo("brt/estacoes.json");
+type Estacao = {
+  servico_jae: string;
+  descricao_servico_jae: string;
+  consorcio: string;
+  embarques: number;
+  media_dia: number;
+  embarques_28_dias_antes: number | null;
+  perfil_hora: number[];
+};
+const estacoes = registros<Estacao>(resumo);
+const dias = resumo?.dias ?? 0;
+const soma = (p: number[], de: number, ate: number) => p.slice(de, ate + 1).reduce((a, b) => a + b, 0);
+const total = estacoes.reduce((s, e) => s + e.embarques, 0);
+const perfil = Array.from({ length: 24 }, (_, h) => estacoes.reduce((s, e) => s + (e.perfil_hora?.[h] ?? 0), 0));
+const maxMedia = Math.max(1, ...estacoes.map((e) => e.media_dia ?? 0));
 ---
 
 <Base titulo="BRT">
-  <EmConstrucao
-    itens={[
-      "Embarques em cada estação do BRT, com mapa",
-      "Movimento nos picos da manhã e da tarde e a parcela de integrações",
-      "Evolução mês a mês de cada estação",
-    ]}
-    fontes={[
-      "embarques do Jaé nas estações (rj-smtr.bilhetagem.passageiro_hora)",
-      "cadastro de estações com coordenadas (rj-smtr.cadastro.servicos)",
-    ]}
-  />
+  {
+    estacoes.length === 0 ? (
+      <section class="chamada chamada--aviso">
+        <span class="chamada__rotulo">Sem dados no período</span>
+        <p>O robô ainda não trouxe os embarques do BRT. Esta aba se preenche na próxima atualização.</p>
+      </section>
+    ) : (
+      <>
+        <div class="chamada">
+          <span class="chamada__rotulo">Como ler</span>
+          <p>
+            Embarques do BRT registrados no Jaé, por estação ou serviço como aparecem no sistema de
+            bilhetagem, {periodoBR(resumo?.periodo)} ({dias} dias). Cada número é uma validação, não uma
+            pessoa. Pico da manhã: 5h às 8h59; pico da tarde: 16h às 19h59.
+          </p>
+        </div>
+        <Cartoes
+          itens={[
+            { valor: compacto(dias ? total / dias : null), rotulo: "embarques por dia no BRT, em média" },
+            { valor: inteiro(estacoes.length), rotulo: "estações ou serviços com embarque" },
+          ]}
+        />
+        <GraficoBarras
+          titulo="Embarques no BRT por hora do dia (média diária)"
+          rotulos={perfil.map((_, h) => `${h}h`)}
+          valores={perfil}
+          formatar={compacto}
+        />
+        <h2 id="estacoes">Por estação</h2>
+        <BuscaTabela alvo="tabela-brt" rotulo="Buscar estação" exemplo="Ex.: Alvorada" />
+        <div class="tabela-rolagem tabela-alta">
+          <table id="tabela-brt">
+            <caption class="visualmente-oculto">Embarques no BRT por estação</caption>
+            <thead>
+              <tr>
+                <th scope="col">Estação ou serviço (Jaé)</th>
+                <th scope="col">Descrição</th>
+                <th scope="col" class="num">Média por dia</th>
+                <th scope="col" class="num">Pico da manhã (média/dia)</th>
+                <th scope="col" class="num">Pico da tarde (média/dia)</th>
+                <th scope="col" class="num">Variação</th>
+              </tr>
+            </thead>
+            <tbody>
+              {estacoes.map((e) => (
+                <tr>
+                  <th scope="row">{e.servico_jae}</th>
+                  <td>{e.descricao_servico_jae}</td>
+                  <td class="num">
+                    <span class="barrinha" style={`width:${Math.round((e.media_dia / maxMedia) * 80)}px`} aria-hidden="true" />
+                    {inteiro(e.media_dia)}
+                  </td>
+                  <td class="num">{inteiro(soma(e.perfil_hora ?? [], 5, 8))}</td>
+                  <td class="num">{inteiro(soma(e.perfil_hora ?? [], 16, 19))}</td>
+                  <td class="num">{variacao(e.embarques, e.embarques_28_dias_antes)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p class="nota-de-rodape">
+          Fonte: <code>rj-smtr.bilhetagem.passageiro_hora</code> (modo BRT). A variação compara com os {dias}
+          dias anteriores.
+        </p>
+      </>
+    )
+  }
 </Base>

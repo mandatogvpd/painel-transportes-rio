@@ -1,19 +1,167 @@
 ---
 import Base from "../layouts/Base.astro";
-import EmConstrucao from "../components/EmConstrucao.astro";
+import Cartoes from "../components/Cartoes.astro";
+import BuscaTabela from "../components/BuscaTabela.astro";
+import GraficoBarras from "../components/GraficoBarras.astro";
+import { compacto, inteiro, lerResumo, mesCurto, percentual, periodoBR, reais, registros, somarPor } from "../lib/paineis";
+
+const mensal = lerResumo("fiscalizacao/autuacoes_mensal.json");
+const porServico = lerResumo("fiscalizacao/autuacoes_servico.json");
+const porInfracao = lerResumo("fiscalizacao/autuacoes_infracao.json");
+const lacres = lerResumo("fiscalizacao/lacres_mensal.json");
+
+type Mensal = { mes: string; situacao: string; autuacoes: number; valor: number; pagas: number };
+type Agregado = { servico?: string; infracao?: string; autuacoes: number; valor: number; pagas: number };
+type Lacre = { mes: string; consorcio: string; lacres: number; ativos: number };
+
+const regs = registros<Mensal>(mensal);
+const meses = somarPor(regs, "mes", "autuacoes");
+const situacoes = somarPor(regs, "situacao", "autuacoes").sort((a, b) => b.valor - a.valor);
+const servicos = registros<Agregado>(porServico);
+const infracoes = registros<Agregado>(porInfracao);
+const total12 = servicos.reduce((s, x) => s + x.autuacoes, 0);
+const valor12 = servicos.reduce((s, x) => s + (x.valor ?? 0), 0);
+const pagas12 = servicos.reduce((s, x) => s + (x.pagas ?? 0), 0);
+const lac = registros<Lacre>(lacres);
+const lacMes = somarPor(lac, "mes", "lacres");
+const ativos = lac.reduce((s, x) => s + x.ativos, 0);
+const lacConsorcio = somarPor(lac, "consorcio", "lacres").sort((a, b) => b.valor - a.valor);
+const maxServ = Math.max(1, ...servicos.map((s) => s.autuacoes));
 ---
 
 <Base titulo="Fiscalização">
-  <EmConstrucao
-    itens={[
-      "Multas aplicadas a cada linha, por tipo de infração, valor e situação (paga ou não)",
-      "Ônibus lacrados pela fiscalização, por consórcio",
-      "Viagens realizadas por linha, separando SPPO, BRT e Sistema Rio",
-    ]}
-    fontes={[
-      "autuações disciplinares (rj-smtr.monitoramento.autuacao_disciplinar_historico)",
-      "lacres de veículos (rj-smtr.monitoramento.veiculo_fiscalizacao_lacre)",
-      "viagens válidas (rj-smtr.monitoramento.viagem_valida, de uso interno da SMTR)",
-    ]}
-  />
+  {
+    !mensal && !lacres ? (
+      <section class="chamada chamada--aviso">
+        <span class="chamada__rotulo">Sem dados no período</span>
+        <p>O robô ainda não trouxe as autuações e lacres. Esta aba se preenche na próxima atualização.</p>
+      </section>
+    ) : (
+      <>
+        <div class="chamada">
+          <span class="chamada__rotulo">Como ler</span>
+          <p>
+            <strong>Autuações disciplinares</strong> são multas aplicadas pela SMTR às linhas de ônibus
+            (ex.: não cumprir o itinerário). Cada auto conta uma vez, na versão mais recente. A
+            infração aparece pelo código usado pela SMTR. <strong>Lacres</strong> são ônibus retirados
+            de circulação pela fiscalização. Período das autuações: {periodoBR(mensal?.periodo)}.
+          </p>
+        </div>
+
+        <Cartoes
+          itens={[
+            { valor: compacto(total12), rotulo: `autuações ${periodoBR(porServico?.periodo)}` },
+            { valor: reais(valor12), rotulo: "valor das autuações no mesmo período" },
+            { valor: percentual(pagas12, total12), rotulo: "das autuações já foram pagas" },
+            ...(lacres ? [{ valor: inteiro(ativos), rotulo: "ônibus lacrados ainda sem data de liberação" }] : []),
+          ]}
+        />
+
+        {meses.length > 0 && (
+          <GraficoBarras
+            titulo="Autuações por mês"
+            rotulos={meses.map((m) => mesCurto(m.chave))}
+            valores={meses.map((m) => m.valor)}
+            formatar={compacto}
+          />
+        )}
+
+        {situacoes.length > 0 && (
+          <>
+            <h2 id="situacao">Por situação do auto (todo o período)</h2>
+            <div class="tabela-rolagem">
+              <table>
+                <caption class="visualmente-oculto">Autuações por situação</caption>
+                <thead><tr><th scope="col">Situação</th><th scope="col" class="num">Autuações</th></tr></thead>
+                <tbody>
+                  {situacoes.map((s) => (
+                    <tr><th scope="row">{s.chave}</th><td class="num">{inteiro(s.valor)}</td></tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+
+        <h2 id="linhas">Por linha ({periodoBR(porServico?.periodo)})</h2>
+        <BuscaTabela alvo="tabela-autuacoes" rotulo="Buscar linha" exemplo="Ex.: 485" />
+        <div class="tabela-rolagem tabela-alta">
+          <table id="tabela-autuacoes">
+            <caption class="visualmente-oculto">Autuações por linha</caption>
+            <thead>
+              <tr>
+                <th scope="col">Linha</th>
+                <th scope="col" class="num">Autuações</th>
+                <th scope="col" class="num">Valor</th>
+                <th scope="col" class="num">Pagas</th>
+              </tr>
+            </thead>
+            <tbody>
+              {servicos.map((s) => (
+                <tr>
+                  <th scope="row" class="sigla">{s.servico}</th>
+                  <td class="num">
+                    <span class="barrinha" style={`width:${Math.round((s.autuacoes / maxServ) * 80)}px`} aria-hidden="true" />
+                    {inteiro(s.autuacoes)}
+                  </td>
+                  <td class="num">{reais(s.valor)}</td>
+                  <td class="num">{percentual(s.pagas, s.autuacoes)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <h2 id="infracoes">Infrações mais frequentes ({periodoBR(porInfracao?.periodo)})</h2>
+        <div class="tabela-rolagem">
+          <table>
+            <caption class="visualmente-oculto">Autuações por código de infração</caption>
+            <thead>
+              <tr>
+                <th scope="col">Código da infração</th>
+                <th scope="col" class="num">Autuações</th>
+                <th scope="col" class="num">Valor</th>
+              </tr>
+            </thead>
+            <tbody>
+              {infracoes.slice(0, 20).map((i) => (
+                <tr>
+                  <th scope="row">{i.infracao}</th>
+                  <td class="num">{inteiro(i.autuacoes)}</td>
+                  <td class="num">{reais(i.valor)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        {lacMes.length > 0 && (
+          <>
+            <h2 id="lacres">Ônibus lacrados</h2>
+            <GraficoBarras
+              titulo="Lacres por mês de início"
+              rotulos={lacMes.map((m) => mesCurto(m.chave))}
+              valores={lacMes.map((m) => m.valor)}
+              formatar={inteiro}
+            />
+            <div class="tabela-rolagem">
+              <table>
+                <caption class="visualmente-oculto">Lacres por consórcio</caption>
+                <thead><tr><th scope="col">Consórcio</th><th scope="col" class="num">Lacres</th></tr></thead>
+                <tbody>
+                  {lacConsorcio.map((c) => (
+                    <tr><th scope="row">{c.chave}</th><td class="num">{inteiro(c.valor)}</td></tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+        <p class="nota-de-rodape">
+          Fontes: <code>rj-smtr.monitoramento.autuacao_disciplinar_historico</code> e
+          <code> rj-smtr.monitoramento.veiculo_fiscalizacao_lacre</code> (SMTR).
+        </p>
+      </>
+    )
+  }
 </Base>

@@ -1,0 +1,95 @@
+---
+// Barras verticais de uma série só (uma cor, sem legenda: o título nomeia a série).
+// Cada barra tem dica ao passar o mouse (<title>) e a mesma informação vai numa tabela recolhível.
+interface Props {
+  titulo: string;
+  rotulos: string[];
+  valores: (number | null)[];
+  formatar: (v: number) => string;
+  descricao?: string;
+}
+const { titulo, rotulos, valores, formatar, descricao } = Astro.props;
+
+const L = 720;
+const A = 240;
+const m = { topo: 16, dir: 8, base: 28, esq: 64 };
+const largura = L - m.esq - m.dir;
+const altura = A - m.topo - m.base;
+const maximo = Math.max(1, ...valores.map((v) => v ?? 0));
+// Escala "redonda": 1, 2 ou 5 vezes uma potência de 10.
+const passo0 = maximo / 4;
+const pot = 10 ** Math.floor(Math.log10(passo0));
+const passo = [1, 2, 5, 10].map((k) => k * pot).find((p) => p >= passo0) ?? passo0;
+const topo = Math.ceil(maximo / passo) * passo;
+const ticks = Array.from({ length: Math.round(topo / passo) + 1 }, (_, i) => i * passo);
+const n = valores.length;
+const banda = largura / Math.max(n, 1);
+const barra = Math.max(2, Math.min(28, banda - 2));
+const y = (v: number) => m.topo + altura - (v / topo) * altura;
+const raio = Math.min(4, barra / 2);
+// Rótulos do eixo x: no máximo ~12, para não colidir.
+const cada = Math.max(1, Math.ceil(n / 12));
+const caminho = (x: number, v: number) => {
+  const h = Math.max(0, (v / topo) * altura);
+  const r = Math.min(raio, h);
+  const yb = m.topo + altura;
+  return `M${x},${yb} V${yb - h + r} Q${x},${yb - h} ${x + r},${yb - h} H${x + barra - r} Q${x + barra},${yb - h} ${x + barra},${yb - h + r} V${yb} Z`;
+};
+const id = `g-${Math.random().toString(36).slice(2, 8)}`;
+---
+
+<figure class="grafico">
+  <figcaption id={id}>{titulo}</figcaption>
+  {descricao && <p class="nota-de-rodape">{descricao}</p>}
+  <svg viewBox={`0 0 ${L} ${A}`} role="img" aria-labelledby={id} preserveAspectRatio="xMidYMid meet">
+    {
+      ticks.map((t) => (
+        <g>
+          <line x1={m.esq} x2={L - m.dir} y1={y(t)} y2={y(t)} class="grafico__grade" />
+          <text x={m.esq - 8} y={y(t) + 4} text-anchor="end" class="grafico__eixo">
+            {formatar(t)}
+          </text>
+        </g>
+      ))
+    }
+    {
+      valores.map((v, i) => {
+        const x = m.esq + i * banda + (banda - barra) / 2;
+        return (
+          <g class="grafico__ponto">
+            <rect x={m.esq + i * banda} y={m.topo} width={banda} height={altura} class="grafico__alvo" />
+            {v !== null && v > 0 && <path d={caminho(x, v)} class="grafico__barra" />}
+            <title>{`${rotulos[i]}: ${v === null ? "sem dado" : formatar(v)}`}</title>
+          </g>
+        );
+      })
+    }
+    {
+      rotulos.map((r, i) =>
+        i % cada === 0 ? (
+          <text x={m.esq + i * banda + banda / 2} y={A - 8} text-anchor="middle" class="grafico__eixo">
+            {r}
+          </text>
+        ) : null,
+      )
+    }
+  </svg>
+  <details class="grafico__tabela">
+    <summary>Ver os números em tabela</summary>
+    <div class="tabela-rolagem">
+      <table>
+        <caption class="visualmente-oculto">{titulo}</caption>
+        <tbody>
+          {
+            rotulos.map((r, i) => (
+              <tr>
+                <th scope="row">{r}</th>
+                <td class="num">{valores[i] === null ? "—" : formatar(valores[i] as number)}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+  </details>
+</figure>

@@ -1,0 +1,41 @@
+---
+// Campo de busca que filtra as linhas de uma tabela pelo texto (só aparece com JavaScript).
+interface Props {
+  alvo: string; // id da tabela
+  rotulo?: string;
+  exemplo?: string;
+}
+const { alvo, rotulo = "Buscar", exemplo = "" } = Astro.props;
+const id = `busca-${alvo}`;
+---
+
+<div class="filtros" style="grid-template-columns: minmax(0, 420px)">
+  <div>
+    <label for={id}>{rotulo}</label>
+    <input id={id} type="search" placeholder={exemplo} autocomplete="off" data-busca-tabela={alvo} />
+  </div>
+</div>
+<p class="nota-de-rodape js-only" aria-live="polite" data-busca-contagem={alvo}></p>
+
+<script>
+  document.querySelectorAll<HTMLInputElement>("[data-busca-tabela]").forEach((campo) => {
+    if (campo.dataset.ligado) return;
+    campo.dataset.ligado = "1";
+    const alvo = campo.dataset.buscaTabela as string;
+    const linhas = [...document.querySelectorAll<HTMLTableRowElement>(`#${alvo} tbody tr`)];
+    const contagem = document.querySelector<HTMLElement>(`[data-busca-contagem="${alvo}"]`);
+    const textos = linhas.map((l) => (l.textContent ?? "").toLowerCase());
+    const filtrar = () => {
+      const q = campo.value.trim().toLowerCase();
+      let n = 0;
+      linhas.forEach((l, i) => {
+        const mostra = q === "" || textos[i].includes(q);
+        l.hidden = !mostra;
+        if (mostra) n++;
+      });
+      if (contagem) contagem.textContent = `Mostrando ${n} de ${linhas.length}.`;
+    };
+    campo.addEventListener("input", filtrar);
+    filtrar();
+  });
+</script>

@@ -1,19 +1,175 @@
 ---
 import Base from "../layouts/Base.astro";
-import EmConstrucao from "../components/EmConstrucao.astro";
+import { cellToBoundary, cellToLatLng } from "h3-js";
+import { decimal, inteiro, lerResumo, periodoBR, registros } from "../lib/paineis";
+
+const resumo = lerResumo("mapa/hexagonos.json");
+type Hex = {
+  tile_id: string;
+  embarques: number;
+  madrugada: number;
+  pico_manha: number;
+  entrepico: number;
+  pico_tarde: number;
+  noite: number;
+};
+const hexs = registros<Hex>(resumo);
+
+const MEDIDAS: { chave: string; rotulo: string }[] = [
+  { chave: "embarques", rotulo: "Dia inteiro" },
+  { chave: "pico_manha", rotulo: "Pico da manhã (5h–8h59)" },
+  { chave: "entrepico", rotulo: "Entrepico (9h–15h59)" },
+  { chave: "pico_tarde", rotulo: "Pico da tarde (16h–19h59)" },
+  { chave: "noite", rotulo: "Noite (20h–23h59)" },
+  { chave: "madrugada", rotulo: "Madrugada (0h–4h59)" },
+];
+// Rampa sequencial de um tom (azul do site), do claro ao escuro: mais embarques, mais escuro.
+const RAMPA = ["#dbe7f3", "#a9c6e3", "#6f9fcf", "#3a74b0", "#0e2c4f"];
+
+// Faixas por quantis (cada cor tem ~1/5 dos hexágonos com embarque), calculadas por medida.
+const cortes: Record<string, number[]> = {};
+for (const m of MEDIDAS) {
+  const v = hexs.map((h) => Number(h[m.chave as keyof Hex]) || 0).filter((x) => x > 0).sort((a, b) => a - b);
+  cortes[m.chave] = [0.2, 0.4, 0.6, 0.8].map((q) => v[Math.floor(q * (v.length - 1))] ?? 0);
+}
+const faixa = (chave: string, v: number) => {
+  const c = cortes[chave];
+  return v <= 0 ? -1 : c.filter((x) => v > x).length;
+};
+
+// Projeção simples (equiretangular com correção pela latitude do Rio): suficiente para a cidade.
+const COS = Math.cos((-22.9 * Math.PI) / 180);
+const pontos = hexs.map((h) => cellToBoundary(h.tile_id).map(([lat, lng]) => [lng * COS, -lat]));
+const xs = pontos.flat().map((p) => p[0]);
+const ys = pontos.flat().map((p) => p[1]);
+const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+const L = 1000;
+const esc = L / Math.max(x1 - x0, 1e-9);
+const A = Math.round((y1 - y0) * esc);
+const d = pontos.map(
+  (p) => "M" + p.map(([x, y]) => `${((x - x0) * esc).toFixed(1)},${((y - y0) * esc).toFixed(1)}`).join("L") + "Z",
+);
+const topo = [...hexs]
+  .sort((a, b) => b.embarques - a.embarques)
+  .slice(0, 20)
+  .map((h) => ({ ...h, centro: cellToLatLng(h.tile_id) }));
+const legenda = (chave: string) => {
+  const c = cortes[chave];
+  return [`até ${inteiro(c[0])}`, `${inteiro(c[0])} a ${inteiro(c[1])}`, `${inteiro(c[1])} a ${inteiro(c[2])}`, `${inteiro(c[2])} a ${inteiro(c[3])}`, `mais de ${inteiro(c[3])}`];
+};
 ---
 
 <Base titulo="Mapa de calor">
-  <EmConstrucao
-    itens={[
-      "Mapa da cidade dividido em hexágonos de cerca de 0,1 km², coloridos pela quantidade de embarques",
-      "Filtro de datas (de… até…) que atualiza o mapa, o total de embarques no período, a média por dia e o número de hexágonos com embarque",
-      "Filtros por bairro, Área de Planejamento (AP) e região, além de faixa horária e modo (ônibus, BRT, van)",
-    ]}
-    fontes={[
-      "embarques do Jaé por hexágono e hora (rj-smtr.bilhetagem.passageiro_tile_hora)",
-      "limites de bairros, APs e regiões do Escritório de Dados (datario.dados_mestres.bairro)",
-    ]}
-    observacao="Para proteger a privacidade, hexágonos com menos de 10 embarques no dia não aparecem no mapa; o total deles entra nos números do período."
-  />
+  {
+    hexs.length === 0 ? (
+      <section class="chamada chamada--aviso">
+        <span class="chamada__rotulo">Sem dados no período</span>
+        <p>O robô ainda não trouxe os embarques por região. Esta aba se preenche na próxima atualização.</p>
+      </section>
+    ) : (
+      <>
+        <div class="chamada">
+          <span class="chamada__rotulo">Como ler</span>
+          <p>
+            Cada hexágono cobre cerca de 0,1 km² (uns 14 campos de futebol). A cor mostra a
+            <strong> média de embarques por dia</strong> no Jaé {periodoBR(resumo?.periodo)}: quanto mais
+            escuro, mais embarques. Hexágonos com menos de 10 embarques no dia ficam de fora, para
+            proteger a privacidade. Passe o mouse sobre um hexágono para ver o número.
+          </p>
+        </div>
+
+        <div class="filtros" style="grid-template-columns: minmax(0, 320px)">
+          <div>
+            <label for="f-faixa-dia">Horário</label>
+            <select id="f-faixa-dia">
+              {MEDIDAS.map((m) => <option value={m.chave}>{m.rotulo}</option>)}
+            </select>
+          </div>
+        </div>
+
+        <figure class="grafico mapa">
+          <figcaption id="titulo-mapa">Embarques por dia, em média, por hexágono</figcaption>
+          <svg viewBox={`0 0 ${L} ${A}`} role="img" aria-labelledby="titulo-mapa" id="mapa-svg">
+            {hexs.map((h, i) => {
+              const b = faixa("embarques", h.embarques);
+              return (
+                <path
+                  d={d[i]}
+                  fill={b < 0 ? "#f1f4f7" : RAMPA[b]}
+                  data-hex={i}
+                  {...Object.fromEntries(MEDIDAS.map((m) => [`data-${m.chave}`, String(h[m.chave as keyof Hex] ?? 0)]))}
+                >
+                  <title>{`${decimal(h.embarques, 0)} embarques por dia`}</title>
+                </path>
+              );
+            })}
+          </svg>
+          <div class="mapa__legenda" id="mapa-legenda" aria-label="Legenda">
+            {legenda("embarques").map((t, i) => (
+              <span><i style={`background:${RAMPA[i]}`} aria-hidden="true" />{t}</span>
+            ))}
+            <span class="nota-de-rodape">embarques por dia</span>
+          </div>
+        </figure>
+
+        <h2 id="mais-movimentados">Os 20 hexágonos com mais embarques</h2>
+        <div class="tabela-rolagem">
+          <table>
+            <caption class="visualmente-oculto">Hexágonos com mais embarques por dia</caption>
+            <thead>
+              <tr>
+                <th scope="col">Posição</th>
+                <th scope="col">Centro (latitude, longitude)</th>
+                <th scope="col" class="num">Embarques por dia</th>
+                <th scope="col" class="num">Pico da manhã</th>
+                <th scope="col" class="num">Pico da tarde</th>
+              </tr>
+            </thead>
+            <tbody>
+              {topo.map((h, i) => (
+                <tr>
+                  <th scope="row">{i + 1}º</th>
+                  <td>
+                    <a href={`https://www.openstreetmap.org/?mlat=${h.centro[0]}&mlon=${h.centro[1]}#map=17/${h.centro[0]}/${h.centro[1]}`}>
+                      {h.centro[0].toFixed(5)}, {h.centro[1].toFixed(5)}
+                    </a>
+                  </td>
+                  <td class="num">{inteiro(h.embarques)}</td>
+                  <td class="num">{inteiro(h.pico_manha)}</td>
+                  <td class="num">{inteiro(h.pico_tarde)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p class="nota-de-rodape">
+          Fonte: <code>rj-smtr.bilhetagem.passageiro_tile_hora</code> (SMTR). O desenho de cada hexágono vem
+          do índice H3 (resolução 9) de cada região.
+        </p>
+
+        <script is:inline define:vars={{ cortes, RAMPA, MEDIDAS }}>
+          const svg = document.getElementById("mapa-svg");
+          const sel = document.getElementById("f-faixa-dia");
+          const leg = document.getElementById("mapa-legenda");
+          const fmt = (v) => Math.round(v).toLocaleString("pt-BR");
+          sel?.addEventListener("change", () => {
+            const chave = sel.value;
+            const c = cortes[chave];
+            svg.querySelectorAll("path").forEach((p) => {
+              const v = Number(p.getAttribute("data-" + chave)) || 0;
+              const b = v <= 0 ? -1 : c.filter((x) => v > x).length;
+              p.setAttribute("fill", b < 0 ? "#f1f4f7" : RAMPA[b]);
+              p.querySelector("title").textContent = fmt(v) + " embarques por dia";
+            });
+            const t = ["até " + fmt(c[0]), fmt(c[0]) + " a " + fmt(c[1]), fmt(c[1]) + " a " + fmt(c[2]), fmt(c[2]) + " a " + fmt(c[3]), "mais de " + fmt(c[3])];
+            leg.querySelectorAll("span:not(.nota-de-rodape)").forEach((s, i) => {
+              s.lastChild.textContent = t[i];
+            });
+            const m = MEDIDAS.find((x) => x.chave === chave);
+            document.getElementById("titulo-mapa").textContent = "Embarques por dia, em média, por hexágono — " + m.rotulo;
+          });
+        </script>
+      </>
+    )
+  }
 </Base>

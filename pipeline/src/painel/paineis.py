@@ -252,9 +252,41 @@ def fiscalizacao(base: Path) -> dict[str, dict]:
     return saida
 
 
+# ---------------------------------------------------------------- mapa de calor
+
+FAIXAS_DO_DIA = ["madrugada", "pico_manha", "entrepico", "pico_tarde", "noite"]
+
+
+def mapa(base: Path) -> dict[str, dict]:
+    """Embarques por hexágono (média por dia no período recente), por faixa do dia.
+
+    Hexágonos com menos de 10 embarques no dia já ficam de fora na origem (privacidade).
+    """
+    t, _, fim = _ler("jae_hexagono_dia", base, ["data", "tile_id", "embarques", *FAIXAS_DO_DIA])
+    if t is None:
+        return {}
+    recente = _janela(t, fim)
+    dias = len(set(recente["data"].to_pylist()))
+    if not dias:
+        return {}
+    soma = _soma(recente, ["tile_id"], ["embarques", *FAIXAS_DO_DIA])
+    linhas = [
+        [r["tile_id"], *[round(r[c] / dias, 1) for c in ["embarques", *FAIXAS_DO_DIA]]]
+        for r in soma.to_pylist()
+    ]
+    return {
+        "mapa/hexagonos.json": {
+            "periodo": _periodo(fim - timedelta(days=DIAS_RECENTES - 1), fim),
+            "dias": dias,
+            "colunas": ["tile_id", "embarques", *FAIXAS_DO_DIA],
+            "linhas": linhas,
+        }
+    }
+
+
 def preparar(base: Path) -> dict[str, dict]:
     """Todos os resumos, com o caminho relativo de cada arquivo JSON do site."""
     saida: dict[str, dict] = {}
-    for parte in (demanda, gratuidade, subsidio, fiscalizacao):
+    for parte in (demanda, gratuidade, subsidio, fiscalizacao, mapa):
         saida.update(parte(base))
     return saida

@@ -1,18 +1,133 @@
 ---
 import Base from "../layouts/Base.astro";
-import EmConstrucao from "../components/EmConstrucao.astro";
+import BuscaTabela from "../components/BuscaTabela.astro";
+import GraficoBarras from "../components/GraficoBarras.astro";
+import { compacto, inteiro, lerResumo, mesCurto, percentual, periodoBR, registros } from "../lib/paineis";
+
+const porTransacao = lerResumo("gratuidade/mensal_transacao.json");
+const porUsuario = lerResumo("gratuidade/mensal_usuario.json");
+const porLinha = lerResumo("gratuidade/linhas.json");
+
+type Mensal = { mes: string; embarques: number } & Record<string, unknown>;
+const tabelaMensal = (r: typeof porTransacao, chave: string) => {
+  const regs = registros<Mensal>(r);
+  const meses = [...new Set(regs.map((x) => x.mes))].sort();
+  const cats = [...new Set(regs.map((x) => String(x[chave])))];
+  const valor = (m: string, c: string) =>
+    regs.filter((x) => x.mes === m && String(x[chave]) === c).reduce((s, x) => s + x.embarques, 0);
+  const totalMes = (m: string) => regs.filter((x) => x.mes === m).reduce((s, x) => s + x.embarques, 0);
+  const totalCat = (c: string) => regs.filter((x) => String(x[chave]) === c).reduce((s, x) => s + x.embarques, 0);
+  cats.sort((a, b) => totalCat(b) - totalCat(a));
+  return { meses, cats, valor, totalMes };
+};
+const tr = tabelaMensal(porTransacao, "tipo_transacao");
+const us = tabelaMensal(porUsuario, "tipo_usuario");
+// Categoria de gratuidade, se a fonte tiver uma com esse nome (não se inventa a classificação).
+const catGratuidade = tr.cats.find((c) => c.toLowerCase().includes("gratuid"));
+const tipos = porLinha?.tipos ?? [];
+const linhas = (porLinha?.linhas ?? []) as unknown[][];
+const ultimos = tr.meses.slice(-12);
 ---
 
 <Base titulo="Gratuidade e integração">
-  <EmConstrucao
-    itens={[
-      "Percentual de gratuidades em cada linha, por tipo de usuário (estudante, idoso, pessoa com deficiência etc.)",
-      "Percentual de embarques com integração em cada linha",
-      "Pares de linhas com mais baldeações, quando a SMTR concluir a fase de teste dessa tabela",
-    ]}
-    fontes={[
-      "embarques do Jaé por tipo de transação (rj-smtr.bilhetagem.passageiro_hora)",
-      "integrações (rj-smtr.bilhetagem.integracao, marcada pela SMTR como em fase de teste)",
-    ]}
-  />
+  {
+    !porTransacao ? (
+      <section class="chamada chamada--aviso">
+        <span class="chamada__rotulo">Sem dados no período</span>
+        <p>O robô ainda não trouxe os tipos de embarque do Jaé. Esta aba se preenche na próxima atualização.</p>
+      </section>
+    ) : (
+      <>
+        <div class="chamada">
+          <span class="chamada__rotulo">Como ler</span>
+          <p>
+            Os embarques do Jaé separados como o próprio sistema classifica: pelo <strong>tipo de
+            transação</strong> (passagem paga, gratuidade, integração etc.) e pelo <strong>tipo de
+            usuário</strong>. As categorias e os nomes são os da fonte, sem reclassificação. Período:
+            {" "}{periodoBR(porTransacao.periodo)}.
+          </p>
+        </div>
+
+        {catGratuidade && (
+          <GraficoBarras
+            titulo={`Participação de “${catGratuidade}” nos embarques, por mês`}
+            rotulos={tr.meses.map(mesCurto)}
+            valores={tr.meses.map((m) => (tr.totalMes(m) ? (tr.valor(m, catGratuidade) / tr.totalMes(m)) * 100 : null))}
+            formatar={(v) => `${v.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`}
+          />
+        )}
+
+        <h2 id="transacao">Por tipo de transação (últimos 12 meses)</h2>
+        <div class="tabela-rolagem">
+          <table>
+            <caption class="visualmente-oculto">Embarques por tipo de transação e mês</caption>
+            <thead>
+              <tr>
+                <th scope="col">Tipo de transação</th>
+                {ultimos.map((m) => <th scope="col" class="num">{mesCurto(m)}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {tr.cats.map((c) => (
+                <tr>
+                  <th scope="row">{c}</th>
+                  {ultimos.map((m) => <td class="num">{compacto(tr.valor(m, c))}</td>)}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <h2 id="usuario">Por tipo de usuário (últimos 12 meses)</h2>
+        <div class="tabela-rolagem">
+          <table>
+            <caption class="visualmente-oculto">Embarques por tipo de usuário e mês</caption>
+            <thead>
+              <tr>
+                <th scope="col">Tipo de usuário</th>
+                {us.meses.slice(-12).map((m) => <th scope="col" class="num">{mesCurto(m)}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {us.cats.map((c) => (
+                <tr>
+                  <th scope="row">{c}</th>
+                  {us.meses.slice(-12).map((m) => <td class="num">{compacto(us.valor(m, c))}</td>)}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <h2 id="linhas">Por linha ({periodoBR(porLinha?.periodo)})</h2>
+        <BuscaTabela alvo="tabela-gratuidade" rotulo="Buscar linha ou consórcio" exemplo="Ex.: 485" />
+        <div class="tabela-rolagem tabela-alta">
+          <table id="tabela-gratuidade">
+            <caption class="visualmente-oculto">Participação de cada tipo de transação por linha</caption>
+            <thead>
+              <tr>
+                <th scope="col">Linha (Jaé)</th>
+                <th scope="col">Modo</th>
+                <th scope="col">Consórcio</th>
+                <th scope="col" class="num">Embarques</th>
+                {tipos.map((t) => <th scope="col" class="num">{t} (%)</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {linhas.map((l) => (
+                <tr>
+                  <th scope="row" class="sigla">{String(l[2])}</th>
+                  <td>{String(l[0])}</td>
+                  <td>{String(l[1])}</td>
+                  <td class="num">{inteiro(l[3])}</td>
+                  {tipos.map((_, i) => <td class="num">{percentual(l[4 + i], l[3])}</td>)}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p class="nota-de-rodape">Fonte: <code>rj-smtr.bilhetagem.passageiro_hora</code> (SMTR).</p>
+      </>
+    )
+  }
 </Base>
