@@ -7,6 +7,7 @@ Git: é sempre refeita a partir do histórico, que é a fonte da verdade.
 from __future__ import annotations
 
 import json
+import os
 import shutil
 from datetime import datetime
 from pathlib import Path
@@ -128,4 +129,12 @@ def preparar(raiz: Path | None = None, destino: Path | None = None) -> list[str]
     for caminho, dados in paineis.preparar(raiz / "dados" / "historico").items():
         _json(destino / caminho, dados)
         feitos.append(f"{caminho} ({len(dados.get('linhas', []))} linhas)")
+
+    # USO INTERNO: só no computador do gabinete, nunca no build da publicação (GitHub).
+    pasta_interna = raiz / "dados-sensiveis" / "frota"
+    if pasta_interna.is_dir() and os.environ.get("GITHUB_ACTIONS") != "true":
+        for arquivo in sorted(pasta_interna.glob("*.json")):
+            (destino / "interno").mkdir(exist_ok=True)
+            shutil.copy2(arquivo, (destino / "interno").joinpath(arquivo.name))
+            feitos.append(f"interno/{arquivo.name} (uso interno, fora do Git)")
     return feitos

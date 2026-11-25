@@ -1,0 +1,44 @@
+# USO INTERNO. Busca os dados por veículo (placa, permissão, autos de infração) e os entrega
+# como artefato temporário desta execução. NADA é gravado no repositório nem publicado.
+# Para trazer ao computador: `uv run --project pipeline python -m painel baixar-interno`.
+name: Dados internos
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "41 10 * * *" # todo dia, 7h41 em Brasília (depois da atualização diária)
+
+permissions:
+  contents: read
+  actions: read
+  id-token: write
+
+concurrency:
+  group: dados-internos
+  cancel-in-progress: false
+
+jobs:
+  interno:
+    name: Buscar dados por veículo
+    # Só roda com o repositório privado: com ele público, o artefato ficaria aberto a todos.
+    if: github.event.repository.private
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+      - uses: astral-sh/setup-uv@v6
+      - name: Buscar
+        env:
+          GCP_PROJECT: ${{ vars.GCP_PROJECT }}
+        run: uv run --project pipeline --locked python -m painel interno --saida "$RUNNER_TEMP/interno"
+      - name: Entregar como artefato (apagado em 3 dias)
+        uses: actions/upload-artifact@v4
+        with:
+          name: dados-internos
+          path: ${{ runner.temp }}/interno/
+          retention-days: 3
+          if-no-files-found: error

@@ -24,6 +24,28 @@ para listar.
 
 Todas as fontes diárias começam em 01/10/2024 (início do 4T/2024, linha de base do IQT).
 
+## Camada de uso interno (por veículo, fora do Git)
+
+Consultas em `pipeline/src/painel/consultas_internas/`. Leem placa e permissão, por isso o
+resultado nunca entra no repositório nem no site publicado (ver `CLAUDE.md`).
+
+| Consulta | Tabela de origem | Janela |
+|---|---|---|
+| `frota` | `rj-smtr.cadastro.veiculo_licenciamento_dia` (dia mais recente) | 15 dias |
+| `autuacoes_veiculo` | `rj-smtr.monitoramento.autuacao_disciplinar_historico` | 365 dias |
+| `lacres_veiculo` | `rj-smtr.monitoramento.veiculo_fiscalizacao_lacre` | 730 dias |
+| `viagens_veiculo` | `rj-smtr.subsidio.viagem_classificada` | 30 dias |
+
+Como usar: no GitHub, Actions → **Dados internos** → Run workflow (também roda todo dia às
+7h41). Depois, no computador do gabinete:
+
+```
+uv run --project pipeline python -m painel baixar-interno
+uv run --project pipeline python -m painel preparar-site
+```
+
+O artefato do GitHub é apagado em 3 dias. Os arquivos ficam em `dados-sensiveis/frota/`.
+
 ## Relatórios do IQT (PDF)
 
 Publicados pela SMTR em `transportes.prefeitura.rio`. Os originais ficam em `dados/fontes/iqt/`;

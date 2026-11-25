@@ -283,6 +283,29 @@ def cmd_preparar_site(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_interno(args: argparse.Namespace) -> int:
+    """USO INTERNO: busca os dados por veículo. Nunca grava dentro de `dados/`."""
+    from painel import interno
+    from painel.bigquery import ClienteBigQuery
+
+    destino = Path(args.saida) if args.saida else interno.PASTA_LOCAL
+    if destino.resolve().is_relative_to(config.DADOS.resolve()):
+        print("A pasta de saída não pode ficar dentro de dados/ (vai para o Git).")
+        return 1
+    itens = interno.coletar(ClienteBigQuery(), destino)
+    # O resumo do GitHub mostra só contagens, nunca placas.
+    _escrever_resumo("## Dados internos\n\n" + "\n".join(f"- {i}" for i in itens), args.resumo)
+    return 1 if all(i.startswith("❌") for i in itens) else 0
+
+
+def cmd_baixar_interno(args: argparse.Namespace) -> int:
+    from painel import interno
+
+    execucao = interno.baixar()
+    print(f"Dados internos da execução {execucao} salvos em {interno.PASTA_LOCAL}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="painel", description="Robô de dados do painel")
     sub = parser.add_subparsers(dest="comando", required=True)
@@ -320,6 +343,14 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("preparar-site", help="gera site/public/dados a partir do histórico")
     p.add_argument("--destino", help="pasta de saída (padrão: site/public/dados)")
     p.set_defaults(func=cmd_preparar_site)
+
+    p = sub.add_parser("interno", help="USO INTERNO: busca dados por veículo (fora do Git)")
+    p.add_argument("--saida", help="pasta de saída (padrão: dados-sensiveis/frota)")
+    p.add_argument("--resumo", help="arquivo onde anexar o relatório em Markdown")
+    p.set_defaults(func=cmd_interno)
+
+    p = sub.add_parser("baixar-interno", help="baixa do GitHub os dados internos mais recentes")
+    p.set_defaults(func=cmd_baixar_interno)
 
     p = sub.add_parser("fontes", help="lista as fontes cadastradas")
     p.set_defaults(

@@ -1,0 +1,289 @@
+---
+// USO INTERNO. Esta página só tem conteúdo no computador do gabinete, com os dados baixados por
+// `python -m painel baixar-interno` (pasta dados-sensiveis/, fora do Git). No build da publicação
+// ela mostra só o aviso abaixo e nenhuma placa.
+import Base from "../layouts/Base.astro";
+import Cartoes from "../components/Cartoes.astro";
+import BuscaTabela from "../components/BuscaTabela.astro";
+import { compacto, decimal, inteiro, lerResumo, percentual, periodoBR, reais, registros } from "../lib/paineis";
+
+const rFrota = lerResumo("interno/frota.json");
+const rAutos = lerResumo("interno/autuacoes_veiculo.json");
+const rLacres = lerResumo("interno/lacres_veiculo.json");
+const rViagens = lerResumo("interno/viagens_veiculo.json");
+
+type Veiculo = {
+  data: string; id_veiculo: string; placa: string; modo: string; permissao: string;
+  ano_fabricacao: number | null; carroceria: string | null; nome_chassi: string | null;
+  tipo_veiculo: string | null; status: string | null; data_ultima_vistoria: string | null;
+  ultima_situacao: string | null; tecnologia: string | null; tipo_combustivel: string | null;
+  indicador_ar_condicionado: boolean | null; indicador_elevador: boolean | null;
+  indicador_veiculo_lacrado: boolean | null;
+};
+type Auto = {
+  data: string; id_auto_infracao: string; infracao: string; modo: string | null; servico: string | null;
+  permissao: string | null; placa: string | null; valor: number | null; situacao: string | null;
+  data_pagamento: string | null;
+};
+type Lacre = { id_veiculo: string; placa: string | null; consorcio: string | null; data_inicio_lacre: string; data_fim_lacre: string | null; id_auto_infracao: string | null };
+type Viagem = { id_veiculo: string; placa: string | null; servico: string; tipo_viagem: string | null; viagens: number; km: number; viagens_tecnologia_diferente: number };
+
+const frota = registros<Veiculo>(rFrota);
+const autos = registros<Auto>(rAutos).sort((a, b) => (b.data ?? "").localeCompare(a.data ?? ""));
+const lacres = registros<Lacre>(rLacres).sort((a, b) => b.data_inicio_lacre.localeCompare(a.data_inicio_lacre));
+const viagens = registros<Viagem>(rViagens);
+
+// A placa liga as tabelas (autos só trazem placa). Normaliza: maiúsculas, sem hífen nem espaço.
+const norm = (p: string | null | undefined) => (p ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+
+type Soma = { autos: number; valor: number; pagos: number; lacres: number; lacrado: boolean; viagens: number; km: number; tecDif: number; linhas: Map<string, number> };
+const nova = (): Soma => ({ autos: 0, valor: 0, pagos: 0, lacres: 0, lacrado: false, viagens: 0, km: 0, tecDif: 0, linhas: new Map() });
+const porPlaca = new Map<string, Soma>();
+const soma = (p: string) => {
+  const k = norm(p);
+  if (!porPlaca.has(k)) porPlaca.set(k, nova());
+  return porPlaca.get(k)!;
+};
+for (const a of autos) {
+  if (!a.placa) continue;
+  const s = soma(a.placa);
+  s.autos += 1;
+  s.valor += a.valor ?? 0;
+  if (a.data_pagamento) s.pagos += 1;
+}
+for (const l of lacres) {
+  if (!l.placa) continue;
+  const s = soma(l.placa);
+  s.lacres += 1;
+  if (!l.data_fim_lacre) s.lacrado = true;
+}
+for (const v of viagens) {
+  if (!v.placa) continue;
+  const s = soma(v.placa);
+  s.viagens += v.viagens;
+  s.km += v.km ?? 0;
+  s.tecDif += v.viagens_tecnologia_diferente ?? 0;
+  s.linhas.set(v.servico, (s.linhas.get(v.servico) ?? 0) + v.viagens);
+}
+const principais = (m: Map<string, number>) =>
+  [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => k).join(", ");
+
+const anoAtual = Number((rFrota?.periodo?.fim ?? new Date().toISOString()).slice(0, 4));
+const idades = frota.map((v) => v.ano_fabricacao).filter((x): x is number => typeof x === "number");
+const idadeMedia = idades.length ? anoAtual - idades.reduce((s, x) => s + x, 0) / idades.length : null;
+const comAr = frota.filter((v) => v.indicador_ar_condicionado === true).length;
+const lacradosAgora = frota.filter((v) => v.indicador_veiculo_lacrado === true).length;
+const valorAutos = autos.reduce((s, a) => s + (a.valor ?? 0), 0);
+
+// Ranking de placas por autos de infração e por permissão (operador).
+const placasAutos = [...porPlaca.entries()].filter(([, s]) => s.autos > 0).sort((a, b) => b[1].autos - a[1].autos);
+const cadastro = new Map(frota.map((v) => [norm(v.placa), v]));
+const porPermissao = new Map<string, { autos: number; valor: number; placas: Set<string> }>();
+for (const a of autos) {
+  const k = a.permissao ?? "(não informada)";
+  const p = porPermissao.get(k) ?? { autos: 0, valor: 0, placas: new Set<string>() };
+  p.autos += 1;
+  p.valor += a.valor ?? 0;
+  if (a.placa) p.placas.add(norm(a.placa));
+  porPermissao.set(k, p);
+}
+const permissoes = [...porPermissao.entries()].sort((a, b) => b[1].autos - a[1].autos);
+const sim = (b: boolean | null) => (b === true ? "Sim" : b === false ? "Não" : "—");
+const data = (d: string | null | undefined) => (d ? d.slice(0, 10).split("-").reverse().join("/") : "—");
+---
+
+<Base titulo="Frota (uso interno)">
+  <section class="chamada chamada--aviso">
+    <span class="chamada__rotulo">⚠ Uso interno do gabinete</span>
+    <p>
+      Esta aba mostra cada veículo pela placa e permissão. São dados abertos da Prefeitura, mas
+      identificam veículos e permissionários: <strong>não publique nem compartilhe esta tela</strong>.
+      Os dados ficam só neste computador (pasta <code>dados-sensiveis/</code>, fora do Git) e nunca
+      vão para o site publicado.
+    </p>
+  </section>
+
+  {
+    !rFrota && !rAutos ? (
+      <section class="chamada">
+        <span class="chamada__rotulo">Sem dados neste computador</span>
+        <p>
+          Para preencher: no GitHub, rode o fluxo <strong>Dados internos</strong> (Actions); depois,
+          no terminal, <code>uv run --project pipeline python -m painel baixar-interno</code> e
+          <code> python -m painel preparar-site</code>.
+        </p>
+      </section>
+    ) : (
+      <>
+        <Cartoes
+          itens={[
+            { valor: inteiro(frota.length), rotulo: `veículos licenciados em ${data(frota[0]?.data)}` },
+            { valor: idadeMedia === null ? "—" : `${decimal(idadeMedia, 1)} anos`, rotulo: "idade média (pelo ano de fabricação)" },
+            { valor: percentual(comAr, frota.length), rotulo: "com ar-condicionado no cadastro" },
+            { valor: inteiro(lacradosAgora), rotulo: "marcados como lacrados no cadastro" },
+            { valor: compacto(autos.length), rotulo: `autos de infração ${periodoBR(rAutos?.periodo)}` },
+            { valor: reais(valorAutos), rotulo: "valor desses autos" },
+          ]}
+        />
+
+        <h2 id="veiculos">Cada veículo</h2>
+        <p>
+          Autos: {periodoBR(rAutos?.periodo)}. Viagens: {periodoBR(rViagens?.periodo)} (como a SMTR as
+          classificou para o subsídio). “Viagens com tecnologia diferente”: viagens em que o ônibus
+          usado não era do tipo exigido para a linha.
+        </p>
+        <BuscaTabela alvo="tabela-frota" rotulo="Buscar placa, número do ônibus, permissão ou linha" exemplo="Ex.: KXZ1A23, A12345, 485" />
+        <div class="tabela-rolagem tabela-alta">
+          <table id="tabela-frota">
+            <caption class="visualmente-oculto">Cadastro e ocorrências por veículo</caption>
+            <thead>
+              <tr>
+                <th scope="col">Placa</th>
+                <th scope="col">Nº do ônibus</th>
+                <th scope="col">Permissão</th>
+                <th scope="col">Modo</th>
+                <th scope="col">Tipo</th>
+                <th scope="col" class="num">Ano</th>
+                <th scope="col">Ar-cond.</th>
+                <th scope="col">Última vistoria</th>
+                <th scope="col">Situação</th>
+                <th scope="col" class="num">Autos</th>
+                <th scope="col" class="num">Valor dos autos</th>
+                <th scope="col" class="num">Lacres</th>
+                <th scope="col" class="num">Viagens</th>
+                <th scope="col" class="num">Viagens c/ tecnologia diferente</th>
+                <th scope="col">Linhas principais</th>
+              </tr>
+            </thead>
+            <tbody>
+              {frota.map((v) => {
+                const s = porPlaca.get(norm(v.placa)) ?? nova();
+                return (
+                  <tr>
+                    <th scope="row" class="sigla">{v.placa}</th>
+                    <td>{v.id_veiculo}</td>
+                    <td>{v.permissao ?? "—"}</td>
+                    <td>{v.modo}</td>
+                    <td>{v.tipo_veiculo ?? "—"}</td>
+                    <td class="num">{v.ano_fabricacao ?? "—"}</td>
+                    <td>{sim(v.indicador_ar_condicionado)}</td>
+                    <td>{data(v.data_ultima_vistoria)}</td>
+                    <td>{v.indicador_veiculo_lacrado ? "⚠ Lacrado" : (v.status ?? "—")}</td>
+                    <td class="num">{inteiro(s.autos)}</td>
+                    <td class="num">{reais(s.valor)}</td>
+                    <td class="num">{inteiro(s.lacres)}</td>
+                    <td class="num">{inteiro(s.viagens)}</td>
+                    <td class="num">{s.viagens ? `${inteiro(s.tecDif)} (${percentual(s.tecDif, s.viagens)})` : "—"}</td>
+                    <td>{principais(s.linhas) || "—"}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+
+        <h2 id="placas-autos">As 50 placas com mais autos de infração</h2>
+        <div class="tabela-rolagem">
+          <table>
+            <caption class="visualmente-oculto">Placas com mais autos</caption>
+            <thead>
+              <tr>
+                <th scope="col">Posição</th><th scope="col">Placa</th><th scope="col">Nº do ônibus</th>
+                <th scope="col">Permissão</th><th scope="col" class="num">Autos</th>
+                <th scope="col" class="num">Valor</th><th scope="col" class="num">Pagos</th>
+              </tr>
+            </thead>
+            <tbody>
+              {placasAutos.slice(0, 50).map(([p, s], i) => {
+                const v = cadastro.get(p);
+                return (
+                  <tr>
+                    <th scope="row">{i + 1}º</th>
+                    <td class="sigla">{p}</td>
+                    <td>{v?.id_veiculo ?? "— (fora do cadastro atual)"}</td>
+                    <td>{v?.permissao ?? "—"}</td>
+                    <td class="num">{inteiro(s.autos)}</td>
+                    <td class="num">{reais(s.valor)}</td>
+                    <td class="num">{percentual(s.pagos, s.autos)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+
+        <h2 id="permissoes">Autos por permissão</h2>
+        <BuscaTabela alvo="tabela-permissoes" rotulo="Buscar permissão" exemplo="Ex.: número da permissão" />
+        <div class="tabela-rolagem tabela-alta">
+          <table id="tabela-permissoes">
+            <caption class="visualmente-oculto">Autos de infração por permissão</caption>
+            <thead>
+              <tr><th scope="col">Permissão</th><th scope="col" class="num">Autos</th><th scope="col" class="num">Valor</th><th scope="col" class="num">Placas autuadas</th></tr>
+            </thead>
+            <tbody>
+              {permissoes.map(([k, p]) => (
+                <tr><th scope="row">{k}</th><td class="num">{inteiro(p.autos)}</td><td class="num">{reais(p.valor)}</td><td class="num">{inteiro(p.placas.size)}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <h2 id="autos">Autos de infração ({periodoBR(rAutos?.periodo)})</h2>
+        <BuscaTabela alvo="tabela-autos" rotulo="Buscar placa, linha, código ou situação" exemplo="Ex.: KXZ1A23" />
+        <div class="tabela-rolagem tabela-alta">
+          <table id="tabela-autos">
+            <caption class="visualmente-oculto">Autos de infração individuais</caption>
+            <thead>
+              <tr>
+                <th scope="col">Data</th><th scope="col">Auto</th><th scope="col">Placa</th>
+                <th scope="col">Permissão</th><th scope="col">Linha</th><th scope="col">Código da infração</th>
+                <th scope="col" class="num">Valor</th><th scope="col">Situação</th><th scope="col">Pagamento</th>
+              </tr>
+            </thead>
+            <tbody>
+              {autos.map((a) => (
+                <tr>
+                  <td>{data(a.data)}</td><td>{a.id_auto_infracao}</td><th scope="row" class="sigla">{a.placa ?? "—"}</th>
+                  <td>{a.permissao ?? "—"}</td><td>{a.servico ?? "—"}</td><td>{a.infracao}</td>
+                  <td class="num">{reais(a.valor)}</td><td>{a.situacao ?? "—"}</td><td>{data(a.data_pagamento)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        {lacres.length > 0 && (
+          <>
+            <h2 id="lacres">Lacres ({periodoBR(rLacres?.periodo)})</h2>
+            <BuscaTabela alvo="tabela-lacres" rotulo="Buscar placa, ônibus ou consórcio" exemplo="Ex.: Intersul" />
+            <div class="tabela-rolagem tabela-alta">
+              <table id="tabela-lacres">
+                <caption class="visualmente-oculto">Veículos lacrados</caption>
+                <thead>
+                  <tr><th scope="col">Início</th><th scope="col">Fim</th><th scope="col">Placa</th><th scope="col">Nº do ônibus</th><th scope="col">Consórcio</th><th scope="col">Auto</th></tr>
+                </thead>
+                <tbody>
+                  {lacres.map((l) => (
+                    <tr>
+                      <td>{data(l.data_inicio_lacre)}</td>
+                      <td>{l.data_fim_lacre ? data(l.data_fim_lacre) : "⚠ ainda lacrado"}</td>
+                      <th scope="row" class="sigla">{l.placa ?? "—"}</th>
+                      <td>{l.id_veiculo}</td><td>{l.consorcio ?? "—"}</td><td>{l.id_auto_infracao ?? "—"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+
+        <p class="nota-de-rodape">
+          Fontes (SMTR): <code>rj-smtr.cadastro.veiculo_licenciamento_dia</code>,
+          <code> rj-smtr.monitoramento.autuacao_disciplinar_historico</code>,
+          <code> rj-smtr.monitoramento.veiculo_fiscalizacao_lacre</code> e
+          <code> rj-smtr.subsidio.viagem_classificada</code>. As tabelas se ligam pela placa.
+        </p>
+      </>
+    )
+  }
+</Base>

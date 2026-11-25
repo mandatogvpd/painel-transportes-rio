@@ -1,4 +1,6 @@
 // Menu do painel. Cada item é uma aba (página). `pronta: false` mostra o selo "em construção".
+import fs from "node:fs";
+import path from "node:path";
 
 export interface Aba {
   rotulo: string;
@@ -111,6 +113,19 @@ export const grupos: Grupo[] = [
     ],
   },
 ];
+
+// USO INTERNO: a aba da frota só entra no menu quando os dados internos existem neste computador
+// (nunca no build da publicação, que roda no GitHub sem eles).
+if (fs.existsSync(path.resolve(process.cwd(), "public", "dados", "interno", "frota.json"))) {
+  grupos
+    .find((g) => g.titulo === "Dinheiro e fiscalização")
+    ?.abas.push({
+      rotulo: "Frota (uso interno)",
+      href: "/frota/",
+      resumo: "Cada ônibus pela placa: cadastro, autuações, lacres e viagens. Só no computador do gabinete.",
+      pronta: true,
+    });
+}
 
 export const todasAsAbas: Aba[] = grupos.flatMap((g) => g.abas);
 

@@ -68,6 +68,12 @@ Este projeto é público por definição: tudo aqui, inclusive o histórico, pod
   linha em `docs/FONTES.md`. Toda consulta diária filtra por `@inicio` e `@fim` na coluna de partição.
 - **Privacidade:** nenhuma consulta pode ler placa, CPF/CNPJ, documento, cartão, cliente ou
   transação individual. Só agregados. O teste `test_nenhuma_consulta_traz_dados_pessoais` barra.
+- **Exceção: camada de uso interno** (pedido do gabinete, nov/2026, com o repositório privado).
+  As consultas de `pipeline/src/painel/consultas_internas/` leem placa e permissão dos veículos
+  para a fiscalização. O resultado **nunca** entra no Git nem no site publicado: vai para
+  `dados-sensiveis/` (ignorada pelo Git), chega pelo fluxo "Dados internos" como artefato
+  temporário e a aba `/frota/` só tem conteúdo no computador do gabinete. Nada de CPF, cartão
+  ou cliente, nem nesta camada. Se o repositório voltar a ser público, o fluxo não roda.
 
 ### Código
 - Antes de enviar: `uv run ruff check . && uv run ruff format --check . && uv run pytest`
