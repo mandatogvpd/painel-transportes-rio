@@ -794,3 +794,9 @@ details.bloco > .corpo {
     background: #fff;
   }
 }
+
+/* Tabelas largas de uso interno: uma linha por registro. */
+.tabela-compacta { font-size: 0.85rem; }
+.tabela-compacta th,
+.tabela-compacta td { white-space: nowrap; padding-block: 0.4rem; }
+

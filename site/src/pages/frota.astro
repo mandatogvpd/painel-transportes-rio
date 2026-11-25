@@ -28,7 +28,7 @@ type Auto = {
 type Lacre = { id_veiculo: string; placa: string | null; consorcio: string | null; data_inicio_lacre: string; data_fim_lacre: string | null; id_auto_infracao: string | null };
 type Viagem = { id_veiculo: string; placa: string | null; servico: string; tipo_viagem: string | null; viagens: number; km: number; viagens_tecnologia_diferente: number };
 
-const frota = registros<Veiculo>(rFrota);
+const frotaBruta = registros<Veiculo>(rFrota);
 const autos = registros<Auto>(rAutos).sort((a, b) => (b.data ?? "").localeCompare(a.data ?? ""));
 const lacres = registros<Lacre>(rLacres).sort((a, b) => b.data_inicio_lacre.localeCompare(a.data_inicio_lacre));
 const viagens = registros<Viagem>(rViagens);
@@ -65,6 +65,15 @@ for (const v of viagens) {
   s.tecDif += v.viagens_tecnologia_diferente ?? 0;
   s.linhas.set(v.servico, (s.linhas.get(v.servico) ?? 0) + v.viagens);
 }
+// Primeiro os veículos com mais ocorrências (autos, depois lacres, depois tecnologia diferente).
+const peso = (v: Veiculo) => {
+  const s = porPlaca.get(norm(v.placa));
+  return s ? [s.autos, s.lacres, s.tecDif] : [0, 0, 0];
+};
+const frota = [...frotaBruta].sort((a, b) => {
+  const [x, y] = [peso(a), peso(b)];
+  return y[0] - x[0] || y[1] - x[1] || y[2] - x[2];
+});
 const principais = (m: Map<string, number>) =>
   [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => k).join(", ");
 
@@ -122,7 +131,7 @@ const data = (d: string | null | undefined) => (d ? d.slice(0, 10).split("-").re
             { valor: percentual(comAr, frota.length), rotulo: "com ar-condicionado no cadastro" },
             { valor: inteiro(lacradosAgora), rotulo: "marcados como lacrados no cadastro" },
             { valor: compacto(autos.length), rotulo: `autos de infração ${periodoBR(rAutos?.periodo)}` },
-            { valor: reais(valorAutos), rotulo: "valor desses autos" },
+            { valor: `R$ ${compacto(valorAutos)}`, rotulo: `valor desses autos (${reais(valorAutos)})` },
           ]}
         />
 
@@ -134,7 +143,7 @@ const data = (d: string | null | undefined) => (d ? d.slice(0, 10).split("-").re
         </p>
         <BuscaTabela alvo="tabela-frota" rotulo="Buscar placa, número do ônibus, permissão ou linha" exemplo="Ex.: KXZ1A23, A12345, 485" />
         <div class="tabela-rolagem tabela-alta">
-          <table id="tabela-frota">
+          <table id="tabela-frota" class="tabela-compacta">
             <caption class="visualmente-oculto">Cadastro e ocorrências por veículo</caption>
             <thead>
               <tr>
@@ -229,13 +238,18 @@ const data = (d: string | null | undefined) => (d ? d.slice(0, 10).split("-").re
         </div>
 
         <h2 id="autos">Autos de infração ({periodoBR(rAutos?.periodo)})</h2>
+        <p>
+          Todos os modos fiscalizados pela SMTR (ônibus, táxi, vans, frete, escolar etc.), como na
+          fonte. {inteiro(autos.filter((a) => !a.placa).length)} autos vêm sem placa e não se ligam a
+          um veículo; a busca aceita o modo (ex.: “ONIBUS”).
+        </p>
         <BuscaTabela alvo="tabela-autos" rotulo="Buscar placa, linha, código ou situação" exemplo="Ex.: KXZ1A23" />
         <div class="tabela-rolagem tabela-alta">
-          <table id="tabela-autos">
+          <table id="tabela-autos" class="tabela-compacta">
             <caption class="visualmente-oculto">Autos de infração individuais</caption>
             <thead>
               <tr>
-                <th scope="col">Data</th><th scope="col">Auto</th><th scope="col">Placa</th>
+                <th scope="col">Data</th><th scope="col">Auto</th><th scope="col">Modo</th><th scope="col">Placa</th>
                 <th scope="col">Permissão</th><th scope="col">Linha</th><th scope="col">Código da infração</th>
                 <th scope="col" class="num">Valor</th><th scope="col">Situação</th><th scope="col">Pagamento</th>
               </tr>
@@ -243,7 +257,7 @@ const data = (d: string | null | undefined) => (d ? d.slice(0, 10).split("-").re
             <tbody>
               {autos.map((a) => (
                 <tr>
-                  <td>{data(a.data)}</td><td>{a.id_auto_infracao}</td><th scope="row" class="sigla">{a.placa ?? "—"}</th>
+                  <td>{data(a.data)}</td><td>{a.id_auto_infracao}</td><td>{a.modo ?? "—"}</td><th scope="row" class="sigla">{a.placa ?? "—"}</th>
                   <td>{a.permissao ?? "—"}</td><td>{a.servico ?? "—"}</td><td>{a.infracao}</td>
                   <td class="num">{reais(a.valor)}</td><td>{a.situacao ?? "—"}</td><td>{data(a.data_pagamento)}</td>
                 </tr>
@@ -257,7 +271,7 @@ const data = (d: string | null | undefined) => (d ? d.slice(0, 10).split("-").re
             <h2 id="lacres">Lacres ({periodoBR(rLacres?.periodo)})</h2>
             <BuscaTabela alvo="tabela-lacres" rotulo="Buscar placa, ônibus ou consórcio" exemplo="Ex.: Intersul" />
             <div class="tabela-rolagem tabela-alta">
-              <table id="tabela-lacres">
+              <table id="tabela-lacres" class="tabela-compacta">
                 <caption class="visualmente-oculto">Veículos lacrados</caption>
                 <thead>
                   <tr><th scope="col">Início</th><th scope="col">Fim</th><th scope="col">Placa</th><th scope="col">Nº do ônibus</th><th scope="col">Consórcio</th><th scope="col">Auto</th></tr>
