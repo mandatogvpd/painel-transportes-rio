@@ -1,0 +1,106 @@
+# Robô diário: busca dados novos no data lake da Prefeitura e grava no histórico.
+# Precisa das variáveis do repositório GCP_PROJECT, GCP_WIF_PROVIDER e GCP_SERVICE_ACCOUNT
+# (ver docs/CONFIGURAR-GOOGLE-CLOUD.md). Não usa nenhuma senha guardada.
+name: Atualizar dados
+
+on:
+  schedule:
+    - cron: "23 9 * * *" # todo dia às 6h23 em Brasília
+  workflow_dispatch:
+    inputs:
+      fontes:
+        description: "Fontes separadas por vírgula (vazio = todas)"
+        required: false
+        default: ""
+      inicio:
+        description: "Reler a partir desta data (AAAA-MM-DD, opcional)"
+        required: false
+        default: ""
+      fim:
+        description: "Última data a buscar (AAAA-MM-DD, opcional)"
+        required: false
+        default: ""
+      aceitar_anomalias:
+        description: "Gravar mesmo dias com volume fora do normal (só depois de conferir)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  id-token: write
+  issues: write
+  actions: write
+
+concurrency:
+  group: dados-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  atualizar:
+    name: Atualizar
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Conferir configuração do Google Cloud
+        id: config
+        run: |
+          if [ -z "${{ vars.GCP_WIF_PROVIDER }}" ] || [ -z "${{ vars.GCP_SERVICE_ACCOUNT }}" ] || [ -z "${{ vars.GCP_PROJECT }}" ]; then
+            echo "::warning::Google Cloud ainda não configurado (ver docs/CONFIGURAR-GOOGLE-CLOUD.md). Nada a fazer."
+            echo "pronto=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "pronto=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Entrar no Google Cloud (sem senha, por federação de identidade)
+        if: steps.config.outputs.pronto == 'true'
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+
+      - uses: astral-sh/setup-uv@v6
+        if: steps.config.outputs.pronto == 'true'
+        with:
+          enable-cache: true
+
+      - name: Buscar dados novos
+        id: robo
+        if: steps.config.outputs.pronto == 'true'
+        env:
+          GCP_PROJECT: ${{ vars.GCP_PROJECT }}
+          FONTES: ${{ inputs.fontes }}
+          INICIO: ${{ inputs.inicio }}
+          FIM: ${{ inputs.fim }}
+          ACEITAR: ${{ inputs.aceitar_anomalias }}
+        run: |
+          set +e
+          args=(atualizar --fontes "$FONTES")
+          [ -n "$INICIO" ] && args+=(--inicio "$INICIO")
+          [ -n "$FIM" ] && args+=(--fim "$FIM")
+          [ "$ACEITAR" = "true" ] && args+=(--aceitar-anomalias)
+          uv run --project pipeline --locked python -m painel "${args[@]}"
+          echo "codigo=$?" >> "$GITHUB_OUTPUT"
+
+      - name: Guardar no histórico
+        id: commit
+        if: always() && steps.config.outputs.pronto == 'true'
+        run: bash scripts/gravar-no-git.sh "Atualiza dados ($(TZ=America/Sao_Paulo date +%F))"
+
+      - name: Publicar o site com os dados novos
+        if: always() && steps.commit.outputs.mudou == 'true' && hashFiles('publicar.json') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run publicar.yml --ref main || echo "::warning::Não consegui disparar a publicação"
+
+      - name: Avisar se algo deu errado
+        if: always() && (failure() || steps.robo.outputs.codigo != '0') && steps.config.outputs.pronto == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/abrir-aviso.sh "Robô de dados - atualização com problema"
+
+      - name: Encerrar com erro se alguma fonte falhou
+        if: steps.robo.outputs.codigo != '' && steps.robo.outputs.codigo != '0'
+        run: exit 1

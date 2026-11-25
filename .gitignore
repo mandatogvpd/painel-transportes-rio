@@ -40,3 +40,10 @@ Thumbs.db
 .vscode/
 .idea/
 ~$*
+
+# Painel de transportes
+.pytest_cache/
+.ruff_cache/
+site/.astro/
+site/public/dados/
+*.parquet.tmp

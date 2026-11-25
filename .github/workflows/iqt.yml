@@ -1,0 +1,56 @@
+# Lê os PDFs do IQT. Roda quando alguém envia um PDF para dados/fontes/iqt,
+# toda segunda-feira (procura relatórios novos no site da SMTR) ou à mão.
+name: IQT
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "dados/fontes/iqt/**"
+  schedule:
+    - cron: "41 11 * * 1" # segundas às 8h41 em Brasília
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+  actions: write
+
+concurrency:
+  group: dados-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  iqt:
+    name: Baixar e ler os relatórios
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - name: Baixar PDFs novos e ler todos
+        id: robo
+        run: |
+          set +e
+          uv run --project pipeline --locked python -m painel iqt
+          echo "codigo=$?" >> "$GITHUB_OUTPUT"
+      - name: Guardar no histórico
+        id: commit
+        if: always()
+        run: bash scripts/gravar-no-git.sh "Atualiza IQT ($(TZ=America/Sao_Paulo date +%F))"
+      - name: Publicar o site com os dados novos
+        if: always() && steps.commit.outputs.mudou == 'true' && hashFiles('publicar.json') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run publicar.yml --ref main || echo "::warning::Não consegui disparar a publicação"
+      - name: Avisar se algo deu errado
+        if: always() && (failure() || steps.robo.outputs.codigo != '0')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/abrir-aviso.sh "IQT - problema ao ler um relatório"
+      - name: Encerrar com erro se um PDF falhou
+        if: steps.robo.outputs.codigo != '' && steps.robo.outputs.codigo != '0'
+        run: exit 1

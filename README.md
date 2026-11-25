@@ -1,33 +1,90 @@
-# Nome do projeto
+# Painel de Transportes do Rio
 
-> Template do Mandato GVPD. Ao criar um projeto a partir dele, substitua este texto e preencha os campos abaixo.
+Painel público do **Gabinete do Vereador Pedro Duarte** com os dados abertos da Prefeitura do Rio
+sobre ônibus, BRT e vans: a nota de qualidade de cada linha (IQT), onde e quando as pessoas
+embarcam (Jaé), quanto a Prefeitura paga a cada linha (subsídio) e o que a fiscalização encontrou.
 
-## Objetivo
-<!-- Em uma ou duas frases: o que este projeto faz e para quem. -->
+Tudo vem direto das fontes oficiais, é conferido por um robô e fica guardado com histórico
+completo neste repositório.
 
-## Responsável
-<!-- Nome e contato de quem mantém o projeto. -->
+**Tipo:** site + automação de dados · **Responsável:** equipe legislativa do Gabinete do Vereador Pedro Duarte.
 
-## Tipo
-<!-- Site/página · Análise de dados · Automação · Documentos · Outro -->
+## Como funciona
 
-## Como usar
-<!-- Passo a passo para abrir, rodar ou ler o resultado. -->
+```
+Fontes oficiais                     Robô (GitHub Actions, todo dia)            Site (Cloudflare Pages)
+─────────────────                   ─────────────────────────────              ───────────────────────
+Data lake da Prefeitura (BigQuery) ─┐  busca o que há de novo                   abas com menu, mapas,
+Relatórios do IQT da SMTR (PDF) ────┼─ confere formato e volume  ─► dados/ ─►   tabelas com filtros,
+                                    │  grava um arquivo por dia                 glossário e "sobre os dados"
+                                    └─ avisa a equipe se algo sair do normal
+```
+
+| Pasta | O que tem |
+|---|---|
+| `pipeline/` | O robô de dados (Python): consultas, conferências, leitura dos PDFs do IQT |
+| `dados/` | O histórico de dados (gerado pelo robô; não editar à mão) |
+| `site/` | O site (Astro) |
+| `.github/workflows/` | As rotinas automáticas: verificação, atualização diária, IQT, arquivo mensal |
+| `infra/` | Script de configuração do acesso ao Google Cloud |
+| `docs/` | Documentação: arquitetura, fontes, operação |
+
+## Rotinas automáticas
+
+| Fluxo | Quando roda | O que faz |
+|---|---|---|
+| **Verificar** | a cada mudança no código | testes do robô e build do site |
+| **Atualizar dados** | todo dia às 6h23 (Brasília) | busca dados novos no data lake e grava em `dados/` |
+| **IQT** | toda segunda e quando um PDF é enviado | baixa e lê os relatórios trimestrais do IQT |
+| **Testar acesso** | à mão | mostra quais tabelas abrem e quanto custa ler cada uma |
+| **Arquivar histórico** | todo dia 2 | guarda uma cópia completa dos dados como *release* |
+
+Quando algo dá errado, o robô abre um aviso (issue com o rótulo `robo`) explicando o que fazer.
+
+## Rodar no computador
+
+Precisa de [uv](https://docs.astral.sh/uv/) e Node 22.
+
+```bash
+uv sync --project pipeline                 # instala o robô
+uv run --project pipeline pytest            # testes (rodar de dentro de pipeline/)
+bash scripts/construir-site.sh             # gera o site em site/dist
+npm --prefix site run dev                  # site em http://localhost:4321
+```
+
+Para buscar dados no computador é preciso estar logado no Google Cloud
+(`gcloud auth application-default login`) e definir `GCP_PROJECT`.
 
 ## Dados e acessos
-<!-- Quais dados usa, de onde vêm e quais acessos são necessários. NÃO escreva senhas ou chaves aqui. -->
+
+- **Fontes:** data lake da Prefeitura do Rio (BigQuery, projetos `rj-smtr` e `datario`) e relatórios
+  trimestrais do IQT da SMTR (PDF). Lista completa em [docs/FONTES.md](docs/FONTES.md).
+- **Acesso do robô:** feito por federação de identidade entre o GitHub e o Google Cloud, sem senha
+  ou chave guardada. Só o fluxo deste repositório, na `main`, consegue entrar, e só com permissão
+  de consulta. Passo a passo em [docs/CONFIGURAR-GOOGLE-CLOUD.md](docs/CONFIGURAR-GOOGLE-CLOUD.md).
+- **Privacidade:** só dados agregados. Nenhuma consulta lê placa, CPF, cartão ou viagem individual.
 
 ## Publicação
-<!-- Preencha só se o projeto for publicado: comando de build, pasta de saída, link público. Se não for publicado, escreva "Não publicado". -->
 
-## Estrutura
-```
-.
-├── README.md     # este arquivo
-├── CLAUDE.md     # regras que o Claude segue neste projeto
-├── docs/         # anotações e material de apoio
-└── ...
-```
+- **Build:** `bash scripts/construir-site.sh`
+- **Saída:** `site/dist`
+- **Endereço:** a definir na publicação (arquivo `publicar.json`, padrão do Mandato GVPD).
+- **Situação:** não publicado. O site só vai ao ar depois da conferência dos números e da
+  aprovação do gabinete. Até lá não existe `publicar.json`, e o fluxo de publicação não faz nada.
+
+## Documentação
+
+- [Arquitetura e decisões](docs/ARQUITETURA.md)
+- [Fontes de dados](docs/FONTES.md)
+- [Operação do dia a dia](docs/OPERACAO.md)
+- [Configurar o Google Cloud](docs/CONFIGURAR-GOOGLE-CLOUD.md)
 
 ## Histórico de decisões
-<!-- Registre aqui escolhas importantes e o motivo, com a data. -->
+
+- **2026-11-25:** painel próprio, lendo direto das fontes oficiais (e não dos arquivos de outro
+  painel), para controlar a qualidade, a visualização e o histórico completo dos dados.
+- **2026-11-25:** escopo inicial só em transportes (ônibus, BRT e vans); outros temas viram
+  painéis separados.
+- **2026-11-25:** visual com a identidade do mandato (Poppins, azul-marinho e azul, ciano só em detalhes).
+- **2026-11-25:** dados em arquivos Parquet diários e determinísticos no próprio repositório,
+  para que reprocessar o mesmo dado nunca gere diferença falsa e nada se perca.

@@ -1,0 +1,20 @@
+---
+import Base from "../layouts/Base.astro";
+import EmConstrucao from "../components/EmConstrucao.astro";
+---
+
+<Base titulo="Nota das linhas (IQT)">
+  <EmConstrucao
+    itens={[
+      "A nota de cada linha de ônibus no trimestre (IQT, de 0 a 1) e as sete notas que a compõem",
+      "Consórcio e empresa de cada linha, com a comparação com o trimestre anterior",
+      "Tabela com busca, filtros por consórcio, empresa e faixa de nota, colunas que ordenam e download em CSV",
+      "Destaque, com ícone e texto, para as linhas abaixo de 0,80",
+    ]}
+    fontes={[
+      "relatórios trimestrais do IQT publicados pela SMTR (PDF, guardados sem alteração no repositório)",
+      "cadastro de linhas, consórcios e empresas do data lake da Prefeitura (rj-smtr.cadastro)",
+    ]}
+    observacao="O IQT mede as linhas do sistema atual (SPPO). As linhas que passam para o Sistema Rio serão avaliadas por outro índice, o IDT."
+  />
+</Base>

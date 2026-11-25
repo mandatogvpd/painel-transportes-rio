@@ -1,0 +1,19 @@
+---
+import Base from "../layouts/Base.astro";
+import EmConstrucao from "../components/EmConstrucao.astro";
+---
+
+<Base titulo="Subsídio">
+  <EmConstrucao
+    itens={[
+      "Quanto a Prefeitura pagou a cada linha e consórcio, mês a mês",
+      "Quilometragem planejada x rodada e os descontos: glosas, penalidades e valores depositados em juízo",
+      "Subsídio por embarque e quanto entrou pelas passagens em cada linha",
+    ]}
+    fontes={[
+      "apuração do subsídio do SPPO (rj-smtr.dashboard_subsidio_sppo_v2)",
+      "valores pagos pela Jaé às empresas (rj-smtr.financeiro.bilhetagem_servico_operador_dia)",
+    ]}
+    observacao="A apuração do subsídio é revista pela SMTR; o robô relê os últimos 60 dias a cada atualização."
+  />
+</Base>

@@ -1,0 +1,105 @@
+"""Gera os arquivos que o site lê, a partir do histórico em dados/historico.
+
+Roda no build do site (scripts/construir-site.sh). A pasta site/public/dados não vai para o
+Git: é sempre refeita a partir do histórico, que é a fonte da verdade.
+"""
+
+from __future__ import annotations
+
+import json
+import shutil
+from datetime import datetime
+from pathlib import Path
+
+import pyarrow as pa
+import pyarrow.parquet as pq
+
+from painel import config, historico
+from painel.fontes import FONTES
+from painel.iqt import INDICADORES, NOME_INDICADORES
+
+
+def _json(destino: Path, dados: object) -> None:
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    destino.write_text(
+        json.dumps(dados, ensure_ascii=False, separators=(",", ":"), default=str),
+        encoding="utf-8",
+    )
+
+
+def _colunar(tabela: pa.Table) -> dict:
+    """JSON compacto: nomes das colunas uma vez e as linhas como listas."""
+    return {
+        "colunas": tabela.column_names,
+        "linhas": [list(r.values()) for r in tabela.to_pylist()],
+    }
+
+
+def _ultima_execucao(raiz: Path) -> dict | None:
+    arquivos = sorted((raiz / "dados" / "execucoes").glob("*/*.json"))
+    if not arquivos:
+        return None
+    registro = json.loads(arquivos[-1].read_text(encoding="utf-8"))
+    return {
+        "inicio": registro["inicio"],
+        "fim": registro["fim"],
+        "situacoes": {f["fonte"]: f["situacao"] for f in registro["fontes"]},
+    }
+
+
+def meta(raiz: Path | None = None) -> dict:
+    raiz = raiz or config.RAIZ
+    base = raiz / "dados" / "historico"
+    fontes = []
+    for f in FONTES:
+        item = {
+            "nome": f.nome,
+            "descricao": f.descricao,
+            "tipo": f.tipo,
+            "frequencia": f.frequencia,
+            "tabelas_origem": list(f.tabelas_origem),
+            "observacoes": list(f.observacoes),
+        }
+        if f.tipo == "diaria":
+            dias = historico.dias_existentes(f.nome, base)
+            item |= {
+                "primeira_data": dias[0].isoformat() if dias else None,
+                "ultima_data": dias[-1].isoformat() if dias else None,
+                "dias": len(dias),
+            }
+        else:
+            arquivos = historico.retratos(f.nome, base)
+            item |= {
+                "versao_de": arquivos[-1].stem if arquivos else None,
+                "versoes": len(arquivos),
+            }
+        fontes.append(item)
+    trimestres = sorted(a.stem for a in (base / "iqt").glob("*.parquet"))
+    return {
+        "gerado_em": datetime.now(config.FUSO).isoformat(timespec="seconds"),
+        "fontes": fontes,
+        "iqt": {"trimestres": trimestres, "ultimo": trimestres[-1] if trimestres else None},
+        "ultima_execucao": _ultima_execucao(raiz),
+    }
+
+
+def preparar(raiz: Path | None = None, destino: Path | None = None) -> list[str]:
+    raiz = raiz or config.RAIZ
+    destino = destino or config.SITE_DADOS
+    if destino.exists():
+        shutil.rmtree(destino)
+    destino.mkdir(parents=True)
+    feitos = []
+
+    informacoes = meta(raiz)
+    _json(destino / "meta.json", informacoes)
+    feitos.append("meta.json")
+
+    arquivos_iqt = sorted((raiz / "dados" / "historico" / "iqt").glob("*.parquet"))
+    if arquivos_iqt:
+        tabela = pa.concat_tables([pq.read_table(a) for a in arquivos_iqt])
+        tabela = tabela.select(["trimestre", "servico", "km_planejada", *INDICADORES, "iqt"])
+        _json(destino / "iqt" / "servicos.json", _colunar(tabela))
+        _json(destino / "iqt" / "indicadores.json", NOME_INDICADORES)
+        feitos.append(f"iqt/servicos.json ({tabela.num_rows} linhas)")
+    return feitos

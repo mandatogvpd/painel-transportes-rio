@@ -1,0 +1,220 @@
+"""Cadastro das fontes de dados: de onde vem cada uma e como é atualizada.
+
+Dois tipos:
+- "diaria": um arquivo por dia em dados/historico/<fonte>/<AAAA>/<AAAA-MM-DD>.parquet.
+  A cada execução, o robô busca os dias novos e reprocessa os últimos `janela_revisao_dias`,
+  porque a Prefeitura corrige dados recentes (transações que chegam atrasadas, recursos etc.).
+- "retrato": a tabela inteira; um arquivo novo só quando o conteúdo muda,
+  em dados/historico/<fonte>/<AAAA-MM-DD>.parquet.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from datetime import date
+from pathlib import Path
+from typing import Literal
+
+PASTA_CONSULTAS = Path(__file__).parent / "consultas"
+
+
+@dataclass(frozen=True)
+class Fonte:
+    nome: str
+    descricao: str
+    tipo: Literal["diaria", "retrato"]
+    tabelas_origem: tuple[str, ...]
+    chaves: tuple[str, ...]
+    obrigatorias: tuple[str, ...] = ()
+    coluna_volume: str | None = None
+    inicio: date | None = None
+    janela_revisao_dias: int = 7
+    defasagem_dias: int = 1
+    lote_dias: int = 31
+    minimo_linhas: int = 1
+    frequencia: str = "diária"
+    observacoes: tuple[str, ...] = field(default_factory=tuple)
+
+    @property
+    def consulta(self) -> str:
+        return (PASTA_CONSULTAS / f"{self.nome}.sql").read_text(encoding="utf-8")
+
+
+# Primeiro trimestre medido pelo IQT (linha de base do acordo judicial): 4T/2024.
+INICIO_PADRAO = date(2024, 10, 1)
+
+FONTES: tuple[Fonte, ...] = (
+    Fonte(
+        nome="jae_hexagono_dia",
+        descricao="Embarques do Jaé por hexágono e dia (mapa de calor)",
+        tipo="diaria",
+        tabelas_origem=("rj-smtr.bilhetagem.passageiro_tile_hora",),
+        chaves=("data", "tile_id"),
+        obrigatorias=("data", "tile_id", "embarques"),
+        coluna_volume="embarques",
+        inicio=INICIO_PADRAO,
+        janela_revisao_dias=10,
+        lote_dias=15,
+        observacoes=("Hexágonos com menos de 10 embarques no dia ficam de fora.",),
+    ),
+    Fonte(
+        nome="jae_mapa_resumo_dia",
+        descricao="Totais diários do mapa de calor, incluindo o que ficou de fora",
+        tipo="diaria",
+        tabelas_origem=("rj-smtr.bilhetagem.passageiro_tile_hora",),
+        chaves=("data",),
+        obrigatorias=("data", "embarques", "hexagonos"),
+        coluna_volume="embarques",
+        inicio=INICIO_PADRAO,
+        janela_revisao_dias=10,
+        lote_dias=31,
+    ),
+    Fonte(
+        nome="jae_linha_hora_dia",
+        descricao="Embarques do Jaé por linha ou estação, hora e dia",
+        tipo="diaria",
+        tabelas_origem=("rj-smtr.bilhetagem.passageiro_hora",),
+        chaves=("data", "hora", "modo", "consorcio", "servico_jae", "descricao_servico_jae"),
+        obrigatorias=("data", "hora", "servico_jae", "embarques"),
+        coluna_volume="embarques",
+        inicio=INICIO_PADRAO,
+        janela_revisao_dias=10,
+        lote_dias=15,
+    ),
+    Fonte(
+        nome="jae_linha_tipo_dia",
+        descricao="Embarques do Jaé por linha, dia e tipo de transação (gratuidade, integração)",
+        tipo="diaria",
+        tabelas_origem=("rj-smtr.bilhetagem.passageiro_hora",),
+        chaves=(
+            "data",
+            "modo",
+            "consorcio",
+            "servico_jae",
+            "tipo_transacao",
+            "tipo_usuario",
+            "produto",
+            "meio_pagamento",
+        ),
+        obrigatorias=("data", "servico_jae", "tipo_transacao", "embarques"),
+        coluna_volume="embarques",
+        inicio=INICIO_PADRAO,
+        janela_revisao_dias=10,
+        lote_dias=15,
+    ),
+    Fonte(
+        nome="jae_receita_dia",
+        descricao="Valores das passagens pagos pela Jaé por linha e empresa",
+        tipo="diaria",
+        tabelas_origem=("rj-smtr.financeiro.bilhetagem_servico_operador_dia",),
+        chaves=("data", "consorcio", "empresa", "servico_jae", "descricao_servico_jae"),
+        obrigatorias=("data", "servico_jae", "valor_bruto"),
+        coluna_volume="transacoes",
+        inicio=INICIO_PADRAO,
+        janela_revisao_dias=30,
+        lote_dias=31,
+        observacoes=("A data é a da ordem de pagamento, não a do embarque.",),
+    ),
+    Fonte(
+        nome="subsidio_servico_dia",
+        descricao="Apuração do subsídio do SPPO por linha e dia",
+        tipo="diaria",
+        tabelas_origem=("rj-smtr.dashboard_subsidio_sppo_v2.sumario_faixa_servico_dia_pagamento",),
+        chaves=("data", "consorcio", "servico"),
+        obrigatorias=("data", "servico", "km_planejada", "valor_a_pagar"),
+        coluna_volume="km_planejada",
+        inicio=INICIO_PADRAO,
+        janela_revisao_dias=60,
+        defasagem_dias=1,
+        lote_dias=31,
+        frequencia="quinzenal (apuração)",
+        observacoes=("A apuração é revista; os últimos 60 dias são relidos a cada execução.",),
+    ),
+    Fonte(
+        nome="autuacoes_servico_dia",
+        descricao="Autuações disciplinares por linha, dia, infração e situação",
+        tipo="diaria",
+        tabelas_origem=("rj-smtr.monitoramento.autuacao_disciplinar_historico",),
+        chaves=("data", "servico", "infracao", "situacao"),
+        obrigatorias=("data", "servico", "autuacoes"),
+        coluna_volume=None,
+        inicio=INICIO_PADRAO,
+        janela_revisao_dias=90,
+        lote_dias=31,
+        observacoes=("Autos chegam e mudam de situação com atraso; 90 dias são relidos.",),
+    ),
+    Fonte(
+        nome="viagens_servico_dia",
+        descricao="Viagens realizadas por linha e dia (SPPO, BRT e Sistema Rio)",
+        tipo="diaria",
+        tabelas_origem=("rj-smtr.monitoramento.viagem_valida",),
+        chaves=("data", "sistema", "tipo_dia", "consorcio", "servico"),
+        obrigatorias=("data", "servico", "viagens"),
+        coluna_volume="viagens",
+        inicio=INICIO_PADRAO,
+        janela_revisao_dias=15,
+        lote_dias=31,
+        observacoes=("Tabela de monitoramento interno da SMTR; não serve para apurar subsídio.",),
+    ),
+    Fonte(
+        nome="lacres",
+        descricao="Veículos lacrados pela fiscalização",
+        tipo="retrato",
+        tabelas_origem=("rj-smtr.monitoramento.veiculo_fiscalizacao_lacre",),
+        chaves=("id_veiculo", "data_inicio_lacre", "id_auto_infracao"),
+        obrigatorias=("id_veiculo", "data_inicio_lacre"),
+        inicio=INICIO_PADRAO,
+    ),
+    Fonte(
+        nome="cadastro_servico_operadora",
+        descricao="Quem opera cada linha: consórcio e empresa, com datas de validade",
+        tipo="retrato",
+        tabelas_origem=("rj-smtr.cadastro.servico_operadora", "rj-smtr.cadastro.operadoras"),
+        chaves=("servico", "servico_jae", "id_operadora_jae", "data_inicio_validade"),
+        obrigatorias=("servico", "consorcio"),
+        minimo_linhas=100,
+    ),
+    Fonte(
+        nome="cadastro_servicos",
+        descricao="Cadastro de linhas e estações, com coordenadas das estações",
+        tipo="retrato",
+        tabelas_origem=("rj-smtr.cadastro.servicos",),
+        chaves=("id_servico_jae", "id_servico_gtfs", "servico", "data_inicio_vigencia"),
+        obrigatorias=("servico",),
+        minimo_linhas=100,
+    ),
+    Fonte(
+        nome="bairros",
+        descricao="Bairros, Áreas de Planejamento e Regiões Administrativas",
+        tipo="retrato",
+        tabelas_origem=("datario.dados_mestres.bairro",),
+        chaves=("id_bairro",),
+        obrigatorias=("id_bairro", "geometria_wkt"),
+        minimo_linhas=150,
+        frequencia="quando muda",
+    ),
+    Fonte(
+        nome="hexagonos",
+        descricao="Grade de hexágonos do mapa de embarques",
+        tipo="retrato",
+        tabelas_origem=("rj-smtr.br_rj_riodejaneiro_geo.h3_res9",),
+        chaves=("tile_id",),
+        obrigatorias=("tile_id", "geometria_wkt"),
+        minimo_linhas=1000,
+        frequencia="quando muda",
+    ),
+)
+
+POR_NOME = {f.nome: f for f in FONTES}
+
+
+def selecionar(nomes: str | None) -> list[Fonte]:
+    """Converte "a,b" na lista de fontes; vazio = todas."""
+    if not nomes or not nomes.strip():
+        return list(FONTES)
+    escolhidas = []
+    for nome in (n.strip() for n in nomes.split(",") if n.strip()):
+        if nome not in POR_NOME:
+            raise ValueError(f"Fonte desconhecida: {nome}. Opções: {', '.join(POR_NOME)}")
+        escolhidas.append(POR_NOME[nome])
+    return escolhidas

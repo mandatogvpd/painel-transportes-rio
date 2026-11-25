@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Build completo do site: gera os dados a partir do histórico e roda o Astro.
+# É o comando usado na publicação (publicar.json) e no fluxo Verificar. Saída: site/dist
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+# Na publicação (publicar.yml) só há Node; o uv é instalado aqui se faltar.
+# Ubuntu recente bloqueia pip "global" (PEP 668), então há uma segunda tentativa.
+if ! command -v uv >/dev/null 2>&1; then
+  python3 -m pip install --quiet --user uv 2>/dev/null \
+    || python3 -m pip install --quiet --user --break-system-packages uv
+  export PATH="$HOME/.local/bin:$PATH"
+fi
+
+uv run --project pipeline --locked python -m painel preparar-site
+cd site
+npm ci --no-audit --no-fund
+npm run build

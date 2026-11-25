@@ -1,0 +1,21 @@
+# Mantém as dependências em dia com pedidos de atualização (pull requests) mensais.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+  - package-ecosystem: npm
+    directory: /site
+    schedule:
+      interval: monthly
+    groups:
+      site:
+        patterns: ["*"]
+  - package-ecosystem: uv
+    directory: /pipeline
+    schedule:
+      interval: monthly
+    groups:
+      robo:
+        patterns: ["*"]

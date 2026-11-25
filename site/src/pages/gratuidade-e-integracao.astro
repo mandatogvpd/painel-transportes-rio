@@ -1,0 +1,18 @@
+---
+import Base from "../layouts/Base.astro";
+import EmConstrucao from "../components/EmConstrucao.astro";
+---
+
+<Base titulo="Gratuidade e integração">
+  <EmConstrucao
+    itens={[
+      "Percentual de gratuidades em cada linha, por tipo de usuário (estudante, idoso, pessoa com deficiência etc.)",
+      "Percentual de embarques com integração em cada linha",
+      "Pares de linhas com mais baldeações, quando a SMTR concluir a fase de teste dessa tabela",
+    ]}
+    fontes={[
+      "embarques do Jaé por tipo de transação (rj-smtr.bilhetagem.passageiro_hora)",
+      "integrações (rj-smtr.bilhetagem.integracao, marcada pela SMTR como em fase de teste)",
+    ]}
+  />
+</Base>

@@ -1,0 +1,16 @@
+---
+import Base from "../layouts/Base.astro";
+import EmConstrucao from "../components/EmConstrucao.astro";
+---
+
+<Base titulo="Demanda e horários de pico">
+  <EmConstrucao
+    itens={[
+      "Embarques por linha, com consórcio e empresa, e a média por dia no período escolhido",
+      "Horários de pico de cada linha, separando dia útil e fim de semana",
+      "Série mensal desde o 4º trimestre de 2024 e as linhas que mais ganharam ou perderam passageiros",
+    ]}
+    fontes={["embarques do Jaé por linha e hora (rj-smtr.bilhetagem.passageiro_hora)"]}
+    observacao="Embarque é uma validação no Jaé, não uma pessoa: quem faz ida e volta conta dois embarques."
+  />
+</Base>

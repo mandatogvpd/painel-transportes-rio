@@ -1,0 +1,19 @@
+---
+import Base from "../layouts/Base.astro";
+import EmConstrucao from "../components/EmConstrucao.astro";
+---
+
+<Base titulo="Fiscalização">
+  <EmConstrucao
+    itens={[
+      "Multas aplicadas a cada linha, por tipo de infração, valor e situação (paga ou não)",
+      "Ônibus lacrados pela fiscalização, por consórcio",
+      "Viagens realizadas por linha, separando SPPO, BRT e Sistema Rio",
+    ]}
+    fontes={[
+      "autuações disciplinares (rj-smtr.monitoramento.autuacao_disciplinar_historico)",
+      "lacres de veículos (rj-smtr.monitoramento.veiculo_fiscalizacao_lacre)",
+      "viagens válidas (rj-smtr.monitoramento.viagem_valida, de uso interno da SMTR)",
+    ]}
+  />
+</Base>

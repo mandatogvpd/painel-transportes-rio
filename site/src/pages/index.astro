@@ -1,0 +1,47 @@
+---
+import Base from "../layouts/Base.astro";
+import SituacaoDados from "../components/SituacaoDados.astro";
+import { grupos } from "../lib/navegacao";
+
+const secoes = grupos.filter((g) => g.titulo !== "Início");
+---
+
+<Base titulo="Painel de Transportes do Rio">
+  <p class="cabecalho-pagina__resumo">
+    Os dados abertos da Prefeitura do Rio sobre ônibus, BRT e vans, num só lugar e explicados para
+    qualquer pessoa: a nota de qualidade de cada linha, onde e quando as pessoas embarcam, quanto
+    dinheiro público vai para cada linha e o que a fiscalização encontrou.
+  </p>
+
+  <div class="chamada" style="margin-top: 1.5rem">
+    <span class="chamada__rotulo">Como funciona</span>
+    <p>
+      Os números vêm direto das fontes oficiais da Prefeitura e são atualizados automaticamente,
+      todos os dias. Cada aba diz de quando a quando são os dados. As siglas estão explicadas no
+      <a href="/glossario/">Glossário</a>.
+    </p>
+  </div>
+
+  {
+    secoes.map((grupo) => (
+      <section aria-labelledby={`grupo-${grupo.titulo}`}>
+        <h2 id={`grupo-${grupo.titulo}`}>{grupo.titulo}</h2>
+        <ul class="grade-cartoes">
+          {grupo.abas.map((aba) => (
+            <li>
+              <a class="cartao cartao-link" href={aba.href}>
+                <h3>
+                  <span>{aba.rotulo}</span>
+                  {!aba.pronta && <span class="selo">em breve</span>}
+                </h3>
+                <p>{aba.resumo}</p>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))
+  }
+
+  <SituacaoDados />
+</Base>

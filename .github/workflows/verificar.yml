@@ -1,0 +1,61 @@
+# Roda a cada mudança no código: testes do robô e build do site.
+# Se ficar vermelho, a mudança quebrou algo e não deve ir para a main.
+name: Verificar
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "dados/historico/**"
+      - "dados/execucoes/**"
+      - "dados/fontes/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verificar-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  robo:
+    name: Robô de dados
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: pipeline
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - name: Instalar
+        run: uv sync --locked
+      - name: Estilo do código
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+      - name: Testes
+        run: uv run pytest
+
+  site:
+    name: Site
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - name: Construir o site com os dados do histórico
+        run: bash scripts/construir-site.sh
+      - name: Conferir tipos e páginas
+        run: npm --prefix site run conferir

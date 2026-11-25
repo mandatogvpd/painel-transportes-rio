@@ -1,0 +1,19 @@
+---
+import Base from "../layouts/Base.astro";
+import EmConstrucao from "../components/EmConstrucao.astro";
+---
+
+<Base titulo="Mapa de calor">
+  <EmConstrucao
+    itens={[
+      "Mapa da cidade dividido em hexágonos de cerca de 0,1 km², coloridos pela quantidade de embarques",
+      "Filtro de datas (de… até…) que atualiza o mapa, o total de embarques no período, a média por dia e o número de hexágonos com embarque",
+      "Filtros por bairro, Área de Planejamento (AP) e região, além de faixa horária e modo (ônibus, BRT, van)",
+    ]}
+    fontes={[
+      "embarques do Jaé por hexágono e hora (rj-smtr.bilhetagem.passageiro_tile_hora)",
+      "limites de bairros, APs e regiões do Escritório de Dados (datario.dados_mestres.bairro)",
+    ]}
+    observacao="Para proteger a privacidade, hexágonos com menos de 10 embarques no dia não aparecem no mapa; o total deles entra nos números do período."
+  />
+</Base>

@@ -1,0 +1,125 @@
+---
+import "@fontsource/poppins/400.css";
+import "@fontsource/poppins/600.css";
+import "@fontsource/poppins/700.css";
+import "../styles/global.css";
+import { grupos, abaAtual } from "../lib/navegacao";
+
+interface Props {
+  titulo: string;
+  descricao?: string;
+}
+
+const { titulo, descricao } = Astro.props;
+const atual = abaAtual(Astro.url.pathname);
+const grupoAtual = grupos.find((g) => g.abas.some((a) => a.href === atual?.href));
+const nomeSite = "Painel de Transportes do Rio";
+const tituloCompleto = titulo === nomeSite ? nomeSite : `${titulo} · ${nomeSite}`;
+const resumo =
+  descricao ??
+  atual?.resumo ??
+  "Dados abertos da Prefeitura do Rio sobre ônibus, BRT e vans, explicados para qualquer pessoa.";
+const canonico = new URL(Astro.url.pathname, Astro.site);
+---
+
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{tituloCompleto}</title>
+    <meta name="description" content={resumo} />
+    <link rel="canonical" href={canonico} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta name="theme-color" content="#0E2C4F" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:title" content={tituloCompleto} />
+    <meta property="og:description" content={resumo} />
+    <meta property="og:url" content={canonico} />
+    <script is:inline>
+      document.documentElement.classList.add("js");
+    </script>
+  </head>
+  <body>
+    <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+
+    <header class="topo">
+      <div class="topo__interno">
+        <a class="marca" href="/">
+          <span class="marca__gabinete">Gabinete do Vereador Pedro Duarte</span>
+          <span class="marca__titulo">{nomeSite}</span>
+        </a>
+        <button class="botao-menu" type="button" aria-controls="menu" aria-expanded="false">
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"></path>
+          </svg>
+          Menu
+        </button>
+      </div>
+    </header>
+
+    <div class="estrutura">
+      <nav class="menu" id="menu" aria-label="Abas do painel" data-fechado>
+        {
+          grupos.map((grupo) => (
+            <div class="menu__grupo">
+              <p class="menu__titulo">{grupo.titulo}</p>
+              <ul>
+                {grupo.abas.map((aba) => (
+                  <li>
+                    <a href={aba.href} aria-current={aba.href === atual?.href ? "page" : undefined}>
+                      <span>{aba.rotulo}</span>
+                      {!aba.pronta && <span class="selo">em breve</span>}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))
+        }
+      </nav>
+
+      <main class="conteudo" id="conteudo" tabindex="-1">
+        <header class="cabecalho-pagina">
+          {grupoAtual && grupoAtual.titulo !== "Início" && (
+            <p class="cabecalho-pagina__grupo">{grupoAtual.titulo}</p>
+          )}
+          <h1>{titulo}</h1>
+          {atual?.resumo && atual.href !== "/" && (
+            <p class="cabecalho-pagina__resumo">{atual.resumo}</p>
+          )}
+        </header>
+        <slot />
+      </main>
+    </div>
+
+    <footer class="rodape">
+      <p>
+        <strong>Painel de Transportes do Rio</strong> · Gabinete do Vereador Pedro Duarte (Câmara
+        Municipal do Rio de Janeiro)
+      </p>
+      <p>
+        Dados abertos da Prefeitura do Rio (SMTR e Escritório de Dados). Veja de onde vem cada
+        número em <a href="/sobre-os-dados/">Sobre os dados</a>.
+      </p>
+      <p>
+        Código e histórico completo dos dados:
+        <a href="https://github.com/mandatogvpd/painel-transportes-rio">github.com/mandatogvpd/painel-transportes-rio</a>
+      </p>
+    </footer>
+
+    <script>
+      const botao = document.querySelector<HTMLButtonElement>(".botao-menu");
+      const menu = document.getElementById("menu");
+      if (botao && menu) {
+        botao.addEventListener("click", () => {
+          const aberto = botao.getAttribute("aria-expanded") === "true";
+          botao.setAttribute("aria-expanded", String(!aberto));
+          if (aberto) menu.setAttribute("data-fechado", "");
+          else menu.removeAttribute("data-fechado");
+        });
+      }
+    </script>
+  </body>
+</html>

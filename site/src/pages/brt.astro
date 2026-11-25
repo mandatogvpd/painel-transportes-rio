@@ -1,0 +1,18 @@
+---
+import Base from "../layouts/Base.astro";
+import EmConstrucao from "../components/EmConstrucao.astro";
+---
+
+<Base titulo="BRT">
+  <EmConstrucao
+    itens={[
+      "Embarques em cada estação do BRT, com mapa",
+      "Movimento nos picos da manhã e da tarde e a parcela de integrações",
+      "Evolução mês a mês de cada estação",
+    ]}
+    fontes={[
+      "embarques do Jaé nas estações (rj-smtr.bilhetagem.passageiro_hora)",
+      "cadastro de estações com coordenadas (rj-smtr.cadastro.servicos)",
+    ]}
+  />
+</Base>

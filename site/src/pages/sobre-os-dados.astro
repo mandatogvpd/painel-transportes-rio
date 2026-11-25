@@ -1,0 +1,115 @@
+---
+import Base from "../layouts/Base.astro";
+import SituacaoDados from "../components/SituacaoDados.astro";
+import { lerMeta } from "../lib/meta";
+
+const meta = lerMeta();
+const fontes = meta?.fontes ?? [];
+---
+
+<Base titulo="Sobre os dados">
+  <h2 id="origem">De onde vêm</h2>
+  <p>
+    Todos os números deste painel vêm de fontes oficiais e públicas da Prefeitura do Rio. Nada é
+    digitado à mão: um programa (o "robô") busca os dados, confere e guarda.
+  </p>
+  <ul>
+    <li>
+      <strong>Data lake da Prefeitura</strong>: o banco de dados aberto mantido pela Secretaria
+      Municipal de Transportes (SMTR) e pelo Escritório de Dados, no Google BigQuery. Traz os
+      embarques do Jaé, o cadastro das linhas, a apuração do subsídio, as multas e as viagens.
+    </li>
+    <li>
+      <strong>Relatórios do IQT</strong>: publicados pela SMTR em PDF a cada trimestre. Os
+      arquivos originais ficam guardados sem alteração, e o robô confere cada nota antes de usar.
+    </li>
+  </ul>
+
+  {
+    fontes.length > 0 && (
+      <div class="tabela-rolagem" style="margin-top: 1rem">
+        <table>
+          <caption>Tabelas usadas e frequência de atualização</caption>
+          <thead>
+            <tr>
+              <th scope="col">O que traz</th>
+              <th scope="col">Tabela de origem</th>
+              <th scope="col">Atualização</th>
+            </tr>
+          </thead>
+          <tbody>
+            {fontes.map((f) => (
+              <tr>
+                <th scope="row">
+                  {f.descricao}
+                  {f.observacoes.length > 0 && (
+                    <div style="font-weight: 400; color: var(--cinza); font-size: 0.85rem">
+                      {f.observacoes.join(" ")}
+                    </div>
+                  )}
+                </th>
+                <td>
+                  {f.tabelas_origem.map((t) => (
+                    <code style="display:block">{t}</code>
+                  ))}
+                </td>
+                <td>{f.frequencia}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    )
+  }
+
+  <h2 id="atualizacao">Quando é atualizado</h2>
+  <p>
+    O robô roda todos os dias de manhã. Cada fonte tem seu próprio ritmo: os embarques do Jaé
+    chegam com um dia de atraso, a apuração do subsídio é quinzenal e o IQT é trimestral (a SMTR
+    publica o relatório em até 60 dias depois do fim do trimestre). Por isso cada aba informa de
+    quando a quando são os seus dados.
+  </p>
+  <p>
+    A Prefeitura corrige dados recentes, por exemplo quando transações chegam atrasadas. O robô
+    relê os últimos dias de cada fonte a cada execução para incorporar essas correções.
+  </p>
+
+  <SituacaoDados />
+
+  <h2 id="guarda">Como os dados são guardados</h2>
+  <p>
+    Cada dia de cada fonte vira um arquivo, e nada é apagado. Quando a Prefeitura corrige um dado,
+    a versão nova é gravada e a anterior continua no histórico público do repositório. Se uma
+    fonte chega vazia ou com números muito fora do normal, o robô não publica aquele dia e abre um
+    aviso para a equipe conferir. Todo mês, uma cópia completa dos dados é arquivada à parte.
+  </p>
+
+  <h2 id="privacidade">Privacidade</h2>
+  <p>
+    O painel usa apenas números agregados (por linha, por dia, por hexágono). Nenhum dado de
+    passageiro, cartão ou placa é lido ou guardado. No mapa de calor, hexágonos com menos de 10
+    embarques no dia não aparecem.
+  </p>
+
+  <h2 id="limites">Limites importantes</h2>
+  <ul>
+    <li>Embarque é uma validação no Jaé, não uma pessoa.</li>
+    <li>
+      O IQT avalia as linhas do sistema atual (SPPO). As linhas que passam para o Sistema Rio
+      serão avaliadas pelo IDT, cujos resultados ainda não foram publicados.
+    </li>
+    <li>
+      A tabela de viagens é de monitoramento interno da SMTR e, segundo a própria secretaria, não
+      serve para apurar subsídio.
+    </li>
+    <li>A tabela de integrações entre linhas está marcada pela SMTR como em fase de teste.</li>
+  </ul>
+
+  <h2 id="codigo">Código aberto</h2>
+  <p>
+    O código do robô e do site, as consultas usadas e todo o histórico de dados estão em
+    <a href="https://github.com/mandatogvpd/painel-transportes-rio">github.com/mandatogvpd/painel-transportes-rio</a>.
+    Qualquer pessoa pode conferir de onde veio cada número. Encontrou um erro? Abra um aviso
+    (issue) no repositório.
+  </p>
+</Base>

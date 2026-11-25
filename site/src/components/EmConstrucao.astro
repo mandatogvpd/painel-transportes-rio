@@ -1,0 +1,20 @@
+---
+// Aviso honesto para abas que ainda não têm dados: diz o que vai aparecer e de onde vem.
+interface Props {
+  itens: string[];
+  fontes: string[];
+  observacao?: string;
+}
+const { itens, fontes, observacao } = Astro.props;
+---
+
+<section class="chamada chamada--aviso" aria-labelledby="em-construcao">
+  <span class="chamada__rotulo" id="em-construcao">Em construção</span>
+  <p>Esta aba ainda não mostra números. Quando estiver pronta, vai trazer:</p>
+  <ul>{itens.map((i) => <li>{i}</li>)}</ul>
+  <p>
+    <strong>De onde vêm os dados:</strong>
+    {fontes.join("; ")}.
+  </p>
+  {observacao && <p>{observacao}</p>}
+</section>

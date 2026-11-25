@@ -1,0 +1,54 @@
+---
+// Quadro "até quando vão os dados", lido do meta.json gerado pelo robô no build.
+import { lerMeta, dataBR, trimestreBR } from "../lib/meta";
+
+const meta = lerMeta();
+const comDados = meta?.fontes.filter((f) => f.ultima_data || f.versao_de) ?? [];
+---
+
+<section aria-labelledby="situacao-dados">
+  <h2 id="situacao-dados">Situação dos dados</h2>
+  {
+    !meta || (comDados.length === 0 && !meta.iqt.ultimo) ? (
+      <div class="chamada chamada--aviso">
+        <span class="chamada__rotulo">Carga inicial pendente</span>
+        <p>
+          O robô ainda não fez a primeira carga dos dados. Assim que o acesso ao data lake da
+          Prefeitura for liberado, esta tabela mostra o período coberto por cada fonte.
+        </p>
+      </div>
+    ) : (
+      <div class="tabela-rolagem">
+        <table>
+          <caption>Período coberto por fonte (atualizado em {dataBR(meta.gerado_em)})</caption>
+          <thead>
+            <tr>
+              <th scope="col">Fonte</th>
+              <th scope="col">Desde</th>
+              <th scope="col">Até</th>
+              <th scope="col">Atualização</th>
+            </tr>
+          </thead>
+          <tbody>
+            {meta.iqt.ultimo && (
+              <tr>
+                <th scope="row">Nota das linhas (IQT), relatórios da SMTR</th>
+                <td>{trimestreBR(meta.iqt.trimestres[0])}</td>
+                <td>{trimestreBR(meta.iqt.ultimo)}</td>
+                <td>trimestral</td>
+              </tr>
+            )}
+            {comDados.map((f) => (
+              <tr>
+                <th scope="row">{f.descricao}</th>
+                <td>{f.tipo === "diaria" ? dataBR(f.primeira_data) : "—"}</td>
+                <td>{f.tipo === "diaria" ? dataBR(f.ultima_data) : `versão de ${dataBR(f.versao_de)}`}</td>
+                <td>{f.frequencia}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    )
+  }
+</section>

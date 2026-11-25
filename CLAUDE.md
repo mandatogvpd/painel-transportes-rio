@@ -53,4 +53,34 @@ Este arquivo é lido pelo Claude no início de cada sessão. Vale para todos os 
 - Em caso de dúvida sobre o que a pessoa quer, perguntar antes de fazer algo grande ou difícil de desfazer.
 
 ## Específico deste projeto
-<!-- Preencha ao criar o projeto: objetivo, responsáveis, regras próprias, links úteis. -->
+
+**Painel de Transportes do Rio**, do Gabinete do Vereador Pedro Duarte. Site público com dados
+abertos da Prefeitura sobre ônibus, BRT e vans, alimentado por um robô que lê as fontes oficiais.
+Este projeto é público por definição: tudo aqui, inclusive o histórico, pode ser lido por qualquer pessoa.
+
+### Dados
+- **Nunca invente, estime ou digite números.** Todo número do site sai do histórico em
+  `dados/historico/`, gerado pelo robô a partir das fontes oficiais. Sem dado, a aba diz
+  "em construção" ou "sem dado no período".
+- **Não edite `dados/` à mão** (exceto enviar PDFs do IQT para `dados/fontes/iqt/`).
+- **Não apague arquivos de `dados/historico/`.** Correções entram como versões novas.
+- Fonte nova = arquivo `.sql` em `pipeline/src/painel/consultas/` + cadastro em `fontes.py` +
+  linha em `docs/FONTES.md`. Toda consulta diária filtra por `@inicio` e `@fim` na coluna de partição.
+- **Privacidade:** nenhuma consulta pode ler placa, CPF/CNPJ, documento, cartão, cliente ou
+  transação individual. Só agregados. O teste `test_nenhuma_consulta_traz_dados_pessoais` barra.
+
+### Código
+- Antes de enviar: `uv run ruff check . && uv run ruff format --check . && uv run pytest`
+  (dentro de `pipeline/`) e `bash scripts/construir-site.sh && npm --prefix site run conferir`.
+- O fluxo **Verificar** precisa ficar verde. O robô de dados também grava na `main` (só em `dados/`),
+  por isso, antes de enviar, sempre `git pull`.
+- Textos do site são rascunho até alguém do gabinete revisar.
+- Cores com significado (ex.: vermelho abaixo de 0,80) sempre acompanhadas de ícone ou texto.
+- Contraste mínimo WCAG AA; o ciano `#00B0F0` só em detalhes, nunca em texto sobre branco.
+
+### Segurança e publicação
+- Nunca peça, grave ou cole senhas, tokens ou chaves. O acesso ao Google Cloud é por federação
+  de identidade (variáveis `GCP_*` do repositório, que não são segredos).
+- `publicar.json` só entra no repositório com aprovação explícita do gabinete, depois de
+  conferir os números, o nome do site e a prévia.
+- O build da publicação é `bash scripts/construir-site.sh` (instala o `uv` sozinho) e a saída é `site/dist`.

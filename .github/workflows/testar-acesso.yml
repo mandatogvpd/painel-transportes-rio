@@ -1,0 +1,27 @@
+# Rode à mão (Actions → Testar acesso → Run workflow) depois de configurar o Google Cloud.
+# Mostra quais tabelas abrem, as colunas de cada uma e quanto custa ler um dia.
+name: Testar acesso
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  testar:
+    name: Testar acesso ao data lake
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+      - uses: astral-sh/setup-uv@v6
+      - name: Testar
+        env:
+          GCP_PROJECT: ${{ vars.GCP_PROJECT }}
+        run: uv run --project pipeline --locked python -m painel testar-acesso

@@ -1,0 +1,110 @@
+---
+import Base from "../layouts/Base.astro";
+
+const indicadores = [
+  ["IA", "Atendimento", "Se o ônibus rodou a quilometragem que deveria (medido por GPS). Nota baixa: viagens que não aconteceram."],
+  ["IFPA", "Faixas sem penalidade", "Em quantos horários do dia a linha rodou pelo menos o mínimo exigido. Nota baixa: horários com poucos ônibus."],
+  ["IMF", "Idade média da frota", "Quão novos são os ônibus. Nota baixa: frota velha."],
+  ["IR", "Regularidade", "Se o intervalo entre um ônibus e o próximo segue o planejado. Nota baixa: espera imprevisível no ponto."],
+  ["ID", "Infrações disciplinares", "Multas aplicadas à linha, pesando quantidade e gravidade. Nota baixa: muitas infrações."],
+  ["IAC", "Ar-condicionado", "Parte da quilometragem feita por ônibus cadastrados com ar. Não garante que o ar estava funcionando."],
+  ["ISU", "Satisfação do usuário", "Reclamações em relação ao número de passageiros. Nota baixa: muitas reclamações."],
+  ["IQT", "Índice de Qualidade de Transportes", "Média simples das sete notas acima. Indicador marcado N.A. fica fora da conta."],
+];
+
+const termos = [
+  ["SPPO", "Serviço Público de Transporte de Passageiros por Ônibus: o sistema municipal de ônibus atual."],
+  ["Sistema Rio", "Rede Integrada de Ônibus, o novo modelo que substitui o SPPO por regiões até 2028, com pagamento por quilômetro rodado."],
+  ["IDT", "Índice de Desempenho de Transporte: a nota trimestral das empresas do Sistema Rio, que pode afetar quanto elas recebem."],
+  ["Consórcio", "Grupo de empresas que opera um conjunto de linhas no SPPO: Intersul, Internorte, Transcarioca e Santa Cruz."],
+  ["Empresa", "Cada empresa de ônibus dentro de um consórcio."],
+  ["Jaé", "Sistema de bilhetagem digital da Prefeitura. Cada validação de cartão vira um embarque nos dados."],
+  ["Embarque", "Uma validação no Jaé, não uma pessoa: quem faz ida e volta conta dois embarques."],
+  ["Gratuidade", "Embarque sem cobrança de passagem, como o de estudantes, idosos e pessoas com deficiência."],
+  ["Integração", "Embarque feito dentro do tempo permitido depois de outro, com desconto ou sem nova cobrança."],
+  ["Km planejada", "Quilometragem que a Prefeitura determinou que a linha rodasse no período."],
+  ["Subsídio", "Dinheiro que a Prefeitura paga às empresas por quilômetro rodado, além do que entra pelas passagens."],
+  ["Glosa", "Desconto no subsídio por uma irregularidade, como viagem feita por ônibus sem ar-condicionado."],
+  ["POF", "Percentual de Operação por Faixa horária: quanto da quilometragem planejada a linha rodou naquele horário. Até 60%, há penalidade."],
+  ["Linha de base (4T/2024)", "Primeiro trimestre medido pelo IQT, usado como ponto de comparação."],
+  ["Hexágono", "Unidade do mapa de calor. Cada um cobre cerca de 0,1 km², algo como 14 campos de futebol."],
+  ["GTFS", "Arquivo padrão com trajetos e horários das linhas, publicado pela SMTR."],
+  ["LECD", "Linha Experimental de Coleta de Dados: linha nova ou com trajeto alterado, em período de teste."],
+  ["SN, SP, SR, SV, SE", "Variações de uma linha: noturno, parcial, expresso, variante e excepcional (mudança temporária, como no Réveillon)."],
+  ["AP", "Área de Planejamento: as grandes divisões da cidade usadas pela Prefeitura."],
+  ["N.A.", "Indicador não calculado para aquele serviço, que fica fora da média."],
+  ["Traço ou vazio", "Sem dado no período."],
+];
+---
+
+<Base titulo="Glossário">
+  <div class="chamada">
+    <span class="chamada__rotulo">O que é o IQT</span>
+    <p>
+      O IQT (Índice de Qualidade de Transportes) é a nota que a Prefeitura dá a cada linha de
+      ônibus do sistema atual (SPPO), a cada trimestre. Vai de 0 a 1: quanto mais perto de 1,
+      melhor. Ela é a média de sete notas menores, cada uma medindo um aspecto do serviço. Linhas
+      abaixo de 0,80 são candidatas a perder a exclusividade para novos operadores na transição
+      para o Sistema Rio.
+    </p>
+  </div>
+
+  <h2 id="indicadores">As sete notas do IQT</h2>
+  <div class="tabela-rolagem">
+    <table>
+      <caption class="visualmente-oculto">Siglas dos indicadores do IQT</caption>
+      <thead>
+        <tr>
+          <th scope="col">Sigla</th>
+          <th scope="col">O que mede</th>
+          <th scope="col">Em linguagem simples</th>
+        </tr>
+      </thead>
+      <tbody>
+        {
+          indicadores.map(([sigla, nome, explicacao]) => (
+            <tr id={sigla.toLowerCase()}>
+              <th scope="row" class="sigla">{sigla}</th>
+              <td>{nome}</td>
+              <td>{explicacao}</td>
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="termos">Outros termos</h2>
+  <div class="tabela-rolagem">
+    <table>
+      <caption class="visualmente-oculto">Termos usados no painel</caption>
+      <thead>
+        <tr>
+          <th scope="col">Termo</th>
+          <th scope="col">Significado</th>
+        </tr>
+      </thead>
+      <tbody>
+        {
+          termos.map(([termo, significado]) => (
+            <tr>
+              <th scope="row" class="sigla">{termo}</th>
+              <td>{significado}</td>
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="cores">Sobre as cores</h2>
+  <p>
+    Nas tabelas e mapas, notas abaixo de 0,80 aparecem em vermelho, sempre acompanhadas de ícone ou
+    texto, porque quem tem daltonismo não distingue só pela cor.
+  </p>
+
+  <p>
+    A referência oficial para o cálculo do IQT é a Nota Técnica TR/SUBTOP nº 01/2025 da Secretaria
+    Municipal de Transportes.
+  </p>
+</Base>

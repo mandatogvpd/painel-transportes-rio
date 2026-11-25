@@ -1,0 +1,20 @@
+---
+import Base from "../layouts/Base.astro";
+import EmConstrucao from "../components/EmConstrucao.astro";
+---
+
+<Base titulo="Rankings">
+  <EmConstrucao
+    itens={[
+      "Consórcios e empresas do pior para o melhor IQT, pela média ponderada pela quilometragem planejada (mesmo método da SMTR)",
+      "Linhas com mais irregularidade de horários (indicador IR) e com mais horários abaixo do mínimo de viagens",
+      "Linhas com mais multas, com a frota mais velha e com mais descontos no subsídio",
+      "Quem melhorou e quem piorou em relação ao trimestre anterior",
+    ]}
+    fontes={[
+      "relatórios do IQT da SMTR",
+      "apuração do subsídio (rj-smtr.dashboard_subsidio_sppo_v2)",
+      "autuações disciplinares (rj-smtr.monitoramento)",
+    ]}
+  />
+</Base>

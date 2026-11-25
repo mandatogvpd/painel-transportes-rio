@@ -1,0 +1,8 @@
+# Endereços conhecidos dos relatórios do IQT publicados pela SMTR.
+# O robô baixa os que ainda não estão nesta pasta. Uma URL por linha.
+# Se o site bloquear o download, coloque o PDF nesta pasta pelo GitHub (Add file → Upload files).
+https://transportes.prefeitura.rio/wp-content/uploads/sites/31/2025/05/SMTR-_-Resultado-do-Indice-de-Qualidade-de-Transportes-do-SPPO-4T_2024-1.pdf
+https://transportes.prefeitura.rio/wp-content/uploads/sites/31/2025/09/SMTR-_-Resultado-do-Indice-de-Qualidade-de-Transportes-do-SPPO-2T_2025-v1.pdf
+https://transportes.prefeitura.rio/wp-content/uploads/sites/31/2025/12/SMTR-_-Resultado-do-Indice-de-Qualidade-de-Transportes-do-SPPO-3T_2025-v0.pdf
+https://transportes.prefeitura.rio/wp-content/uploads/sites/31/2026/03/SMTR-_-Resultado-do-Indice-de-Qualidade-de-Transportes-do-SPPO-4T_2025-v0-1.pdf
+https://transportes.prefeitura.rio/wp-content/uploads/sites/31/2026/05/SMTR-_-Resultados-Agregados-do-Indice-de-Qualidade-de-Transportes-do-SPPO-1T_2026.pdf

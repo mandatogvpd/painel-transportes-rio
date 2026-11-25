@@ -1,0 +1,159 @@
+"""Linha de comando do robô: `python -m painel <comando>`."""
+
+from __future__ import annotations
+
+import argparse
+import os
+import sys
+from datetime import date, datetime, timedelta
+from pathlib import Path
+
+from painel import config, fontes
+
+
+def _data(texto: str | None) -> date | None:
+    return date.fromisoformat(texto) if texto else None
+
+
+def _escrever_resumo(texto: str, arquivo: str | None) -> None:
+    print(texto)
+    destino = arquivo or os.environ.get("GITHUB_STEP_SUMMARY")
+    if destino:
+        with open(destino, "a", encoding="utf-8") as saida:
+            saida.write(texto + "\n")
+
+
+def cmd_testar_acesso(args: argparse.Namespace) -> int:
+    from painel.bigquery import GB, ClienteBigQuery, parametros_usados
+
+    cliente = ClienteBigQuery()
+    ontem = datetime.now(config.FUSO).date() - timedelta(days=2)
+    linhas = [
+        "## Teste de acesso ao data lake",
+        "",
+        f"Projeto que paga as consultas: `{cliente.projeto}`. Dia de teste: {ontem}.",
+        "",
+        "### Tabelas de origem",
+        "",
+        "| Tabela | Abre? | Partição | Linhas | Colunas |",
+        "|---|---|---|---|---|",
+    ]
+    falhas = 0
+    tabelas = sorted({t for f in fontes.FONTES for t in f.tabelas_origem})
+    for tabela in tabelas:
+        try:
+            d = cliente.descrever_tabela(tabela)
+            colunas = ", ".join(f"`{c}`" for c in d["colunas"])
+            linhas.append(
+                f"| `{tabela}` | ✅ {d['tipo']} | {d['particao'] or '—'} | "
+                f"{d['linhas'] or '—'} | {colunas} |"
+            )
+        except Exception as erro:  # noqa: BLE001
+            falhas += 1
+            linhas.append(f"| `{tabela}` | ❌ {type(erro).__name__}: {str(erro)[:160]} | | | |")
+    linhas += [
+        "",
+        "### Custo estimado de cada consulta",
+        "",
+        "| Fonte | Situação | GB lidos (1 dia ou tabela inteira) |",
+        "|---|---|---|",
+    ]
+    for f in fontes.FONTES:
+        params = parametros_usados(
+            f.consulta,
+            {"inicio": ontem, "fim": ontem, "limiar": config.LIMIAR_SUPRESSAO},
+        )
+        if f.tipo == "retrato":
+            params = parametros_usados(f.consulta, {"inicio": f.inicio or date(2000, 1, 1)})
+        try:
+            estimado = cliente.estimar(f.consulta, params)
+            linhas.append(f"| `{f.nome}` | ✅ | {estimado / GB:.3f} |")
+        except Exception as erro:  # noqa: BLE001
+            falhas += 1
+            linhas.append(f"| `{f.nome}` | ❌ {str(erro)[:200]} | |")
+    _escrever_resumo("\n".join(linhas), args.resumo)
+    return 1 if falhas else 0
+
+
+def cmd_atualizar(args: argparse.Namespace) -> int:
+    from painel.atualizar import atualizar, registrar_execucao, relatorio_markdown
+    from painel.bigquery import ClienteBigQuery
+
+    inicio_execucao = datetime.now(config.FUSO)
+    selecionadas = fontes.selecionar(args.fontes)
+    cliente = ClienteBigQuery()
+    resultados = atualizar(
+        selecionadas,
+        cliente,
+        inicio=_data(args.inicio),
+        fim=_data(args.fim),
+        aceitar_anomalias=args.aceitar_anomalias,
+    )
+    registrar_execucao(resultados, cliente.bytes_lidos, inicio_execucao)
+    _escrever_resumo(relatorio_markdown(resultados, cliente.bytes_lidos), args.resumo)
+    return 1 if any(r.situacao == "erro" for r in resultados) else 0
+
+
+def cmd_iqt(args: argparse.Namespace) -> int:
+    from painel import iqt
+
+    mensagens = []
+    if not args.sem_download:
+        mensagens += iqt.baixar_faltantes(buscar_no_site=not args.sem_busca)
+    mensagens += iqt.processar_pasta()
+    texto = "## IQT (relatórios da SMTR)\n\n" + "\n".join(f"- {m}" for m in mensagens)
+    _escrever_resumo(texto, args.resumo)
+    return 1 if any(m.startswith("❌") for m in mensagens) else 0
+
+
+def cmd_preparar_site(args: argparse.Namespace) -> int:
+    from painel import site
+
+    for item in site.preparar(destino=Path(args.destino) if args.destino else None):
+        print(f"gerado: {item}")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="painel", description="Robô de dados do painel")
+    sub = parser.add_subparsers(dest="comando", required=True)
+
+    p = sub.add_parser("testar-acesso", help="confere acesso e custo de cada tabela")
+    p.add_argument("--resumo", help="arquivo onde anexar o relatório em Markdown")
+    p.set_defaults(func=cmd_testar_acesso)
+
+    p = sub.add_parser("atualizar", help="busca dados novos nas fontes")
+    p.add_argument("--fontes", default="", help="nomes separados por vírgula (vazio = todas)")
+    p.add_argument("--inicio", help="AAAA-MM-DD: força a releitura a partir desta data")
+    p.add_argument("--fim", help="AAAA-MM-DD: última data a buscar")
+    p.add_argument(
+        "--aceitar-anomalias",
+        action="store_true",
+        help="grava mesmo dias com volume fora do normal (use depois de conferir)",
+    )
+    p.add_argument("--resumo", help="arquivo onde anexar o relatório em Markdown")
+    p.set_defaults(func=cmd_atualizar)
+
+    p = sub.add_parser("iqt", help="baixa e lê os PDFs do IQT")
+    p.add_argument("--sem-download", action="store_true", help="só lê os PDFs já na pasta")
+    p.add_argument("--sem-busca", action="store_true", help="não procura PDFs novos no site")
+    p.add_argument("--resumo", help="arquivo onde anexar o relatório em Markdown")
+    p.set_defaults(func=cmd_iqt)
+
+    p = sub.add_parser("preparar-site", help="gera site/public/dados a partir do histórico")
+    p.add_argument("--destino", help="pasta de saída (padrão: site/public/dados)")
+    p.set_defaults(func=cmd_preparar_site)
+
+    p = sub.add_parser("fontes", help="lista as fontes cadastradas")
+    p.set_defaults(
+        func=lambda a: (
+            print("\n".join(f"{f.nome:30} {f.tipo:8} {f.descricao}" for f in fontes.FONTES)) or 0
+        )
+    )
+
+    args = parser.parse_args(argv)
+    return int(args.func(args) or 0)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
