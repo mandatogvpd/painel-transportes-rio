@@ -117,7 +117,37 @@ def _procurar_subsidio(cliente) -> list[str]:
         nomes = ", ".join(f"`{n}` ({t.lower()})" for n, t in tabelas[:80])
         linhas.append(f"- `{dataset}` ({len(tabelas)} tabelas): {nomes}")
     linhas += _colunas_do_subsidio(cliente)
+    linhas += _inventario(cliente, "rj-smtr", datasets)
+    linhas += _inventario_datario(cliente)
     return linhas
+
+
+def _inventario(cliente, projeto: str, datasets: list[str]) -> list[str]:
+    """Nome de todas as tabelas de cada dataset (sem colunas), para procurar o valor do subsídio."""
+    linhas = ["", f"#### Todas as tabelas de `{projeto}` (nomes)", ""]
+    for dataset in datasets:
+        try:
+            tabelas = cliente.listar_tabelas(projeto, dataset)
+        except Exception as erro:  # noqa: BLE001
+            linhas.append(f"- `{dataset}`: sem listagem ({type(erro).__name__})")
+            continue
+        nomes = ", ".join(n for n, _ in tabelas[:60])
+        extra = f" (+{len(tabelas) - 60})" if len(tabelas) > 60 else ""
+        linhas.append(f"- `{dataset}` ({len(tabelas)}): {nomes}{extra}")
+    return linhas
+
+
+def _inventario_datario(cliente) -> list[str]:
+    """DataRio (projeto `datario`): datasets e, nos de transporte, os nomes das tabelas."""
+    try:
+        datasets = cliente.listar_datasets("datario")
+    except Exception as erro:  # noqa: BLE001
+        return ["", f"#### DataRio: sem listagem ({type(erro).__name__}: {str(erro)[:120]})"]
+    linhas = ["", "#### DataRio (projeto `datario`)", "", f"{len(datasets)} datasets: "]
+    linhas[-1] += ", ".join(f"`{d}`" for d in datasets)
+    chaves = ("transporte", "mobilidade", "onibus", "smtr", "brt", "bilhet")
+    mais = [d for d in datasets if any(c in d.lower() for c in chaves)]
+    return linhas + _inventario(cliente, "datario", mais)
 
 
 # Datasets em que o subsídio apurado deve estar, e que o robô consegue ler.
