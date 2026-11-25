@@ -1,0 +1,167 @@
+from datetime import date, timedelta
+
+import pyarrow as pa
+
+from painel import historico, paineis
+
+FIM = date(2026, 11, 20)
+
+
+def _dias(n: int) -> list[date]:
+    return [FIM - timedelta(days=i) for i in range(n)]
+
+
+def _gravar(base, fonte, dia, linhas: list[dict], chaves=("data",)):
+    historico.gravar_dia(fonte, dia, pa.Table.from_pylist(linhas), chaves, base)
+
+
+def test_demanda_resume_por_mes_linha_e_hora(tmp_path):
+    for d in _dias(60):
+        _gravar(
+            tmp_path,
+            "jae_linha_hora_dia",
+            d,
+            [
+                {
+                    "data": d,
+                    "hora": 7,
+                    "modo": "Ônibus",
+                    "consorcio": "Intersul",
+                    "servico_jae": "100",
+                    "descricao_servico_jae": "Centro",
+                    "embarques": 10,
+                },
+                {
+                    "data": d,
+                    "hora": 18,
+                    "modo": "BRT",
+                    "consorcio": "Mobi",
+                    "servico_jae": "Alvorada",
+                    "descricao_servico_jae": "Estação",
+                    "embarques": 4,
+                },
+            ],
+        )
+    saida = paineis.demanda(tmp_path)
+    linhas = saida["demanda/linhas.json"]
+    assert linhas["dias"] == 28
+    onibus = next(r for r in linhas["linhas"] if r[2] == "100")
+    assert onibus[4] == 280 and onibus[5] == 10 and onibus[6] == 280  # 28 dias e os 28 anteriores
+    assert onibus[7][7] == 10 and sum(onibus[7]) == 10  # média por dia em cada hora
+    assert [r[2] for r in saida["brt/estacoes.json"]["linhas"]] == ["Alvorada"]
+    mensal = saida["demanda/mensal.json"]
+    assert sum(r[2] for r in mensal["linhas"]) == 60 * 14
+
+
+def test_gratuidade_separa_tipos_de_transacao(tmp_path):
+    for d in _dias(3):
+        _gravar(
+            tmp_path,
+            "jae_linha_tipo_dia",
+            d,
+            [
+                {
+                    "data": d,
+                    "modo": "Ônibus",
+                    "consorcio": "Intersul",
+                    "servico_jae": "100",
+                    "tipo_transacao": t,
+                    "tipo_usuario": u,
+                    "embarques": n,
+                }
+                for t, u, n in [("Débito", "Pagante", 8), ("Gratuidade", "Idoso", 2)]
+            ],
+        )
+    saida = paineis.gratuidade(tmp_path)
+    g = saida["gratuidade/linhas.json"]
+    assert g["tipos"] == ["Débito", "Gratuidade"]
+    assert g["linhas"] == [["Ônibus", "Intersul", "100", 30, 24, 6]]
+
+
+def test_subsidio_junta_valor_e_operacao_por_linha_e_mes(tmp_path):
+    d = FIM
+    _gravar(
+        tmp_path,
+        "subsidio_valor_servico_dia",
+        d,
+        [
+            {
+                "data": d,
+                "servico": "100",
+                "viagens_apuradas": 242,
+                "viagens_remuneradas": 155,
+                "km_apurada": 3651.21,
+                "km_remunerada": 2337.77,
+                "valor_apurado": 7153.59,
+                "viagens_com_glosa": 0,
+                "valor_glosado_tecnologia": 0.0,
+            }
+        ],
+    )
+    _gravar(
+        tmp_path,
+        "subsidio_operacao_servico_dia",
+        d,
+        [
+            {
+                "data": d,
+                "tipo_dia": "Sábado",
+                "consorcio": "Intersul",
+                "servico": "100",
+                "viagens": 242,
+                "km_planejada": 2109.0,
+                "km_apurada": 3651.21,
+                "faixas": 17,
+                "faixas_pof_ate_60": 0,
+            }
+        ],
+    )
+    saida = paineis.subsidio(tmp_path)
+    s = saida["subsidio/linhas.json"]
+    linha = dict(zip(s["colunas"], s["linhas"][0], strict=True))
+    assert linha["valor_apurado"] == 7153.59 and linha["consorcio"] == "Intersul"
+    assert linha["faixas"] == 17 and linha["km_planejada"] == 2109.0
+
+
+def test_fiscalizacao_resume_autuacoes_e_lacres(tmp_path):
+    for d in _dias(2):
+        _gravar(
+            tmp_path,
+            "autuacoes_servico_dia",
+            d,
+            [
+                {
+                    "data": d,
+                    "servico": "100",
+                    "infracao": "123",
+                    "situacao": "Pago",
+                    "autuacoes": 2,
+                    "valor": 100.0,
+                    "pagas": 2,
+                }
+            ],
+        )
+    historico.gravar_retrato(
+        "lacres",
+        FIM,
+        pa.Table.from_pylist(
+            [
+                {
+                    "id_veiculo": "A1",
+                    "consorcio": "Intersul",
+                    "data_inicio_lacre": FIM,
+                    "data_fim_lacre": None,
+                    "id_auto_infracao": "x",
+                }
+            ]
+        ),
+        ("id_veiculo",),
+        tmp_path,
+    )
+    saida = paineis.fiscalizacao(tmp_path)
+    assert saida["fiscalizacao/autuacoes_servico.json"]["linhas"] == [["100", 4, 200.0, 4]]
+    assert saida["fiscalizacao/lacres_mensal.json"]["linhas"] == [["2026-11", "Intersul", 1, 1]]
+
+
+def test_sem_dados_nao_gera_nada(tmp_path):
+    assert paineis.preparar(tmp_path) == {}

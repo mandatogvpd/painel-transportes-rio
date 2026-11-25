@@ -122,4 +122,10 @@ def preparar(raiz: Path | None = None, destino: Path | None = None) -> list[str]
         agregada = agregada.select(["trimestre", tipo, "n_servicos", "iqt", "km_planejada_milhoes"])
         _json(destino / "iqt" / f"por_{tipo}.json", _colunar(agregada))
         feitos.append(f"iqt/por_{tipo}.json ({agregada.num_rows} linhas)")
+
+    from painel import paineis
+
+    for caminho, dados in paineis.preparar(raiz / "dados" / "historico").items():
+        _json(destino / caminho, dados)
+        feitos.append(f"{caminho} ({len(dados.get('linhas', []))} linhas)")
     return feitos
