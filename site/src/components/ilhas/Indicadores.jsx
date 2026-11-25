@@ -48,7 +48,6 @@ function Valor({ valor }) {
           delay={0.15}
           easing="easeOut"
           trigger="view"
-          replayOnHover
         />
       </span>
     </span>

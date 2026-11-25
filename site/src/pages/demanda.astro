@@ -1,44 +1,17 @@
 ---
 import Chamada from "../components/Chamada.astro";
 import Base from "../layouts/Base.astro";
-import GraficoBarras from "../components/GraficoBarras.astro";
 import Cartoes from "../components/Cartoes.astro";
-import BuscaTabela from "../components/BuscaTabela.astro";
-import {
-  compacto,
-  inteiro,
-  lerResumo,
-  mesCurto,
-  periodoBR,
-  registros,
-  somarPor,
-  variacao,
-} from "../lib/paineis";
+import PainelEmbarques from "../components/ilhas/PainelEmbarques.jsx";
+import { compacto, lerResumo, periodoBR, variacao } from "../lib/paineis";
+import { dadosEmbarques } from "../lib/embarques";
 
-const mensal = lerResumo("demanda/mensal.json");
 const resumoLinhas = lerResumo("demanda/linhas.json");
-const horas = lerResumo("demanda/horas.json");
-
-type Linha = {
-  modo: string;
-  consorcio: string;
-  servico_jae: string;
-  descricao_servico_jae: string;
-  embarques: number;
-  media_dia: number;
-  embarques_28_dias_antes: number | null;
-  perfil_hora: number[];
-};
-const linhas = registros<Linha>(resumoLinhas);
-const porMes = somarPor(registros<{ mes: string; embarques: number }>(mensal), "mes", "embarques");
-const porHora = somarPor(registros<{ hora: number; media_dia: number }>(horas), "hora", "media_dia")
-  .map((h) => ({ ...h, chave: Number(h.chave) }))
-  .sort((a, b) => a.chave - b.chave);
-const totalRecente = linhas.reduce((s, l) => s + l.embarques, 0);
-const totalAntes = linhas.reduce((s, l) => s + (l.embarques_28_dias_antes ?? 0), 0);
+const d = dadosEmbarques();
+const totalRecente = d.linhas.reduce((s, l) => s + l.embarques, 0);
+const totalAntes = d.linhas.reduce((s, l) => s + (l.anterior ?? 0), 0);
 const dias = resumoLinhas?.dias ?? 0;
-const picoHora = (p: number[]) => (p?.length ? p.indexOf(Math.max(...p)) : null);
-const maxMedia = Math.max(1, ...linhas.map((l) => l.media_dia ?? 0));
+const pico = d.horasTotal.indexOf(Math.max(...d.horasTotal));
 ---
 
 <Base titulo="Demanda e horários de pico">
@@ -50,11 +23,15 @@ const maxMedia = Math.max(1, ...linhas.map((l) => l.media_dia ?? 0));
     ) : (
       <>
         <Chamada rotulo="Como ler">
+          <p slot="resumo">
+            Validações no Jaé por linha, mês e hora. Escolha linhas para ver só elas. Período recente:
+            {" "}{periodoBR(resumoLinhas.periodo)}.
+          </p>
           <p>
-            Cada número é uma <strong>validação no Jaé</strong> (o cartão ou QR Code passado na
-            catraca), não uma pessoa: quem vai e volta conta duas vezes. As linhas usam o nome do
-            serviço como aparece no Jaé. O período recente é {periodoBR(resumoLinhas.periodo)}
-            ({dias} dias), comparado com os {dias} dias anteriores.
+            Cada número é uma <strong>validação</strong> (o cartão ou QR Code passado na catraca), não uma
+            pessoa: quem vai e volta conta duas vezes. As linhas têm o nome do serviço como aparece no Jaé.
+            A variação compara os {dias} dias mais recentes com os {dias} anteriores. Fonte: tabela
+            <code>rj-smtr.bilhetagem.passageiro_hora</code> do data lake da Prefeitura (SMTR).
           </p>
         </Chamada>
 
@@ -63,66 +40,23 @@ const maxMedia = Math.max(1, ...linhas.map((l) => l.media_dia ?? 0));
             { valor: compacto(totalRecente), rotulo: `embarques em ${dias} dias, todos os modos` },
             { valor: compacto(dias ? totalRecente / dias : null), rotulo: "embarques por dia, em média" },
             { valor: variacao(totalRecente, totalAntes), rotulo: `em relação aos ${dias} dias anteriores` },
+            { valor: `${pico}h`, rotulo: "hora com mais embarques (média do período)" },
           ]}
         />
 
-        <GraficoBarras
-          titulo="Embarques por mês (todos os modos)"
-          descricao={`Período: ${periodoBR(mensal?.periodo)}. O primeiro e o último mês podem estar incompletos.`}
-          rotulos={porMes.map((m) => mesCurto(m.chave))}
-          valores={porMes.map((m) => m.valor)}
-          formatar={compacto}
+        <h2 id="graficos">Embarques no tempo</h2>
+        <PainelEmbarques
+          client:visible
+          linhas={d.linhas}
+          meses={d.meses}
+          mensalPorModo={d.mensalPorModo}
+          horasPorModo={d.horasPorModo}
+          semanaPorModo={d.semanaPorModo}
+          urlMensal="/dados/demanda/linhas_mensal.json"
+          dias={dias}
+          periodo={periodoBR(resumoLinhas.periodo)}
+          periodoMensal={d.periodoMensal}
         />
-
-        <GraficoBarras
-          titulo="Embarques por hora do dia (média diária no período recente)"
-          rotulos={porHora.map((h) => `${h.chave}h`)}
-          valores={porHora.map((h) => h.valor)}
-          formatar={compacto}
-        />
-
-        <h2 id="linhas">Embarques por linha</h2>
-        <BuscaTabela alvo="tabela-demanda" rotulo="Buscar linha, consórcio ou modo" exemplo="Ex.: 485, Intersul, BRT" />
-        <div class="tabela-rolagem tabela-alta">
-          <table id="tabela-demanda">
-            <caption class="visualmente-oculto">Embarques por linha no período recente</caption>
-            <thead>
-              <tr>
-                <th scope="col">Linha (Jaé)</th>
-                <th scope="col">Descrição</th>
-                <th scope="col">Modo</th>
-                <th scope="col">Consórcio</th>
-                <th scope="col" class="num">Média por dia</th>
-                <th scope="col" class="num">Variação</th>
-                <th scope="col" class="num">Hora de pico</th>
-              </tr>
-            </thead>
-            <tbody>
-              {linhas.map((l) => {
-                const pico = picoHora(l.perfil_hora);
-                return (
-                  <tr>
-                    <th scope="row" class="sigla">{l.servico_jae}</th>
-                    <td>{l.descricao_servico_jae}</td>
-                    <td>{l.modo}</td>
-                    <td>{l.consorcio}</td>
-                    <td class="num">
-                      <span class="barrinha" style={`width:${Math.round((l.media_dia / maxMedia) * 80)}px`} aria-hidden="true" />
-                      {inteiro(l.media_dia)}
-                    </td>
-                    <td class="num">{variacao(l.embarques, l.embarques_28_dias_antes)}</td>
-                    <td class="num">{pico === null ? "—" : `${pico}h`}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-        <p class="nota-de-rodape">
-          Fonte: tabela <code>rj-smtr.bilhetagem.passageiro_hora</code> do data lake da Prefeitura
-          (SMTR). A variação compara o total da linha com os {dias} dias anteriores; fica “—” quando a
-          linha não tinha embarques antes. Hora de pico: a hora com mais embarques em média.
-        </p>
       </>
     )
   }

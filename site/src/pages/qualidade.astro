@@ -2,8 +2,17 @@
 import SpecularButton from "../components/rb/SpecularButton.jsx";
 import SeletorFiltro from "../components/ilhas/SeletorFiltro.jsx";
 import Chamada from "../components/Chamada.astro";
+import Cartoes from "../components/Cartoes.astro";
+import CartaoGrafico from "../components/CartaoGrafico.astro";
+import Linhas from "../components/graficos/Linhas.jsx";
+import Radar from "../components/graficos/Radar.jsx";
+import Barras from "../components/graficos/Barras.jsx";
+import Rosca from "../components/graficos/Rosca.jsx";
+import Dispersao from "../components/graficos/Dispersao.jsx";
 import Base from "../layouts/Base.astro";
 import { lerServicos } from "../lib/iqt";
+import { histograma, resumoDoTrimestre } from "../lib/estatisticas";
+import { lerResumo, registros, inteiro, periodoBR } from "../lib/paineis";
 import {
   FAIXAS,
   INDICADORES,
@@ -37,6 +46,54 @@ const colunas = [
 ];
 // Linhas por página: a tabela não vira uma rolagem sem fim.
 const POR_PAGINA = [25, 50, 100];
+
+// ---------------------------------------------------------------- panorama (gráficos)
+// Médias e contagens das notas publicadas (lib/estatisticas.ts); as descrições dizem o cálculo.
+const resumos = dados ? trimestres.map((t) => resumoDoTrimestre(dados.servicos, t)) : [];
+const atualR = resumos[resumos.length - 1];
+const anteriorR = resumos[resumos.length - 2];
+const baseR = resumos[0];
+const rotulosTri = trimestres.map(trimestreCurto);
+const faixasHist = dados && ultimo ? histograma(dados.servicos, ultimo) : [];
+const doUltimo = inicial;
+const contarFaixa = (f: (n: number) => boolean) => doUltimo.filter((s) => s.notas.iqt !== null && f(s.notas.iqt)).length;
+const faixasNota = [
+  { rotulo: `Abaixo de ${numeroBR(NOTA_DE_ALERTA)}`, valor: contarFaixa((n) => n < NOTA_DE_ALERTA) },
+  { rotulo: "De 0,80 a 0,89", valor: contarFaixa((n) => n >= NOTA_DE_ALERTA && n < 0.9) },
+  { rotulo: "0,90 ou mais", valor: contarFaixa((n) => n >= 0.9) },
+];
+// Nota × passageiros: embarques do Jaé (28 dias mais recentes) da linha com o mesmo código.
+const demanda = registros<{ modo: string; servico_jae: string; descricao_servico_jae: string; media_dia: number }>(
+  lerResumo("demanda/linhas.json"),
+);
+const porDia = new Map<string, { media: number; desc: string }>();
+for (const l of demanda) {
+  if (l.modo !== "Ônibus") continue;
+  const atual = porDia.get(l.servico_jae);
+  porDia.set(l.servico_jae, { media: (atual?.media ?? 0) + (l.media_dia ?? 0), desc: l.descricao_servico_jae });
+}
+const pontosDispersao = doUltimo
+  .filter((s) => s.notas.iqt !== null && porDia.has(s.servico) && (porDia.get(s.servico)?.media ?? 0) > 0)
+  .map((s) => ({
+    x: s.notas.iqt as number,
+    y: porDia.get(s.servico)!.media,
+    rotulo: `Linha ${s.servico}`,
+    detalhe: porDia.get(s.servico)!.desc,
+  }));
+const periodoDemanda = lerResumo("demanda/linhas.json")?.periodo;
+const varMedia =
+  atualR?.mediaSimples != null && anteriorR?.mediaSimples != null
+    ? Math.round((atualR.mediaSimples - anteriorR.mediaSimples) * 100) / 100
+    : null;
+const cartoes = atualR
+  ? [
+      { valor: numeroBR(atualR.mediaSimples ?? 0), rotulo: `IQT médio (média simples) ${varMedia === null ? "" : `· ${varMedia >= 0 ? "+" : "−"}${numeroBR(Math.abs(varMedia))} vs. trimestre anterior`}` },
+      { valor: numeroBR(atualR.mediaPonderada ?? 0), rotulo: "IQT médio ponderado pela km planejada de cada serviço" },
+      { valor: `⚠ ${atualR.abaixo}`, rotulo: `serviços abaixo de ${numeroBR(NOTA_DE_ALERTA)} (${Math.round((atualR.abaixo / Math.max(atualR.servicos, 1)) * 100)}% do total)` },
+      { valor: String(atualR.servicos), rotulo: "serviços avaliados no trimestre" },
+    ]
+  : [];
+const siglas = INDICADORES.map((c) => c.toUpperCase());
 ---
 
 <Base titulo="Nota das linhas (IQT)">
@@ -65,6 +122,105 @@ const POR_PAGINA = [25, 50, 100];
           </p>
         </Chamada>
 
+        <h2 id="panorama">Panorama no {trimestreCurto(ultimo)}</h2>
+        <Cartoes itens={cartoes} />
+
+        <div class="grade-graficos">
+          <CartaoGrafico
+            titulo="IQT médio por trimestre"
+            descricao="Média das notas dos serviços: simples e ponderada pela km planejada. A linha tracejada marca 0,80."
+            tabela={{
+              colunas: ["Trimestre", "Média simples", "Ponderada pela km", "Abaixo de 0,80", "Serviços"],
+              linhas: resumos.map((r) => [trimestreCurto(r.trimestre), numeroBR(r.mediaSimples ?? 0), numeroBR(r.mediaPonderada ?? 0), r.abaixo, r.servicos]),
+            }}
+          >
+            <Linhas
+              client:visible
+              rotulos={rotulosTri}
+              series={[
+                { nome: "Média simples", valores: resumos.map((r) => r.mediaSimples) },
+                { nome: "Ponderada pela km", valores: resumos.map((r) => r.mediaPonderada) },
+              ]}
+              formato="nota"
+              minimo={0.6}
+              maximo={0.9}
+              referencia={{ valor: NOTA_DE_ALERTA, rotulo: "0,80" }}
+            />
+          </CartaoGrafico>
+
+          <CartaoGrafico
+            titulo={`As sete notas: ${trimestreCurto(ultimo)} × ${trimestreCurto(trimestres[0])}`}
+            descricao="Média simples de cada indicador entre os serviços. Passe o mouse num eixo para ver o nome e os valores."
+            tabela={{
+              colunas: ["Indicador", trimestreCurto(ultimo), trimestreCurto(trimestres[0])],
+              linhas: INDICADORES.map((c) => [`${c.toUpperCase()} · ${nomes[c] ?? ""}`, numeroBR(atualR?.indicadores[c] ?? 0), numeroBR(baseR?.indicadores[c] ?? 0)]),
+            }}
+          >
+            <Radar
+              client:visible
+              eixos={siglas}
+              nomesEixos={INDICADORES.map((c) => nomes[c] ?? c)}
+              series={[
+                { nome: trimestreCurto(ultimo), valores: INDICADORES.map((c) => atualR?.indicadores[c] ?? null) },
+                { nome: `${trimestreCurto(trimestres[0])} (linha de base)`, valores: INDICADORES.map((c) => baseR?.indicadores[c] ?? null) },
+              ]}
+            />
+          </CartaoGrafico>
+        </div>
+
+        <div class="grade-graficos">
+          <CartaoGrafico
+            titulo="Quantos serviços em cada faixa de nota"
+            descricao={`IQT de cada serviço no ${trimestreCurto(ultimo)}, em faixas de 0,05. Em vermelho, as faixas abaixo de 0,80.`}
+            tabela={{ colunas: ["Faixa de IQT", "Serviços"], linhas: faixasHist.map((f) => [`${numeroBR(f.inicio)} a ${f.fim >= 1 ? "1,00" : numeroBR(f.fim - 0.01)}`, f.quantidade]) }}
+          >
+            <Barras
+              client:visible
+              rotulos={faixasHist.map((f) => numeroBR(f.inicio))}
+              series={[{ nome: "Serviços", valores: faixasHist.map((f) => f.quantidade) }]}
+              destaque={faixasHist.flatMap((f, i) => (f.fim <= NOTA_DE_ALERTA + 1e-9 ? [i] : []))}
+            />
+          </CartaoGrafico>
+
+          <CartaoGrafico
+            titulo="Serviços por faixa de nota"
+            descricao={`Parte dos ${inteiro(doUltimo.length)} serviços avaliados no ${trimestreCurto(ultimo)}.`}
+            tabela={{ colunas: ["Faixa", "Serviços"], linhas: faixasNota.map((f) => [f.rotulo, f.valor]) }}
+          >
+            <Rosca
+              client:visible
+              dados={faixasNota}
+              rotuloTotal="serviços"
+              cores={{ [faixasNota[0].rotulo]: "#b42318", "De 0,80 a 0,89": "#7fa9d9", "0,90 ou mais": "#1b4f8a" }}
+            />
+          </CartaoGrafico>
+        </div>
+
+        {
+          pontosDispersao.length > 0 && (
+            <CartaoGrafico
+              titulo="Nota da linha × passageiros por dia"
+              descricao={`Cada ponto é uma linha de ônibus: a nota no ${trimestreCurto(ultimo)} e a média de embarques por dia no Jaé ${periodoBR(periodoDemanda)}. Os períodos são diferentes. Escala dos passageiros em potências de 10. ${pontosDispersao.length} linhas com o mesmo código nas duas fontes.`}
+              tabela={{
+                colunas: ["Linha", "IQT", "Embarques por dia"],
+                linhas: [...pontosDispersao].sort((a, b) => b.y - a.y).map((p) => [`${p.rotulo} · ${p.detalhe}`, numeroBR(p.x), inteiro(p.y)]),
+              }}
+            >
+              <Dispersao
+                client:visible
+                pontos={pontosDispersao}
+                logY
+                referenciaX={NOTA_DE_ALERTA}
+                rotuloX={`IQT ${trimestreCurto(ultimo)}`}
+                rotuloY="embarques por dia"
+                rotuloAbaixo="IQT abaixo de 0,80"
+                rotuloAcima="IQT 0,80 ou mais"
+              />
+            </CartaoGrafico>
+          )
+        }
+
+        <h2 id="tabela">Todas as linhas</h2>
         <form class="filtros" id="filtros" role="search" aria-label="Filtrar a tabela" onsubmit="return false">
           <div>
             <label for="f-busca">Buscar serviço</label>

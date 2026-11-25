@@ -204,7 +204,10 @@ def test_mapa_media_por_dia_por_hexagono(tmp_path):
         )
     m = paineis.mapa(tmp_path)["mapa/hexagonos.json"]
     assert m["dias"] == 2
-    assert m["linhas"] == [["89a8a06a4a3ffff", 20.0, 0.0, 10.0, 5.0, 5.0, 0.0]]
+    # Sem a divisão por modo no arquivo (dados antigos), os modos ficam vazios (None), nunca zero.
+    assert m["linhas"] == [
+        ["89a8a06a4a3ffff", 20.0, 0.0, 10.0, 5.0, 5.0, 0.0, None, None, None, None]
+    ]
 
 
 def test_sem_dados_nao_gera_nada(tmp_path):

@@ -116,6 +116,28 @@ def demanda(base: Path) -> dict[str, dict]:
         "colunas": ["modo", "hora", "media_dia"],
         "linhas": [[r["modo"], int(r["hora"]), round(r["embarques"] / dias)] for r in horas_modo],
     }
+    # Dia da semana: média de embarques por dia em cada dia da semana, por modo (12 semanas).
+    semanas = _janela(t, fim, 84)
+    dia_sem = semanas.append_column("dia_semana", pc.day_of_week(semanas["data"]))
+    n_dias = {}
+    for d in set(semanas["data"].to_pylist()):
+        n_dias[d.weekday()] = n_dias.get(d.weekday(), 0) + 1
+    saida["demanda/semana.json"] = {
+        "periodo": _periodo(fim - timedelta(days=83), fim),
+        "colunas": ["dia_semana", "modo", "media_dia"],
+        "linhas": [
+            [r["dia_semana"], r["modo"], round(r["embarques"] / n_dias[r["dia_semana"]])]
+            for r in _soma(dia_sem, ["dia_semana", "modo"], ["embarques"]).to_pylist()
+            if n_dias.get(r["dia_semana"])
+        ],
+    }
+    # Cada linha mês a mês (para o filtro de linhas dos gráficos; o site só baixa quando usado).
+    saida["demanda/linhas_mensal.json"] = _serie_mensal_por_linha(
+        _soma(_com_mes(t), ["mes", "modo", "servico_jae"], ["embarques"]),
+        ["embarques"],
+        inicio,
+        fim,
+    )
     brt = [x for x in linhas if str(x[0]).upper() == "BRT"]
     saida["brt/estacoes.json"] = {
         "periodo": _periodo(ini_rec, fim),
@@ -123,20 +145,57 @@ def demanda(base: Path) -> dict[str, dict]:
         "colunas": saida["demanda/linhas.json"]["colunas"],
         "linhas": brt,
     }
+    # Onde fica cada estação do BRT (coordenadas do cadastro oficial de linhas e estações).
+    cadastro = historico.ultimo_retrato("cadastro_servicos", base)
+    if cadastro is not None and cadastro.num_rows:
+        codigos = {x[2] for x in brt}
+        pontos = {}
+        for r in cadastro.to_pylist():
+            cod = r.get("servico_jae")
+            if cod in codigos and r.get("latitude") and r.get("longitude") and cod not in pontos:
+                pontos[cod] = [round(r["latitude"], 5), round(r["longitude"], 5)]
+        saida["brt/coordenadas.json"] = {"colunas": ["latitude", "longitude"], "estacoes": pontos}
     return saida
+
+
+def _serie_mensal_por_linha(soma: pa.Table, medidas: list[str], inicio: date, fim: date) -> dict:
+    """{meses, medidas, linhas: {"modo|servico": {medida: [valor por mês]}}} a partir de uma soma
+    por mes, modo e servico_jae. Mês sem dado = 0 (a linha não teve embarque registrado)."""
+    meses = sorted(set(soma["mes"].to_pylist()))
+    pos = {m: i for i, m in enumerate(meses)}
+    linhas: dict[str, dict[str, list]] = {}
+    for r in soma.to_pylist():
+        chave = f"{r['modo']}|{r['servico_jae']}"
+        d = linhas.setdefault(chave, {m: [0] * len(meses) for m in medidas})
+        for m in medidas:
+            d[m][pos[r["mes"]]] += r[m] or 0
+    return {"periodo": _periodo(inicio, fim), "meses": meses, "medidas": medidas, "linhas": linhas}
 
 
 # ---------------------------------------------------------------- gratuidade e integração
 
 
 def gratuidade(base: Path) -> dict[str, dict]:
-    t, inicio, fim = _ler(
-        "jae_linha_tipo_dia",
-        base,
-        ["data", "modo", "consorcio", "servico_jae", "tipo_transacao", "tipo_usuario", "embarques"],
-    )
+    t, inicio, fim = _ler("jae_linha_tipo_dia", base)
     if t is None:
         return {}
+    # Arquivos antigos podem não ter produto e meio de pagamento: ficam como "não informado".
+    for c in ("produto", "meio_pagamento"):
+        if c not in t.column_names:
+            t = t.append_column(c, pa.nulls(t.num_rows, pa.string()))
+    t = t.select(
+        [
+            "data",
+            "modo",
+            "consorcio",
+            "servico_jae",
+            "tipo_transacao",
+            "tipo_usuario",
+            "produto",
+            "meio_pagamento",
+            "embarques",
+        ]
+    )
     com_mes = _com_mes(t)
     saida = {
         "gratuidade/mensal_transacao.json": {
@@ -147,9 +206,44 @@ def gratuidade(base: Path) -> dict[str, dict]:
             "periodo": _periodo(inicio, fim),
             **_colunar(_soma(com_mes, ["mes", "tipo_usuario"], ["embarques"])),
         },
+        "gratuidade/mensal_pagamento.json": {
+            "periodo": _periodo(inicio, fim),
+            **_colunar(_soma(com_mes, ["mes", "meio_pagamento"], ["embarques"])),
+        },
     }
     recente = _janela(t, fim)
     ini_rec = fim - timedelta(days=DIAS_RECENTES - 1)
+    # Período recente: embarques por produto e meio de pagamento, e por modo e tipo de transação.
+    saida["gratuidade/recente_pagamento.json"] = {
+        "periodo": _periodo(ini_rec, fim),
+        **_colunar(_soma(recente, ["meio_pagamento", "produto"], ["embarques"])),
+    }
+    saida["gratuidade/recente_modo.json"] = {
+        "periodo": _periodo(ini_rec, fim),
+        **_colunar(_soma(recente, ["modo", "tipo_transacao", "tipo_usuario"], ["embarques"])),
+    }
+    # Cada linha mês a mês: total de embarques, gratuidades e integrações (filtro de linhas).
+    marcada = com_mes.append_column(
+        "gratuidades",
+        pc.if_else(pc.equal(com_mes["tipo_transacao"], "Gratuidade"), com_mes["embarques"], 0),
+    )
+    marcada = marcada.append_column(
+        "integracoes",
+        pc.if_else(pc.equal(marcada["tipo_transacao"], "Integração"), marcada["embarques"], 0),
+    )
+    medidas = ["embarques", "gratuidades", "integracoes"]
+    saida["gratuidade/linhas_mensal.json"] = _serie_mensal_por_linha(
+        _soma(marcada, ["mes", "modo", "servico_jae"], medidas), medidas, inicio, fim
+    )
+    # Tipo de usuário de cada linha no período recente.
+    por_usuario: dict[str, dict[str, int]] = {}
+    for r in _soma(recente, ["modo", "servico_jae", "tipo_usuario"], ["embarques"]).to_pylist():
+        chave = f"{r['modo']}|{r['servico_jae']}"
+        por_usuario.setdefault(chave, {})[r["tipo_usuario"] or "Não informado"] = r["embarques"]
+    saida["gratuidade/linhas_usuario.json"] = {
+        "periodo": _periodo(ini_rec, fim),
+        "linhas": por_usuario,
+    }
     chaves = ["modo", "consorcio", "servico_jae"]
     tipos = sorted(set(recente["tipo_transacao"].to_pylist()))
     por_tipo: dict[tuple, dict[str, int]] = {}
@@ -214,6 +308,104 @@ def subsidio(base: Path) -> dict[str, dict]:
     return saida
 
 
+# ---------------------------------------------------------------- receita das passagens (Jaé)
+
+CAMPOS_RECEITA = ["transacoes", "gratuidades", "integracoes", "valor_bruto"]
+
+
+def receita(base: Path) -> dict[str, dict]:
+    """Valores das passagens repassados pelo Jaé, por mês e, no período recente, por consórcio,
+    empresa e linha. A data é a da ordem de pagamento (não a do embarque)."""
+    t, inicio, fim = _ler(
+        "jae_receita_dia",
+        base,
+        ["data", "consorcio", "empresa", "servico_jae", "descricao_servico_jae", *CAMPOS_RECEITA],
+    )
+    if t is None:
+        return {}
+    recente = _janela(t, fim)
+    ini_rec = fim - timedelta(days=DIAS_RECENTES - 1)
+    linhas = _soma(
+        recente, ["consorcio", "servico_jae", "descricao_servico_jae"], CAMPOS_RECEITA
+    ).sort_by([("valor_bruto", "descending")])
+    return {
+        "receita/mensal.json": {
+            "periodo": _periodo(inicio, fim),
+            **_colunar(_soma(_com_mes(t), ["mes"], CAMPOS_RECEITA)),
+        },
+        "receita/consorcio.json": {
+            "periodo": _periodo(ini_rec, fim),
+            **_colunar(_soma(recente, ["consorcio"], CAMPOS_RECEITA)),
+        },
+        "receita/empresa.json": {
+            "periodo": _periodo(ini_rec, fim),
+            **_colunar(
+                _soma(recente, ["consorcio", "empresa"], CAMPOS_RECEITA).sort_by(
+                    [("valor_bruto", "descending")]
+                )
+            ),
+        },
+        "receita/linhas.json": {"periodo": _periodo(ini_rec, fim), **_colunar(linhas)},
+    }
+
+
+# ---------------------------------------------------------------- viagens realizadas
+
+
+def viagens(base: Path) -> dict[str, dict]:
+    """Viagens válidas do monitoramento da SMTR: por mês e sistema, e no período recente por linha
+    (média por dia de viagens e de veículos; velocidade média ponderada pelas viagens)."""
+    t, inicio, fim = _ler("viagens_servico_dia", base)
+    if t is None:
+        return {}
+    saida: dict[str, dict] = {
+        "viagens/mensal.json": {
+            "periodo": _periodo(inicio, fim),
+            **_colunar(_soma(_com_mes(t), ["mes", "sistema"], ["viagens", "km_planejada_viagens"])),
+        }
+    }
+    recente = _janela(t, fim)
+    ini_rec = fim - timedelta(days=DIAS_RECENTES - 1)
+    dias = len(set(recente["data"].to_pylist()))
+    ponderada = recente.append_column(
+        "vel_x_viagens", pc.multiply(recente["velocidade_media"], recente["viagens"])
+    )
+    chaves = ["sistema", "consorcio", "servico"]
+    linhas = []
+    for r in _soma(ponderada, chaves, ["viagens", "veiculos", "vel_x_viagens"]).to_pylist():
+        linhas.append(
+            [
+                *[r[c] for c in chaves],
+                r["viagens"],
+                round(r["viagens"] / dias, 1) if dias else None,
+                round(r["veiculos"] / dias, 1) if dias else None,
+                round(r["vel_x_viagens"] / r["viagens"], 1) if r["viagens"] else None,
+            ]
+        )
+    linhas.sort(key=lambda x: -(x[3] or 0))
+    saida["viagens/linhas.json"] = {
+        "periodo": _periodo(ini_rec, fim),
+        "dias": dias,
+        "colunas": [*chaves, "viagens", "viagens_dia", "veiculos_dia", "velocidade_media"],
+        "linhas": linhas,
+    }
+    tipo = _soma(ponderada, ["tipo_dia", "consorcio"], ["viagens", "vel_x_viagens"]).to_pylist()
+    saida["viagens/tipo_dia.json"] = {
+        "periodo": _periodo(ini_rec, fim),
+        "colunas": ["tipo_dia", "consorcio", "viagens", "velocidade_media"],
+        "linhas": [
+            [
+                r["tipo_dia"],
+                r["consorcio"],
+                r["viagens"],
+                round(r["vel_x_viagens"] / r["viagens"], 1) if r["viagens"] else None,
+            ]
+            for r in tipo
+        ],
+    }
+    return saida
+
+
 # ---------------------------------------------------------------- fiscalização
 
 
@@ -265,38 +457,160 @@ def fiscalizacao(base: Path) -> dict[str, dict]:
 # ---------------------------------------------------------------- mapa de calor
 
 FAIXAS_DO_DIA = ["madrugada", "pico_manha", "entrepico", "pico_tarde", "noite"]
+MODOS_MAPA = ["onibus", "brt", "van", "outros_modos"]
+
+# Linhas guardadas por hexágono no arquivo "linhas que passam aqui" (as de mais embarques).
+LINHAS_POR_HEXAGONO = 12
 
 
 def mapa(base: Path) -> dict[str, dict]:
-    """Embarques por hexágono (média por dia no período recente), por faixa do dia.
+    """Embarques por hexágono (média por dia no período recente), por faixa do dia e por modo;
+    contorno dos bairros; e as linhas com mais embarques em cada hexágono.
 
-    Hexágonos com menos de 10 embarques no dia já ficam de fora na origem (privacidade).
+    Hexágonos (e combinações hexágono + linha) com menos de 10 embarques no dia já ficam de fora
+    na origem (privacidade).
     """
-    t, _, fim = _ler("jae_hexagono_dia", base, ["data", "tile_id", "embarques", *FAIXAS_DO_DIA])
+    colunas = ["data", "tile_id", "embarques", *FAIXAS_DO_DIA]
+    t, _, fim = _ler("jae_hexagono_dia", base)
     if t is None:
         return {}
+    for c in MODOS_MAPA:  # arquivos antigos podem não ter a divisão por modo
+        if c not in t.column_names:
+            t = t.append_column(c, pa.nulls(t.num_rows, pa.int64()))
+    t = t.select([*colunas, *MODOS_MAPA])
     recente = _janela(t, fim)
     dias = len(set(recente["data"].to_pylist()))
     if not dias:
         return {}
-    soma = _soma(recente, ["tile_id"], ["embarques", *FAIXAS_DO_DIA])
+    medidas = ["embarques", *FAIXAS_DO_DIA, *MODOS_MAPA]
+    soma = _soma(recente, ["tile_id"], medidas)
     linhas = [
-        [r["tile_id"], *[round(r[c] / dias, 1) for c in ["embarques", *FAIXAS_DO_DIA]]]
+        [r["tile_id"], *[None if r[c] is None else round(r[c] / dias, 1) for c in medidas]]
         for r in soma.to_pylist()
     ]
-    return {
+    periodo = _periodo(fim - timedelta(days=DIAS_RECENTES - 1), fim)
+    saida = {
         "mapa/hexagonos.json": {
-            "periodo": _periodo(fim - timedelta(days=DIAS_RECENTES - 1), fim),
+            "periodo": periodo,
             "dias": dias,
-            "colunas": ["tile_id", "embarques", *FAIXAS_DO_DIA],
+            "colunas": ["tile_id", *medidas],
             "linhas": linhas,
         }
     }
+    bairros = _bairros(base)
+    if bairros:
+        saida["mapa/bairros.json"] = bairros
+    por_linha = _linhas_por_hexagono(base)
+    if por_linha:
+        saida["mapa/linhas_hexagono.json"] = por_linha
+    return saida
+
+
+def _linhas_por_hexagono(base: Path) -> dict | None:
+    t, _, fim = _ler("jae_hexagono_linha_dia", base)
+    if t is None:
+        return None
+    recente = _janela(t, fim)
+    dias = len(set(recente["data"].to_pylist()))
+    if not dias:
+        return None
+    # Nome de cada linha, do mesmo período (o Jaé chama a linha pelo código e pela descrição).
+    nomes: dict[str, str] = {}
+    desc, _, fim_d = _ler(
+        "jae_linha_hora_dia", base, ["data", "servico_jae", "descricao_servico_jae"]
+    )
+    if desc is not None:
+        for r in (
+            _janela(desc, fim_d)
+            .group_by(["servico_jae", "descricao_servico_jae"])
+            .aggregate([])
+            .to_pylist()
+        ):
+            nomes.setdefault(r["servico_jae"], r["descricao_servico_jae"])
+    soma = _soma(recente, ["tile_id", "modo", "servico_jae"], ["embarques"]).sort_by(
+        [("tile_id", "ascending"), ("embarques", "descending")]
+    )
+    indice: dict[tuple, int] = {}
+    catalogo: list[list] = []
+    por_hex: dict[str, list] = {}
+    for r in soma.to_pylist():
+        lista = por_hex.setdefault(r["tile_id"], [])
+        if len(lista) >= LINHAS_POR_HEXAGONO:
+            continue
+        chave = (r["modo"], r["servico_jae"])
+        if chave not in indice:
+            indice[chave] = len(catalogo)
+            catalogo.append([r["servico_jae"], r["modo"], nomes.get(r["servico_jae"])])
+        lista.append([indice[chave], round(r["embarques"] / dias, 1)])
+    return {
+        "periodo": _periodo(fim - timedelta(days=DIAS_RECENTES - 1), fim),
+        "dias": dias,
+        "linhas": catalogo,
+        "colunas_linhas": ["servico_jae", "modo", "descricao"],
+        "hexagonos": por_hex,
+    }
+
+
+def _simplificar(pontos: list[tuple[float, float]], tolerancia: float) -> list[tuple[float, float]]:
+    """Douglas-Peucker: tira pontos que quase não mudam o contorno (deixa o arquivo leve)."""
+    if len(pontos) < 4:
+        return pontos
+    (x1, y1), (x2, y2) = pontos[0], pontos[-1]
+    dx, dy = x2 - x1, y2 - y1
+    norma = (dx * dx + dy * dy) ** 0.5
+    maior, i_maior = 0.0, 0
+    for i in range(1, len(pontos) - 1):
+        x0, y0 = pontos[i]
+        if norma < 1e-12:  # anel fechado (início = fim): distância até o ponto inicial
+            d = ((x0 - x1) ** 2 + (y0 - y1) ** 2) ** 0.5
+        else:
+            d = abs(dy * x0 - dx * y0 + x2 * y1 - y2 * x1) / norma
+        if d > maior:
+            maior, i_maior = d, i
+    if maior <= tolerancia:
+        return [pontos[0], pontos[-1]]
+    esquerda = _simplificar(pontos[: i_maior + 1], tolerancia)
+    return esquerda[:-1] + _simplificar(pontos[i_maior:], tolerancia)
+
+
+def _anel(texto: str) -> list[list[float]]:
+    pontos = [tuple(float(v) for v in p.split()) for p in texto.split(",") if p.strip()]
+    simples = _simplificar(pontos, 0.00015)  # ~15 m
+    return [[round(x, 5), round(y, 5)] for x, y in simples]
+
+
+def _bairros(base: Path) -> dict | None:
+    """Contorno de cada bairro (polígonos simplificados) com a região e a subprefeitura."""
+    import re
+
+    tabela = historico.ultimo_retrato("bairros", base)
+    if tabela is None or not tabela.num_rows:
+        return None
+    saida = []
+    for r in tabela.to_pylist():
+        wkt = r.get("geometry_wkt") or r.get("geometria_wkt") or ""
+        poligonos = []
+        # Cada polígono do WKT: ((anel externo), (buraco), ...). Só o anel externo é usado.
+        for bloco in re.findall(r"\(\(([^()]+)\)", wkt):
+            anel = _anel(bloco)
+            if len(anel) >= 3:
+                poligonos.append(anel)
+        if poligonos:
+            saida.append(
+                {
+                    "id": r["id_bairro"],
+                    "nome": r["nome"],
+                    "regiao": r.get("nome_regiao_planejamento"),
+                    "subprefeitura": r.get("subprefeitura"),
+                    "poligonos": poligonos,
+                }
+            )
+    return {"bairros": saida}
 
 
 def preparar(base: Path) -> dict[str, dict]:
     """Todos os resumos, com o caminho relativo de cada arquivo JSON do site."""
     saida: dict[str, dict] = {}
-    for parte in (demanda, gratuidade, subsidio, fiscalizacao, mapa):
+    for parte in (demanda, gratuidade, subsidio, receita, viagens, fiscalizacao, mapa):
         saida.update(parte(base))
     return saida

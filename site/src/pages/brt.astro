@@ -2,91 +2,121 @@
 import Chamada from "../components/Chamada.astro";
 import Base from "../layouts/Base.astro";
 import Cartoes from "../components/Cartoes.astro";
-import BuscaTabela from "../components/BuscaTabela.astro";
-import GraficoBarras from "../components/GraficoBarras.astro";
-import { compacto, inteiro, lerResumo, periodoBR, registros, variacao } from "../lib/paineis";
+import CartaoGrafico from "../components/CartaoGrafico.astro";
+import Barras from "../components/graficos/Barras.jsx";
+import PainelEmbarques from "../components/ilhas/PainelEmbarques.jsx";
+import MapaEstacoes from "../components/ilhas/MapaEstacoes.jsx";
+import { compacto, inteiro, lerResumo, percentual, periodoBR } from "../lib/paineis";
+import { dadosEmbarques } from "../lib/embarques";
 
 const resumo = lerResumo("brt/estacoes.json");
-type Estacao = {
-  servico_jae: string;
-  descricao_servico_jae: string;
-  consorcio: string;
-  embarques: number;
-  media_dia: number;
-  embarques_28_dias_antes: number | null;
-  perfil_hora: number[];
-};
-const estacoes = registros<Estacao>(resumo);
+const d = dadosEmbarques("BRT");
 const dias = resumo?.dias ?? 0;
-const soma = (p: number[], de: number, ate: number) => p.slice(de, ate + 1).reduce((a, b) => a + b, 0);
-const total = estacoes.reduce((s, e) => s + e.embarques, 0);
-const perfil = Array.from({ length: 24 }, (_, h) => estacoes.reduce((s, e) => s + (e.perfil_hora?.[h] ?? 0), 0));
-const maxMedia = Math.max(1, ...estacoes.map((e) => e.media_dia ?? 0));
+const total = d.linhas.reduce((s, e) => s + e.embarques, 0);
+const somaHoras = (p: number[], de: number, ate: number) => p.slice(de, ate + 1).reduce((a, b) => a + b, 0);
+
+// Coordenadas do cadastro oficial (estações sem coordenada ficam fora do mapa, e o texto diz quantas).
+const coord = (lerResumo("brt/coordenadas.json") as unknown as { estacoes?: Record<string, [number, number]> } | null)?.estacoes ?? {};
+const noMapa = d.linhas
+  .filter((e) => coord[e.servico])
+  .map((e) => ({
+    servico: e.servico,
+    descricao: e.descricao,
+    lat: coord[e.servico][0],
+    lon: coord[e.servico][1],
+    media: e.media,
+    manha: somaHoras(e.perfil, 5, 8),
+    tarde: somaHoras(e.perfil, 16, 19),
+  }));
+
+// Manhã × tarde nas 15 estações com mais embarques.
+const top = [...d.linhas].sort((a, b) => b.media - a.media).slice(0, 15);
+const manhaTotal = d.linhas.reduce((s, e) => s + somaHoras(e.perfil, 5, 8), 0);
+const tardeTotal = d.linhas.reduce((s, e) => s + somaHoras(e.perfil, 16, 19), 0);
+const variacaoTotal = (() => {
+  const antes = d.linhas.reduce((s, e) => s + (e.anterior ?? 0), 0);
+  return antes ? `${total >= antes ? "+" : "−"}${percentual(Math.abs(total - antes), antes)}` : "—";
+})();
 ---
 
 <Base titulo="BRT">
   {
-    estacoes.length === 0 ? (
+    d.linhas.length === 0 ? (
       <Chamada rotulo="Sem dados no período" tipo="aviso">
         <p>O robô ainda não trouxe os embarques do BRT. Esta aba se preenche na próxima atualização.</p>
       </Chamada>
     ) : (
       <>
         <Chamada rotulo="Como ler">
+          <p slot="resumo">
+            Embarques do BRT no Jaé por estação, {periodoBR(resumo?.periodo)}. Escolha estações para ver só
+            elas.
+          </p>
           <p>
-            Embarques do BRT registrados no Jaé, por estação ou serviço como aparecem no sistema de
-            bilhetagem, {periodoBR(resumo?.periodo)} ({dias} dias). Cada número é uma validação, não uma
-            pessoa. Pico da manhã: 5h às 8h59; pico da tarde: 16h às 19h59.
+            Cada número é uma validação na catraca, não uma pessoa. Estações e serviços aparecem como no
+            sistema de bilhetagem. Pico da manhã: 5h às 8h59; pico da tarde: 16h às 19h59. A variação
+            compara com os {dias} dias anteriores. Fonte: <code>rj-smtr.bilhetagem.passageiro_hora</code>
+            (modo BRT) e, para o mapa, o cadastro de estações <code>rj-smtr.cadastro.servicos</code>.
           </p>
         </Chamada>
+
         <Cartoes
           itens={[
             { valor: compacto(dias ? total / dias : null), rotulo: "embarques por dia no BRT, em média" },
-            { valor: inteiro(estacoes.length), rotulo: "estações ou serviços com embarque" },
+            { valor: variacaoTotal, rotulo: `em relação aos ${dias} dias anteriores` },
+            { valor: inteiro(d.linhas.length), rotulo: "estações e serviços com embarque" },
+            { valor: percentual(manhaTotal, manhaTotal + tardeTotal, 0), rotulo: "dos embarques de pico são de manhã (o resto, à tarde)" },
           ]}
         />
-        <GraficoBarras
-          titulo="Embarques no BRT por hora do dia (média diária)"
-          rotulos={perfil.map((_, h) => `${h}h`)}
-          valores={perfil}
-          formatar={compacto}
+
+        <h2 id="mapa">Onde se embarca no BRT</h2>
+        <CartaoGrafico
+          titulo="Estações do BRT: tamanho e horário de cada uma"
+          descricao={`Média de embarques por dia ${periodoBR(resumo?.periodo)}. ${noMapa.length} de ${d.linhas.length} estações e serviços têm coordenada no cadastro oficial e aparecem no mapa. Passe o mouse num círculo.`}
+          tabela={{
+            colunas: ["Estação", "Embarques por dia", "Pico da manhã (média/dia)", "Pico da tarde (média/dia)"],
+            linhas: [...noMapa].sort((a, b) => b.media - a.media).map((e) => [e.descricao, inteiro(e.media), inteiro(e.manha), inteiro(e.tarde)]),
+          }}
+        >
+          <MapaEstacoes client:visible estacoes={noMapa} />
+        </CartaoGrafico>
+
+        <CartaoGrafico
+          titulo="Pico da manhã × pico da tarde nas 15 estações mais movimentadas"
+          descricao="Média de embarques por dia em cada pico. Estações onde a manhã domina ficam perto de onde as pessoas moram; onde a tarde domina, perto de onde trabalham ou estudam."
+          tabela={{
+            colunas: ["Estação", "Manhã (5h–8h)", "Tarde (16h–19h)"],
+            linhas: top.map((e) => [e.descricao, inteiro(somaHoras(e.perfil, 5, 8)), inteiro(somaHoras(e.perfil, 16, 19))]),
+          }}
+        >
+          <Barras
+            client:visible
+            horizontal
+            rotulos={top.map((e) => e.descricao.slice(0, 34))}
+            series={[
+              { nome: "Pico da manhã (5h–8h)", valores: top.map((e) => somaHoras(e.perfil, 5, 8)), cor: "#2a6db5" },
+              { nome: "Pico da tarde (16h–19h)", valores: top.map((e) => somaHoras(e.perfil, 16, 19)), cor: "#f47230" },
+            ]}
+            formato="inteiro"
+            rotuloValor={false}
+          />
+        </CartaoGrafico>
+
+        <h2 id="graficos">Embarques no tempo</h2>
+        <PainelEmbarques
+          client:visible
+          linhas={d.linhas}
+          meses={d.meses}
+          mensalPorModo={d.mensalPorModo}
+          horasPorModo={d.horasPorModo}
+          semanaPorModo={d.semanaPorModo}
+          urlMensal="/dados/demanda/linhas_mensal.json"
+          dias={dias}
+          periodo={periodoBR(resumo?.periodo)}
+          periodoMensal={d.periodoMensal}
+          modoFixo="BRT"
+          termo="estação"
         />
-        <h2 id="estacoes">Por estação</h2>
-        <BuscaTabela alvo="tabela-brt" rotulo="Buscar estação" exemplo="Ex.: Alvorada" />
-        <div class="tabela-rolagem tabela-alta">
-          <table id="tabela-brt">
-            <caption class="visualmente-oculto">Embarques no BRT por estação</caption>
-            <thead>
-              <tr>
-                <th scope="col">Estação ou serviço (Jaé)</th>
-                <th scope="col">Descrição</th>
-                <th scope="col" class="num">Média por dia</th>
-                <th scope="col" class="num">Pico da manhã (média/dia)</th>
-                <th scope="col" class="num">Pico da tarde (média/dia)</th>
-                <th scope="col" class="num">Variação</th>
-              </tr>
-            </thead>
-            <tbody>
-              {estacoes.map((e) => (
-                <tr>
-                  <th scope="row">{e.servico_jae}</th>
-                  <td>{e.descricao_servico_jae}</td>
-                  <td class="num">
-                    <span class="barrinha" style={`width:${Math.round((e.media_dia / maxMedia) * 80)}px`} aria-hidden="true" />
-                    {inteiro(e.media_dia)}
-                  </td>
-                  <td class="num">{inteiro(soma(e.perfil_hora ?? [], 5, 8))}</td>
-                  <td class="num">{inteiro(soma(e.perfil_hora ?? [], 16, 19))}</td>
-                  <td class="num">{variacao(e.embarques, e.embarques_28_dias_antes)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <p class="nota-de-rodape">
-          Fonte: <code>rj-smtr.bilhetagem.passageiro_hora</code> (modo BRT). A variação compara com os {dias}
-          dias anteriores.
-        </p>
       </>
     )
   }

@@ -2,8 +2,11 @@
 import Chamada from "../components/Chamada.astro";
 import Base from "../layouts/Base.astro";
 import Cartoes from "../components/Cartoes.astro";
-import BuscaTabela from "../components/BuscaTabela.astro";
-import GraficoBarras from "../components/GraficoBarras.astro";
+import CartaoGrafico from "../components/CartaoGrafico.astro";
+import Barras from "../components/graficos/Barras.jsx";
+import Linhas from "../components/graficos/Linhas.jsx";
+import Rosca from "../components/graficos/Rosca.jsx";
+import TabelaInterativa from "../components/ilhas/TabelaInterativa.jsx";
 import { compacto, decimal, inteiro, lerResumo, mesCurto, percentual, periodoBR, reais, registros } from "../lib/paineis";
 
 const mensalValor = lerResumo("subsidio/mensal_valor.json");
@@ -21,9 +24,31 @@ const linhas = registros<Linha>(porLinha);
 const meses = valores.map((v) => v.mes);
 const mesRef = meses.length > 1 ? meses[meses.length - 2] : meses[0];
 const ref = valores.find((v) => v.mes === mesRef);
-const linhasMes = linhas.filter((l) => l.mes === mesRef).sort((a, b) => (b.valor_apurado ?? 0) - (a.valor_apurado ?? 0));
-const consorciosMes = oper.filter((o) => o.mes === mesRef);
-const maxValor = Math.max(1, ...linhasMes.map((l) => l.valor_apurado ?? 0));
+const linhasMes = linhas.filter((l) => l.mes === mesRef);
+const consorciosMes = oper.filter((o) => o.mes === mesRef).sort((a, b) => b.km_planejada - a.km_planejada);
+const mesesOper = [...new Set(oper.map((o) => o.mes))].sort();
+const consorciosOper = [...new Set(oper.map((o) => o.consorcio))].sort();
+const razao = (c: string, m: string) => {
+  const o = oper.find((x) => x.consorcio === c && x.mes === m);
+  return o && o.km_planejada ? o.km_apurada / o.km_planejada : null;
+};
+
+// Receita das passagens no Jaé (valor bruto das transações; a data é a da ordem de pagamento).
+const receitaMensal = registros<{ mes: string; transacoes: number; gratuidades: number; integracoes: number; valor_bruto: number }>(lerResumo("receita/mensal.json"));
+const resumoReceita = lerResumo("receita/consorcio.json");
+const receitaConsorcio = registros<{ consorcio: string; transacoes: number; valor_bruto: number }>(resumoReceita).filter((r) => r.valor_bruto > 1);
+const receitaLinhas = registros<{ consorcio: string; servico_jae: string; descricao_servico_jae: string; transacoes: number; gratuidades: number; integracoes: number; valor_bruto: number }>(
+  lerResumo("receita/linhas.json"),
+).map((r) => ({ ...r, porTransacao: r.transacoes ? r.valor_bruto / r.transacoes : null }));
+const receitaTotal = receitaConsorcio.reduce((s, r) => s + r.valor_bruto, 0);
+
+// Viagens e velocidade (monitoramento da SMTR).
+const resumoViagens = lerResumo("viagens/linhas.json");
+const viagensLinhas = registros<{ sistema: string; consorcio: string; servico: string; viagens: number; viagens_dia: number; veiculos_dia: number; velocidade_media: number }>(resumoViagens);
+const tipoDia = registros<{ tipo_dia: string; consorcio: string; viagens: number; velocidade_media: number }>(lerResumo("viagens/tipo_dia.json"));
+const tiposDia = [...new Set(tipoDia.map((t) => t.tipo_dia))];
+const consorciosVel = [...new Set(tipoDia.map((t) => t.consorcio))].filter(Boolean).sort();
+const vel = (c: string, t: string) => tipoDia.find((x) => x.consorcio === c && x.tipo_dia === t)?.velocidade_media ?? null;
 ---
 
 <Base titulo="Subsídio">
@@ -35,17 +60,16 @@ const maxValor = Math.max(1, ...linhasMes.map((l) => l.valor_apurado ?? 0));
     ) : (
       <>
         <Chamada rotulo="De onde vem o valor">
-          <p>
-            A tabela oficial com o valor pago a cada linha não é aberta ao público. O painel
-            <strong> reconstrói o valor apurado</strong> com a regra da própria SMTR: soma da distância
-            de cada viagem válida multiplicada pelo subsídio por quilômetro, só das viagens dentro do
-            limite. Conferimos com o Painel Subsídios oficial da Prefeitura e o resultado bate ao
-            centavo (linha 100 em 31/10/2026: R$ 7.153,59).
+          <p slot="resumo">
+            Valor reconstruído com a regra da SMTR e conferido ao centavo com o painel oficial. Não desconta
+            as penalidades por faixa horária.
           </p>
           <p>
-            <strong>O valor mostrado não desconta as penalidades</strong> por faixa horária com
-            operação abaixo de 60% do planejado: as tabelas públicas não trazem esse valor em reais.
-            Por isso mostramos quantas faixas ficaram abaixo de 60%. Período do valor:
+            A tabela oficial com o valor pago a cada linha não é aberta ao público. O painel soma a distância
+            de cada viagem válida multiplicada pelo subsídio por quilômetro, só das viagens dentro do limite.
+            Conferência: linha 100 em 31/10/2026, R$ 7.153,59, igual ao Painel Subsídios da Prefeitura. As
+            penalidades por faixa com operação abaixo de 60% do planejado não vêm em reais nas tabelas
+            públicas: por isso mostramos quantas faixas ficaram abaixo de 60%. Período do valor:
             {" "}{periodoBR(mensalValor?.periodo)}.
           </p>
         </Chamada>
@@ -56,89 +80,142 @@ const maxValor = Math.max(1, ...linhasMes.map((l) => l.valor_apurado ?? 0));
               { valor: reais(ref.valor_apurado), rotulo: `subsídio apurado em ${mesCurto(mesRef)} (antes das penalidades)` },
               { valor: compacto(ref.viagens_remuneradas), rotulo: "viagens remuneradas no mês" },
               { valor: reais(ref.valor_glosado_tecnologia), rotulo: "glosado por tecnologia do ônibus no mês" },
+              { valor: `R$ ${compacto(receitaTotal)}`, rotulo: `em passagens no Jaé ${periodoBR(resumoReceita?.periodo)}` },
             ]}
           />
         )}
 
-        <GraficoBarras
+        <h2 id="subsidio">Subsídio apurado</h2>
+        <CartaoGrafico
           titulo="Subsídio apurado por mês (antes das penalidades)"
-          descricao="O mês mais recente pode estar incompleto: a apuração é quinzenal e revista."
-          rotulos={valores.map((v) => mesCurto(v.mes))}
-          valores={valores.map((v) => v.valor_apurado)}
-          formatar={(v) => `R$ ${compacto(v)}`}
-        />
+          descricao="O mês mais recente pode estar incompleto: a apuração é quinzenal e revista. A linha marca os picos e os vales."
+          tabela={{ colunas: ["Mês", "Subsídio apurado", "Viagens remuneradas", "Km remunerada", "Glosa por tecnologia"], linhas: valores.map((v) => [mesCurto(v.mes), reais(v.valor_apurado), inteiro(v.viagens_remuneradas), inteiro(v.km_remunerada), reais(v.valor_glosado_tecnologia)]) }}
+        >
+          <Barras client:visible rotulos={valores.map((v) => mesCurto(v.mes))} series={[{ nome: "Subsídio apurado", valores: valores.map((v) => v.valor_apurado) }]} formato="reais_compacto" rotulosTopo linhaGuia altura={300} />
+        </CartaoGrafico>
 
         {consorciosMes.length > 0 && (
           <>
-            <h2 id="consorcios">Operação por consórcio em {mesCurto(mesRef)}</h2>
-            <div class="tabela-rolagem">
-              <table>
-                <caption class="visualmente-oculto">Quilometragem e faixas por consórcio</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">Consórcio</th>
-                    <th scope="col" class="num">Km planejada</th>
-                    <th scope="col" class="num">Km rodada</th>
-                    <th scope="col" class="num">Rodada / planejada</th>
-                    <th scope="col" class="num">Faixas abaixo de 60%</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {consorciosMes.map((c) => (
-                    <tr>
-                      <th scope="row">{c.consorcio}</th>
-                      <td class="num">{inteiro(c.km_planejada)}</td>
-                      <td class="num">{inteiro(c.km_apurada)}</td>
-                      <td class="num">{percentual(c.km_apurada, c.km_planejada)}</td>
-                      <td class="num">{inteiro(c.faixas_pof_ate_60)} de {inteiro(c.faixas)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <h2 id="consorcios">Operação por consórcio</h2>
+            <div class="grade-graficos">
+              <CartaoGrafico
+                titulo={`Km planejada × rodada em ${mesCurto(mesRef)}`}
+                descricao="Quilometragem de cada consórcio nas faixas horárias da apuração."
+                tabela={{ colunas: ["Consórcio", "Km planejada", "Km rodada", "Rodada / planejada", "Faixas abaixo de 60%"], linhas: consorciosMes.map((c) => [c.consorcio, inteiro(c.km_planejada), inteiro(c.km_apurada), percentual(c.km_apurada, c.km_planejada), `${inteiro(c.faixas_pof_ate_60)} de ${inteiro(c.faixas)}`]) }}
+              >
+                <Barras client:visible horizontal rotulos={consorciosMes.map((c) => c.consorcio)} series={[{ nome: "Km planejada", valores: consorciosMes.map((c) => c.km_planejada) }, { nome: "Km rodada", valores: consorciosMes.map((c) => c.km_apurada) }]} formato="compacto" rotuloValor={false} />
+              </CartaoGrafico>
+              <CartaoGrafico
+                titulo={`Faixas horárias abaixo de 60% em ${mesCurto(mesRef)}`}
+                descricao="Faixas em que o consórcio rodou menos de 60% do planejado (sujeitas a penalidade)."
+                tabela={{ colunas: ["Consórcio", "Faixas abaixo de 60%", "Faixas no mês"], linhas: consorciosMes.map((c) => [c.consorcio, inteiro(c.faixas_pof_ate_60), inteiro(c.faixas)]) }}
+              >
+                <Rosca client:visible dados={consorciosMes.map((c) => ({ rotulo: c.consorcio, valor: c.faixas_pof_ate_60 }))} rotuloTotal="faixas abaixo de 60%" />
+              </CartaoGrafico>
             </div>
+            <CartaoGrafico
+              titulo="Km rodada ÷ km planejada, mês a mês"
+              descricao="Por consórcio. 100% = rodou tudo o que foi planejado. O mês mais recente pode estar incompleto."
+              tabela={{ colunas: ["Mês", ...consorciosOper], linhas: mesesOper.map((m) => [mesCurto(m), ...consorciosOper.map((c) => { const r = razao(c, m); return r === null ? "—" : `${decimal(r * 100)}%`; })]) }}
+            >
+              <Linhas client:visible rotulos={mesesOper.map(mesCurto)} series={consorciosOper.slice(0, 7).map((c) => ({ nome: c, valores: mesesOper.map((m) => razao(c, m)) }))} formato="percentual" referencia={{ valor: 1, rotulo: "100%" }} />
+            </CartaoGrafico>
           </>
         )}
 
-        <h2 id="linhas">Por linha em {mesCurto(mesRef)}</h2>
-        <BuscaTabela alvo="tabela-subsidio" rotulo="Buscar linha ou consórcio" exemplo="Ex.: 100" />
-        <div class="tabela-rolagem tabela-alta">
-          <table id="tabela-subsidio" class="tabela-densa">
-            <caption class="visualmente-oculto">Subsídio apurado por linha no mês</caption>
-            <thead>
-              <tr>
-                <th scope="col">Linha</th>
-                <th scope="col">Consórcio</th>
-                <th scope="col" class="num">Subsídio apurado</th>
-                <th scope="col" class="num">Viagens remuneradas</th>
-                <th scope="col" class="num">Km remunerada</th>
-                <th scope="col" class="num">Rodada / planejada</th>
-                <th scope="col" class="num">Faixas abaixo de 60%</th>
-                <th scope="col" class="num">Glosa por tecnologia</th>
-              </tr>
-            </thead>
-            <tbody>
-              {linhasMes.map((l) => (
-                <tr>
-                  <th scope="row" class="sigla">{l.servico}</th>
-                  <td>{l.consorcio ?? "—"}</td>
-                  <td class="num">
-                    <span class="barrinha" style={`width:${Math.round(((l.valor_apurado ?? 0) / maxValor) * 80)}px`} aria-hidden="true" />
-                    {reais(l.valor_apurado)}
-                  </td>
-                  <td class="num">{inteiro(l.viagens_remuneradas)}</td>
-                  <td class="num">{decimal(l.km_remunerada, 0)}</td>
-                  <td class="num">{percentual(l.km_apurada_faixas, l.km_planejada)}</td>
-                  <td class="num">{l.faixas === null ? "—" : `${inteiro(l.faixas_pof_ate_60)} de ${inteiro(l.faixas)}`}</td>
-                  <td class="num">{reais(l.valor_glosado_tecnologia)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        {receitaMensal.length > 0 && (
+          <>
+            <h2 id="receita">Receita das passagens no Jaé</h2>
+            <div class="grade-graficos">
+              <CartaoGrafico
+                titulo="Valor bruto das passagens por mês"
+                descricao="Soma do valor das transações pagas no Jaé (todos os modos). A data é a da ordem de pagamento; meses com dias retidos na conferência do robô ficam menores."
+                tabela={{ colunas: ["Mês", "Valor bruto", "Transações", "Gratuidades", "Integrações"], linhas: receitaMensal.map((r) => [mesCurto(r.mes), reais(r.valor_bruto), inteiro(r.transacoes), inteiro(r.gratuidades), inteiro(r.integracoes)]) }}
+              >
+                <Barras client:visible rotulos={receitaMensal.map((r) => mesCurto(r.mes))} series={[{ nome: "Valor bruto", valores: receitaMensal.map((r) => r.valor_bruto) }]} formato="reais_compacto" rotulosTopo linhaGuia />
+              </CartaoGrafico>
+              <CartaoGrafico
+                titulo="Valor bruto por consórcio"
+                descricao={`${periodoBR(resumoReceita?.periodo)}.`}
+                tabela={{ colunas: ["Consórcio", "Valor bruto", "Transações"], linhas: receitaConsorcio.sort((a, b) => b.valor_bruto - a.valor_bruto).map((r) => [r.consorcio, reais(r.valor_bruto), inteiro(r.transacoes)]) }}
+              >
+                <Rosca client:visible dados={receitaConsorcio.map((r) => ({ rotulo: r.consorcio, valor: r.valor_bruto }))} formato="reais_compacto" rotuloTotal="valor bruto" maxFatias={7} />
+              </CartaoGrafico>
+            </div>
+            <TabelaInterativa
+              client:visible
+              titulo={`Receita das passagens por linha ${periodoBR(resumoReceita?.periodo)}`}
+              linhas={receitaLinhas}
+              colunas={[
+                { chave: "servico_jae", rotulo: "Linha", tipo: "texto" },
+                { chave: "descricao_servico_jae", rotulo: "Descrição", tipo: "texto" },
+                { chave: "consorcio", rotulo: "Consórcio", tipo: "texto" },
+                { chave: "valor_bruto", rotulo: "Valor bruto", tipo: "numero", formato: "reais", barra: true },
+                { chave: "transacoes", rotulo: "Transações", tipo: "numero" },
+                { chave: "gratuidades", rotulo: "Gratuidades", tipo: "numero" },
+                { chave: "integracoes", rotulo: "Integrações", tipo: "numero" },
+                { chave: "porTransacao", rotulo: "Valor por transação", tipo: "numero", formato: "reais", dica: "Valor bruto dividido pelo número de transações" },
+              ]}
+              filtros={[{ chave: "consorcio", rotulo: "Consórcio" }]}
+              busca={{ chaves: ["servico_jae", "descricao_servico_jae", "consorcio"], exemplo: "Buscar linha", rotulo: "Buscar linha" }}
+              ordemInicial={{ chave: "valor_bruto", dir: "desc" }}
+            />
+          </>
+        )}
+
+        {viagensLinhas.length > 0 && (
+          <>
+            <h2 id="viagens">Viagens e velocidade</h2>
+            <CartaoGrafico
+              titulo="Velocidade média por consórcio e tipo de dia"
+              descricao={`Média das viagens válidas ${periodoBR(resumoViagens?.periodo)}, ponderada pelo número de viagens de cada linha. Fonte: monitoramento da SMTR (não é a base do subsídio).`}
+              tabela={{ colunas: ["Consórcio", ...tiposDia], linhas: consorciosVel.map((c) => [c, ...tiposDia.map((t) => { const v = vel(c, t); return v === null ? "—" : `${decimal(v)} km/h`; })]) }}
+            >
+              <Barras client:visible horizontal rotulos={consorciosVel} series={tiposDia.slice(0, 3).map((t) => ({ nome: t, valores: consorciosVel.map((c) => vel(c, t)) }))} formato="km_h" rotuloValor={false} />
+            </CartaoGrafico>
+            <TabelaInterativa
+              client:visible
+              titulo={`Viagens por linha ${periodoBR(resumoViagens?.periodo)}`}
+              linhas={viagensLinhas}
+              colunas={[
+                { chave: "servico", rotulo: "Linha", tipo: "texto" },
+                { chave: "sistema", rotulo: "Sistema", tipo: "texto" },
+                { chave: "consorcio", rotulo: "Consórcio", tipo: "texto" },
+                { chave: "viagens_dia", rotulo: "Viagens por dia", tipo: "numero", formato: "decimal", barra: true },
+                { chave: "veiculos_dia", rotulo: "Veículos por dia", tipo: "numero", formato: "decimal" },
+                { chave: "velocidade_media", rotulo: "Velocidade média", tipo: "numero", formato: "km_h" },
+                { chave: "viagens", rotulo: `Viagens (${resumoViagens?.dias ?? ""} dias)`, tipo: "numero" },
+              ]}
+              filtros={[{ chave: "sistema", rotulo: "Sistema" }, { chave: "consorcio", rotulo: "Consórcio" }]}
+              busca={{ chaves: ["servico", "consorcio"], exemplo: "Buscar linha", rotulo: "Buscar linha" }}
+              ordemInicial={{ chave: "viagens_dia", dir: "desc" }}
+            />
+          </>
+        )}
+
+        <h2 id="linhas">Subsídio por linha em {mesCurto(mesRef)}</h2>
+        <TabelaInterativa
+          client:visible
+          titulo={`Subsídio por linha em ${mesCurto(mesRef)}`}
+          linhas={linhasMes.map((l) => ({ ...l, rodada: l.km_planejada ? (l.km_apurada_faixas ?? 0) / l.km_planejada : null, faixasTexto: l.faixas === null ? "—" : `${inteiro(l.faixas_pof_ate_60)} de ${inteiro(l.faixas)}` }))}
+          colunas={[
+            { chave: "servico", rotulo: "Linha", tipo: "texto" },
+            { chave: "consorcio", rotulo: "Consórcio", tipo: "texto" },
+            { chave: "valor_apurado", rotulo: "Subsídio apurado", tipo: "numero", formato: "reais", barra: true },
+            { chave: "viagens_remuneradas", rotulo: "Viagens remuneradas", tipo: "numero" },
+            { chave: "km_remunerada", rotulo: "Km remunerada", tipo: "numero" },
+            { chave: "rodada", rotulo: "Rodada / planejada", tipo: "numero", formato: "percentual" },
+            { chave: "faixas_pof_ate_60", rotulo: "Faixas abaixo de 60%", tipo: "numero" },
+            { chave: "valor_glosado_tecnologia", rotulo: "Glosa por tecnologia", tipo: "numero", formato: "reais" },
+          ]}
+          filtros={[{ chave: "consorcio", rotulo: "Consórcio" }]}
+          busca={{ chaves: ["servico", "consorcio"], exemplo: "Buscar linha (ex.: 100)", rotulo: "Buscar linha" }}
+          ordemInicial={{ chave: "valor_apurado", dir: "desc" }}
+        />
         <p class="nota-de-rodape">
-          Fontes: <code>rj-smtr.dashboard_subsidio_sppo.viagens_remuneradas</code> (viagens, valor e glosa) e
-          <code> rj-smtr.subsidio.percentual_operacao_faixa_horaria</code> (km planejada e rodada por faixa
-          horária). “Rodada / planejada” acima de 100% é possível: a linha rodou mais que o planejado.
+          Fontes: <code>rj-smtr.dashboard_subsidio_sppo.viagens_remuneradas</code>, <code>rj-smtr.subsidio.percentual_operacao_faixa_horaria</code>,
+          <code>rj-smtr.financeiro.bilhetagem_servico_operador_dia</code> (receita) e <code>rj-smtr.monitoramento.viagem_valida</code> (viagens).
+          “Rodada / planejada” acima de 100% é possível: a linha rodou mais que o planejado.
         </p>
       </>
     )

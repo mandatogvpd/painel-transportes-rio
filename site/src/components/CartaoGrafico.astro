@@ -1,0 +1,40 @@
+---
+// Cartão de gráfico: Spotlight Card (React Bits) com título, uma frase de leitura, o gráfico (ilha
+// em components/graficos/) e, no rodapé, "Ver dados" (tabela com os mesmos números) e "Baixar CSV".
+// Sem JavaScript, a tabela aparece aberta (o painel vem do servidor já com os números).
+import SpotlightCard from "./rb/SpotlightCard.jsx";
+import PainelDados from "./graficos/PainelDados.jsx";
+
+interface Props {
+  titulo: string;
+  descricao?: string;
+  /** Mesmos números do gráfico, já formatados. */
+  tabela?: { colunas: string[]; linhas: (string | number)[][] };
+  class?: string;
+}
+const { titulo, descricao, tabela, class: classe } = Astro.props;
+const id = `g-${Math.random().toString(36).slice(2, 8)}`;
+---
+
+<SpotlightCard
+  client:visible
+  theme="light"
+  spotlightColor="rgba(0, 176, 240, 0.5)"
+  intensity={0.12}
+  spotlightSize={320}
+  borderGlow={0.7}
+  proximity={60}
+  flare={false}
+  className={`cartao-luz ${classe ?? ""}`}
+>
+  <figure class="grafico" aria-labelledby={id}>
+    <figcaption id={id}>{titulo}</figcaption>
+    {descricao && <p class="grafico__descricao">{descricao}</p>}
+    <slot />
+    {
+      tabela && tabela.linhas.length > 0 && (
+        <PainelDados client:visible titulo={titulo} colunas={tabela.colunas} linhas={tabela.linhas.map((l) => l.map((v) => String(v)))} />
+      )
+    }
+  </figure>
+</SpotlightCard>

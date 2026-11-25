@@ -73,7 +73,7 @@ function ligarLista(lista: HTMLElement) {
 
 // ------------------------------------------------------------------ tabelas
 
-function ligarTabela(caixaTabela: HTMLElement) {
+export function ligarTabela(caixaTabela: HTMLElement) {
   const tabela = caixaTabela.querySelector("table");
   if (!tabela || caixaTabela.dataset.realce) return;
   caixaTabela.dataset.realce = "1";
@@ -139,5 +139,9 @@ function ligarTabela(caixaTabela: HTMLElement) {
 
 export function ligarRealces() {
   document.querySelectorAll<HTMLElement>("[data-realce-lista]").forEach(ligarLista);
-  document.querySelectorAll<HTMLElement>(".tabela-rolagem").forEach(ligarTabela);
+  // Tabelas dentro de ilhas React (data-ilha) se ligam sozinhas depois de carregar; mexer nelas
+  // antes atrapalharia a hidratação.
+  document.querySelectorAll<HTMLElement>(".tabela-rolagem:not([data-ilha])").forEach((c) => {
+    if (!c.closest("astro-island")) ligarTabela(c);
+  });
 }

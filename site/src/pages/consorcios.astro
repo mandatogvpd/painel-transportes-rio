@@ -2,17 +2,32 @@
 import Chamada from "../components/Chamada.astro";
 import Base from "../layouts/Base.astro";
 import TabelaIQT from "../components/TabelaIQT.astro";
-import { lerTabela, trimestreCurto, NOTA_DE_ALERTA, numeroBR } from "../lib/iqt";
+import CartaoGrafico from "../components/CartaoGrafico.astro";
+import Barras from "../components/graficos/Barras.jsx";
+import Radar from "../components/graficos/Radar.jsx";
+import { lerTabela, lerServicos, trimestreCurto, NOTA_DE_ALERTA, numeroBR } from "../lib/iqt";
+import { INDICADORES } from "../lib/linhas";
+import { indicadoresPorConsorcio, resumoDoTrimestre } from "../lib/estatisticas";
 
 const consorcios = lerTabela("consorcio");
 const empresas = lerTabela("sociedade");
 const trimestres = consorcios?.trimestres ?? [];
+const ultimo = trimestres[trimestres.length - 1];
 const intervalo =
   trimestres.length > 1
-    ? `de ${trimestreCurto(trimestres[0])} a ${trimestreCurto(trimestres[trimestres.length - 1])}`
+    ? `de ${trimestreCurto(trimestres[0])} a ${trimestreCurto(ultimo)}`
     : trimestres.length === 1
-      ? `em ${trimestreCurto(trimestres[0])}`
+      ? `em ${trimestreCurto(ultimo)}`
       : "";
+
+// Perfil de cada consórcio: média simples das sete notas dos seus serviços, contra a de todos.
+const servicos = lerServicos();
+const perfis = servicos && ultimo ? indicadoresPorConsorcio(servicos.servicos, ultimo) : [];
+const geral = servicos && ultimo ? resumoDoTrimestre(servicos.servicos, ultimo) : null;
+const siglas = INDICADORES.map((c) => c.toUpperCase());
+const nomesInd = INDICADORES.map((c) => servicos?.nomes[c] ?? c);
+
+const empresasUlt = (empresas?.linhas ?? []).filter((l) => l.porTrimestre[ultimo]);
 ---
 
 <Base titulo="IQT por consórcio e empresa">
@@ -27,71 +42,135 @@ const intervalo =
     ) : (
       <>
         <Chamada rotulo="Como ler">
-          <p>
-            O IQT (de 0 a 1) mede a qualidade do serviço de ônibus. A SMTR calcula a nota de cada
-            <strong>consórcio</strong> e de cada <strong>empresa</strong> (nos relatórios, “sociedade
-            consorciada”) como a média das notas dos seus serviços, <strong>ponderada pela
-            quilometragem planejada</strong>: serviços que rodam mais pesam mais. “Serviço” é uma linha
-            ou uma variação dela (noturno, expresso, etc.).
+          <p slot="resumo">
+            Nota de cada consórcio e empresa, calculada pela SMTR como a média dos seus serviços
+            ponderada pela km planejada. Dados {intervalo}.
           </p>
           <p>
-            A SMTR só divulga esses dois recortes a partir do 1º trimestre de 2026. Por isso a
-            tabela cobre {intervalo}. Os números são os publicados pela SMTR, sem alteração.
+            “Empresa” é a sociedade consorciada dos relatórios. Serviços que rodam mais pesam mais na
+            nota. A SMTR só divulga esses dois recortes a partir do 1º trimestre de 2026. Os números
+            são os publicados, sem alteração.
           </p>
         </Chamada>
 
         <h2 id="por-consorcio">Por consórcio</h2>
+        <div class="grade-graficos">
+          <CartaoGrafico
+            titulo={`IQT por consórcio: ${trimestres.map(trimestreCurto).join(" × ")}`}
+            descricao="Nota publicada pela SMTR para cada consórcio. A linha tracejada marca 0,80."
+            tabela={{
+              colunas: ["Consórcio", ...trimestres.map(trimestreCurto)],
+              linhas: consorcios.linhas.map((l) => [l.nome, ...trimestres.map((t) => (l.porTrimestre[t] ? numeroBR(l.porTrimestre[t].iqt) : "—"))]),
+            }}
+          >
+            <Barras
+              client:visible
+              horizontal
+              rotulos={consorcios.linhas.map((l) => l.nome)}
+              series={trimestres.map((t) => ({ nome: trimestreCurto(t), valores: consorcios.linhas.map((l) => l.porTrimestre[t]?.iqt ?? null) }))}
+              formato="nota"
+              rotuloValor={false}
+            />
+          </CartaoGrafico>
+
+          <CartaoGrafico
+            titulo={`Tamanho de cada consórcio no ${trimestreCurto(ultimo)}`}
+            descricao="Serviços avaliados e milhões de km planejados no trimestre, como publicados."
+            tabela={{
+              colunas: ["Consórcio", "Serviços", "Km planejada (milhões)"],
+              linhas: consorcios.linhas.map((l) => [l.nome, l.porTrimestre[ultimo]?.servicos ?? "—", l.porTrimestre[ultimo] ? numeroBR(l.porTrimestre[ultimo].km) : "—"]),
+            }}
+          >
+            <Barras
+              client:visible
+              horizontal
+              rotulos={consorcios.linhas.map((l) => l.nome)}
+              series={[{ nome: "Km planejada (milhões)", valores: consorcios.linhas.map((l) => l.porTrimestre[ultimo]?.km ?? null) }]}
+              formato="decimal"
+            />
+          </CartaoGrafico>
+        </div>
+
+        {
+          perfis.length > 0 && geral && (
+            <>
+              <h3 class="subtitulo-grafico">O perfil das sete notas em cada consórcio ({trimestreCurto(ultimo)})</h3>
+              <p class="nota-de-rodape">
+                Média simples de cada nota entre os serviços do consórcio (azul), comparada à média de todos
+                os serviços (cinza). Calculado pelo painel a partir das notas publicadas. Passe o mouse num
+                eixo para ver os valores.
+              </p>
+              <div class="grade-radares">
+                {perfis.map((p) => (
+                  <CartaoGrafico
+                    titulo={p.nome}
+                    descricao={`${p.servicos} serviços`}
+                    tabela={{
+                      colunas: ["Nota", p.nome, "Todos os serviços"],
+                      linhas: INDICADORES.map((c, i) => [`${siglas[i]} · ${nomesInd[i]}`, p.valores[i] === null ? "—" : numeroBR(p.valores[i] as number), numeroBR(geral.indicadores[c] ?? 0)]),
+                    }}
+                  >
+                    <Radar
+                      client:visible
+                      eixos={siglas}
+                      nomesEixos={nomesInd}
+                      series={[
+                        { nome: p.nome, valores: p.valores },
+                        { nome: "Todos os serviços", valores: INDICADORES.map((c) => geral.indicadores[c]), cor: "#9aa5b1" },
+                      ]}
+                    />
+                  </CartaoGrafico>
+                ))}
+              </div>
+            </>
+          )
+        }
+
         <TabelaIQT
           titulo="IQT por consórcio, do maior para o menor no trimestre mais recente"
           rotuloNome="Consórcio"
           tabela={consorcios}
         />
-        <p class="nota-de-rodape">
-          Para os consórcios, conferimos a nota publicada contra a média das notas dos serviços
-          ponderada pela quilometragem.
-        </p>
 
         <h2 id="por-empresa">Por empresa (sociedade consorciada)</h2>
+        <CartaoGrafico
+          titulo={`IQT de cada empresa no ${trimestreCurto(ultimo)}`}
+          descricao={`Da maior para a menor nota, como publicada pela SMTR. Em vermelho, abaixo de ${numeroBR(NOTA_DE_ALERTA)}. O trimestre anterior está na tabela abaixo.`}
+        >
+          <Barras
+            client:visible
+            horizontal
+            rotulos={empresasUlt.map((l) => l.nome)}
+            series={[{ nome: trimestreCurto(ultimo), valores: empresasUlt.map((l) => l.porTrimestre[ultimo].iqt) }]}
+            destaque={empresasUlt.flatMap((l, i) => (l.porTrimestre[ultimo].iqt < NOTA_DE_ALERTA ? [i] : []))}
+            formato="nota"
+          />
+        </CartaoGrafico>
         <TabelaIQT
           titulo="IQT por empresa, da maior para a menor no trimestre mais recente"
           rotuloNome="Empresa"
           tabela={empresas}
         />
-        <Chamada rotulo="Cuidados ao comparar empresas" tipo="aviso" style="margin-top: 1rem">
+
+        <details class="nota-recolhida">
+          <summary>Cuidados ao comparar empresas</summary>
           <ul>
+            <li>Empresas com poucos serviços variam mais de um trimestre para outro: veja a coluna “Serviços”.</li>
             <li>
-              Empresas com poucos serviços variam mais de um trimestre para o outro: veja a coluna
-              “Serviços” antes de concluir qualquer coisa.
+              Serviços operados por mais de uma empresa têm a km dividida pela SMTR, num cálculo que não
+              consta no relatório: a nota das empresas é reproduzida como publicada, sem conferência.
             </li>
-            <li>
-              Alguns serviços são operados por mais de uma empresa. Nesse caso a SMTR divide a
-              quilometragem entre elas conforme a participação de cada uma. Esse cálculo não consta no
-              relatório, então <strong>não conseguimos conferir</strong> a nota das empresas, só
-              reproduzi-la como publicada.
-            </li>
-            <li>
-              A lista de empresas pode mudar entre trimestres. Um traço (—) quer dizer que a empresa
-              não aparece no relatório daquele trimestre.
-            </li>
+            <li>Um traço (—) quer dizer que a empresa não aparece no relatório daquele trimestre.</li>
           </ul>
-        </Chamada>
+        </details>
 
         <p class="nota-de-rodape">
-          Destaque: notas abaixo de {numeroBR(NOTA_DE_ALERTA)} aparecem com o ícone ⚠ e a indicação
-          “abaixo de {numeroBR(NOTA_DE_ALERTA)}”. A variação é a diferença entre as duas notas
-          publicadas, em pontos.
-        </p>
-
-        <h2 id="fonte">De onde vêm os números</h2>
-        <p>
-          Relatórios trimestrais de resultado do IQT da SMTR, em PDF, na página
-          <a href="https://transportes.prefeitura.rio/indicequalidadesppo/"
-            >transportes.prefeitura.rio/indicequalidadesppo</a
-          >. Os PDFs originais, sem alteração, e o registro de quando cada um foi baixado ficam no
-          <a href="https://github.com/mandatogvpd/painel-transportes-rio/tree/main/dados/fontes/iqt"
-            >repositório do painel</a
-          >. Termos em <a href="/glossario/">Glossário</a>; o IQT por linha estará em
-          <a href="/qualidade/">Nota das linhas (IQT)</a>.
+          ⚠ = nota abaixo de {numeroBR(NOTA_DE_ALERTA)}. Variação = diferença entre as duas notas publicadas,
+          em pontos. Fonte: relatórios trimestrais do IQT da SMTR (<a
+            href="https://transportes.prefeitura.rio/indicequalidadesppo/">transportes.prefeitura.rio</a
+          >), guardados sem alteração no <a
+            href="https://github.com/mandatogvpd/painel-transportes-rio/tree/main/dados/fontes/iqt">repositório</a
+          >. A nota dos consórcios foi conferida com a média dos serviços ponderada pela km.
         </p>
       </>
     )

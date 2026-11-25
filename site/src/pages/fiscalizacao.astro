@@ -2,8 +2,10 @@
 import Chamada from "../components/Chamada.astro";
 import Base from "../layouts/Base.astro";
 import Cartoes from "../components/Cartoes.astro";
-import BuscaTabela from "../components/BuscaTabela.astro";
-import GraficoBarras from "../components/GraficoBarras.astro";
+import CartaoGrafico from "../components/CartaoGrafico.astro";
+import Barras from "../components/graficos/Barras.jsx";
+import Rosca from "../components/graficos/Rosca.jsx";
+import TabelaInterativa from "../components/ilhas/TabelaInterativa.jsx";
 import { compacto, inteiro, lerResumo, mesCurto, percentual, periodoBR, reais, registros, somarPor } from "../lib/paineis";
 
 const mensal = lerResumo("fiscalizacao/autuacoes_mensal.json");
@@ -16,9 +18,17 @@ type Agregado = { servico?: string; infracao?: string; autuacoes: number; valor:
 type Lacre = { mes: string; consorcio: string; lacres: number; ativos: number };
 
 const regs = registros<Mensal>(mensal);
-const meses = somarPor(regs, "mes", "autuacoes");
+const codMeses = [...new Set(regs.map((r) => r.mes))].sort();
 const situacoes = somarPor(regs, "situacao", "autuacoes").sort((a, b) => b.valor - a.valor);
-const servicos = registros<Agregado>(porServico);
+// Autuações por mês, empilhadas pela situação do auto (as 4 mais comuns; o resto em "Outras").
+const principais = situacoes.slice(0, 4).map((s) => s.chave);
+const porSituacao = [...principais, "Outras"].map((s) => ({
+  nome: s,
+  valores: codMeses.map((m) =>
+    regs.filter((r) => r.mes === m && (s === "Outras" ? !principais.includes(r.situacao) : r.situacao === s)).reduce((a, r) => a + r.autuacoes, 0),
+  ),
+}));
+const servicos = registros<Agregado>(porServico).map((s) => ({ ...s, pPagas: s.autuacoes ? s.pagas / s.autuacoes : null }));
 const infracoes = registros<Agregado>(porInfracao);
 const total12 = servicos.reduce((s, x) => s + x.autuacoes, 0);
 const valor12 = servicos.reduce((s, x) => s + (x.valor ?? 0), 0);
@@ -27,7 +37,8 @@ const lac = registros<Lacre>(lacres);
 const lacMes = somarPor(lac, "mes", "lacres");
 const ativos = lac.reduce((s, x) => s + x.ativos, 0);
 const lacConsorcio = somarPor(lac, "consorcio", "lacres").sort((a, b) => b.valor - a.valor);
-const maxServ = Math.max(1, ...servicos.map((s) => s.autuacoes));
+const topInfracoes = infracoes.slice(0, 12);
+const topLinhas = servicos.filter((s) => s.servico && s.servico !== "(não informado)").slice(0, 12);
 ---
 
 <Base titulo="Fiscalização">
@@ -39,12 +50,16 @@ const maxServ = Math.max(1, ...servicos.map((s) => s.autuacoes));
     ) : (
       <>
         <Chamada rotulo="Como ler">
+          <p slot="resumo">
+            Multas da SMTR ao transporte público (ônibus, BRT e vans) e ônibus lacrados. Período das
+            autuações: {periodoBR(mensal?.periodo)}.
+          </p>
           <p>
-            <strong>Autuações disciplinares</strong> são multas aplicadas pela SMTR ao transporte
-            público: ônibus, BRT e vans (táxi, frete e escolar ficam de fora). Autos sem linha
-            aparecem como “(não informado)”. Cada auto conta uma vez, na versão mais recente. A
-            infração aparece pelo código usado pela SMTR. <strong>Lacres</strong> são ônibus retirados
-            de circulação pela fiscalização. Período das autuações: {periodoBR(mensal?.periodo)}.
+            Táxi, frete e escolar ficam de fora. Autos sem linha aparecem como “(não informado)”. Cada auto
+            conta uma vez, na versão mais recente. A infração aparece pelo código usado pela SMTR.
+            <strong> Lacres</strong> são ônibus retirados de circulação pela fiscalização. Fontes:
+            <code>rj-smtr.monitoramento.autuacao_disciplinar_historico</code> e
+            <code>rj-smtr.monitoramento.veiculo_fiscalizacao_lacre</code>.
           </p>
         </Chamada>
 
@@ -57,110 +72,75 @@ const maxServ = Math.max(1, ...servicos.map((s) => s.autuacoes));
           ]}
         />
 
-        {meses.length > 0 && (
-          <GraficoBarras
-            titulo="Autuações por mês"
-            rotulos={meses.map((m) => mesCurto(m.chave))}
-            valores={meses.map((m) => m.valor)}
-            formatar={compacto}
-          />
+        <h2 id="autuacoes">Autuações</h2>
+        {codMeses.length > 0 && (
+          <CartaoGrafico
+            titulo="Autuações por mês, pela situação do auto"
+            descricao="Autos dos meses recentes ainda mudam de situação (recursos, pagamento). A linha marca os picos e os vales."
+            tabela={{ colunas: ["Mês", ...porSituacao.map((s) => s.nome)], linhas: codMeses.map((m, i) => [mesCurto(m), ...porSituacao.map((s) => inteiro(s.valores[i]))]) }}
+          >
+            <Barras client:visible rotulos={codMeses.map(mesCurto)} series={porSituacao} empilhado formato="inteiro" rotulosTopo linhaGuia altura={300} />
+          </CartaoGrafico>
         )}
 
-        {situacoes.length > 0 && (
-          <>
-            <h2 id="situacao">Por situação do auto (todo o período)</h2>
-            <div class="tabela-rolagem">
-              <table>
-                <caption class="visualmente-oculto">Autuações por situação</caption>
-                <thead><tr><th scope="col">Situação</th><th scope="col" class="num">Autuações</th></tr></thead>
-                <tbody>
-                  {situacoes.map((s) => (
-                    <tr><th scope="row">{s.chave}</th><td class="num">{inteiro(s.valor)}</td></tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </>
-        )}
-
-        <h2 id="linhas">Por linha ({periodoBR(porServico?.periodo)})</h2>
-        <BuscaTabela alvo="tabela-autuacoes" rotulo="Buscar linha" exemplo="Ex.: 485" />
-        <div class="tabela-rolagem tabela-alta">
-          <table id="tabela-autuacoes">
-            <caption class="visualmente-oculto">Autuações por linha</caption>
-            <thead>
-              <tr>
-                <th scope="col">Linha</th>
-                <th scope="col" class="num">Autuações</th>
-                <th scope="col" class="num">Valor</th>
-                <th scope="col" class="num">Pagas</th>
-              </tr>
-            </thead>
-            <tbody>
-              {servicos.map((s) => (
-                <tr>
-                  <th scope="row" class="sigla">{s.servico}</th>
-                  <td class="num">
-                    <span class="barrinha" style={`width:${Math.round((s.autuacoes / maxServ) * 80)}px`} aria-hidden="true" />
-                    {inteiro(s.autuacoes)}
-                  </td>
-                  <td class="num">{reais(s.valor)}</td>
-                  <td class="num">{percentual(s.pagas, s.autuacoes)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div class="grade-graficos">
+          <CartaoGrafico
+            titulo="Situação dos autos"
+            descricao={`Todo o período: ${periodoBR(mensal?.periodo)}.`}
+            tabela={{ colunas: ["Situação", "Autuações"], linhas: situacoes.map((s) => [s.chave, inteiro(s.valor)]) }}
+          >
+            <Rosca client:visible dados={situacoes.map((s) => ({ rotulo: s.chave, valor: s.valor }))} rotuloTotal="autuações" />
+          </CartaoGrafico>
+          <CartaoGrafico
+            titulo="As 12 infrações mais frequentes"
+            descricao={`Pelo código da SMTR, ${periodoBR(porInfracao?.periodo)}.`}
+            tabela={{ colunas: ["Código", "Autuações", "Valor"], linhas: infracoes.map((i) => [i.infracao ?? "—", inteiro(i.autuacoes), reais(i.valor)]) }}
+          >
+            <Barras client:visible horizontal rotulos={topInfracoes.map((i) => i.infracao ?? "—")} series={[{ nome: "Autuações", valores: topInfracoes.map((i) => i.autuacoes) }]} formato="inteiro" />
+          </CartaoGrafico>
         </div>
 
-        <h2 id="infracoes">Infrações mais frequentes ({periodoBR(porInfracao?.periodo)})</h2>
-        <div class="tabela-rolagem">
-          <table>
-            <caption class="visualmente-oculto">Autuações por código de infração</caption>
-            <thead>
-              <tr>
-                <th scope="col">Código da infração</th>
-                <th scope="col" class="num">Autuações</th>
-                <th scope="col" class="num">Valor</th>
-              </tr>
-            </thead>
-            <tbody>
-              {infracoes.slice(0, 20).map((i) => (
-                <tr>
-                  <th scope="row">{i.infracao}</th>
-                  <td class="num">{inteiro(i.autuacoes)}</td>
-                  <td class="num">{reais(i.valor)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <h2 id="linhas">Por linha</h2>
+        <CartaoGrafico
+          titulo="As 12 linhas com mais autuações"
+          descricao={`${periodoBR(porServico?.periodo)}. Autos sem linha ficam fora deste gráfico (estão na tabela).`}
+        >
+          <Barras client:visible horizontal rotulos={topLinhas.map((s) => s.servico ?? "—")} series={[{ nome: "Autuações", valores: topLinhas.map((s) => s.autuacoes) }]} formato="inteiro" />
+        </CartaoGrafico>
+        <TabelaInterativa
+          client:visible
+          titulo={`Autuações por linha ${periodoBR(porServico?.periodo)}`}
+          linhas={servicos}
+          colunas={[
+            { chave: "servico", rotulo: "Linha", tipo: "texto" },
+            { chave: "autuacoes", rotulo: "Autuações", tipo: "numero", barra: true },
+            { chave: "valor", rotulo: "Valor", tipo: "numero", formato: "reais" },
+            { chave: "pagas", rotulo: "Pagas", tipo: "numero" },
+            { chave: "pPagas", rotulo: "% pagas", tipo: "numero", formato: "percentual" },
+          ]}
+          busca={{ chaves: ["servico"], exemplo: "Buscar linha (ex.: 485)", rotulo: "Buscar linha" }}
+          ordemInicial={{ chave: "autuacoes", dir: "desc" }}
+        />
 
         {lacMes.length > 0 && (
           <>
             <h2 id="lacres">Ônibus lacrados</h2>
-            <GraficoBarras
-              titulo="Lacres por mês de início"
-              rotulos={lacMes.map((m) => mesCurto(m.chave))}
-              valores={lacMes.map((m) => m.valor)}
-              formatar={inteiro}
-            />
-            <div class="tabela-rolagem">
-              <table>
-                <caption class="visualmente-oculto">Lacres por consórcio</caption>
-                <thead><tr><th scope="col">Consórcio</th><th scope="col" class="num">Lacres</th></tr></thead>
-                <tbody>
-                  {lacConsorcio.map((c) => (
-                    <tr><th scope="row">{c.chave}</th><td class="num">{inteiro(c.valor)}</td></tr>
-                  ))}
-                </tbody>
-              </table>
+            <div class="grade-graficos">
+              <CartaoGrafico
+                titulo="Lacres por mês de início"
+                tabela={{ colunas: ["Mês", "Lacres"], linhas: lacMes.map((m) => [mesCurto(m.chave), inteiro(m.valor)]) }}
+              >
+                <Barras client:visible rotulos={lacMes.map((m) => mesCurto(m.chave))} series={[{ nome: "Lacres", valores: lacMes.map((m) => m.valor) }]} formato="inteiro" rotulosTopo linhaGuia />
+              </CartaoGrafico>
+              <CartaoGrafico
+                titulo="Lacres por consórcio"
+                tabela={{ colunas: ["Consórcio", "Lacres"], linhas: lacConsorcio.map((c) => [c.chave, inteiro(c.valor)]) }}
+              >
+                <Rosca client:visible dados={lacConsorcio.map((c) => ({ rotulo: c.chave.replace(/^Consórcio /, ""), valor: c.valor }))} rotuloTotal="lacres" />
+              </CartaoGrafico>
             </div>
           </>
         )}
-        <p class="nota-de-rodape">
-          Fontes: <code>rj-smtr.monitoramento.autuacao_disciplinar_historico</code> e
-          <code> rj-smtr.monitoramento.veiculo_fiscalizacao_lacre</code> (SMTR).
-        </p>
       </>
     )
   }

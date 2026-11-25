@@ -12,7 +12,7 @@ import "../styles/global.css";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { GithubIcon, Search01Icon, DatabaseIcon, SidebarLeftIcon } from "@hugeicons/core-free-icons";
 import { grupos, abaAtual, todasAsAbas } from "../lib/navegacao";
-import { ICONE_ABA, ICONE_GRUPO } from "../lib/icones";
+import { ICONE_ABA } from "../lib/icones";
 import MenuNavegacao from "../components/ilhas/MenuNavegacao.jsx";
 import BarraProgresso from "../components/ilhas/BarraProgresso.jsx";
 import SplitText from "../components/rb/SplitText.jsx";
@@ -41,6 +41,10 @@ const gruposMenu = grupos.map((g) => ({
   abas: g.abas.map((a) => ({ href: a.href, rotulo: a.rotulo, resumo: a.resumo })),
 }));
 const CORES_MARCA = ["#0e2c4f", "#1b4f8a", "#00b0f0", "#1b4f8a"];
+// Na lateral: as outras abas do grupo atual (no início, a primeira aba de cada grupo).
+const irmas = ehInicio
+  ? grupos.filter((g) => g.titulo !== "Início").map((g) => g.abas[0])
+  : (grupoAtual?.abas ?? []).filter((a) => a.href !== atual?.href);
 ---
 
 <!doctype html>
@@ -106,42 +110,37 @@ const CORES_MARCA = ["#0e2c4f", "#1b4f8a", "#00b0f0", "#1b4f8a"];
     </header>
 
     <div class="painel">
-      <aside class="lateral" id="lateral" aria-label="Abas do painel">
-        <nav class="lateral__navegacao" aria-label="Abas">
-          {
-            grupos.map((g) => (
-              <div class="lateral__grupo">
-                <p class="lateral__titulo">
-                  <HugeiconsIcon icon={ICONE_GRUPO[g.titulo] as never} size={14} strokeWidth={1.8} />
-                  {g.titulo}
-                </p>
-                <ul class="lateral__abas" data-realce-lista>
-                  {g.abas.map((a) => (
-                    <li>
-                      <a
-                        class="lateral__aba"
-                        href={a.href}
-                        aria-current={a.href === atual?.href ? "page" : undefined}
-                        data-realce-item
-                      >
-                        <HugeiconsIcon icon={ICONE_ABA[a.href] as never} size={17} strokeWidth={1.7} />
-                        <span>{a.rotulo}</span>
-                      </a>
-                      {a.href === atual?.href && (
-                        <nav class="indice" aria-labelledby="indice-titulo" hidden>
-                          <p class="visualmente-oculto" id="indice-titulo">
-                            Nesta página
-                          </p>
-                          <ol class="indice__lista" />
-                        </nav>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))
-          }
-        </nav>
+      <aside class="lateral" id="lateral" aria-label="Guia da página">
+        <!-- Contextual: a aba atual (título em azul) com o guia das suas seções e, embaixo, as outras
+             abas do mesmo grupo. Todas as abas ficam no menu do topo e na busca (Ctrl K). -->
+        <div class="guia">
+          <p class="guia__grupo">{grupoAtual?.titulo ?? "Painel"}</p>
+          <p class="guia__titulo">{titulo === nomeSite ? "Visão geral" : titulo}</p>
+          <nav class="indice" aria-labelledby="indice-titulo" hidden>
+            <p class="visualmente-oculto" id="indice-titulo">Nesta página</p>
+            <ol class="indice__lista"></ol>
+          </nav>
+        </div>
+
+        {
+          irmas.length > 0 && (
+            <nav class="lateral__navegacao" aria-labelledby="irmas-titulo">
+              <p class="lateral__titulo" id="irmas-titulo">
+                {ehInicio ? "Abas do painel" : `Também em ${grupoAtual?.titulo ?? "o painel"}`}
+              </p>
+              <ul class="lateral__abas" data-realce-lista>
+                {irmas.map((a) => (
+                  <li>
+                    <a class="lateral__aba" href={a.href} data-realce-item>
+                      <HugeiconsIcon icon={ICONE_ABA[a.href] as never} size={17} strokeWidth={1.7} />
+                      <span>{a.rotulo}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          )
+        }
 
         <div class="lateral__rodape">
           <a class="lateral__link" href="/sobre-os-dados/">
@@ -252,6 +251,8 @@ const CORES_MARCA = ["#0e2c4f", "#1b4f8a", "#00b0f0", "#1b4f8a"];
 
     <script>
       import { ligarRealces } from "../lib/realce";
+      import { ligarDicas } from "../lib/dicas";
+      ligarDicas();
 
       // ---------------------------------------------------------------- barra lateral recolhível
       // Na tela larga, o botão recolhe a lateral e o conteúdo cresce (a escolha fica guardada neste
@@ -299,7 +300,7 @@ const CORES_MARCA = ["#0e2c4f", "#1b4f8a", "#00b0f0", "#1b4f8a"];
       const indice = document.querySelector<HTMLElement>(".indice");
       const lista = indice?.querySelector("ol");
       const secoes = [...document.querySelectorAll<HTMLElement>("main h2[id]")];
-      if (indice && lista && secoes.length > 1) {
+      if (indice && lista && secoes.length > 0) {
         for (const h of secoes) {
           const li = document.createElement("li");
           const a = document.createElement("a");
@@ -310,22 +311,39 @@ const CORES_MARCA = ["#0e2c4f", "#1b4f8a", "#00b0f0", "#1b4f8a"];
         }
         indice.hidden = false;
         const links = [...lista.querySelectorAll("a")];
+        const marcar = (id: string) => links.forEach((l) => l.toggleAttribute("aria-current", l.hash === `#${id}`));
+        // Clique: marca na hora e segura a marcação enquanto a página rola até a seção (senão o
+        // observador marcaria as seções do caminho).
+        let travadoAte = 0;
         links.forEach((l) =>
           l.addEventListener("click", () => {
+            marcar(l.hash.slice(1));
+            travadoAte = Date.now() + 1200;
             delete raiz.dataset.gaveta;
             atualizarBotao();
           }),
         );
-        const obs = new IntersectionObserver(
-          (entradas) => {
-            for (const e of entradas) {
-              if (!e.isIntersecting) continue;
-              links.forEach((l) => l.toggleAttribute("aria-current", l.hash === `#${e.target.id}`));
-            }
+        window.addEventListener("scrollend", () => (travadoAte = 0));
+        // Rolagem: a seção cujo título passou do topo (abaixo da barra) é a atual. No fim da página,
+        // a última seção (que nunca chega ao topo) fica marcada.
+        const atualizarPelaRolagem = () => {
+          if (Date.now() < travadoAte) return;
+          const fim = innerHeight + scrollY >= document.documentElement.scrollHeight - 4;
+          let atualId = secoes[0].id;
+          for (const s of secoes) if (s.getBoundingClientRect().top <= 140) atualId = s.id;
+          marcar(fim ? secoes[secoes.length - 1].id : atualId);
+        };
+        let quadro = 0;
+        window.addEventListener(
+          "scroll",
+          () => {
+            cancelAnimationFrame(quadro);
+            quadro = requestAnimationFrame(atualizarPelaRolagem);
           },
-          { rootMargin: "-20% 0px -70% 0px" },
+          { passive: true },
         );
-        secoes.forEach((s) => obs.observe(s));
+        if (location.hash && secoes.some((s) => `#${s.id}` === location.hash)) marcar(location.hash.slice(1));
+        else atualizarPelaRolagem();
       }
 
       // Realce deslizante (padrão Highlight do Animate UI) na lateral e nas tabelas.

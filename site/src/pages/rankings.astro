@@ -1,21 +1,27 @@
 ---
 import Chamada from "../components/Chamada.astro";
 import Base from "../layouts/Base.astro";
-import TabelaRanking from "../components/TabelaRanking.astro";
+import RankingInterativo from "../components/ilhas/RankingInterativo.jsx";
 import { lerServicos } from "../lib/iqt";
-import { INDICADORES, filtrar, ranking, trimestreCurto, type Chave } from "../lib/linhas";
+import { INDICADORES, filtrar, trimestreCurto } from "../lib/linhas";
+import { resumoDoTrimestre } from "../lib/estatisticas";
 
 const dados = lerServicos();
 const ultimo = dados?.trimestres[dados.trimestres.length - 1];
-const doTrimestre = dados && ultimo
-  ? filtrar(dados.servicos, { trimestre: ultimo, busca: "", faixa: "todas", consorcio: "" })
-  : [];
-const comConsorcio = doTrimestre.some((s) => s.consorcio);
+const doTrimestre =
+  dados && ultimo ? filtrar(dados.servicos, { trimestre: ultimo, busca: "", faixa: "todas", consorcio: "" }) : [];
 
-const medidas: { chave: Chave; nome: string; sigla: string }[] = [
-  { chave: "iqt", sigla: "IQT", nome: "Índice de Qualidade de Transportes (nota geral)" },
-  ...INDICADORES.map((c) => ({ chave: c as Chave, sigla: c.toUpperCase(), nome: dados?.nomes[c] ?? c })),
-];
+// Só o que a ilha precisa: notas do último trimestre, IQT de cada trimestre e as médias.
+const servicos = doTrimestre.map((s) => ({ servico: s.servico, consorcio: s.consorcio, km: s.km, notas: s.notas }));
+const historico: Record<string, (number | null)[]> = {};
+if (dados) {
+  for (const s of doTrimestre) historico[s.servico] = dados.trimestres.map(() => null);
+  for (const s of dados.servicos) {
+    const h = historico[s.servico];
+    if (h) h[dados.trimestres.indexOf(s.trimestre)] = s.notas.iqt;
+  }
+}
+const medias = dados && ultimo ? resumoDoTrimestre(dados.servicos, ultimo).indicadores : {};
 ---
 
 <Base titulo="Rankings">
@@ -27,49 +33,34 @@ const medidas: { chave: Chave; nome: string; sigla: string }[] = [
     ) : (
       <>
         <Chamada rotulo="Como ler">
-          <p>
-            Os 10 piores e os 10 melhores serviços de ônibus no {trimestreCurto(ultimo)}, na nota geral
-            (IQT) e em cada uma das sete notas que a compõem. Serviços com <strong>N.A.</strong> naquela
-            nota ficam de fora. Quando vários serviços têm a mesma nota na borda da lista, aparecem os de
-            maior quilometragem planejada, e o texto abaixo da tabela diz quantos empataram.
+          <p slot="resumo">
+            Escolha a nota e o consórcio: os piores e os melhores serviços do {trimestreCurto(ultimo)} se
+            reorganizam. Clique num serviço para ver as sete notas e a evolução dele.
           </p>
           <p>
-            Os números são os publicados pela SMTR, sem alteração. A lista inclui serviços de qualquer
-            tamanho: use a coluna “Km planejada” para ver o porte de cada um. Para consórcios e empresas,
-            veja <a href="/consorcios/">IQT por consórcio e empresa</a>; para todos os serviços,
-            <a href="/qualidade/">Nota das linhas (IQT)</a>.
+            Serviços com <strong>N.A.</strong> na nota escolhida ficam de fora. Quando vários empatam na
+            borda da lista, entram os de maior quilometragem planejada, e o texto abaixo da lista diz
+            quantos empataram. A lista inclui serviços de qualquer tamanho: veja a km de cada um. Para
+            todos os serviços, veja <a href="/qualidade/">Nota das linhas (IQT)</a>; para consórcios e
+            empresas, <a href="/consorcios/">IQT por consórcio e empresa</a>.
           </p>
         </Chamada>
 
-        {
-          medidas.map((m) => (
-            <details class="bloco" open={m.chave === "iqt"}>
-              <summary>
-                {m.sigla}: {m.nome}
-              </summary>
-              <div class="corpo">
-                <div class="duas-colunas">
-                  <TabelaRanking
-                    titulo={`10 piores em ${m.sigla}`}
-                    chave={m.chave}
-                    ranking={ranking(doTrimestre, m.chave, "piores")}
-                    comConsorcio={comConsorcio}
-                  />
-                  <TabelaRanking
-                    titulo={`10 melhores em ${m.sigla}`}
-                    chave={m.chave}
-                    ranking={ranking(doTrimestre, m.chave, "melhores")}
-                    comConsorcio={comConsorcio}
-                  />
-                </div>
-              </div>
-            </details>
-          ))
-        }
+        <h2 id="ranking">Piores e melhores no {trimestreCurto(ultimo)}</h2>
+        <RankingInterativo
+          client:load
+          servicos={servicos}
+          historico={historico}
+          trimestres={dados.trimestres.map(trimestreCurto)}
+          medias={medias}
+          nomes={dados.nomes}
+          indicadores={[...INDICADORES]}
+          trimestre={trimestreCurto(ultimo)}
+        />
 
         <p class="nota-de-rodape">
-          Fonte: relatório do IQT da SMTR referente ao {trimestreCurto(ultimo)}. Notas abaixo de 0,80 no IQT
-          aparecem com ícone ⚠ e a indicação “abaixo de 0,80”.
+          ⚠ = IQT abaixo de 0,80. A média é a simples de todos os serviços do trimestre, calculada pelo
+          painel. Fonte: relatório do IQT da SMTR do {trimestreCurto(ultimo)}, sem alteração.
         </p>
       </>
     )

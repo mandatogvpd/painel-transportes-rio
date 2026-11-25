@@ -91,6 +91,11 @@ Este projeto é público por definição: tudo aqui, inclusive o histórico, pod
   é recolhível (botão no topo ou Ctrl B) e vira gaveta no celular.
 - Tabelas longas têm paginação (nada de rolagem sem fim) e devem caber sem rolar para o lado com a
   lateral aberta (classe `tabela-densa`). O realce de linha/coluna vem de `src/lib/realce.ts`.
+- Gráficos: ilhas em `src/components/graficos/` (Barras, Linhas, Rosca, Radar, Dispersao), com a
+  paleta validada de `comum.jsx` (nunca gerar cor nova) e o cartão `CartaoGrafico.astro` (ou
+  `CartaoR.jsx` dentro de ilhas), que traz "Ver dados" e "Baixar CSV". Tabelas longas com filtros
+  usam `ilhas/TabelaInterativa.jsx`. Dicas ao passar o mouse: `src/lib/dicas.ts` (nada de dica
+  nativa do navegador). Count Up anima uma vez só.
 - Listas suspensas de filtro usam `ilhas/SeletorFiltro.jsx` (Select do Animate UI) por cima do
   `<select>` nativo, que continua sendo a fonte do valor. Textos explicativos longos usam a
   `Chamada` com slot `resumo` ("Saiba mais", Collapsible do Animate UI).
