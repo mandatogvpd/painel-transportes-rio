@@ -15,12 +15,28 @@ def _data(texto: str | None) -> date | None:
     return date.fromisoformat(texto) if texto else None
 
 
-def _escrever_resumo(texto: str, arquivo: str | None) -> None:
+def _anotacao(nivel: str, titulo: str, texto: str) -> str:
+    """Comando de anotação do GitHub Actions (`::notice::`, `::warning::`, `::error::`).
+
+    Anotações aparecem no topo da execução e também podem ser lidas pela API pública,
+    o que permite conferir o resultado de uma rotina sem abrir o log inteiro.
+    """
+
+    def escapar(valor: str, propriedade: bool = False) -> str:
+        valor = valor.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+        return valor.replace(":", "%3A").replace(",", "%2C") if propriedade else valor
+
+    return f"::{nivel} title={escapar(titulo, True)}::{escapar(texto[:60000])}"
+
+
+def _escrever_resumo(texto: str, arquivo: str | None, titulo: str = "Resumo") -> None:
     print(texto)
     destino = arquivo or os.environ.get("GITHUB_STEP_SUMMARY")
     if destino:
         with open(destino, "a", encoding="utf-8") as saida:
             saida.write(texto + "\n")
+    if os.environ.get("GITHUB_ACTIONS") == "true":
+        print(_anotacao("notice", titulo, texto))
 
 
 def cmd_testar_acesso(args: argparse.Namespace) -> int:
@@ -71,7 +87,7 @@ def cmd_testar_acesso(args: argparse.Namespace) -> int:
         except Exception as erro:  # noqa: BLE001
             falhas += 1
             linhas.append(f"| `{f.nome}` | ❌ {str(erro)[:200]} | |")
-    _escrever_resumo("\n".join(linhas), args.resumo)
+    _escrever_resumo("\n".join(linhas), args.resumo, "Teste de acesso")
     return 1 if falhas else 0
 
 
@@ -90,7 +106,9 @@ def cmd_atualizar(args: argparse.Namespace) -> int:
         aceitar_anomalias=args.aceitar_anomalias,
     )
     registrar_execucao(resultados, cliente.bytes_lidos, inicio_execucao)
-    _escrever_resumo(relatorio_markdown(resultados, cliente.bytes_lidos), args.resumo)
+    _escrever_resumo(
+        relatorio_markdown(resultados, cliente.bytes_lidos), args.resumo, "Atualização dos dados"
+    )
     return 1 if any(r.situacao == "erro" for r in resultados) else 0
 
 
@@ -101,8 +119,18 @@ def cmd_iqt(args: argparse.Namespace) -> int:
     if not args.sem_download:
         mensagens += iqt.baixar_faltantes(buscar_no_site=not args.sem_busca)
     mensagens += iqt.processar_pasta()
+    if not any(config.FONTES_IQT.glob("*.pdf")):
+        mensagens.append(
+            "❌ Nenhum relatório do IQT disponível: o download não funcionou. "
+            "Baixe os PDFs no site da SMTR e envie para dados/fontes/iqt/ "
+            "(ver dados/fontes/iqt/LEIA-ME.md)."
+        )
+    if os.environ.get("GITHUB_ACTIONS") == "true":
+        for m in mensagens:
+            if m.startswith("⚠️"):
+                print(_anotacao("warning", "IQT", m))
     texto = "## IQT (relatórios da SMTR)\n\n" + "\n".join(f"- {m}" for m in mensagens)
-    _escrever_resumo(texto, args.resumo)
+    _escrever_resumo(texto, args.resumo, "IQT")
     return 1 if any(m.startswith("❌") for m in mensagens) else 0
 
 
