@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Baixa os relatórios do IQT (PDF) do site da SMTR para a sua cópia do projeto.
+"""Baixa os PDFs do IQT (relatórios e demais arquivos) da página da SMTR para o projeto.
 
 Para quem não programa: veja o passo a passo em infra/coletor-iqt/LEIA-ME-PYTHON.md.
 
@@ -30,14 +30,17 @@ import subprocess
 import sys
 import unicodedata
 from datetime import datetime, timezone
+from html import unescape
 from pathlib import Path
 from urllib.error import HTTPError, URLError
-from urllib.parse import quote, unquote, urlencode, urlparse
+from urllib.parse import unquote, urljoin, urlparse
 from urllib.request import Request, urlopen
 
-VERSAO = "python-1.0"
+VERSAO = "python-1.1"
 RAIZ = Path(__file__).resolve().parent.parent
 SITE_PADRAO = "https://transportes.prefeitura.rio"
+PAGINA_IQT = "/indicequalidadesppo/"
+COMPLEMENTARES = "complementares"  # PDFs da página que não são relatórios de resultado
 AGENTE_HTTP = (
     "Mozilla/5.0 (compatible; PainelTransportesRio/0.1; "
     "+https://github.com/mandatogvpd/painel-transportes-rio)"
@@ -96,7 +99,7 @@ def _pedir(url: str, aceita: str, tempo: int = 120) -> tuple[bytes, str]:
         raise ErroDeDownload("o site demorou demais para responder") from erro
 
 
-def baixar_pdf(url: str) -> bytes:
+def baixar_pdf(url: str, minimo: int = TAMANHO_MINIMO) -> bytes:
     conteudo, tipo = _pedir(url, "application/pdf,*/*;q=0.8")
     if not conteudo.startswith(b"%PDF-"):
         achado = re.search(
@@ -107,30 +110,30 @@ def baixar_pdf(url: str) -> bytes:
             f"o site não entregou um PDF (tipo {tipo.split(';')[0]}, {len(conteudo)} bytes, "
             f"página recebida: {titulo!r}). Este computador pode estar sendo bloqueado."
         )
-    if len(conteudo) < TAMANHO_MINIMO:
+    if len(conteudo) < minimo:
         raise ErroDeDownload(
             f"arquivo pequeno demais para ser um relatório ({len(conteudo)} bytes)"
         )
     return conteudo
 
 
-def urls_do_site(site: str) -> tuple[list[str], list[str]]:
-    """O site da SMTR é WordPress: a API pública de mídia lista os PDFs publicados."""
-    achadas: list[str] = []
-    avisos: list[str] = []
-    for termo in ("Qualidade de Transportes do SPPO", "Indice de Qualidade de Transportes"):
-        consulta = urlencode(
-            {"search": termo, "per_page": 100, "mime_type": "application/pdf"}, quote_via=quote
-        )
-        try:
-            conteudo, _ = _pedir(f"{site}/wp-json/wp/v2/media?{consulta}", "application/json", 30)
-            for item in json.loads(conteudo.decode("utf-8")):
-                url = item.get("source_url", "")
-                if url and eh_relatorio_de_resultado(url):
-                    achadas.append(url)
-        except (ErroDeDownload, ValueError) as erro:
-            avisos.append(f"a busca de relatórios novos no site falhou ({termo}): {erro}")
-    return achadas, avisos
+def urls_do_site(site: str) -> tuple[list[str], list[str], list[str]]:
+    """Lê a página pública do IQT (a API do WordPress do site responde 401).
+
+    Devolve (relatórios de resultado, demais PDFs, avisos). Os demais (nota técnica, tabelas...)
+    também são guardados, em complementares/, mas o painel não os lê.
+    """
+    pagina = f"{site}{PAGINA_IQT}"
+    try:
+        conteudo, _ = _pedir(pagina, "text/html,*/*;q=0.8", 30)
+    except ErroDeDownload as erro:
+        return [], [], [f"não consegui abrir a página do IQT ({pagina}): {erro}"]
+    html = conteudo.decode("utf-8", "replace")
+    links = re.findall(r"""href=["']([^"']+\.pdf[^"']*)""", html, re.I)
+    todas = list(dict.fromkeys(urljoin(pagina, unescape(link)) for link in links))
+    resultados = [u for u in todas if eh_relatorio_de_resultado(u)]
+    outros = [u for u in todas if u not in resultados]
+    return resultados, outros, []
 
 
 def urls_conhecidas(pasta: Path) -> list[str]:
@@ -243,7 +246,7 @@ def enviar_ao_github(raiz: Path, novos: list[str], pastas: list[str]) -> str:
     if _git("diff", "--cached", "--quiet", "--", *pastas, raiz=raiz).returncode == 0:
         return "Nada novo para enviar ao GitHub."
     if novos:
-        mensagem = "Adiciona relatório do IQT: " + ", ".join(novos) + " (coletado pelo gabinete)"
+        mensagem = "Adiciona PDF do IQT: " + ", ".join(novos) + " (coletado pelo gabinete)"
     else:
         mensagem = "Atualiza o sinal de vida do coletor do IQT"
     # Com caminhos explícitos, o commit leva só esses arquivos, mesmo que haja outros na fila.
@@ -259,41 +262,49 @@ def enviar_ao_github(raiz: Path, novos: list[str], pastas: list[str]) -> str:
 
 
 def coletar(pasta: Path, site: str, so_verificar: bool, dizer=print) -> tuple[list[str], int]:
-    """Baixa o que falta. Devolve (nomes dos PDFs novos, quantidade de falhas)."""
+    """Baixa o que falta. Devolve (nomes dos PDFs novos, quantidade de falhas).
+
+    Relatórios de resultado ficam na pasta; os demais PDFs da página, em complementares/.
+    """
     pasta.mkdir(parents=True, exist_ok=True)
-    do_site, avisos = urls_do_site(site)
+    resultados, complementares, avisos = urls_do_site(site)
     for aviso in avisos:
         dizer(f"AVISO: {aviso}")
-    urls = list(dict.fromkeys(urls_conhecidas(pasta) + do_site))
-    existentes = {p.name for p in pasta.glob("*.pdf")}
-    pendentes = [(u, nome_arquivo(u)) for u in urls if nome_arquivo(u) not in existentes]
+    resultados = list(dict.fromkeys(urls_conhecidas(pasta) + resultados))
+
+    # (url, nome, subpasta, tamanho mínimo)
+    alvos = [(u, nome_arquivo(u), "", TAMANHO_MINIMO) for u in resultados]
+    alvos += [(u, nome_arquivo(u), COMPLEMENTARES, 1024) for u in complementares]
+    pendentes = [a for a in alvos if not (pasta / a[2] / a[1]).exists()]
     dizer(
-        f"Relatórios conhecidos: {len(urls)}; já na pasta: {len(urls) - len(pendentes)}; "
-        f"a baixar: {len(pendentes)}."
+        f"PDFs conhecidos: {len(alvos)} ({len(resultados)} relatórios); "
+        f"já na pasta: {len(alvos) - len(pendentes)}; a baixar: {len(pendentes)}."
     )
 
     novos: list[str] = []
     entradas: dict[str, dict] = {}
     falhas = 0
-    for url, nome in pendentes:
+    for url, nome, sub, minimo in pendentes:
+        chave = f"{sub}/{nome}" if sub else nome
         if not nome.lower().endswith(".pdf"):
             dizer(f"Ignorado (não é PDF): {url}")
             continue
         try:
-            dizer(f"Baixando {nome} ...")
-            conteudo = baixar_pdf(url)
+            dizer(f"Baixando {chave} ...")
+            conteudo = baixar_pdf(url, minimo)
         except ErroDeDownload as erro:
             falhas += 1
-            dizer(f"ERRO em {nome}: {erro}")
+            dizer(f"ERRO em {chave}: {erro}")
             continue
         if so_verificar:
-            dizer(f"(só verificação) baixaria {nome}: {len(conteudo)} bytes.")
+            dizer(f"(só verificação) baixaria {chave}: {len(conteudo)} bytes.")
             continue
-        (pasta / nome).write_bytes(conteudo)
+        (pasta / sub).mkdir(parents=True, exist_ok=True)
+        (pasta / sub / nome).write_bytes(conteudo)
         hash_pdf = hashlib.sha256(conteudo).hexdigest()
-        dizer(f"OK: {nome} ({len(conteudo)} bytes, sha256 {hash_pdf[:16]}...)")
-        novos.append(nome)
-        entradas[nome] = {
+        dizer(f"OK: {chave} ({len(conteudo)} bytes, sha256 {hash_pdf[:16]}...)")
+        novos.append(chave)
+        entradas[chave] = {
             "url": url,
             "baixado_em": _agora(),
             "sha256": hash_pdf,
@@ -303,7 +314,7 @@ def coletar(pasta: Path, site: str, so_verificar: bool, dizer=print) -> tuple[li
     if entradas:
         atualizar_origem(pasta, entradas)
     if not so_verificar:
-        atualizar_sinal(pasta, len(urls), len(novos), falhas)
+        atualizar_sinal(pasta, len(resultados), len(novos), falhas)
     return novos, falhas
 
 
@@ -312,7 +323,7 @@ def main(argv: list[str] | None = None) -> int:
         with contextlib.suppress(AttributeError, ValueError, OSError):
             fluxo.reconfigure(encoding="utf-8", errors="replace")
 
-    parser = argparse.ArgumentParser(description="Baixa os relatórios do IQT da SMTR.")
+    parser = argparse.ArgumentParser(description="Baixa os PDFs do IQT da SMTR.")
     parser.add_argument("--enviar", action="store_true", help="git pull, commit e push ao final")
     parser.add_argument("--so-verificar", action="store_true", help="não grava nada")
     parser.add_argument("--site", default=SITE_PADRAO, help=argparse.SUPPRESS)

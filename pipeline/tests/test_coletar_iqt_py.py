@@ -115,19 +115,23 @@ def test_mesmas_regras_do_robo():
     assert not script.eh_relatorio_de_resultado(f"http://x/{falso.METODOLOGIA}")
 
 
-def test_baixa_so_os_relatorios_de_resultado(mundo, raiz, tmp_path):
+def test_baixa_todos_os_pdfs_da_pagina_e_separa_os_complementares(mundo, raiz, tmp_path):
     r = _rodar(mundo, raiz)
     assert r.returncode == 0, _saida(r)
 
     pasta = _pasta(raiz)
     nome_2024 = iqt._nome_arquivo(mundo.url_do_pdf(falso.PDF_2024))
     nome_2026 = iqt._nome_arquivo(mundo.url_do_pdf(falso.PDF_2026))
+    nome_meto = iqt._nome_arquivo(mundo.url_do_pdf(falso.METODOLOGIA))
+    # relatórios de resultado na pasta principal; os demais PDFs em complementares/
     assert {p.name for p in pasta.glob("*.pdf")} == {nome_2024, nome_2026}, _saida(r)
+    assert {p.name for p in (pasta / "complementares").glob("*.pdf")} == {nome_meto}
+    assert (pasta / "complementares" / nome_meto).read_bytes() == mundo.pdfs[falso.METODOLOGIA]
     assert (pasta / nome_2024).read_bytes() == mundo.pdfs[falso.PDF_2024]
     assert (pasta / nome_2026).read_bytes() == mundo.pdfs[falso.PDF_2026]
 
     origem = json.loads((pasta / "origem.json").read_text(encoding="utf-8"))["arquivos"]
-    assert set(origem) == {nome_2024, nome_2026}
+    assert set(origem) == {nome_2024, nome_2026, f"complementares/{nome_meto}"}
     assert origem[nome_2024]["sha256"] == sha256(mundo.pdfs[falso.PDF_2024]).hexdigest()
     assert origem[nome_2024]["bytes"] == len(mundo.pdfs[falso.PDF_2024])
     assert origem[nome_2024]["url"] == mundo.url_do_pdf(falso.PDF_2024)
@@ -135,7 +139,7 @@ def test_baixa_so_os_relatorios_de_resultado(mundo, raiz, tmp_path):
     # o sinal de vida está no formato que o robô do GitHub lê
     sinal_arquivo = pasta.parent / "coletor.json"
     sinal = json.loads(sinal_arquivo.read_text(encoding="utf-8"))
-    assert sinal["novos_na_ultima_execucao"] == 2
+    assert sinal["novos_na_ultima_execucao"] == 3
     assert sinal["falhas_na_ultima_execucao"] == 0
     agora = datetime.fromisoformat(sinal["ultima_verificacao"].replace("Z", "+00:00"))
     mensagens, configurado = iqt.verificar_coletor(sinal_arquivo, agora)
@@ -243,12 +247,12 @@ def test_enviar_faz_commit_so_dos_arquivos_do_coletor_e_push(mundo, raiz, tmp_pa
     assert "Enviado ao GitHub" in r.stdout, _saida(r)
 
     commits = _git(remoto, "log", "main", "--format=%s").splitlines()
-    assert commits[0].startswith("Adiciona relatório do IQT:"), commits
+    assert commits[0].startswith("Adiciona PDF do IQT:"), commits
     assert commits[1] == "Primeiro commit"
     arquivos = set(_git(remoto, "show", "main", "--name-only", "--format=").split())
     assert "dados/fontes/coletor.json" in arquivos
     assert "dados/fontes/iqt/origem.json" in arquivos
-    assert sum(a.endswith(".pdf") for a in arquivos) == 2
+    assert sum(a.endswith(".pdf") for a in arquivos) == 3
     assert "outro.txt" not in arquivos and "rascunho.txt" not in arquivos, arquivos
     assert (raiz / "outro.txt").read_text(encoding="utf-8").startswith("alterado"), (
         "perdeu trabalho"
