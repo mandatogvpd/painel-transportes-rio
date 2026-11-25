@@ -26,7 +26,7 @@ Relatórios do IQT da SMTR (PDF) ────┼─ confere formato e volume  �
 | `dados/` | O histórico de dados (gerado pelo robô; não editar à mão) |
 | `site/` | O site (Astro) |
 | `.github/workflows/` | As rotinas automáticas: verificação, atualização diária, IQT, arquivo mensal |
-| `infra/` | Script de configuração do acesso ao Google Cloud |
+| `infra/` | Configuração do acesso ao Google Cloud e o coletor do IQT (computador do gabinete) |
 | `docs/` | Documentação: arquitetura, fontes, operação |
 
 ## Rotinas automáticas

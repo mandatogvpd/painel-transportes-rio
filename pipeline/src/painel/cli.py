@@ -116,13 +116,16 @@ def cmd_iqt(args: argparse.Namespace) -> int:
     from painel import iqt
 
     mensagens = []
-    if not args.sem_download:
+    avisos_coletor, coletor_configurado = iqt.verificar_coletor()
+    # O site da SMTR bloqueia servidores: com o coletor do gabinete ativo, nem tenta baixar.
+    if not args.sem_download and not coletor_configurado:
         mensagens += iqt.baixar_faltantes(buscar_no_site=not args.sem_busca)
     mensagens += iqt.processar_pasta()
+    mensagens += avisos_coletor
     if not any(config.FONTES_IQT.glob("*.pdf")):
         mensagens.append(
-            "❌ Nenhum relatório do IQT disponível: o download não funcionou. "
-            "Baixe os PDFs no site da SMTR e envie para dados/fontes/iqt/ "
+            "❌ Nenhum relatório do IQT disponível. Configure o coletor do gabinete "
+            "(infra/coletor-iqt/LEIA-ME.md) ou envie os PDFs para dados/fontes/iqt/ "
             "(ver dados/fontes/iqt/LEIA-ME.md)."
         )
     if os.environ.get("GITHUB_ACTIONS") == "true":

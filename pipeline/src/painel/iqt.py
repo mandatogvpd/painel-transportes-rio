@@ -12,9 +12,11 @@ Fluxo:
 from __future__ import annotations
 
 import hashlib
+import json
 import re
 import unicodedata
 from dataclasses import dataclass, field
+from datetime import UTC, date, datetime
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
@@ -234,9 +236,22 @@ def _nome_arquivo(url: str) -> str:
     return re.sub(r"[^A-Za-z0-9._-]+", "-", nome)
 
 
-def _parece_iqt(texto: str) -> bool:
-    t = unicodedata.normalize("NFKD", texto).encode("ascii", "ignore").decode().lower()
-    return "qualidade" in t and "transporte" in t and "sppo" in t
+_TRIMESTRE_NO_NOME = re.compile(r"(^|[^0-9])[1-4]t[_-]?20\d{2}")
+
+
+def eh_relatorio_de_resultado(url: str) -> bool:
+    """Só os relatórios de RESULTADO do IQT (ex.: ...-SPPO-4T_2024.pdf).
+
+    Fica de fora a nota técnica de metodologia e qualquer outro PDF do site. A mesma regra
+    está em `infra/coletor-iqt/coletar-iqt.ps1` (função Test-RelatorioIQT): mude as duas juntas.
+    """
+    nome = _nome_arquivo(url).lower()
+    return (
+        nome.endswith(".pdf")
+        and "resultado" in nome
+        and "sppo" in nome
+        and bool(_TRIMESTRE_NO_NOME.search(nome))
+    )
 
 
 def descobrir_urls(pasta: Path | None = None, buscar_no_site: bool = True) -> list[str]:
@@ -270,8 +285,7 @@ def _buscar_no_wordpress() -> list[str]:
             resposta.raise_for_status()
             for item in resposta.json():
                 url = item.get("source_url", "")
-                titulo = (item.get("title") or {}).get("rendered", "")
-                if url.lower().endswith(".pdf") and _parece_iqt(titulo + " " + url):
+                if eh_relatorio_de_resultado(url):
                     encontrados.append(url)
         except Exception:  # noqa: BLE001 - a busca é um bônus; a lista fixa continua valendo
             continue
@@ -321,3 +335,82 @@ def baixar_faltantes(pasta: Path | None = None, buscar_no_site: bool = True) -> 
         except Exception as erro:  # noqa: BLE001
             mensagens.append(f"⚠️ não consegui baixar {url}: {erro}")
     return mensagens
+
+
+# ---------------------------------------------------------------- coletor do gabinete
+
+COLETOR_ALERTA_DIAS = 5
+COLETOR_ERRO_DIAS = 10
+TOKEN_ALERTA_DIAS = 30
+TOKEN_ERRO_DIAS = 14
+
+
+def _data_br(d: date) -> str:
+    return d.strftime("%d/%m/%Y")
+
+
+def verificar_coletor(
+    caminho: Path | None = None, agora: datetime | None = None
+) -> tuple[list[str], bool]:
+    """Confere o sinal de vida do coletor do IQT (computador do gabinete, infra/coletor-iqt).
+
+    Devolve (mensagens, coletor_configurado). Mensagens que começam com ❌ fazem o fluxo
+    falhar e abrir um aviso; as com ⚠️ só aparecem no resumo da execução.
+    """
+    caminho = caminho or config.FONTES_IQT.parent / "coletor.json"
+    if not caminho.exists():
+        return (
+            [
+                "⚠️ O coletor do IQT (computador do gabinete) ainda não foi configurado: "
+                "relatórios novos dependem de envio manual. Ver infra/coletor-iqt/LEIA-ME.md."
+            ],
+            False,
+        )
+    agora = agora or datetime.now(UTC)
+    try:
+        sinal = json.loads(caminho.read_text(encoding="utf-8"))
+        ultima = datetime.fromisoformat(sinal["ultima_verificacao"].replace("Z", "+00:00"))
+    except (ValueError, KeyError, TypeError):
+        return (["⚠️ dados/fontes/coletor.json está ilegível; o coletor deve reescrevê-lo."], True)
+
+    mensagens = []
+    dias = (agora - ultima).total_seconds() / 86400
+    quando = _data_br(ultima.date())
+    if dias > COLETOR_ERRO_DIAS:
+        mensagens.append(
+            f"❌ O coletor do IQT não reporta há {int(dias)} dias "
+            f"(última verificação em {quando}). Confira se o computador do gabinete está ligado "
+            "e se a tarefa agendada continua ativa."
+        )
+    elif dias > COLETOR_ALERTA_DIAS:
+        mensagens.append(f"⚠️ O coletor do IQT não reporta há {int(dias)} dias (desde {quando}).")
+    else:
+        mensagens.append(f"✅ Coletor do IQT: última verificação em {quando}.")
+
+    falhas = sinal.get("falhas_na_ultima_execucao") or 0
+    if falhas:
+        mensagens.append(
+            f"⚠️ Na última execução o coletor teve {falhas} falha(s). "
+            "O registro fica em coletor.log no computador do gabinete."
+        )
+
+    validade = sinal.get("token_expira_em")
+    if validade:
+        try:
+            restam = (date.fromisoformat(validade) - agora.date()).days
+        except ValueError:
+            restam = None
+        if restam is not None:
+            quando_vence = _data_br(date.fromisoformat(validade))
+            ajuda = "Crie um token novo e rode o instalador de novo (infra/coletor-iqt/LEIA-ME.md)."
+            if restam < 0:
+                mensagens.append(f"❌ O token do coletor expirou em {quando_vence}. {ajuda}")
+            elif restam < TOKEN_ERRO_DIAS:
+                mensagens.append(
+                    f"❌ O token do coletor expira em {restam} dia(s), em {quando_vence}. {ajuda}"
+                )
+            elif restam < TOKEN_ALERTA_DIAS:
+                mensagens.append(
+                    f"⚠️ O token do coletor expira em {restam} dias, em {quando_vence}. {ajuda}"
+                )
+    return mensagens, True

@@ -36,10 +36,13 @@ a página inicial e a API de mídia, e que não muda com o endereço do arquivo 
 `Referer`. O robô sai de um servidor da Microsoft nos EUA; a ferramenta de leitura de páginas do
 Claude (servidores da Anthropic) também foi recusada. O que decide é o endereço de origem.
 
-Caminhos para automatizar de verdade (ver `docs/OPERACAO.md`): baixar a partir de um endereço que o
-site aceite (computador do gabinete no Brasil), ou pedir à SMTR a liberação ou a publicação do IQT
-como tabela aberta. Enquanto isso, uma pessoa baixa o PDF pelo navegador e envia para
-`dados/fontes/iqt/`. O robô lê tudo o que está na pasta (toda segunda e a cada envio).
+**Como o IQT entra de forma automática:** o site aceita o computador do gabinete (testado em
+25/11/2025: 200, `application/pdf`, 1,7 MB). O **coletor do IQT** (`infra/coletor-iqt/`) roda
+nesse computador todo dia, baixa os relatórios de resultado novos e os envia a `dados/fontes/iqt/`,
+junto com `origem.json` (URL, data e SHA-256 de cada PDF) e o sinal de vida
+`dados/fontes/coletor.json`. O robô do GitHub lê os PDFs a cada envio (e toda segunda) e avisa se
+o coletor parar ou se o token estiver para vencer. Se não houver coletor, ainda dá para enviar o
+PDF pelo navegador. A solução definitiva continua sendo pedir à SMTR o IQT como tabela aberta.
 
 Conferências feitas em cada PDF: pelo menos 200 linhas lidas, todas as notas entre 0 e 1,
 nenhuma linha repetida com valores diferentes e IQT igual à média simples dos indicadores (com

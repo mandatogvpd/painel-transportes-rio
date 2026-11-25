@@ -16,10 +16,20 @@ Em situação normal, ninguém precisa fazer nada: o robô roda sozinho e o site
 
 ## Saiu um IQT novo
 
-O site da SMTR bloqueia o download pelo robô (ver `docs/FONTES.md`), então o PDF novo precisa ser
-enviado à mão: baixe no site da SMTR pelo navegador e envie para `dados/fontes/iqt/` pelo GitHub
-(**Add file → Upload files**). O fluxo **IQT** roda na hora e lê o arquivo.
-Confira no topo da execução (anotação "IQT") se o número de serviços lidos faz sentido.
+Com o coletor do gabinete instalado (`infra/coletor-iqt/LEIA-ME.md`), nada a fazer: ele baixa o
+PDF no dia seguinte e o fluxo **IQT** lê. Confira no topo da execução (anotação "IQT") se o número
+de serviços lidos faz sentido.
+
+Para não esperar, ou se não houver coletor: baixe o PDF no site da SMTR pelo navegador e envie
+para `dados/fontes/iqt/` pelo GitHub (**Add file → Upload files**). O fluxo **IQT** roda na hora.
+
+### Avisos do coletor
+
+| Aviso | O que fazer |
+|---|---|
+| "não reporta há N dias" | Veja se o computador do gabinete está ligado e se a tarefa *Painel de Transportes - coletor do IQT* está ativa no Agendador de Tarefas. |
+| "O token do coletor expira em N dias" / "expirou" | Crie um token novo e rode o instalador de novo (LEIA-ME do coletor). |
+| "falha(s) na última execução" | Abra `%LOCALAPPDATA%\PainelTransportes\coletor.log` no computador do gabinete. "o site nao entregou um PDF" quer dizer que o site passou a recusar esse computador: avise a SMTR. |
 
 ## Recarregar um período
 

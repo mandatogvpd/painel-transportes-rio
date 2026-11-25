@@ -39,7 +39,32 @@ jobs:
           uv run ruff check .
           uv run ruff format --check .
       - name: Testes
-        run: uv run pytest
+        run: uv run pytest --junitxml=junit.xml
+      - name: Mostrar as falhas dos testes no topo da execução
+        if: failure()
+        run: python3 ../scripts/anotar-falhas-testes.py junit.xml
+
+  coletor-windows:
+    name: Coletor do IQT no Windows
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: pipeline
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - name: Instalar
+        run: uv sync --locked
+      - name: Testar o coletor com o Windows PowerShell 5.1
+        env:
+          PAINEL_POWERSHELL: powershell
+        run: uv run pytest tests/test_coletor_powershell.py -v --junitxml=junit.xml
+      - name: Mostrar as falhas dos testes no topo da execução
+        if: failure()
+        run: python ../scripts/anotar-falhas-testes.py junit.xml
 
   site:
     name: Site
