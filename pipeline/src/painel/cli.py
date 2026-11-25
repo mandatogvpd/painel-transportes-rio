@@ -116,6 +116,39 @@ def _procurar_subsidio(cliente) -> list[str]:
             continue
         nomes = ", ".join(f"`{n}` ({t.lower()})" for n, t in tabelas[:80])
         linhas.append(f"- `{dataset}` ({len(tabelas)} tabelas): {nomes}")
+    linhas += _colunas_do_subsidio(cliente)
+    return linhas
+
+
+# Datasets em que o subsídio apurado deve estar, e que o robô consegue ler.
+DATASETS_SUBSIDIO = ("dashboard_subsidio_sppo", "subsidio")
+
+
+def _colunas_do_subsidio(cliente) -> list[str]:
+    """Colunas de cada tabela dos datasets de subsídio, para escrever a consulta sem chutar."""
+    linhas = [
+        "",
+        "#### Colunas das tabelas de subsídio",
+        "",
+        "| Tabela | Tipo | Partição | Linhas | Colunas |",
+        "|---|---|---|---|---|",
+    ]
+    for dataset in DATASETS_SUBSIDIO:
+        try:
+            tabelas = cliente.listar_tabelas("rj-smtr", dataset)
+        except Exception:  # noqa: BLE001
+            continue
+        for nome, _ in tabelas:
+            completo = f"rj-smtr.{dataset}.{nome}"
+            try:
+                d = cliente.descrever_tabela(completo)
+                colunas = ", ".join(f"`{c}`" for c in d["colunas"])
+                linhas.append(
+                    f"| `{completo}` | {d['tipo']} | {d['particao'] or '—'} | "
+                    f"{d['linhas'] or '—'} | {colunas} |"
+                )
+            except Exception as erro:  # noqa: BLE001
+                linhas.append(f"| `{completo}` | ❌ {type(erro).__name__} | | | |")
     return linhas
 
 
