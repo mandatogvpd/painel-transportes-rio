@@ -155,6 +155,9 @@ DATASETS_SUBSIDIO = (
     "dashboard_subsidio_sppo",
     "subsidio",
     "projeto_subsidio_sppo_encontro_contas_v2",
+    "br_rj_riodejaneiro_recursos",
+    "br_rj_riodejaneiro_rdo",
+    "br_rj_riodejaneiro_bilhetagem",
 )
 
 
