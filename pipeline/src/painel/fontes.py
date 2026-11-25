@@ -198,7 +198,8 @@ FONTES: tuple[Fonte, ...] = (
         tipo="retrato",
         tabelas_origem=("rj-smtr.cadastro.servicos",),
         chaves=("id_servico_jae", "id_servico_gtfs", "servico", "data_inicio_vigencia"),
-        obrigatorias=("servico",),
+        # A fonte tem centenas de registros só do Jaé, sem `servico` (GTFS): ficam como vieram.
+        obrigatorias=(),
         minimo_linhas=100,
     ),
     Fonte(
