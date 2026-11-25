@@ -1,6 +1,8 @@
 """Filtro de relatórios do IQT e monitor do coletor do gabinete."""
 
 import json
+import os
+import shutil
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -10,6 +12,14 @@ from painel import iqt
 
 RAIZ_REPO = Path(__file__).resolve().parents[2]
 BASE = "https://transportes.prefeitura.rio/wp-content/uploads/sites/31"
+
+
+@pytest.mark.skipif(not os.environ.get("CI"), reason="só no GitHub Actions")
+def test_no_github_o_powershell_existe():
+    """Nos servidores do GitHub o PowerShell existe. Se sumir, os testes do coletor
+    (test_coletor_powershell.py) seriam pulados em silêncio; aqui isso vira falha."""
+    executavel = os.environ.get("PAINEL_POWERSHELL", "pwsh")
+    assert shutil.which(executavel), f"{executavel} não encontrado nos servidores do GitHub"
 
 
 def test_aceita_os_relatorios_de_resultado_conhecidos():

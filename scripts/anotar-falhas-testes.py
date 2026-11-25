@@ -1,7 +1,10 @@
 """Transforma as falhas do pytest (arquivo junit.xml) em anotações do GitHub Actions.
 
 As anotações aparecem no topo da execução, sem abrir o log inteiro, e também podem ser lidas
-pela API do GitHub. Uso: python3 scripts/anotar-falhas-testes.py pipeline/junit.xml
+pela API do GitHub. Uso: python3 scripts/anotar-falhas-testes.py pipeline/junit.xml [pipeline/pytest.log]
+
+Com o segundo argumento, o final da saída do pytest também vira uma anotação (útil quando o
+pytest nem chega a gerar o junit.xml, por exemplo num erro de importação).
 """
 
 from __future__ import annotations
@@ -15,7 +18,19 @@ def _escapar(texto: str, propriedade: bool = False) -> str:
     return texto.replace(":", "%3A").replace(",", "%2C") if propriedade else texto
 
 
-def main(caminho: str) -> int:
+def _anotar_final_do_log(caminho_log: str) -> None:
+    try:
+        with open(caminho_log, encoding="utf-8", errors="replace") as arquivo:
+            texto = arquivo.read()
+    except OSError as erro:
+        print(f"::error title=Saída do pytest::não consegui ler {caminho_log}: {_escapar(str(erro))}")
+        return
+    print(f"::error title=Saída do pytest (final)::{_escapar(texto[-3500:])}")
+
+
+def main(caminho: str, caminho_log: str | None = None) -> int:
+    if caminho_log:
+        _anotar_final_do_log(caminho_log)
     try:
         raiz = ET.parse(caminho).getroot()
     except (OSError, ET.ParseError) as erro:
@@ -34,4 +49,4 @@ def main(caminho: str) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1] if len(sys.argv) > 1 else "junit.xml"))
+    sys.exit(main(sys.argv[1] if len(sys.argv) > 1 else "junit.xml", sys.argv[2] if len(sys.argv) > 2 else None))
