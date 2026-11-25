@@ -1,5 +1,6 @@
 ---
 // Destaques do IQT no trimestre mais recente. Só contagens e notas publicadas: nada é estimado.
+import Cartoes from "./Cartoes.astro";
 import { lerServicos, lerTabela } from "../lib/iqt";
 import { NOTA_DE_ALERTA, numeroBR, trimestreCurto } from "../lib/linhas";
 
@@ -21,40 +22,28 @@ const maior = notas.length ? Math.max(...notas.map((n) => n.iqt)) : null;
 const menor = notas.length ? Math.min(...notas.map((n) => n.iqt)) : null;
 const nomes = (valor: number | null) =>
   notas.filter((n) => n.iqt === valor).map((n) => n.nome).join(" e ");
+
+// Cartões com o Count Up (mesmo padrão das outras abas). O ⚠ acompanha a cor de alerta no texto.
+const itens = [
+  { valor: String(servicos.length), rotulo: "serviços de ônibus avaliados pelo IQT" },
+  {
+    valor: `⚠ ${abaixo}`,
+    rotulo: `serviços com IQT abaixo de ${numeroBR(NOTA_DE_ALERTA)} (${percentual}% do total)`,
+  },
+  ...(maior !== null && menor !== null
+    ? [
+        { valor: numeroBR(maior), rotulo: `maior nota entre os consórcios: ${nomes(maior)}` },
+        { valor: numeroBR(menor), rotulo: `menor nota entre os consórcios: ${nomes(menor)}` },
+      ]
+    : []),
+];
 ---
 
 {
   servicos.length > 0 && ultimo && (
     <section aria-labelledby="resumo-iqt">
       <h2 id="resumo-iqt">Nota das linhas no {trimestreCurto(ultimo)}</h2>
-      <ul class="indicadores-resumo">
-        <li class="cartao indicador">
-          <span class="indicador__valor">{servicos.length}</span>
-          <span class="indicador__rotulo">serviços de ônibus avaliados pelo IQT</span>
-        </li>
-        <li class="cartao indicador">
-          <span class="indicador__valor">
-            <span aria-hidden="true">⚠</span> {abaixo}
-          </span>
-          <span class="indicador__rotulo">
-            serviços com IQT abaixo de {numeroBR(NOTA_DE_ALERTA)} ({percentual}% do total)
-          </span>
-        </li>
-        {
-          maior !== null && menor !== null && (
-            <>
-              <li class="cartao indicador">
-                <span class="indicador__valor">{numeroBR(maior)}</span>
-                <span class="indicador__rotulo">maior nota entre os consórcios: {nomes(maior)}</span>
-              </li>
-              <li class="cartao indicador">
-                <span class="indicador__valor">{numeroBR(menor)}</span>
-                <span class="indicador__rotulo">menor nota entre os consórcios: {nomes(menor)}</span>
-              </li>
-            </>
-          )
-        }
-      </ul>
+      <Cartoes itens={itens} />
       <p class="nota-de-rodape">
         Veja a tabela completa em <a href="/qualidade/">Nota das linhas (IQT)</a>, os piores e melhores em
         <a href="/rankings/">Rankings</a> e os consórcios e empresas em

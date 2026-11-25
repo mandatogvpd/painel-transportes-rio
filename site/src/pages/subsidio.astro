@@ -102,7 +102,7 @@ const maxValor = Math.max(1, ...linhasMes.map((l) => l.valor_apurado ?? 0));
         <h2 id="linhas">Por linha em {mesCurto(mesRef)}</h2>
         <BuscaTabela alvo="tabela-subsidio" rotulo="Buscar linha ou consórcio" exemplo="Ex.: 100" />
         <div class="tabela-rolagem tabela-alta">
-          <table id="tabela-subsidio">
+          <table id="tabela-subsidio" class="tabela-densa">
             <caption class="visualmente-oculto">Subsídio apurado por linha no mês</caption>
             <thead>
               <tr>

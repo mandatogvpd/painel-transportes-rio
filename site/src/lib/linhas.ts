@@ -101,23 +101,36 @@ export function filtrar(servicos: Servico[], f: Filtro): Servico[] {
   );
 }
 
-export type ChaveOrdem = "servico" | "consorcio" | "km" | Chave;
+export type ChaveOrdem = "servico" | "consorcio" | "km" | "variacao" | Chave;
 
-function valorDe(s: Servico, chave: ChaveOrdem): string | number | null {
+function valorDe(
+  s: Servico,
+  chave: ChaveOrdem,
+  variacao?: Map<string, number | null>,
+): string | number | null {
   if (chave === "servico") return s.servico;
   if (chave === "consorcio") return s.consorcio;
   if (chave === "km") return s.km;
+  if (chave === "variacao") return variacao?.get(`${s.trimestre}|${s.servico}`) ?? null;
   return s.notas[chave];
 }
 
 const comparaTexto = new Intl.Collator("pt-BR", { numeric: true, sensitivity: "base" });
 
-/** Ordena sem mexer na lista original. Valores vazios (N.A., sem consórcio) vão sempre para o fim. */
-export function ordenar(lista: Servico[], chave: ChaveOrdem, dir: "asc" | "desc"): Servico[] {
+/**
+ * Ordena sem mexer na lista original. Valores vazios (N.A., sem consórcio, sem variação) vão
+ * sempre para o fim. Para ordenar pela variação, passe o mapa de `variacoes()`.
+ */
+export function ordenar(
+  lista: Servico[],
+  chave: ChaveOrdem,
+  dir: "asc" | "desc",
+  variacao?: Map<string, number | null>,
+): Servico[] {
   const sinal = dir === "asc" ? 1 : -1;
   return [...lista].sort((a, b) => {
-    const va = valorDe(a, chave);
-    const vb = valorDe(b, chave);
+    const va = valorDe(a, chave, variacao);
+    const vb = valorDe(b, chave, variacao);
     if (va === null && vb === null) return comparaTexto.compare(a.servico, b.servico);
     if (va === null) return 1;
     if (vb === null) return -1;

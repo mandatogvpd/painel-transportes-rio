@@ -1,6 +1,7 @@
 // Cartões de números de destaque: Magic Bento (luz que segue o cursor) + Count Up (o número conta
 // até o valor). O valor final é o MESMO texto que o site já formatou ("R$ 9,0 mi", "5.349",
 // "86,6%"): aqui ele só é lido de volta em número para animar, sem nenhum cálculo novo.
+import { useEffect, useState } from 'react';
 import MagicBento from '../rb/MagicBento';
 import CountUp from '../rb/CountUp';
 
@@ -17,8 +18,19 @@ export function lerNumero(texto) {
 }
 
 function Valor({ valor }) {
+  // No HTML do build vai o valor final (vale sem JavaScript). Com JavaScript, o CSS o esconde até a
+  // ilha carregar (.indicador__espera), para não aparecer "0" parado nem o número piscar.
+  const [montado, setMontado] = useState(false);
+  useEffect(() => setMontado(true), []);
   const n = lerNumero(valor);
   if (!n) return <span className="indicador__valor">{valor}</span>;
+  if (!montado) {
+    return (
+      <span className="indicador__valor">
+        <span className="indicador__espera">{valor}</span>
+      </span>
+    );
+  }
   return (
     <span className="indicador__valor">
       {/* Leitores de tela ouvem o valor final, não a contagem. */}
@@ -32,9 +44,11 @@ function Valor({ valor }) {
           decimalSeparator=","
           prefix={n.prefixo}
           suffix={n.sufixo}
-          duration={1.6}
-          easing="expo"
+          duration={2.2}
+          delay={0.15}
+          easing="easeOut"
           trigger="view"
+          replayOnHover
         />
       </span>
     </span>

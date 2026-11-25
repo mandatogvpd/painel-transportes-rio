@@ -1,5 +1,6 @@
 ---
 import SpecularButton from "../components/rb/SpecularButton.jsx";
+import SeletorFiltro from "../components/ilhas/SeletorFiltro.jsx";
 import Chamada from "../components/Chamada.astro";
 import Base from "../layouts/Base.astro";
 import { lerServicos } from "../lib/iqt";
@@ -32,7 +33,10 @@ const colunas = [
   { chave: "km", rotulo: "Km planejada", classe: "num" },
   ...INDICADORES.map((c) => ({ chave: c, rotulo: c.toUpperCase(), classe: "num", nome: nomes[c] })),
   { chave: "iqt", rotulo: "IQT", classe: "num", nome: "Índice de Qualidade de Transportes" },
+  { chave: "variacao", rotulo: "Variação do IQT", classe: "num", nome: "Diferença do IQT em relação ao trimestre anterior" },
 ];
+// Linhas por página: a tabela não vira uma rolagem sem fim.
+const POR_PAGINA = [25, 50, 100];
 ---
 
 <Base titulo="Nota das linhas (IQT)">
@@ -44,17 +48,20 @@ const colunas = [
     ) : (
       <>
         <Chamada rotulo="Como ler">
-          <p>
-            O IQT (de 0 a 1) é a média simples de sete notas: atendimento (IA), faixas sem
-            penalidade (IFPA), idade da frota (IMF), regularidade (IR), infrações (ID),
-            ar-condicionado (IAC) e satisfação do usuário (ISU). Quando uma nota é <strong>N.A.</strong>,
-            ela não se aplica ao serviço e fica fora da média. “Serviço” é uma linha ou uma variação dela
-            (noturno, expresso etc.). O significado de cada sigla está no <a href="/glossario/">Glossário</a>.
+          <p slot="resumo">
+            O IQT vai de 0 a 1 e é a média simples de sete notas publicadas pela SMTR. Os dados
+            cobrem de {trimestreCurto(trimestres[0])} a {trimestreCurto(ultimo)}.
           </p>
           <p>
-            Os números são os publicados pela SMTR, sem alteração. Os dados cobrem de{" "}
-            {trimestreCurto(trimestres[0])} a {trimestreCurto(ultimo)}. O consórcio de cada serviço só consta nos
-            relatórios de 2026 em diante.
+            As sete notas são: atendimento (IA), faixas sem penalidade (IFPA), idade da frota (IMF),
+            regularidade (IR), infrações (ID), ar-condicionado (IAC) e satisfação do usuário (ISU).
+            Quando uma nota é <strong>N.A.</strong>, ela não se aplica ao serviço e fica fora da média.
+            “Serviço” é uma linha ou uma variação dela (noturno, expresso etc.). O significado de cada
+            sigla está no <a href="/glossario/">Glossário</a>.
+          </p>
+          <p>
+            Os números são os publicados pela SMTR, sem alteração. O consórcio de cada serviço só
+            consta nos relatórios de 2026 em diante.
           </p>
         </Chamada>
 
@@ -70,12 +77,14 @@ const colunas = [
                 <option value={t} selected={t === ultimo}>{trimestreCurto(t)}</option>
               ))}
             </select>
+            <SeletorFiltro client:load alvo="f-trimestre" />
           </div>
           <div>
             <label for="f-faixa">Faixa do IQT</label>
             <select id="f-faixa">
               {Object.entries(FAIXAS).map(([valor, rotulo]) => <option value={valor}>{rotulo}</option>)}
             </select>
+            <SeletorFiltro client:load alvo="f-faixa" />
           </div>
           <div>
             <label for="f-consorcio">Consórcio</label>
@@ -83,46 +92,63 @@ const colunas = [
               <option value="">Todos</option>
               {consorcios.map((c) => <option value={c}>{c}</option>)}
             </select>
+            <SeletorFiltro client:load alvo="f-consorcio" />
           </div>
         </form>
 
         <div class="barra-tabela">
           <p id="contagem" aria-live="polite">
-            Mostrando {inicial.length} de {inicial.length} serviços em {trimestreCurto(ultimo)}.
+            {inicial.length} serviços em {trimestreCurto(ultimo)}.
           </p>
           <SpecularButton client:visible id="baixar-csv" className="botao-marca" size="md" radius={18} tint="#0e2c4f" tintOpacity={1} textColor="#ffffff" lineColor="#7fd4f5" baseColor="#1b4f8a" intensity={1} idleIntensity={0.35} glow={0.8} followMouse proximity={200}>Baixar tabela em CSV</SpecularButton>
         </div>
 
-        <div class="tabela-rolagem tabela-alta">
-          <table id="tabela-linhas">
+        <div class="tabela-rolagem">
+          <table id="tabela-linhas" class="tabela-densa">
             <caption class="visualmente-oculto">Notas do IQT por serviço</caption>
             <thead>
               <tr>
                 {colunas.map((c) => (
                   <th scope="col" class={c.classe} aria-sort="none">
-                    <button type="button" class="ordenar" data-chave={c.chave} title={c.nome}>
-                      {c.nome ? <abbr title={c.nome}>{c.rotulo}</abbr> : c.rotulo}
+                    <button type="button" class="ordenar" data-chave={c.chave} title={c.nome ? `${c.nome}. Clique para ordenar.` : "Clique para ordenar."}>
+                      {c.nome && c.chave !== "variacao" ? <abbr title={c.nome}>{c.rotulo}</abbr> : <span>{c.rotulo}</span>}
                     </button>
                   </th>
                 ))}
-                <th scope="col" class="num">Variação do IQT</th>
               </tr>
             </thead>
             <tbody set:html={inicial.map((s) => linhaHtml(s, var_.get(`${s.trimestre}|${s.servico}`))).join("")} />
           </table>
         </div>
 
-        <p class="nota-de-rodape">
-          Destaque: IQT abaixo de {numeroBR(NOTA_DE_ALERTA)} aparece com ícone ⚠ e a indicação “abaixo de{" "}
-          {numeroBR(NOTA_DE_ALERTA)}”. A variação compara o IQT do mesmo serviço com o trimestre anterior; fica
-          em branco (—) quando o serviço não existia lá. Notas marcadas com * estão acima de 1,00 porque
-          foi assim que a SMTR publicou.
-        </p>
-        <p class="nota-de-rodape">
-          Fonte: relatórios trimestrais do IQT da SMTR, guardados sem alteração no
-          <a href="https://github.com/mandatogvpd/painel-transportes-rio/tree/main/dados/fontes/iqt">repositório do painel</a>.
-          Notas por consórcio e por empresa: <a href="/consorcios/">IQT por consórcio e empresa</a>.
-        </p>
+        <div class="paginacao" hidden>
+          <div class="paginacao__tamanho">
+            <label for="f-por-pagina">Linhas por página</label>
+            <select id="f-por-pagina">
+              {POR_PAGINA.map((n) => <option value={String(n)}>{n}</option>)}
+            </select>
+            <SeletorFiltro client:load alvo="f-por-pagina" />
+          </div>
+          <nav class="paginacao__nav" aria-label="Páginas da tabela">
+            <button type="button" class="paginacao__passo" data-passo="-1">‹ Anterior</button>
+            <div class="paginacao__paginas" data-realce-lista></div>
+            <button type="button" class="paginacao__passo" data-passo="1">Próxima ›</button>
+          </nav>
+        </div>
+
+        <div class="notas-tabela">
+          <p class="nota-de-rodape">
+            <strong>Destaque:</strong> IQT abaixo de {numeroBR(NOTA_DE_ALERTA)} aparece com ícone ⚠ e a
+            indicação “abaixo de {numeroBR(NOTA_DE_ALERTA)}”. A variação compara o IQT do mesmo serviço com o
+            trimestre anterior; fica em branco (—) quando o serviço não existia lá. Notas marcadas com *
+            estão acima de 1,00 porque foi assim que a SMTR publicou.
+          </p>
+          <p class="nota-de-rodape">
+            <strong>Fonte:</strong> relatórios trimestrais do IQT da SMTR, guardados sem alteração no
+            <a href="https://github.com/mandatogvpd/painel-transportes-rio/tree/main/dados/fontes/iqt">repositório do painel</a>.
+            Notas por consórcio e por empresa: <a href="/consorcios/">IQT por consórcio e empresa</a>.
+          </p>
+        </div>
       </>
     )
   }
@@ -149,15 +175,21 @@ const colunas = [
     const seletorTri = document.getElementById("f-trimestre") as HTMLSelectElement;
     const faixa = document.getElementById("f-faixa") as HTMLSelectElement;
     const seletorCons = document.getElementById("f-consorcio") as HTMLSelectElement;
+    const porPagina = document.getElementById("f-por-pagina") as HTMLSelectElement;
     const contagem = document.getElementById("contagem") as HTMLElement;
+    const paginacao = document.querySelector(".paginacao") as HTMLElement;
+    const paginas = document.querySelector(".paginacao__paginas") as HTMLElement;
+    const passos = [...document.querySelectorAll<HTMLButtonElement>(".paginacao__passo")];
     // O botão é uma ilha React (Specular Button): busca-se sempre pelo id, porque a hidratação pode trocar o elemento.
     const botaoCsv = () => document.getElementById("baixar-csv") as HTMLButtonElement | null;
     const cabecalhos = [...tabela.querySelectorAll<HTMLTableCellElement>("thead th")];
+    const fmt = new Intl.NumberFormat("pt-BR");
 
     let todos: Servico[] = [];
     let variacao = new Map<string, number | null>();
     let ordem: { chave: ChaveOrdem; dir: "asc" | "desc" } = { chave: "servico", dir: "asc" };
     let atual: Servico[] = [];
+    let pagina = 1;
 
     const preencherConsorcios = () => {
       const anterior = seletorCons.value;
@@ -175,6 +207,45 @@ const colunas = [
       seletorCons.title = nomes.length === 0 ? "Este trimestre não informa o consórcio de cada serviço" : "";
     };
 
+    /** Números das páginas com reticências: 1 … 4 5 6 … 19. */
+    const numerosDePagina = (total: number): (number | null)[] => {
+      if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+      const perto = [1, total, pagina - 1, pagina, pagina + 1].filter((n) => n >= 1 && n <= total);
+      const unicos = [...new Set(perto)].sort((a, b) => a - b);
+      const saida: (number | null)[] = [];
+      unicos.forEach((n, i) => {
+        if (i > 0 && n - unicos[i - 1] > 1) saida.push(null);
+        saida.push(n);
+      });
+      return saida;
+    };
+
+    const desenharPaginacao = (total: number) => {
+      paginas.querySelectorAll(".paginacao__pagina, .paginacao__reticencias").forEach((el) => el.remove());
+      for (const n of numerosDePagina(total)) {
+        if (n === null) {
+          const r = document.createElement("span");
+          r.className = "paginacao__reticencias";
+          r.textContent = "…";
+          r.setAttribute("aria-hidden", "true");
+          paginas.append(r);
+          continue;
+        }
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "paginacao__pagina";
+        b.textContent = String(n);
+        b.dataset.pagina = String(n);
+        b.dataset.realceItem = "";
+        b.setAttribute("aria-label", `Página ${n}`);
+        if (n === pagina) b.setAttribute("aria-current", "page");
+        paginas.append(b);
+      }
+      passos[0].disabled = pagina <= 1;
+      passos[1].disabled = pagina >= total;
+      paginacao.hidden = false;
+    };
+
     const desenhar = () => {
       const filtrados = filtrar(todos, {
         trimestre: seletorTri.value,
@@ -182,17 +253,44 @@ const colunas = [
         faixa: faixa.value as Faixa,
         consorcio: seletorCons.value,
       });
-      atual = ordenar(filtrados, ordem.chave, ordem.dir);
+      atual = ordenar(filtrados, ordem.chave, ordem.dir, variacao);
+      const tamanho = Number(porPagina.value) || 25;
+      const total = Math.max(1, Math.ceil(atual.length / tamanho));
+      pagina = Math.min(Math.max(1, pagina), total);
+      const inicio = (pagina - 1) * tamanho;
+      const fatia = atual.slice(inicio, inicio + tamanho);
       const doTrimestre = todos.filter((s) => s.trimestre === seletorTri.value).length;
       corpo.innerHTML =
-        atual.length === 0
+        fatia.length === 0
           ? `<tr><td colspan="${cabecalhos.length}">Nenhum serviço encontrado com esses filtros.</td></tr>`
-          : atual.map((s) => linhaHtml(s, variacao.get(`${s.trimestre}|${s.servico}`))).join("");
-      contagem.textContent = `Mostrando ${atual.length} de ${doTrimestre} serviços em ${trimestreCurto(seletorTri.value)}.`;
+          : fatia.map((s) => linhaHtml(s, variacao.get(`${s.trimestre}|${s.servico}`))).join("");
+      tabela.dataset.paginada = "";
+      const tri = trimestreCurto(seletorTri.value);
+      const servicos = (n: number) => `${fmt.format(n)} ${n === 1 ? "serviço" : "serviços"}`;
+      contagem.textContent =
+        atual.length === 0
+          ? `Nenhum serviço encontrado (de ${servicos(doTrimestre)} em ${tri}).`
+          : (atual.length === 1 ? "1 de " : `${fmt.format(inicio + 1)}–${fmt.format(inicio + fatia.length)} de `) +
+            servicos(atual.length) +
+            (atual.length < doTrimestre ? ` (de ${fmt.format(doTrimestre)} em ${tri})` : ` em ${tri}`) +
+            ".";
       cabecalhos.forEach((th) => {
         const chave = th.querySelector<HTMLElement>(".ordenar")?.dataset.chave;
         th.setAttribute("aria-sort", chave === ordem.chave ? (ordem.dir === "asc" ? "ascending" : "descending") : "none");
       });
+      desenharPaginacao(total);
+    };
+
+    // Filtro novo volta para a primeira página; trocar de página leva ao topo da tabela.
+    const filtrarDeNovo = () => {
+      pagina = 1;
+      desenhar();
+    };
+    const irPara = (n: number) => {
+      pagina = n;
+      desenhar();
+      const topo = document.querySelector(".barra-tabela");
+      if (topo && topo.getBoundingClientRect().top < 0) topo.scrollIntoView({ block: "start" });
     };
 
     tabela.querySelectorAll<HTMLButtonElement>(".ordenar").forEach((b) =>
@@ -200,16 +298,22 @@ const colunas = [
         const chave = b.dataset.chave as ChaveOrdem;
         // Primeiro clique: texto de A a Z, notas da menor para a maior; segundo clique inverte.
         ordem = { chave, dir: ordem.chave === chave && ordem.dir === "asc" ? "desc" : "asc" };
-        desenhar();
+        filtrarDeNovo();
       }),
     );
-    [busca, faixa, seletorCons].forEach((el) => el.addEventListener("input", desenhar));
+    [busca, faixa, seletorCons, porPagina].forEach((el) => el.addEventListener("input", filtrarDeNovo));
     seletorTri.addEventListener("change", () => {
       preencherConsorcios();
-      desenhar();
+      filtrarDeNovo();
     });
+    paginas.addEventListener("click", (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLButtonElement>(".paginacao__pagina");
+      if (b) irPara(Number(b.dataset.pagina));
+    });
+    passos.forEach((b) => b.addEventListener("click", () => irPara(pagina + Number(b.dataset.passo))));
     document.addEventListener("click", (e) => {
       if (!(e.target as HTMLElement).closest("#baixar-csv")) return;
+      // O CSV leva todas as linhas filtradas, não só a página da tela.
       const blob = new Blob([csv(atual, variacao)], { type: "text/csv;charset=utf-8" });
       const link = document.createElement("a");
       link.href = URL.createObjectURL(blob);
@@ -220,7 +324,7 @@ const colunas = [
       URL.revokeObjectURL(link.href);
     });
 
-    // Busca os dados de todos os trimestres. Se falhar, a tabela do build continua valendo.
+    // Busca os dados de todos os trimestres. Se falhar, a tabela do build continua valendo (inteira).
     fetch("/dados/iqt/servicos.json")
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
       .then((bruto) => {
@@ -230,6 +334,7 @@ const colunas = [
         desenhar();
       })
       .catch(() => {
+        tabela.dataset.completa = "";
         document.querySelector(".filtros")?.setAttribute("hidden", "");
         botaoCsv()?.setAttribute("hidden", "");
       });

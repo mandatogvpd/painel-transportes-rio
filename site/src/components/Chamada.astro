@@ -1,9 +1,14 @@
 ---
 // Bloco de texto explicativo ("Como ler", avisos). O texto entra com o Scroll Reveal (React Bits):
 // some o desfoque e ganha opacidade quando o bloco aparece na tela. Sem JavaScript, fica como está.
+//
+// Versão curta: com o slot "resumo", só o resumo aparece e o texto completo abre em "Saiba mais"
+// (Collapsible do Animate UI). Ex.:
+//   <Chamada rotulo="Como ler"><p slot="resumo">Uma frase.</p><p>Texto completo…</p></Chamada>
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Alert02Icon, InformationCircleIcon } from "@hugeicons/core-free-icons";
 import ScrollReveal from "./rb/ScrollReveal.jsx";
+import Recolhivel from "./ilhas/Recolhivel.jsx";
 
 interface Props {
   rotulo: string;
@@ -13,27 +18,41 @@ interface Props {
 }
 const { rotulo, tipo = "info", class: classe = "", style } = Astro.props;
 const icone = tipo === "info" ? InformationCircleIcon : Alert02Icon;
+const curta = Astro.slots.has("resumo");
 ---
 
-<section class:list={["chamada", `chamada--${tipo}`, classe]} style={style}>
+<section class:list={["chamada", `chamada--${tipo}`, { "chamada--curta": curta }, classe]} style={style}>
   <span class="chamada__icone" aria-hidden="true">
     <HugeiconsIcon icon={icone} size={20} strokeWidth={1.8} />
   </span>
   <div class="chamada__corpo">
     <span class="chamada__rotulo">{rotulo}</span>
-    <ScrollReveal
-      client:visible
-      as="div"
-      mode="enter"
-      effect="fade"
-      baseOpacity={0.15}
-      baseRotation={0}
-      blurStrength={4}
-      duration={0.7}
-      containerClassName="revelar"
-      textClassName="revelar__texto"
-    >
-      <slot />
-    </ScrollReveal>
+    {
+      curta ? (
+        <>
+          <div class="chamada__resumo">
+            <slot name="resumo" />
+          </div>
+          <Recolhivel client:visible>
+            <slot />
+          </Recolhivel>
+        </>
+      ) : (
+        <ScrollReveal
+          client:visible
+          as="div"
+          mode="enter"
+          effect="fade"
+          baseOpacity={0.15}
+          baseRotation={0}
+          blurStrength={4}
+          duration={0.7}
+          containerClassName="revelar"
+          textClassName="revelar__texto"
+        >
+          <slot />
+        </ScrollReveal>
+      )
+    }
   </div>
 </section>

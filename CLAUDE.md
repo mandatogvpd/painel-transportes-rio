@@ -86,6 +86,14 @@ Este projeto é público por definição: tudo aqui, inclusive o histórico, pod
 - Os componentes ficam em `site/src/components/rb/` (cópia do React Bits, com as adaptações
   comentadas no código) e rodam como ilhas React; tabelas e gráficos continuam em HTML estático.
 - As ilustrações prontas dos componentes que mostram números de exemplo **não** são usadas.
+- Todos os blocos do conteúdo (avisos, cartões, tabelas, gráficos, notas) vão de uma borda à outra:
+  nada de larguras menores soltas. A marca fica na barra do topo; a lateral (abas + "Nesta página")
+  é recolhível (botão no topo ou Ctrl B) e vira gaveta no celular.
+- Tabelas longas têm paginação (nada de rolagem sem fim) e devem caber sem rolar para o lado com a
+  lateral aberta (classe `tabela-densa`). O realce de linha/coluna vem de `src/lib/realce.ts`.
+- Listas suspensas de filtro usam `ilhas/SeletorFiltro.jsx` (Select do Animate UI) por cima do
+  `<select>` nativo, que continua sendo a fonte do valor. Textos explicativos longos usam a
+  `Chamada` com slot `resumo` ("Saiba mais", Collapsible do Animate UI).
 
 ### Código
 - Antes de enviar: `uv run ruff check . && uv run ruff format --check . && uv run pytest`

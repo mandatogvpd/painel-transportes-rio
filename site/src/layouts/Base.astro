@@ -1,6 +1,8 @@
 ---
-// Moldura de todas as páginas, no padrão de painel (dashboard): barra lateral com a marca e o
-// índice da página, barra do topo com o caminho, o menu e a busca, e o conteúdo em cartões.
+// Moldura de todas as páginas, no padrão de painel (dashboard):
+// - barra do topo (largura toda) com o botão que recolhe a lateral, a marca, o menu e a busca;
+// - barra lateral recolhível com as abas do painel e, na aba atual, o índice "Nesta página";
+// - conteúdo em cartões, que cresce de forma fluida quando a lateral é recolhida.
 // Identidade do Gabinete: marinho, azul, ciano só em detalhes, Poppins.
 import "@fontsource/poppins/400.css";
 import "@fontsource/poppins/500.css";
@@ -8,9 +10,9 @@ import "@fontsource/poppins/600.css";
 import "@fontsource/poppins/700.css";
 import "../styles/global.css";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Bus01Icon, GithubIcon, Search01Icon, DatabaseIcon } from "@hugeicons/core-free-icons";
+import { GithubIcon, Search01Icon, DatabaseIcon, SidebarLeftIcon } from "@hugeicons/core-free-icons";
 import { grupos, abaAtual, todasAsAbas } from "../lib/navegacao";
-import { ICONE_ABA } from "../lib/icones";
+import { ICONE_ABA, ICONE_GRUPO } from "../lib/icones";
 import MenuNavegacao from "../components/ilhas/MenuNavegacao.jsx";
 import BarraProgresso from "../components/ilhas/BarraProgresso.jsx";
 import SplitText from "../components/rb/SplitText.jsx";
@@ -57,27 +59,88 @@ const CORES_MARCA = ["#0e2c4f", "#1b4f8a", "#00b0f0", "#1b4f8a"];
     <meta property="og:description" content={resumo} />
     <meta property="og:url" content={canonico} />
     <script is:inline>
+      // Antes de desenhar: marca que há JavaScript e repõe a lateral recolhida, se foi a escolha
+      // da pessoa da última vez (guardada só neste navegador).
       document.documentElement.classList.add("js");
+      try {
+        if (localStorage.getItem("painel:lateral") === "fechada") {
+          document.documentElement.dataset.lateral = "fechada";
+        }
+      } catch (e) {}
     </script>
   </head>
   <body>
     <a class="pular" href="#conteudo">Pular para o conteúdo</a>
     <BarraProgresso client:idle />
 
-    <div class="painel">
-      <aside class="lateral" aria-label="Painel">
-        <a class="marca" href="/">
-          <span class="marca__gabinete">Gabinete do Vereador Pedro Duarte</span>
-          <span class="marca__titulo">
-            <GradientText client:idle colors={CORES_MARCA} animationSpeed={10} variant="flow" scale={2}>
-              {nomeSite}
-            </GradientText>
-          </span>
-        </a>
+    <header class="barra-topo">
+      <button
+        class="barra-topo__alternar"
+        type="button"
+        data-alternar-lateral
+        aria-controls="lateral"
+        aria-expanded="true"
+        aria-label="Recolher a barra lateral"
+        title="Recolher ou abrir a barra lateral (Ctrl B)"
+      >
+        <HugeiconsIcon icon={SidebarLeftIcon} size={20} strokeWidth={1.8} />
+      </button>
 
-        <nav class="indice" aria-labelledby="indice-titulo" hidden>
-          <p class="lateral__titulo" id="indice-titulo">Nesta página</p>
-          <ol class="indice__lista"></ol>
+      <a class="marca" href="/">
+        <span class="marca__gabinete">Gabinete do Vereador Pedro Duarte</span>
+        <span class="marca__titulo">
+          <GradientText client:idle colors={CORES_MARCA} animationSpeed={10} variant="flow" scale={2}>
+            {nomeSite}
+          </GradientText>
+        </span>
+      </a>
+
+      <span class="barra-topo__divisor" aria-hidden="true"></span>
+      <MenuNavegacao client:load grupos={gruposMenu} atual={atual?.href ?? null} />
+
+      <button class="busca-gatilho" type="button" data-abrir-busca aria-haspopup="dialog">
+        <HugeiconsIcon icon={Search01Icon} size={16} strokeWidth={2} />
+        <span class="busca-gatilho__texto">Buscar aba…</span>
+        <kbd>Ctrl K</kbd>
+      </button>
+    </header>
+
+    <div class="painel">
+      <aside class="lateral" id="lateral" aria-label="Abas do painel">
+        <nav class="lateral__navegacao" aria-label="Abas">
+          {
+            grupos.map((g) => (
+              <div class="lateral__grupo">
+                <p class="lateral__titulo">
+                  <HugeiconsIcon icon={ICONE_GRUPO[g.titulo] as never} size={14} strokeWidth={1.8} />
+                  {g.titulo}
+                </p>
+                <ul class="lateral__abas" data-realce-lista>
+                  {g.abas.map((a) => (
+                    <li>
+                      <a
+                        class="lateral__aba"
+                        href={a.href}
+                        aria-current={a.href === atual?.href ? "page" : undefined}
+                        data-realce-item
+                      >
+                        <HugeiconsIcon icon={ICONE_ABA[a.href] as never} size={17} strokeWidth={1.7} />
+                        <span>{a.rotulo}</span>
+                      </a>
+                      {a.href === atual?.href && (
+                        <nav class="indice" aria-labelledby="indice-titulo" hidden>
+                          <p class="visualmente-oculto" id="indice-titulo">
+                            Nesta página
+                          </p>
+                          <ol class="indice__lista" />
+                        </nav>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))
+          }
         </nav>
 
         <div class="lateral__rodape">
@@ -91,77 +154,66 @@ const CORES_MARCA = ["#0e2c4f", "#1b4f8a", "#00b0f0", "#1b4f8a"];
           </a>
         </div>
       </aside>
+      <div class="lateral-fundo" data-fechar-lateral aria-hidden="true"></div>
 
-      <div class="principal">
-        <header class="barra-topo">
-          <a class="barra-topo__marca" href="/" aria-label={nomeSite}>
-            <HugeiconsIcon icon={Bus01Icon} size={20} strokeWidth={1.8} />
-          </a>
-          <MenuNavegacao client:load grupos={gruposMenu} atual={atual?.href ?? null} />
-          <button class="busca-gatilho" type="button" data-abrir-busca aria-haspopup="dialog">
-            <HugeiconsIcon icon={Search01Icon} size={16} strokeWidth={2} />
-            <span class="busca-gatilho__texto">Buscar aba…</span>
-            <kbd>Ctrl K</kbd>
-          </button>
+      <main class="conteudo" id="conteudo" tabindex="-1">
+        <header class="cabecalho-pagina">
+          {
+            !ehInicio && (
+              <nav class="trilha" aria-label="Você está em">
+                <ol>
+                  <li>
+                    <a href="/">Painel</a>
+                  </li>
+                  {grupoAtual && <li>{grupoAtual.titulo}</li>}
+                  <li aria-current="page">{titulo}</li>
+                </ol>
+              </nav>
+            )
+          }
+          <SplitText
+            client:load
+            tag="h1"
+            text={titulo}
+            className="titulo-pagina"
+            effect="rise"
+            splitType="chars"
+            delay={22}
+            duration={0.9}
+            trigger="load"
+            textAlign="left"
+            mask
+          />
+          {
+            !ehInicio && atual?.resumo && (
+              <BlurText
+                client:load
+                text={atual.resumo}
+                className="cabecalho-pagina__resumo"
+                animateBy="words"
+                direction="top"
+                trigger="load"
+                delay={45}
+                stepDuration={0.3}
+                blur={8}
+                distance={12}
+              />
+            )
+          }
         </header>
+        <slot />
 
-        <main class="conteudo" id="conteudo" tabindex="-1">
-          <header class="cabecalho-pagina">
-            {
-              !ehInicio && (
-                <nav class="trilha" aria-label="Você está em">
-                  <ol>
-                    <li><a href="/">Painel</a></li>
-                    {grupoAtual && <li>{grupoAtual.titulo}</li>}
-                    <li aria-current="page">{titulo}</li>
-                  </ol>
-                </nav>
-              )
-            }
-            <SplitText
-              client:load
-              tag="h1"
-              text={titulo}
-              className="titulo-pagina"
-              effect="rise"
-              splitType="chars"
-              delay={22}
-              duration={0.9}
-              trigger="load"
-              textAlign="left"
-              mask
-            />
-            {
-              !ehInicio && atual?.resumo && (
-                <BlurText
-                  client:load
-                  text={atual.resumo}
-                  className="cabecalho-pagina__resumo"
-                  animateBy="words"
-                  direction="top"
-                  trigger="load"
-                  delay={45}
-                  stepDuration={0.3}
-                  blur={8}
-                  distance={12}
-                />
-              )
-            }
-          </header>
-          <slot />
-
-          <footer class="rodape">
-            <p>
-              <strong>Painel de Transportes do Rio</strong> · Gabinete do Vereador Pedro Duarte
-              (Câmara Municipal do Rio de Janeiro)
-            </p>
-            <p>
-              Dados abertos da Prefeitura do Rio (SMTR e Escritório de Dados). Veja de onde vem cada
-              número em <a href="/sobre-os-dados/">Sobre os dados</a>.
-            </p>
-          </footer>
-        </main>
-      </div>
+        <footer class="rodape">
+          <p>
+            <strong>Painel de Transportes do Rio</strong> · Gabinete do Vereador Pedro Duarte (Câmara
+            Municipal do Rio de Janeiro)
+          </p>
+          <p>
+            Dados abertos da Prefeitura do Rio (SMTR e Escritório de Dados). Veja de onde vem cada
+            número em <a href="/sobre-os-dados/">Sobre os dados</a>.
+          </p>
+        </footer>
+      </main>
     </div>
 
     <dialog class="busca" aria-labelledby="busca-titulo">
@@ -169,7 +221,12 @@ const CORES_MARCA = ["#0e2c4f", "#1b4f8a", "#00b0f0", "#1b4f8a"];
         <label id="busca-titulo" for="busca-campo" class="visualmente-oculto">Buscar aba do painel</label>
         <div class="busca__campo">
           <HugeiconsIcon icon={Search01Icon} size={18} strokeWidth={2} />
-          <input id="busca-campo" type="search" placeholder="Buscar aba (ex.: subsídio, BRT, mapa)" autocomplete="off" />
+          <input
+            id="busca-campo"
+            type="search"
+            placeholder="Buscar aba (ex.: subsídio, BRT, mapa)"
+            autocomplete="off"
+          />
           <kbd>Esc</kbd>
         </div>
         <ul class="busca__lista">
@@ -194,8 +251,51 @@ const CORES_MARCA = ["#0e2c4f", "#1b4f8a", "#00b0f0", "#1b4f8a"];
     </dialog>
 
     <script>
-      // Índice "Nesta página": os subtítulos (h2 com id) viram atalhos na barra lateral, e o atual
-      // fica marcado durante a rolagem.
+      import { ligarRealces } from "../lib/realce";
+
+      // ---------------------------------------------------------------- barra lateral recolhível
+      // Na tela larga, o botão recolhe a lateral e o conteúdo cresce (a escolha fica guardada neste
+      // navegador). Na tela estreita, a lateral fica escondida e o botão a abre por cima do conteúdo.
+      const raiz = document.documentElement;
+      const botaoLateral = document.querySelector<HTMLButtonElement>("[data-alternar-lateral]");
+      const estreita = window.matchMedia("(max-width: 960px)");
+      const lateralAberta = () =>
+        estreita.matches ? raiz.dataset.gaveta === "aberta" : raiz.dataset.lateral !== "fechada";
+      const atualizarBotao = () => {
+        if (!botaoLateral) return;
+        const aberta = lateralAberta();
+        botaoLateral.setAttribute("aria-expanded", String(aberta));
+        botaoLateral.setAttribute("aria-label", aberta ? "Recolher a barra lateral" : "Abrir a barra lateral");
+      };
+      const alternarLateral = () => {
+        if (estreita.matches) {
+          if (raiz.dataset.gaveta === "aberta") delete raiz.dataset.gaveta;
+          else raiz.dataset.gaveta = "aberta";
+        } else {
+          const fechar = raiz.dataset.lateral !== "fechada";
+          if (fechar) raiz.dataset.lateral = "fechada";
+          else delete raiz.dataset.lateral;
+          try {
+            localStorage.setItem("painel:lateral", fechar ? "fechada" : "aberta");
+          } catch {
+            /* sem armazenamento: vale só nesta visita */
+          }
+        }
+        atualizarBotao();
+      };
+      botaoLateral?.addEventListener("click", alternarLateral);
+      document.querySelector("[data-fechar-lateral]")?.addEventListener("click", () => {
+        delete raiz.dataset.gaveta;
+        atualizarBotao();
+      });
+      estreita.addEventListener("change", () => {
+        delete raiz.dataset.gaveta;
+        atualizarBotao();
+      });
+      atualizarBotao();
+
+      // ---------------------------------------------------------------- índice "Nesta página"
+      // Os subtítulos (h2 com id) viram atalhos embaixo da aba atual, e o atual fica marcado.
       const indice = document.querySelector<HTMLElement>(".indice");
       const lista = indice?.querySelector("ol");
       const secoes = [...document.querySelectorAll<HTMLElement>("main h2[id]")];
@@ -210,6 +310,12 @@ const CORES_MARCA = ["#0e2c4f", "#1b4f8a", "#00b0f0", "#1b4f8a"];
         }
         indice.hidden = false;
         const links = [...lista.querySelectorAll("a")];
+        links.forEach((l) =>
+          l.addEventListener("click", () => {
+            delete raiz.dataset.gaveta;
+            atualizarBotao();
+          }),
+        );
         const obs = new IntersectionObserver(
           (entradas) => {
             for (const e of entradas) {
@@ -222,7 +328,10 @@ const CORES_MARCA = ["#0e2c4f", "#1b4f8a", "#00b0f0", "#1b4f8a"];
         secoes.forEach((s) => obs.observe(s));
       }
 
-      // Busca de abas (Ctrl K ou /).
+      // Realce deslizante (padrão Highlight do Animate UI) na lateral e nas tabelas.
+      ligarRealces();
+
+      // ---------------------------------------------------------------- busca de abas (Ctrl K ou /)
       const dialogo = document.querySelector<HTMLDialogElement>("dialog.busca");
       const campo = document.getElementById("busca-campo") as HTMLInputElement | null;
       const itens = [...document.querySelectorAll<HTMLAnchorElement>(".busca__lista a")];
@@ -262,6 +371,12 @@ const CORES_MARCA = ["#0e2c4f", "#1b4f8a", "#00b0f0", "#1b4f8a"];
         if ((e.key === "k" && (e.ctrlKey || e.metaKey)) || (e.key === "/" && !digitando)) {
           e.preventDefault();
           abrir();
+        } else if (e.key === "b" && (e.ctrlKey || e.metaKey) && !digitando) {
+          e.preventDefault();
+          alternarLateral();
+        } else if (e.key === "Escape" && raiz.dataset.gaveta === "aberta") {
+          delete raiz.dataset.gaveta;
+          atualizarBotao();
         }
       });
       dialogo?.addEventListener("click", (e) => {

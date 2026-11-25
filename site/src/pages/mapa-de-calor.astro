@@ -1,5 +1,6 @@
 ---
 import Chamada from "../components/Chamada.astro";
+import SeletorFiltro from "../components/ilhas/SeletorFiltro.jsx";
 import Base from "../layouts/Base.astro";
 import { cellToBoundary, cellToLatLng } from "h3-js";
 import { decimal, inteiro, lerResumo, periodoBR, registros } from "../lib/paineis";
@@ -83,6 +84,7 @@ const legenda = (chave: string) => {
             <select id="f-faixa-dia">
               {MEDIDAS.map((m) => <option value={m.chave}>{m.rotulo}</option>)}
             </select>
+            <SeletorFiltro client:load alvo="f-faixa-dia" />
           </div>
         </div>
 
