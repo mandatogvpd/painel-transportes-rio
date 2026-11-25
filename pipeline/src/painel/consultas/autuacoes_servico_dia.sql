@@ -4,6 +4,8 @@ WITH autos AS (
   SELECT data, servico, id_infracao, status, valor, data_pagamento
   FROM `rj-smtr.monitoramento.autuacao_disciplinar_historico`
   WHERE data BETWEEN @inicio AND @fim
+    -- Só transporte público: ônibus, BRT e vans. Fora: táxi, frete e escolar.
+    AND UPPER(modo) IN ('ONIBUS', 'BRT', 'STPL', 'COMPLEMENTAR', 'ESPECIAL COMPLEMENTA')
   QUALIFY ROW_NUMBER() OVER (
     PARTITION BY id_auto_infracao
     ORDER BY datetime_ultima_atualizacao DESC

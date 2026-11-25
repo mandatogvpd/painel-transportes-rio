@@ -41,10 +41,9 @@ const maxServ = Math.max(1, ...servicos.map((s) => s.autuacoes));
         <div class="chamada">
           <span class="chamada__rotulo">Como ler</span>
           <p>
-            <strong>Autuações disciplinares</strong> são multas aplicadas pela SMTR aos serviços que ela
-            fiscaliza: ônibus, mas também táxi, vans, frete e transporte escolar. Autos sem linha
-            (a maioria dos de táxi e vans) aparecem como “(não informado)”. Cada auto conta uma vez,
-            na versão mais recente. A
+            <strong>Autuações disciplinares</strong> são multas aplicadas pela SMTR ao transporte
+            público: ônibus, BRT e vans (táxi, frete e escolar ficam de fora). Autos sem linha
+            aparecem como “(não informado)”. Cada auto conta uma vez, na versão mais recente. A
             infração aparece pelo código usado pela SMTR. <strong>Lacres</strong> são ônibus retirados
             de circulação pela fiscalização. Período das autuações: {periodoBR(mensal?.periodo)}.
           </p>

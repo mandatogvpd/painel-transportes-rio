@@ -239,8 +239,8 @@ const data = (d: string | null | undefined) => (d ? d.slice(0, 10).split("-").re
 
         <h2 id="autos">Autos de infração ({periodoBR(rAutos?.periodo)})</h2>
         <p>
-          Todos os modos fiscalizados pela SMTR (ônibus, táxi, vans, frete, escolar etc.), como na
-          fonte. {inteiro(autos.filter((a) => !a.placa).length)} autos vêm sem placa e não se ligam a
+          Só transporte público (ônibus, BRT e vans); táxi, frete e escolar ficam de fora.
+          {" "}{inteiro(autos.filter((a) => !a.placa).length)} autos vêm sem placa e não se ligam a
           um veículo; a busca aceita o modo (ex.: “ONIBUS”).
         </p>
         <BuscaTabela alvo="tabela-autos" rotulo="Buscar placa, linha, código ou situação" exemplo="Ex.: KXZ1A23" />
