@@ -1,0 +1,39 @@
+---
+// Bloco de texto explicativo ("Como ler", avisos). O texto entra com o Scroll Reveal (React Bits):
+// some o desfoque e ganha opacidade quando o bloco aparece na tela. Sem JavaScript, fica como está.
+import { HugeiconsIcon } from "@hugeicons/react";
+import { Alert02Icon, InformationCircleIcon } from "@hugeicons/core-free-icons";
+import ScrollReveal from "./rb/ScrollReveal.jsx";
+
+interface Props {
+  rotulo: string;
+  tipo?: "info" | "aviso" | "alerta";
+  class?: string;
+  style?: string;
+}
+const { rotulo, tipo = "info", class: classe = "", style } = Astro.props;
+const icone = tipo === "info" ? InformationCircleIcon : Alert02Icon;
+---
+
+<section class:list={["chamada", `chamada--${tipo}`, classe]} style={style}>
+  <span class="chamada__icone" aria-hidden="true">
+    <HugeiconsIcon icon={icone} size={20} strokeWidth={1.8} />
+  </span>
+  <div class="chamada__corpo">
+    <span class="chamada__rotulo">{rotulo}</span>
+    <ScrollReveal
+      client:visible
+      as="div"
+      mode="enter"
+      effect="fade"
+      baseOpacity={0.15}
+      baseRotation={0}
+      blurStrength={4}
+      duration={0.7}
+      containerClassName="revelar"
+      textClassName="revelar__texto"
+    >
+      <slot />
+    </ScrollReveal>
+  </div>
+</section>

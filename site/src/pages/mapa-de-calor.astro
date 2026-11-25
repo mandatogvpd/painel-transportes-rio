@@ -1,4 +1,5 @@
 ---
+import Chamada from "../components/Chamada.astro";
 import Base from "../layouts/Base.astro";
 import { cellToBoundary, cellToLatLng } from "h3-js";
 import { decimal, inteiro, lerResumo, periodoBR, registros } from "../lib/paineis";
@@ -62,21 +63,19 @@ const legenda = (chave: string) => {
 <Base titulo="Mapa de calor">
   {
     hexs.length === 0 ? (
-      <section class="chamada chamada--aviso">
-        <span class="chamada__rotulo">Sem dados no período</span>
+      <Chamada rotulo="Sem dados no período" tipo="aviso">
         <p>O robô ainda não trouxe os embarques por região. Esta aba se preenche na próxima atualização.</p>
-      </section>
+      </Chamada>
     ) : (
       <>
-        <div class="chamada">
-          <span class="chamada__rotulo">Como ler</span>
+        <Chamada rotulo="Como ler">
           <p>
             Cada hexágono cobre cerca de 0,1 km² (uns 14 campos de futebol). A cor mostra a
             <strong> média de embarques por dia</strong> no Jaé {periodoBR(resumo?.periodo)}: quanto mais
             escuro, mais embarques. Hexágonos com menos de 10 embarques no dia ficam de fora, para
             proteger a privacidade. Passe o mouse sobre um hexágono para ver o número.
           </p>
-        </div>
+        </Chamada>
 
         <div class="filtros" style="grid-template-columns: minmax(0, 320px)">
           <div>

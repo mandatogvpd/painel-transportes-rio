@@ -75,6 +75,18 @@ Este projeto é público por definição: tudo aqui, inclusive o histórico, pod
   temporário e a aba `/frota/` só tem conteúdo no computador do gabinete. Nada de CPF, cartão
   ou cliente, nem nesta camada. Se o repositório voltar a ser público, o fluxo não roda.
 
+- **Só transporte público** (ônibus, BRT, vans, metrô, VLT). Dados de táxi, frete, escolar e
+  outros serviços que não são transporte público ficam fora de consultas, gráficos e tabelas.
+
+### Visual
+- O site segue `WEBSITE-REFERENCIAS.md` (padrão de painel: tela cinza-clara, cartões brancos com
+  raio 24px e linha fina, botões e campos em pílula de 18px, barra lateral clara) e os componentes
+  de `COMPONENTES-REFERENCIAS.md` (React Bits e Animate UI), sempre com a identidade do Gabinete:
+  marinho `#0E2C4F`, azul `#1B4F8A`, ciano só em detalhes, Poppins.
+- Os componentes ficam em `site/src/components/rb/` (cópia do React Bits, com as adaptações
+  comentadas no código) e rodam como ilhas React; tabelas e gráficos continuam em HTML estático.
+- As ilustrações prontas dos componentes que mostram números de exemplo **não** são usadas.
+
 ### Código
 - Antes de enviar: `uv run ruff check . && uv run ruff format --check . && uv run pytest`
   (dentro de `pipeline/`) e `bash scripts/construir-site.sh && npm --prefix site run conferir`.

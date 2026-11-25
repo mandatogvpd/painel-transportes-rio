@@ -1,48 +1,66 @@
 ---
 import Base from "../layouts/Base.astro";
+import Chamada from "../components/Chamada.astro";
 import SituacaoDados from "../components/SituacaoDados.astro";
 import ResumoIQT from "../components/ResumoIQT.astro";
+import AbasInicio from "../components/ilhas/AbasInicio.jsx";
+import PixelCard from "../components/rb/PixelCard.jsx";
 import { grupos } from "../lib/navegacao";
 
-const secoes = grupos.filter((g) => g.titulo !== "Início");
+const abas = grupos
+  .filter((g) => g.titulo !== "Início")
+  .flatMap((g) => g.abas.map((a) => ({ href: a.href, rotulo: a.rotulo, resumo: a.resumo, grupo: g.titulo })));
 ---
 
 <Base titulo="Painel de Transportes do Rio">
-  <p class="cabecalho-pagina__resumo">
-    Os dados abertos da Prefeitura do Rio sobre ônibus, BRT e vans, num só lugar e explicados para
-    qualquer pessoa: a nota de qualidade de cada linha, onde e quando as pessoas embarcam, quanto
-    dinheiro público vai para cada linha e o que a fiscalização encontrou.
-  </p>
+  <div class="destaque-pixel">
+    <PixelCard
+      client:visible
+      theme="light"
+      colors={["#dbe7f3", "#7fd4f5", "#1b4f8a"]}
+      glowColor="#7fd4f5"
+      shape="square"
+      origin="pointer"
+      gap={6}
+      pixelSize={2}
+      speed={30}
+      spotlight={0.5}
+      glow={0.4}
+      opacity={0.55}
+      fade={0.75}
+      trigger="hover"
+      radius={24}
+      clickPulse={false}
+      intro
+      noFocus
+      className="destaque-pixel__cartao"
+    >
+      <div class="destaque-pixel__conteudo">
+        <span class="selo selo--escuro">Dados abertos · atualizados todos os dias</span>
+        <p class="destaque-pixel__texto">
+          Os dados abertos da Prefeitura do Rio sobre ônibus, BRT, vans, metrô e VLT, num só lugar e
+          explicados para qualquer pessoa: a nota de qualidade de cada linha, onde e quando as
+          pessoas embarcam, quanto dinheiro público vai para cada linha e o que a fiscalização
+          encontrou.
+        </p>
+        <p class="destaque-pixel__acoes">
+          <a class="botao" href="/qualidade/">Ver a nota das linhas</a>
+          <a class="botao botao--claro" href="/sobre-os-dados/">De onde vêm os dados</a>
+        </p>
+      </div>
+    </PixelCard>
+  </div>
 
-  <div class="chamada" style="margin-top: 1.5rem">
-    <span class="chamada__rotulo">Como funciona</span>
+  <Chamada rotulo="Como funciona">
     <p>
       Os números vêm direto das fontes oficiais da Prefeitura e são atualizados automaticamente,
       todos os dias. Cada aba diz de quando a quando são os dados. As siglas estão explicadas no
       <a href="/glossario/">Glossário</a>.
     </p>
-  </div>
+  </Chamada>
 
-  {
-    secoes.map((grupo) => (
-      <section aria-labelledby={`grupo-${grupo.titulo}`}>
-        <h2 id={`grupo-${grupo.titulo}`}>{grupo.titulo}</h2>
-        <ul class="grade-cartoes">
-          {grupo.abas.map((aba) => (
-            <li>
-              <a class="cartao cartao-link" href={aba.href}>
-                <h3>
-                  <span>{aba.rotulo}</span>
-                  {!aba.pronta && <span class="selo">em breve</span>}
-                </h3>
-                <p>{aba.resumo}</p>
-              </a>
-            </li>
-          ))}
-        </ul>
-      </section>
-    ))
-  }
+  <h2 id="abas">O que dá para ver</h2>
+  <AbasInicio client:visible abas={abas} />
 
   <ResumoIQT />
 

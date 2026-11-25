@@ -1,4 +1,5 @@
 ---
+import Chamada from "../components/Chamada.astro";
 import Base from "../layouts/Base.astro";
 import BuscaTabela from "../components/BuscaTabela.astro";
 import GraficoBarras from "../components/GraficoBarras.astro";
@@ -32,21 +33,19 @@ const ultimos = tr.meses.slice(-12);
 <Base titulo="Gratuidade e integração">
   {
     !porTransacao ? (
-      <section class="chamada chamada--aviso">
-        <span class="chamada__rotulo">Sem dados no período</span>
+      <Chamada rotulo="Sem dados no período" tipo="aviso">
         <p>O robô ainda não trouxe os tipos de embarque do Jaé. Esta aba se preenche na próxima atualização.</p>
-      </section>
+      </Chamada>
     ) : (
       <>
-        <div class="chamada">
-          <span class="chamada__rotulo">Como ler</span>
+        <Chamada rotulo="Como ler">
           <p>
             Os embarques do Jaé separados como o próprio sistema classifica: pelo <strong>tipo de
             transação</strong> (passagem paga, gratuidade, integração etc.) e pelo <strong>tipo de
             usuário</strong>. As categorias e os nomes são os da fonte, sem reclassificação. Período:
             {" "}{periodoBR(porTransacao.periodo)}.
           </p>
-        </div>
+        </Chamada>
 
         {catGratuidade && (
           <GraficoBarras

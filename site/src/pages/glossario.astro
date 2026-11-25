@@ -1,4 +1,5 @@
 ---
+import Chamada from "../components/Chamada.astro";
 import Base from "../layouts/Base.astro";
 
 const indicadores = [
@@ -40,8 +41,7 @@ const termos = [
 ---
 
 <Base titulo="Glossário">
-  <div class="chamada">
-    <span class="chamada__rotulo">O que é o IQT</span>
+  <Chamada rotulo="O que é o IQT">
     <p>
       O IQT (Índice de Qualidade de Transportes) é a nota que a Prefeitura dá a cada linha de
       ônibus do sistema atual (SPPO), a cada trimestre. Vai de 0 a 1: quanto mais perto de 1,
@@ -49,7 +49,7 @@ const termos = [
       abaixo de 0,80 são candidatas a perder a exclusividade para novos operadores na transição
       para o Sistema Rio.
     </p>
-  </div>
+  </Chamada>
 
   <h2 id="indicadores">As sete notas do IQT</h2>
   <div class="tabela-rolagem">

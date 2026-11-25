@@ -1,4 +1,5 @@
 ---
+import Chamada from "../components/Chamada.astro";
 import Base from "../layouts/Base.astro";
 import TabelaIQT from "../components/TabelaIQT.astro";
 import { lerTabela, trimestreCurto, NOTA_DE_ALERTA, numeroBR } from "../lib/iqt";
@@ -17,17 +18,15 @@ const intervalo =
 <Base titulo="IQT por consórcio e empresa">
   {
     !consorcios || !empresas ? (
-      <section class="chamada chamada--aviso" aria-labelledby="sem-dados">
-        <span class="chamada__rotulo" id="sem-dados">Sem dados no período</span>
+      <Chamada rotulo="Sem dados no período" tipo="aviso">
         <p>
           O robô ainda não leu nenhum relatório do IQT com a nota por consórcio e por empresa. A
           SMTR passou a divulgar essa nota a partir do 1º trimestre de 2026.
         </p>
-      </section>
+      </Chamada>
     ) : (
       <>
-        <div class="chamada">
-          <span class="chamada__rotulo">Como ler</span>
+        <Chamada rotulo="Como ler">
           <p>
             O IQT (de 0 a 1) mede a qualidade do serviço de ônibus. A SMTR calcula a nota de cada
             <strong>consórcio</strong> e de cada <strong>empresa</strong> (nos relatórios, “sociedade
@@ -39,7 +38,7 @@ const intervalo =
             A SMTR só divulga esses dois recortes a partir do 1º trimestre de 2026. Por isso a
             tabela cobre {intervalo}. Os números são os publicados pela SMTR, sem alteração.
           </p>
-        </div>
+        </Chamada>
 
         <h2 id="por-consorcio">Por consórcio</h2>
         <TabelaIQT
@@ -58,8 +57,7 @@ const intervalo =
           rotuloNome="Empresa"
           tabela={empresas}
         />
-        <div class="chamada chamada--aviso" style="margin-top: 1rem">
-          <span class="chamada__rotulo">Cuidados ao comparar empresas</span>
+        <Chamada rotulo="Cuidados ao comparar empresas" tipo="aviso" style="margin-top: 1rem">
           <ul>
             <li>
               Empresas com poucos serviços variam mais de um trimestre para o outro: veja a coluna
@@ -76,7 +74,7 @@ const intervalo =
               não aparece no relatório daquele trimestre.
             </li>
           </ul>
-        </div>
+        </Chamada>
 
         <p class="nota-de-rodape">
           Destaque: notas abaixo de {numeroBR(NOTA_DE_ALERTA)} aparecem com o ícone ⚠ e a indicação

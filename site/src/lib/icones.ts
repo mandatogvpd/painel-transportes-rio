@@ -1,0 +1,45 @@
+// Ícones (Hugeicons, traço fino) de cada aba e de cada grupo do menu.
+import {
+  Alert02Icon,
+  Analytics01Icon,
+  BookOpen01Icon,
+  Building03Icon,
+  Bus01Icon,
+  Bus03Icon,
+  DatabaseIcon,
+  FireIcon,
+  Home01Icon,
+  MapsLocation01Icon,
+  MoneyBag02Icon,
+  PoliceBadgeIcon,
+  RankingIcon,
+  StarIcon,
+  TicketStarIcon,
+  UserGroupIcon,
+} from "@hugeicons/core-free-icons";
+
+export const ICONE_ABA: Record<string, unknown> = {
+  "/": Home01Icon,
+  "/qualidade/": StarIcon,
+  "/consorcios/": Building03Icon,
+  "/rankings/": RankingIcon,
+  "/mapa-de-calor/": FireIcon,
+  "/demanda/": UserGroupIcon,
+  "/gratuidade-e-integracao/": TicketStarIcon,
+  "/brt/": Bus03Icon,
+  "/subsidio/": MoneyBag02Icon,
+  "/fiscalizacao/": PoliceBadgeIcon,
+  "/frota/": Bus01Icon,
+  "/glossario/": BookOpen01Icon,
+  "/sobre-os-dados/": DatabaseIcon,
+};
+
+export const ICONE_GRUPO: Record<string, unknown> = {
+  Início: Home01Icon,
+  Qualidade: StarIcon,
+  Uso: MapsLocation01Icon,
+  "Dinheiro e fiscalização": MoneyBag02Icon,
+  "Entenda os dados": Analytics01Icon,
+};
+
+export const ICONE_AVISO = Alert02Icon;

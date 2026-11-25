@@ -1,6 +1,8 @@
 ---
+import SpotlightCard from "./rb/SpotlightCard.jsx";
 // Barras verticais de uma série só (uma cor, sem legenda: o título nomeia a série).
 // Cada barra tem dica ao passar o mouse (<title>) e a mesma informação vai numa tabela recolhível.
+// O cartão é o Spotlight Card (React Bits): uma luz ciano suave segue o cursor.
 interface Props {
   titulo: string;
   rotulos: string[];
@@ -40,6 +42,7 @@ const caminho = (x: number, v: number) => {
 const id = `g-${Math.random().toString(36).slice(2, 8)}`;
 ---
 
+<SpotlightCard client:visible theme="light" spotlightColor="rgba(0, 176, 240, 0.5)" intensity={0.12} spotlightSize={320} borderGlow={0.7} proximity={60} flare={false} className="cartao-luz">
 <figure class="grafico">
   <figcaption id={id}>{titulo}</figcaption>
   {descricao && <p class="nota-de-rodape">{descricao}</p>}
@@ -95,3 +98,4 @@ const id = `g-${Math.random().toString(36).slice(2, 8)}`;
     </div>
   </details>
 </figure>
+</SpotlightCard>

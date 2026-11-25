@@ -1,4 +1,5 @@
 ---
+import Chamada from "./Chamada.astro";
 // Quadro "até quando vão os dados", lido do meta.json gerado pelo robô no build.
 import { lerMeta, dataBR, trimestreBR } from "../lib/meta";
 
@@ -10,13 +11,12 @@ const comDados = meta?.fontes.filter((f) => f.ultima_data || f.versao_de) ?? [];
   <h2 id="situacao-dados">Situação dos dados</h2>
   {
     !meta || (comDados.length === 0 && !meta.iqt.ultimo) ? (
-      <div class="chamada chamada--aviso">
-        <span class="chamada__rotulo">Carga inicial pendente</span>
+      <Chamada rotulo="Carga inicial pendente" tipo="aviso">
         <p>
           O robô ainda não fez a primeira carga dos dados. Assim que o acesso ao data lake da
           Prefeitura for liberado, esta tabela mostra o período coberto por cada fonte.
         </p>
-      </div>
+      </Chamada>
     ) : (
       <div class="tabela-rolagem">
         <table>

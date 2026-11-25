@@ -1,4 +1,6 @@
 ---
+import SpecularButton from "../components/rb/SpecularButton.jsx";
+import Chamada from "../components/Chamada.astro";
 import Base from "../layouts/Base.astro";
 import { lerServicos } from "../lib/iqt";
 import {
@@ -36,14 +38,12 @@ const colunas = [
 <Base titulo="Nota das linhas (IQT)">
   {
     !dados ? (
-      <section class="chamada chamada--aviso" aria-labelledby="sem-dados">
-        <span class="chamada__rotulo" id="sem-dados">Sem dados no período</span>
+      <Chamada rotulo="Sem dados no período" tipo="aviso">
         <p>O robô ainda não leu nenhum relatório do IQT.</p>
-      </section>
+      </Chamada>
     ) : (
       <>
-        <div class="chamada">
-          <span class="chamada__rotulo">Como ler</span>
+        <Chamada rotulo="Como ler">
           <p>
             O IQT (de 0 a 1) é a média simples de sete notas: atendimento (IA), faixas sem
             penalidade (IFPA), idade da frota (IMF), regularidade (IR), infrações (ID),
@@ -56,7 +56,7 @@ const colunas = [
             {trimestreCurto(trimestres[0])} a {trimestreCurto(ultimo)}. O consórcio de cada serviço só consta nos
             relatórios de 2026 em diante.
           </p>
-        </div>
+        </Chamada>
 
         <form class="filtros" id="filtros" role="search" aria-label="Filtrar a tabela" onsubmit="return false">
           <div>
@@ -90,7 +90,7 @@ const colunas = [
           <p id="contagem" aria-live="polite">
             Mostrando {inicial.length} de {inicial.length} serviços em {trimestreCurto(ultimo)}.
           </p>
-          <button type="button" class="botao" id="baixar-csv">Baixar tabela em CSV</button>
+          <SpecularButton client:visible id="baixar-csv" className="botao-marca" size="md" radius={18} tint="#0e2c4f" tintOpacity={1} textColor="#ffffff" lineColor="#7fd4f5" baseColor="#1b4f8a" intensity={1} idleIntensity={0.35} glow={0.8} followMouse proximity={200}>Baixar tabela em CSV</SpecularButton>
         </div>
 
         <div class="tabela-rolagem tabela-alta">
@@ -150,7 +150,8 @@ const colunas = [
     const faixa = document.getElementById("f-faixa") as HTMLSelectElement;
     const seletorCons = document.getElementById("f-consorcio") as HTMLSelectElement;
     const contagem = document.getElementById("contagem") as HTMLElement;
-    const botaoCsv = document.getElementById("baixar-csv") as HTMLButtonElement;
+    // O botão é uma ilha React (Specular Button): busca-se sempre pelo id, porque a hidratação pode trocar o elemento.
+    const botaoCsv = () => document.getElementById("baixar-csv") as HTMLButtonElement | null;
     const cabecalhos = [...tabela.querySelectorAll<HTMLTableCellElement>("thead th")];
 
     let todos: Servico[] = [];
@@ -207,7 +208,8 @@ const colunas = [
       preencherConsorcios();
       desenhar();
     });
-    botaoCsv.addEventListener("click", () => {
+    document.addEventListener("click", (e) => {
+      if (!(e.target as HTMLElement).closest("#baixar-csv")) return;
       const blob = new Blob([csv(atual, variacao)], { type: "text/csv;charset=utf-8" });
       const link = document.createElement("a");
       link.href = URL.createObjectURL(blob);
@@ -229,7 +231,7 @@ const colunas = [
       })
       .catch(() => {
         document.querySelector(".filtros")?.setAttribute("hidden", "");
-        botaoCsv.hidden = true;
+        botaoCsv()?.setAttribute("hidden", "");
       });
   }
 </script>

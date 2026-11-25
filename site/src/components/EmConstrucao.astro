@@ -1,4 +1,5 @@
 ---
+import Chamada from "./Chamada.astro";
 // Aviso honesto para abas que ainda não têm dados: diz o que vai aparecer e de onde vem.
 interface Props {
   itens: string[];
@@ -8,8 +9,7 @@ interface Props {
 const { itens, fontes, observacao } = Astro.props;
 ---
 
-<section class="chamada chamada--aviso" aria-labelledby="em-construcao">
-  <span class="chamada__rotulo" id="em-construcao">Em construção</span>
+<Chamada rotulo="Em construção" tipo="aviso">
   <p>Esta aba ainda não mostra números. Quando estiver pronta, vai trazer:</p>
   <ul>{itens.map((i) => <li>{i}</li>)}</ul>
   <p>
@@ -17,4 +17,4 @@ const { itens, fontes, observacao } = Astro.props;
     {fontes.join("; ")}.
   </p>
   {observacao && <p>{observacao}</p>}
-</section>
+</Chamada>

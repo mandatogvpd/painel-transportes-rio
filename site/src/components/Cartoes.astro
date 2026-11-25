@@ -1,18 +1,13 @@
 ---
-// Números de destaque. Sem cor com significado: o rótulo diz o que é cada número.
+// Números de destaque (Magic Bento + Count Up). Sem cor com significado: o rótulo diz o que é cada
+// número. O valor vem pronto (já formatado pelas páginas); a ilha só anima a contagem até ele.
+import Indicadores from "./ilhas/Indicadores.jsx";
+
 interface Props {
   itens: { valor: string; rotulo: string }[];
+  colunas?: number;
 }
-const { itens } = Astro.props;
+const { itens, colunas } = Astro.props;
 ---
 
-<ul class="indicadores-resumo">
-  {
-    itens.map((i) => (
-      <li class="cartao indicador">
-        <span class="indicador__valor">{i.valor}</span>
-        <span class="indicador__rotulo">{i.rotulo}</span>
-      </li>
-    ))
-  }
-</ul>
+<Indicadores client:visible itens={itens} colunas={colunas} />

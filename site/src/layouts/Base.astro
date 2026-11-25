@@ -1,9 +1,21 @@
 ---
+// Moldura de todas as páginas, no padrão de painel (dashboard): barra lateral com a marca e o
+// índice da página, barra do topo com o caminho, o menu e a busca, e o conteúdo em cartões.
+// Identidade do Gabinete: marinho, azul, ciano só em detalhes, Poppins.
 import "@fontsource/poppins/400.css";
+import "@fontsource/poppins/500.css";
 import "@fontsource/poppins/600.css";
 import "@fontsource/poppins/700.css";
 import "../styles/global.css";
-import { grupos, abaAtual } from "../lib/navegacao";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { Bus01Icon, GithubIcon, Search01Icon, DatabaseIcon } from "@hugeicons/core-free-icons";
+import { grupos, abaAtual, todasAsAbas } from "../lib/navegacao";
+import { ICONE_ABA } from "../lib/icones";
+import MenuNavegacao from "../components/ilhas/MenuNavegacao.jsx";
+import BarraProgresso from "../components/ilhas/BarraProgresso.jsx";
+import SplitText from "../components/rb/SplitText.jsx";
+import BlurText from "../components/rb/BlurText.jsx";
+import GradientText from "../components/rb/GradientText.jsx";
 
 interface Props {
   titulo: string;
@@ -14,12 +26,19 @@ const { titulo, descricao } = Astro.props;
 const atual = abaAtual(Astro.url.pathname);
 const grupoAtual = grupos.find((g) => g.abas.some((a) => a.href === atual?.href));
 const nomeSite = "Painel de Transportes do Rio";
+const ehInicio = atual?.href === "/";
 const tituloCompleto = titulo === nomeSite ? nomeSite : `${titulo} · ${nomeSite}`;
 const resumo =
   descricao ??
   atual?.resumo ??
   "Dados abertos da Prefeitura do Rio sobre ônibus, BRT e vans, explicados para qualquer pessoa.";
 const canonico = new URL(Astro.url.pathname, Astro.site);
+// Só o que a ilha do menu precisa (o ícone é escolhido lá dentro, pelo endereço).
+const gruposMenu = grupos.map((g) => ({
+  titulo: g.titulo,
+  abas: g.abas.map((a) => ({ href: a.href, rotulo: a.rotulo, resumo: a.resumo })),
+}));
+const CORES_MARCA = ["#0e2c4f", "#1b4f8a", "#00b0f0", "#1b4f8a"];
 ---
 
 <!doctype html>
@@ -43,83 +62,211 @@ const canonico = new URL(Astro.url.pathname, Astro.site);
   </head>
   <body>
     <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+    <BarraProgresso client:idle />
 
-    <header class="topo">
-      <div class="topo__interno">
+    <div class="painel">
+      <aside class="lateral" aria-label="Painel">
         <a class="marca" href="/">
           <span class="marca__gabinete">Gabinete do Vereador Pedro Duarte</span>
-          <span class="marca__titulo">{nomeSite}</span>
+          <span class="marca__titulo">
+            <GradientText client:idle colors={CORES_MARCA} animationSpeed={10} variant="flow" scale={2}>
+              {nomeSite}
+            </GradientText>
+          </span>
         </a>
-        <button class="botao-menu" type="button" aria-controls="menu" aria-expanded="false">
-          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"></path>
-          </svg>
-          Menu
-        </button>
-      </div>
-    </header>
 
-    <div class="estrutura">
-      <nav class="menu" id="menu" aria-label="Abas do painel" data-fechado>
-        {
-          grupos.map((grupo) => (
-            <div class="menu__grupo">
-              <p class="menu__titulo">{grupo.titulo}</p>
-              <ul>
-                {grupo.abas.map((aba) => (
-                  <li>
-                    <a href={aba.href} aria-current={aba.href === atual?.href ? "page" : undefined}>
-                      <span>{aba.rotulo}</span>
-                      {!aba.pronta && <span class="selo">em breve</span>}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))
-        }
-      </nav>
+        <nav class="indice" aria-labelledby="indice-titulo" hidden>
+          <p class="lateral__titulo" id="indice-titulo">Nesta página</p>
+          <ol class="indice__lista"></ol>
+        </nav>
 
-      <main class="conteudo" id="conteudo" tabindex="-1">
-        <header class="cabecalho-pagina">
-          {grupoAtual && grupoAtual.titulo !== "Início" && (
-            <p class="cabecalho-pagina__grupo">{grupoAtual.titulo}</p>
-          )}
-          <h1>{titulo}</h1>
-          {atual?.resumo && atual.href !== "/" && (
-            <p class="cabecalho-pagina__resumo">{atual.resumo}</p>
-          )}
+        <div class="lateral__rodape">
+          <a class="lateral__link" href="/sobre-os-dados/">
+            <HugeiconsIcon icon={DatabaseIcon} size={16} strokeWidth={1.8} />
+            De onde vêm os dados
+          </a>
+          <a class="lateral__link" href="https://github.com/mandatogvpd/painel-transportes-rio">
+            <HugeiconsIcon icon={GithubIcon} size={16} strokeWidth={1.8} />
+            Código e histórico
+          </a>
+        </div>
+      </aside>
+
+      <div class="principal">
+        <header class="barra-topo">
+          <a class="barra-topo__marca" href="/" aria-label={nomeSite}>
+            <HugeiconsIcon icon={Bus01Icon} size={20} strokeWidth={1.8} />
+          </a>
+          <MenuNavegacao client:load grupos={gruposMenu} atual={atual?.href ?? null} />
+          <button class="busca-gatilho" type="button" data-abrir-busca aria-haspopup="dialog">
+            <HugeiconsIcon icon={Search01Icon} size={16} strokeWidth={2} />
+            <span class="busca-gatilho__texto">Buscar aba…</span>
+            <kbd>Ctrl K</kbd>
+          </button>
         </header>
-        <slot />
-      </main>
+
+        <main class="conteudo" id="conteudo" tabindex="-1">
+          <header class="cabecalho-pagina">
+            {
+              !ehInicio && (
+                <nav class="trilha" aria-label="Você está em">
+                  <ol>
+                    <li><a href="/">Painel</a></li>
+                    {grupoAtual && <li>{grupoAtual.titulo}</li>}
+                    <li aria-current="page">{titulo}</li>
+                  </ol>
+                </nav>
+              )
+            }
+            <SplitText
+              client:load
+              tag="h1"
+              text={titulo}
+              className="titulo-pagina"
+              effect="rise"
+              splitType="chars"
+              delay={22}
+              duration={0.9}
+              trigger="load"
+              textAlign="left"
+              mask
+            />
+            {
+              !ehInicio && atual?.resumo && (
+                <BlurText
+                  client:load
+                  text={atual.resumo}
+                  className="cabecalho-pagina__resumo"
+                  animateBy="words"
+                  direction="top"
+                  trigger="load"
+                  delay={45}
+                  stepDuration={0.3}
+                  blur={8}
+                  distance={12}
+                />
+              )
+            }
+          </header>
+          <slot />
+
+          <footer class="rodape">
+            <p>
+              <strong>Painel de Transportes do Rio</strong> · Gabinete do Vereador Pedro Duarte
+              (Câmara Municipal do Rio de Janeiro)
+            </p>
+            <p>
+              Dados abertos da Prefeitura do Rio (SMTR e Escritório de Dados). Veja de onde vem cada
+              número em <a href="/sobre-os-dados/">Sobre os dados</a>.
+            </p>
+          </footer>
+        </main>
+      </div>
     </div>
 
-    <footer class="rodape">
-      <p>
-        <strong>Painel de Transportes do Rio</strong> · Gabinete do Vereador Pedro Duarte (Câmara
-        Municipal do Rio de Janeiro)
-      </p>
-      <p>
-        Dados abertos da Prefeitura do Rio (SMTR e Escritório de Dados). Veja de onde vem cada
-        número em <a href="/sobre-os-dados/">Sobre os dados</a>.
-      </p>
-      <p>
-        Código e histórico completo dos dados:
-        <a href="https://github.com/mandatogvpd/painel-transportes-rio">github.com/mandatogvpd/painel-transportes-rio</a>
-      </p>
-    </footer>
+    <dialog class="busca" aria-labelledby="busca-titulo">
+      <form method="dialog" class="busca__caixa">
+        <label id="busca-titulo" for="busca-campo" class="visualmente-oculto">Buscar aba do painel</label>
+        <div class="busca__campo">
+          <HugeiconsIcon icon={Search01Icon} size={18} strokeWidth={2} />
+          <input id="busca-campo" type="search" placeholder="Buscar aba (ex.: subsídio, BRT, mapa)" autocomplete="off" />
+          <kbd>Esc</kbd>
+        </div>
+        <ul class="busca__lista">
+          {
+            todasAsAbas.map((aba) => (
+              <li>
+                <a href={aba.href} data-texto={`${aba.rotulo} ${aba.resumo}`.toLowerCase()}>
+                  <span class="busca__icone" aria-hidden="true">
+                    <HugeiconsIcon icon={ICONE_ABA[aba.href] as never} size={18} strokeWidth={1.6} />
+                  </span>
+                  <span>
+                    <strong>{aba.rotulo}</strong>
+                    <span>{aba.resumo}</span>
+                  </span>
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+        <p class="busca__vazio" hidden>Nenhuma aba com esse nome.</p>
+      </form>
+    </dialog>
 
     <script>
-      const botao = document.querySelector<HTMLButtonElement>(".botao-menu");
-      const menu = document.getElementById("menu");
-      if (botao && menu) {
-        botao.addEventListener("click", () => {
-          const aberto = botao.getAttribute("aria-expanded") === "true";
-          botao.setAttribute("aria-expanded", String(!aberto));
-          if (aberto) menu.setAttribute("data-fechado", "");
-          else menu.removeAttribute("data-fechado");
-        });
+      // Índice "Nesta página": os subtítulos (h2 com id) viram atalhos na barra lateral, e o atual
+      // fica marcado durante a rolagem.
+      const indice = document.querySelector<HTMLElement>(".indice");
+      const lista = indice?.querySelector("ol");
+      const secoes = [...document.querySelectorAll<HTMLElement>("main h2[id]")];
+      if (indice && lista && secoes.length > 1) {
+        for (const h of secoes) {
+          const li = document.createElement("li");
+          const a = document.createElement("a");
+          a.href = `#${h.id}`;
+          a.textContent = h.textContent?.trim() ?? "";
+          li.append(a);
+          lista.append(li);
+        }
+        indice.hidden = false;
+        const links = [...lista.querySelectorAll("a")];
+        const obs = new IntersectionObserver(
+          (entradas) => {
+            for (const e of entradas) {
+              if (!e.isIntersecting) continue;
+              links.forEach((l) => l.toggleAttribute("aria-current", l.hash === `#${e.target.id}`));
+            }
+          },
+          { rootMargin: "-20% 0px -70% 0px" },
+        );
+        secoes.forEach((s) => obs.observe(s));
       }
+
+      // Busca de abas (Ctrl K ou /).
+      const dialogo = document.querySelector<HTMLDialogElement>("dialog.busca");
+      const campo = document.getElementById("busca-campo") as HTMLInputElement | null;
+      const itens = [...document.querySelectorAll<HTMLAnchorElement>(".busca__lista a")];
+      const vazio = document.querySelector<HTMLElement>(".busca__vazio");
+      const semAcento = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+      const abrir = () => {
+        if (!dialogo || !campo) return;
+        dialogo.showModal();
+        campo.value = "";
+        filtrar();
+        campo.focus();
+      };
+      const filtrar = () => {
+        const q = semAcento(campo?.value ?? "").trim();
+        let n = 0;
+        for (const a of itens) {
+          const ok = !q || semAcento(a.dataset.texto ?? "").includes(q);
+          a.parentElement!.hidden = !ok;
+          if (ok) n++;
+        }
+        if (vazio) vazio.hidden = n > 0;
+      };
+      campo?.addEventListener("input", filtrar);
+      campo?.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          const primeiro = itens.find((a) => !a.parentElement!.hidden);
+          if (primeiro) {
+            e.preventDefault();
+            location.href = primeiro.href;
+          }
+        }
+      });
+      document.querySelectorAll("[data-abrir-busca]").forEach((b) => b.addEventListener("click", abrir));
+      document.addEventListener("keydown", (e) => {
+        const alvo = e.target as HTMLElement;
+        const digitando = alvo.closest("input, textarea, select, [contenteditable]");
+        if ((e.key === "k" && (e.ctrlKey || e.metaKey)) || (e.key === "/" && !digitando)) {
+          e.preventDefault();
+          abrir();
+        }
+      });
+      dialogo?.addEventListener("click", (e) => {
+        if (e.target === dialogo) dialogo.close();
+      });
     </script>
   </body>
 </html>

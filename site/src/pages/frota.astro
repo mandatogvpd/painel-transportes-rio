@@ -1,4 +1,5 @@
 ---
+import Chamada from "../components/Chamada.astro";
 // USO INTERNO. Esta página só tem conteúdo no computador do gabinete, com os dados baixados por
 // `python -m painel baixar-interno` (pasta dados-sensiveis/, fora do Git). No build da publicação
 // ela mostra só o aviso abaixo e nenhuma placa.
@@ -102,26 +103,24 @@ const data = (d: string | null | undefined) => (d ? d.slice(0, 10).split("-").re
 ---
 
 <Base titulo="Frota (uso interno)">
-  <section class="chamada chamada--aviso">
-    <span class="chamada__rotulo">⚠ Uso interno do gabinete</span>
+  <Chamada rotulo="⚠ Uso interno do gabinete" tipo="aviso">
     <p>
       Esta aba mostra cada veículo pela placa e permissão. São dados abertos da Prefeitura, mas
       identificam veículos e permissionários: <strong>não publique nem compartilhe esta tela</strong>.
       Os dados ficam só neste computador (pasta <code>dados-sensiveis/</code>, fora do Git) e nunca
       vão para o site publicado.
     </p>
-  </section>
+  </Chamada>
 
   {
     !rFrota && !rAutos ? (
-      <section class="chamada">
-        <span class="chamada__rotulo">Sem dados neste computador</span>
+      <Chamada rotulo="Sem dados neste computador">
         <p>
           Para preencher: no GitHub, rode o fluxo <strong>Dados internos</strong> (Actions); depois,
           no terminal, <code>uv run --project pipeline python -m painel baixar-interno</code> e
           <code> python -m painel preparar-site</code>.
         </p>
-      </section>
+      </Chamada>
     ) : (
       <>
         <Cartoes

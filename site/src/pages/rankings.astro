@@ -1,4 +1,5 @@
 ---
+import Chamada from "../components/Chamada.astro";
 import Base from "../layouts/Base.astro";
 import TabelaRanking from "../components/TabelaRanking.astro";
 import { lerServicos } from "../lib/iqt";
@@ -20,14 +21,12 @@ const medidas: { chave: Chave; nome: string; sigla: string }[] = [
 <Base titulo="Rankings">
   {
     !dados || !ultimo ? (
-      <section class="chamada chamada--aviso" aria-labelledby="sem-dados">
-        <span class="chamada__rotulo" id="sem-dados">Sem dados no período</span>
+      <Chamada rotulo="Sem dados no período" tipo="aviso">
         <p>O robô ainda não leu nenhum relatório do IQT.</p>
-      </section>
+      </Chamada>
     ) : (
       <>
-        <div class="chamada">
-          <span class="chamada__rotulo">Como ler</span>
+        <Chamada rotulo="Como ler">
           <p>
             Os 10 piores e os 10 melhores serviços de ônibus no {trimestreCurto(ultimo)}, na nota geral
             (IQT) e em cada uma das sete notas que a compõem. Serviços com <strong>N.A.</strong> naquela
@@ -40,7 +39,7 @@ const medidas: { chave: Chave; nome: string; sigla: string }[] = [
             veja <a href="/consorcios/">IQT por consórcio e empresa</a>; para todos os serviços,
             <a href="/qualidade/">Nota das linhas (IQT)</a>.
           </p>
-        </div>
+        </Chamada>
 
         {
           medidas.map((m) => (
