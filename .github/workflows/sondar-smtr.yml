@@ -1,0 +1,24 @@
+# Testa se o site da SMTR aceita o robô (ele recusa downloads de servidores).
+# Roda à mão, e também quando a sonda muda. O resultado aparece no topo da execução.
+name: Sondar site da SMTR
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "pipeline/src/painel/sonda.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sondar:
+    name: Testar acesso ao site da SMTR
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Sondar
+        run: uv run --project pipeline --locked python -m painel sondar-smtr

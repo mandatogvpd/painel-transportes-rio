@@ -134,6 +134,18 @@ def cmd_iqt(args: argparse.Namespace) -> int:
     return 1 if any(m.startswith("❌") for m in mensagens) else 0
 
 
+def cmd_sondar_smtr(args: argparse.Namespace) -> int:
+    from painel import iqt, sonda
+
+    urls = iqt.descobrir_urls(buscar_no_site=False)
+    if not urls:
+        print("Sem endereços em dados/fontes/iqt/urls.txt para testar.")
+        return 1
+    texto = "## Sonda do site da SMTR\n\n" + "\n".join(sonda.sondar(urls[-1]))
+    _escrever_resumo(texto, args.resumo, "Sonda SMTR")
+    return 0
+
+
 def cmd_preparar_site(args: argparse.Namespace) -> int:
     from painel import site
 
@@ -149,6 +161,10 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("testar-acesso", help="confere acesso e custo de cada tabela")
     p.add_argument("--resumo", help="arquivo onde anexar o relatório em Markdown")
     p.set_defaults(func=cmd_testar_acesso)
+
+    p = sub.add_parser("sondar-smtr", help="testa se o site da SMTR aceita o robô")
+    p.add_argument("--resumo", help="arquivo onde anexar o relatório em Markdown")
+    p.set_defaults(func=cmd_sondar_smtr)
 
     p = sub.add_parser("atualizar", help="busca dados novos nas fontes")
     p.add_argument("--fontes", default="", help="nomes separados por vírgula (vazio = todas)")
