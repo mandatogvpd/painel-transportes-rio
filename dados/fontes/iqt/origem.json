@@ -1,0 +1,59 @@
+{
+  "comentario": "Gerado pelo coletor do IQT. Origem, data e hash SHA-256 de cada PDF.",
+  "arquivos": {
+    "SMTR-_-Resultado-do-Indice-de-Qualidade-de-Transportes-do-SPPO-1T_2025.pdf": {
+      "url": "https://transportes.prefeitura.rio/wp-content/uploads/sites/31/2025/06/SMTR-_-Resultado-do-Indice-de-Qualidade-de-Transportes-do-SPPO-1T_2025.pdf",
+      "baixado_em": "2026-11-25T15:29:05Z",
+      "sha256": "68ace95a111821f470d15f3e7030988f643a3a75fd0a8416a7b70f2e910f8ac5",
+      "bytes": 1458425
+    },
+    "SMTR-_-Resultado-do-Indice-de-Qualidade-de-Transportes-do-SPPO-2T_2025-v1.pdf": {
+      "url": "https://transportes.prefeitura.rio/wp-content/uploads/sites/31/2025/09/SMTR-_-Resultado-do-Indice-de-Qualidade-de-Transportes-do-SPPO-2T_2025-v1.pdf",
+      "baixado_em": "2026-11-25T15:15:36Z",
+      "sha256": "ec5c02a238f6e7fb7abb176cde0f8c353bc51298b74e3fd6b58d2c6e4e29b29a",
+      "bytes": 1426244
+    },
+    "SMTR-_-Resultado-do-Indice-de-Qualidade-de-Transportes-do-SPPO-3T_2025-v0.pdf": {
+      "url": "https://transportes.prefeitura.rio/wp-content/uploads/sites/31/2025/12/SMTR-_-Resultado-do-Indice-de-Qualidade-de-Transportes-do-SPPO-3T_2025-v0.pdf",
+      "baixado_em": "2026-11-25T15:15:36Z",
+      "sha256": "7bf0c4ac7d0145166b33b1fff7c7ab6fc55abb4b79208c4a03cba8c0b12b617b",
+      "bytes": 1402356
+    },
+    "SMTR-_-Resultado-do-Indice-de-Qualidade-de-Transportes-do-SPPO-4T_2024-1.pdf": {
+      "url": "https://transportes.prefeitura.rio/wp-content/uploads/sites/31/2025/05/SMTR-_-Resultado-do-Indice-de-Qualidade-de-Transportes-do-SPPO-4T_2024-1.pdf",
+      "baixado_em": "2026-11-25T15:15:35Z",
+      "sha256": "154be0263b2198cc2c61e112aa08b43d57e380ddbec8d33eb8016db558a6b6f6",
+      "bytes": 1462620
+    },
+    "SMTR-_-Resultado-do-Indice-de-Qualidade-de-Transportes-do-SPPO-4T_2025-v0-1.pdf": {
+      "url": "https://transportes.prefeitura.rio/wp-content/uploads/sites/31/2026/03/SMTR-_-Resultado-do-Indice-de-Qualidade-de-Transportes-do-SPPO-4T_2025-v0-1.pdf",
+      "baixado_em": "2026-11-25T15:15:36Z",
+      "sha256": "03356b1dc1fbcb3e85e3de008142dae43e3cab5a6c618ed79f876b9a8bcb7d11",
+      "bytes": 1398573
+    },
+    "SMTR-_-Resultados-Agregados-do-Indice-de-Qualidade-de-Transportes-do-SPPO-1T_2026.pdf": {
+      "url": "https://transportes.prefeitura.rio/wp-content/uploads/sites/31/2026/05/SMTR-_-Resultados-Agregados-do-Indice-de-Qualidade-de-Transportes-do-SPPO-1T_2026.pdf",
+      "baixado_em": "2026-11-25T15:15:37Z",
+      "sha256": "a84588f9041dd2b7ff7a1e6bae0c087349b613be0c406b4dde43cbdcc1970719",
+      "bytes": 1712742
+    },
+    "SMTR-_-Resultados-Agregados-do-Indice-de-Qualidade-de-Transportes-do-SPPO-2T_2026-Apuracao-SMTR.pdf": {
+      "url": "https://transportes.prefeitura.rio/wp-content/uploads/sites/31/2026/08/SMTR-_-Resultados-Agregados-do-Indice-de-Qualidade-de-Transportes-do-SPPO-2T_2026-Apuracao-SMTR.pdf",
+      "baixado_em": "2026-11-25T15:29:06Z",
+      "sha256": "670af8802c66a78acd8cdc9a1812ac8dd0ab381c9766ee0f21d5964ec02aaf20",
+      "bytes": 1576482
+    },
+    "complementares/Nota-Tecnica-01_2025-Calculo-e-Metodologia-do-Indice-de-Qualidade-de-Transportes-do-SPPO.pdf": {
+      "url": "https://transportes.prefeitura.rio/wp-content/uploads/sites/31/2025/09/Nota-Tecnica-01_2025-Calculo-e-Metodologia-do-Indice-de-Qualidade-de-Transportes-do-SPPO.pdf",
+      "baixado_em": "2026-11-25T15:47:39Z",
+      "sha256": "1649c4e25920a8f129cd234c1db959f0c81ba165fe9cad68208bb5e3dde554ea",
+      "bytes": 466977
+    },
+    "complementares/tabela_indice_qualidade_.pdf": {
+      "url": "https://transportes.prefeitura.rio/wp-content/uploads/sites/31/2026/06/tabela_indice_qualidade_.pdf",
+      "baixado_em": "2026-11-25T15:47:40Z",
+      "sha256": "ae936e4720b591ab1b74c7c0cc659473f9fa1feee28462ab53d4f2f8b8ea30de",
+      "bytes": 214822
+    }
+  }
+}
