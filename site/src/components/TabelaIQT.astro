@@ -1,0 +1,97 @@
+---
+// Tabela do IQT por consórcio ou por empresa. Notas abaixo de 0,80 levam ícone e texto, não só cor.
+import { NOTA_DE_ALERTA, numeroBR, trimestreCurto, variacao, type Tabela } from "../lib/iqt";
+
+interface Props {
+  titulo: string;
+  rotuloNome: string;
+  tabela: Tabela;
+}
+const { titulo, rotuloNome, tabela } = Astro.props;
+const { trimestres, linhas } = tabela;
+const ultimo = trimestres[trimestres.length - 1];
+const anterior = trimestres.length > 1 ? trimestres[trimestres.length - 2] : null;
+---
+
+<div class="tabela-rolagem">
+  <table>
+    <caption>{titulo}</caption>
+    <thead>
+      <tr>
+        <th scope="col">{rotuloNome}</th>
+        {
+          trimestres.map((t) => (
+            <th scope="col" class="num">
+              IQT {trimestreCurto(t)}
+            </th>
+          ))
+        }
+        {
+          anterior && (
+            <th scope="col" class="num">
+              Variação desde {trimestreCurto(anterior)}
+            </th>
+          )
+        }
+        <th scope="col" class="num">Serviços em {trimestreCurto(ultimo)}</th>
+        <th scope="col" class="num">Km planejada em {trimestreCurto(ultimo)} (milhões)</th>
+      </tr>
+    </thead>
+    <tbody>
+      {
+        linhas.map((l) => {
+          const v = variacao(l, trimestres);
+          const atual = l.porTrimestre[ultimo];
+          return (
+            <tr>
+              <th scope="row" class="sigla">{l.nome}</th>
+              {trimestres.map((t) => {
+                const n = l.porTrimestre[t];
+                return (
+                  <td class="num">
+                    {n ? (
+                      n.iqt < NOTA_DE_ALERTA ? (
+                        <span class="nota nota--baixa">
+                          <span aria-hidden="true">⚠</span> {numeroBR(n.iqt)}
+                          <span class="visualmente-oculto"> (abaixo de {numeroBR(NOTA_DE_ALERTA)})</span>
+                        </span>
+                      ) : (
+                        <span class="nota">{numeroBR(n.iqt)}</span>
+                      )
+                    ) : (
+                      <span title="sem dado no período">—</span>
+                    )}
+                  </td>
+                );
+              })}
+              {anterior && (
+                <td class="num">
+                  {v === null ? (
+                    <span title="sem dado em um dos trimestres">—</span>
+                  ) : v > 0 ? (
+                    <span class="variacao variacao--sobe">
+                      <span aria-hidden="true">▲</span> +{numeroBR(v)}
+                      <span class="visualmente-oculto"> (subiu)</span>
+                    </span>
+                  ) : v < 0 ? (
+                    <span class="variacao variacao--desce">
+                      <span aria-hidden="true">▼</span> −{numeroBR(Math.abs(v))}
+                      <span class="visualmente-oculto"> (caiu)</span>
+                    </span>
+                  ) : (
+                    <span class="variacao">
+                      <span aria-hidden="true">＝</span> {numeroBR(0)}
+                      <span class="visualmente-oculto"> (igual)</span>
+                    </span>
+                  )}
+                </td>
+              )}
+              <td class="num">{atual ? atual.servicos : <span title="sem dado no período">—</span>}</td>
+              <td class="num">{atual ? numeroBR(atual.km) : <span title="sem dado no período">—</span>}</td>
+            </tr>
+          );
+        })
+      }
+    </tbody>
+  </table>
+</div>

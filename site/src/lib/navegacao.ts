@@ -34,6 +34,12 @@ export const grupos: Grupo[] = [
         pronta: false,
       },
       {
+        rotulo: "IQT por consórcio e empresa",
+        href: "/consorcios/",
+        resumo: "A nota de cada consórcio e de cada empresa de ônibus, calculada pela SMTR a cada trimestre.",
+        pronta: true,
+      },
+      {
         rotulo: "Rankings",
         href: "/rankings/",
         resumo: "Piores e melhores linhas, consórcios e empresas em cada indicador.",

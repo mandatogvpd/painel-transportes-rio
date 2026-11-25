@@ -1,0 +1,101 @@
+---
+import Base from "../layouts/Base.astro";
+import TabelaIQT from "../components/TabelaIQT.astro";
+import { lerTabela, trimestreCurto, NOTA_DE_ALERTA, numeroBR } from "../lib/iqt";
+
+const consorcios = lerTabela("consorcio");
+const empresas = lerTabela("sociedade");
+const trimestres = consorcios?.trimestres ?? [];
+const intervalo =
+  trimestres.length > 1
+    ? `de ${trimestreCurto(trimestres[0])} a ${trimestreCurto(trimestres[trimestres.length - 1])}`
+    : trimestres.length === 1
+      ? `em ${trimestreCurto(trimestres[0])}`
+      : "";
+---
+
+<Base titulo="IQT por consórcio e empresa">
+  {
+    !consorcios || !empresas ? (
+      <section class="chamada chamada--aviso" aria-labelledby="sem-dados">
+        <span class="chamada__rotulo" id="sem-dados">Sem dados no período</span>
+        <p>
+          O robô ainda não leu nenhum relatório do IQT com a nota por consórcio e por empresa. A
+          SMTR passou a divulgar essa nota a partir do 1º trimestre de 2026.
+        </p>
+      </section>
+    ) : (
+      <>
+        <div class="chamada">
+          <span class="chamada__rotulo">Como ler</span>
+          <p>
+            O IQT (de 0 a 1) mede a qualidade do serviço de ônibus. A SMTR calcula a nota de cada
+            <strong>consórcio</strong> e de cada <strong>empresa</strong> (nos relatórios, “sociedade
+            consorciada”) como a média das notas dos seus serviços, <strong>ponderada pela
+            quilometragem planejada</strong>: serviços que rodam mais pesam mais. “Serviço” é uma linha
+            ou uma variação dela (noturno, expresso, etc.).
+          </p>
+          <p>
+            A SMTR só divulga esses dois recortes a partir do 1º trimestre de 2026. Por isso a
+            tabela cobre {intervalo}. Os números são os publicados pela SMTR, sem alteração.
+          </p>
+        </div>
+
+        <h2 id="por-consorcio">Por consórcio</h2>
+        <TabelaIQT
+          titulo="IQT por consórcio, do maior para o menor no trimestre mais recente"
+          rotuloNome="Consórcio"
+          tabela={consorcios}
+        />
+        <p class="nota-de-rodape">
+          Para os consórcios, conferimos a nota publicada contra a média das notas dos serviços
+          ponderada pela quilometragem.
+        </p>
+
+        <h2 id="por-empresa">Por empresa (sociedade consorciada)</h2>
+        <TabelaIQT
+          titulo="IQT por empresa, da maior para a menor no trimestre mais recente"
+          rotuloNome="Empresa"
+          tabela={empresas}
+        />
+        <div class="chamada chamada--aviso" style="margin-top: 1rem">
+          <span class="chamada__rotulo">Cuidados ao comparar empresas</span>
+          <ul>
+            <li>
+              Empresas com poucos serviços variam mais de um trimestre para o outro: veja a coluna
+              “Serviços” antes de concluir qualquer coisa.
+            </li>
+            <li>
+              Alguns serviços são operados por mais de uma empresa. Nesse caso a SMTR divide a
+              quilometragem entre elas conforme a participação de cada uma. Esse cálculo não consta no
+              relatório, então <strong>não conseguimos conferir</strong> a nota das empresas, só
+              reproduzi-la como publicada.
+            </li>
+            <li>
+              A lista de empresas pode mudar entre trimestres. Um traço (—) quer dizer que a empresa
+              não aparece no relatório daquele trimestre.
+            </li>
+          </ul>
+        </div>
+
+        <p class="nota-de-rodape">
+          Destaque: notas abaixo de {numeroBR(NOTA_DE_ALERTA)} aparecem com o ícone ⚠ e a indicação
+          “abaixo de {numeroBR(NOTA_DE_ALERTA)}”. A variação é a diferença entre as duas notas
+          publicadas, em pontos.
+        </p>
+
+        <h2 id="fonte">De onde vêm os números</h2>
+        <p>
+          Relatórios trimestrais de resultado do IQT da SMTR, em PDF, na página
+          <a href="https://transportes.prefeitura.rio/indicequalidadesppo/"
+            >transportes.prefeitura.rio/indicequalidadesppo</a
+          >. Os PDFs originais, sem alteração, e o registro de quando cada um foi baixado ficam no
+          <a href="https://github.com/mandatogvpd/painel-transportes-rio/tree/main/dados/fontes/iqt"
+            >repositório do painel</a
+          >. Termos em <a href="/glossario/">Glossário</a>; o IQT por linha estará em
+          <a href="/qualidade/">Nota das linhas (IQT)</a>.
+        </p>
+      </>
+    )
+  }
+</Base>

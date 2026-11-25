@@ -407,6 +407,40 @@ th.sigla {
   white-space: nowrap;
 }
 
+/* Números em tabelas: alinhados à direita e com algarismos de mesma largura. */
+th.num,
+td.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.nota {
+  font-weight: 600;
+}
+
+/* Cor sempre acompanhada de ícone e texto (⚠ e "abaixo de 0,80"). */
+.nota--baixa {
+  color: var(--alerta);
+}
+
+.variacao {
+  white-space: nowrap;
+}
+
+.variacao--sobe {
+  color: var(--azul);
+}
+
+.variacao--desce {
+  color: var(--alerta);
+}
+
+.nota-de-rodape {
+  margin: 0.6rem 0 0;
+  font-size: 0.85rem;
+  color: var(--cinza);
+}
+
 /* ------------------------------------------------------------------ rodapé */
 
 .rodape {
