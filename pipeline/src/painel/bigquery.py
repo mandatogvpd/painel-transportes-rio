@@ -94,6 +94,13 @@ class ClienteBigQuery:
         self.bytes_lidos += int(trabalho.total_bytes_billed or trabalho.total_bytes_processed or 0)
         return tabela
 
+    def listar_datasets(self, projeto: str) -> list[str]:
+        return sorted(d.dataset_id for d in self._cliente.list_datasets(project=projeto))
+
+    def listar_tabelas(self, projeto: str, dataset: str) -> list[tuple[str, str]]:
+        tabelas = self._cliente.list_tables(f"{projeto}.{dataset}")
+        return sorted((t.table_id, t.table_type) for t in tabelas)
+
     def descrever_tabela(self, tabela: str) -> dict[str, object]:
         t = self._cliente.get_table(tabela)
         particao = t.time_partitioning.field if t.time_partitioning else None

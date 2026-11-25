@@ -20,7 +20,6 @@ para listar.
 | `cadastro_servico_operadora` | `rj-smtr.cadastro.servico_operadora` + `operadoras` | retrato | — | Consórcio e empresa de cada linha |
 | `cadastro_servicos` | `rj-smtr.cadastro.servicos` | retrato | — | Coordenadas das estações de BRT |
 | `bairros` | `datario.dados_mestres.bairro` | retrato | — | Filtros de bairro, AP e região |
-| `hexagonos` | `rj-smtr.br_rj_riodejaneiro_geo.h3_res9` | retrato | — | Desenho do mapa de calor |
 
 Todas as fontes diárias começam em 01/10/2024 (início do 4T/2024, linha de base do IQT).
 
@@ -61,6 +60,16 @@ dos serviços ponderada pelo km; o por sociedade não pode ser recalculado, porq
 divisão dos serviços compartilhados.
 
 ## Cuidados conhecidos
+
+- **Subsídio (`subsidio_servico_dia`): sem acesso por enquanto.** Em 25/11/2026 o teste de acesso
+  mostrou `403` em `rj-smtr.dashboard_subsidio_sppo_v2.sumario_faixa_servico_dia_pagamento`: a tabela
+  não é pública. A aba Subsídio fica para depois. O teste de acesso agora lista o que o robô enxerga
+  em `rj-smtr` (seção "Onde procurar o subsídio"), para escolher uma tabela pública equivalente.
+- **Hexágonos do mapa:** a fonte `hexagonos` foi retirada. A tabela `rj-smtr.br_rj_riodejaneiro_geo.h3_res9`
+  é uma view sobre `rj-smtr-staging`, que o robô não pode ler (`403`). O desenho de cada hexágono sai do
+  `tile_id` (índice H3), que já vem nos embarques, sem precisar dessa tabela.
+- **Cadastro de operadoras:** `rj-smtr.cadastro.servico_operadora` traz o nome do serviço na Jaé
+  (`servico_jae`) e o código do GTFS, não o código do serviço da SMTR.
 
 - `viagem_valida` é de monitoramento interno da SMTR e não serve para apurar subsídio.
 - `bilhetagem.integracao` está marcada pela SMTR como em fase de teste (ainda não usada).

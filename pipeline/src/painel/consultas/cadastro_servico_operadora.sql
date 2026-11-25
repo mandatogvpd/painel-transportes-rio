@@ -1,8 +1,11 @@
--- Quem opera cada linha: serviço -> consórcio -> empresa, com datas de validade.
+-- Quem opera cada linha: serviço (nome na Jaé) -> consórcio -> empresa, com datas de validade.
+-- A tabela rj-smtr.cadastro.servico_operadora não tem o código do serviço da SMTR, só o da Jaé
+-- (servico_jae) e o do GTFS (id_servico_gtfs), que liga ao cadastro de serviços.
 SELECT
-  so.servico,
   so.servico_jae,
-  so.descricao_servico,
+  so.id_servico_jae,
+  so.id_servico_gtfs,
+  so.descricao_servico_jae,
   so.modo,
   so.id_consorcio,
   so.consorcio,

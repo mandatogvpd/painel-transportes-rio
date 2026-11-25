@@ -87,8 +87,36 @@ def cmd_testar_acesso(args: argparse.Namespace) -> int:
         except Exception as erro:  # noqa: BLE001
             falhas += 1
             linhas.append(f"| `{f.nome}` | ❌ {str(erro)[:200]} | |")
+    linhas += _procurar_subsidio(cliente)
     _escrever_resumo("\n".join(linhas), args.resumo, "Teste de acesso")
     return 1 if falhas else 0
+
+
+def _procurar_subsidio(cliente) -> list[str]:
+    """Lista o que o robô enxerga em rj-smtr: ajuda a achar uma tabela pública para o subsídio.
+
+    Não conta como falha: se o Google negar a listagem, só avisa.
+    """
+    linhas = ["", "### Onde procurar o subsídio (o que o robô enxerga em `rj-smtr`)", ""]
+    try:
+        datasets = cliente.listar_datasets("rj-smtr")
+    except Exception as erro:  # noqa: BLE001
+        return [
+            *linhas,
+            f"Não consegui listar os datasets: {type(erro).__name__}: {str(erro)[:160]}",
+        ]
+    linhas.append(f"{len(datasets)} datasets: " + ", ".join(f"`{d}`" for d in datasets))
+    for dataset in datasets:
+        if "subsidio" not in dataset.lower():
+            continue
+        try:
+            tabelas = cliente.listar_tabelas("rj-smtr", dataset)
+        except Exception as erro:  # noqa: BLE001
+            linhas.append(f"- `{dataset}`: sem listagem ({type(erro).__name__})")
+            continue
+        nomes = ", ".join(f"`{n}` ({t.lower()})" for n, t in tabelas[:80])
+        linhas.append(f"- `{dataset}` ({len(tabelas)} tabelas): {nomes}")
+    return linhas
 
 
 def cmd_atualizar(args: argparse.Namespace) -> int:

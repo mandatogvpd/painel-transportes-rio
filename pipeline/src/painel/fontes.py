@@ -170,8 +170,8 @@ FONTES: tuple[Fonte, ...] = (
         descricao="Quem opera cada linha: consórcio e empresa, com datas de validade",
         tipo="retrato",
         tabelas_origem=("rj-smtr.cadastro.servico_operadora", "rj-smtr.cadastro.operadoras"),
-        chaves=("servico", "servico_jae", "id_operadora_jae", "data_inicio_validade"),
-        obrigatorias=("servico", "consorcio"),
+        chaves=("servico_jae", "id_servico_jae", "id_operadora_jae", "data_inicio_validade"),
+        obrigatorias=("servico_jae", "consorcio"),
         minimo_linhas=100,
     ),
     Fonte(
@@ -191,16 +191,6 @@ FONTES: tuple[Fonte, ...] = (
         chaves=("id_bairro",),
         obrigatorias=("id_bairro", "geometria_wkt"),
         minimo_linhas=150,
-        frequencia="quando muda",
-    ),
-    Fonte(
-        nome="hexagonos",
-        descricao="Grade de hexágonos do mapa de embarques",
-        tipo="retrato",
-        tabelas_origem=("rj-smtr.br_rj_riodejaneiro_geo.h3_res9",),
-        chaves=("tile_id",),
-        obrigatorias=("tile_id", "geometria_wkt"),
-        minimo_linhas=1000,
         frequencia="quando muda",
     ),
 )

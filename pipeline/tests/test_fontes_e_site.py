@@ -44,7 +44,7 @@ def test_nenhuma_consulta_traz_dados_pessoais():
 
 def test_selecionar():
     assert len(selecionar("")) == len(FONTES)
-    assert [f.nome for f in selecionar("bairros, hexagonos")] == ["bairros", "hexagonos"]
+    assert [f.nome for f in selecionar("bairros, lacres")] == ["bairros", "lacres"]
     with pytest.raises(ValueError):
         selecionar("nao_existe")
 
