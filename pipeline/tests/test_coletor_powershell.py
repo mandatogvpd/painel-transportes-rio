@@ -43,6 +43,17 @@ def mundo():
     servidor.server_close()
 
 
+def _ambiente(**extras: str) -> dict[str, str]:
+    """Ambiente como o do Agendador de Tarefas do Windows: limpo.
+
+    O Windows PowerShell 5.1 aberto de dentro do PowerShell 7 (como no CI) herda o PSModulePath
+    dele e perde comandos básicos; no computador do gabinete isso não acontece.
+    """
+    ambiente = {k: v for k, v in os.environ.items() if k not in ("PSModulePath", "PAINEL_TOKEN")}
+    ambiente.update(extras)
+    return ambiente
+
+
 def _rodar(mundo, pasta: Path, *extras: str, env=None) -> subprocess.CompletedProcess:
     base = mundo.base
     return subprocess.run(
@@ -70,7 +81,7 @@ def _rodar(mundo, pasta: Path, *extras: str, env=None) -> subprocess.CompletedPr
         encoding="utf-8",
         errors="replace",
         timeout=180,
-        env=env if env is not None else {**os.environ, "PAINEL_TOKEN": falso.TOKEN},
+        env=env if env is not None else _ambiente(PAINEL_TOKEN=falso.TOKEN),
         check=False,
     )
 
@@ -195,7 +206,7 @@ def _powershell_no_windows(comando: str, env=None) -> subprocess.CompletedProces
         encoding="utf-8",
         errors="replace",
         timeout=180,
-        env=env,
+        env=env if env is not None else _ambiente(),
         check=False,
     )
 
@@ -203,7 +214,7 @@ def _powershell_no_windows(comando: str, env=None) -> subprocess.CompletedProces
 def _carregar_instalador() -> str:
     # Igual ao `irm ... | iex` do passo a passo: o texto entra na memória como UTF-8.
     return (
-        "$env:PAINEL_NAO_EXECUTAR='1'; "
+        "$ErrorActionPreference='Stop'; $env:PAINEL_NAO_EXECUTAR='1'; "
         f"Invoke-Expression ([IO.File]::ReadAllText('{INSTALADOR}', [Text.Encoding]::UTF8)); "
     )
 
@@ -219,8 +230,7 @@ def test_token_criptografado_e_lido_pelo_coletor(mundo, tmp_path):
     guardado = (pasta / "token.dat").read_text(encoding="ascii")
     assert falso.TOKEN not in guardado, "o token não pode ficar legível no arquivo"
 
-    sem_token_no_ambiente = {k: v for k, v in os.environ.items() if k != "PAINEL_TOKEN"}
-    r = _rodar(mundo, pasta, env=sem_token_no_ambiente)
+    r = _rodar(mundo, pasta, env=_ambiente())  # sem PAINEL_TOKEN: o token vem do token.dat
     assert r.returncode == 0, _saida(r)
     assert len(mundo.pdfs_enviados()) == 2
 

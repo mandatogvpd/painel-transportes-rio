@@ -155,7 +155,10 @@ function Get-UrlsDoSite {
         try {
             $q = [Uri]::EscapeDataString($termo)
             $r = Invoke-WebRequest -Uri "$SiteBase/wp-json/wp/v2/media?search=$q&per_page=100&mime_type=application/pdf" -UserAgent $UserAgent -UseBasicParsing
-            foreach ($item in @($r.Content | ConvertFrom-Json)) {
+            # No Windows PowerShell 5.1, ConvertFrom-Json devolve a lista inteira como UM objeto;
+            # passar por ForEach-Object desfaz o aninhamento (no PowerShell 7 nao faz mal).
+            $itens = @($r.Content | ConvertFrom-Json | ForEach-Object { $_ })
+            foreach ($item in $itens) {
                 if ($item.source_url -and (Test-RelatorioIQT $item.source_url)) { $achadas += [string]$item.source_url }
             }
         } catch {
@@ -163,6 +166,13 @@ function Get-UrlsDoSite {
         }
     }
     return $achadas
+}
+
+# SHA-256 em .NET puro (nao depende de modulos do PowerShell, que variam entre 5.1 e 7).
+function Get-Sha256([byte[]]$Bytes) {
+    $algoritmo = [Security.Cryptography.SHA256]::Create()
+    try { $resumo = $algoritmo.ComputeHash($Bytes) } finally { $algoritmo.Dispose() }
+    return (($resumo | ForEach-Object { $_.ToString('x2') }) -join '')
 }
 
 function Save-Pdf([string]$Url, [string]$Destino) {
@@ -244,7 +254,7 @@ try {
             Write-Log "Baixando $($p.Nome) ..."
             Save-Pdf $p.Url $tmp | Out-Null
             $bytes = [IO.File]::ReadAllBytes($tmp)
-            $hash = (Get-FileHash -LiteralPath $tmp -Algorithm SHA256).Hash.ToLowerInvariant()
+            $hash = Get-Sha256 $bytes
             if ($SoVerificar) {
                 Write-Log "(somente verificacao) enviaria $($p.Nome): $($bytes.Length) bytes."
                 continue

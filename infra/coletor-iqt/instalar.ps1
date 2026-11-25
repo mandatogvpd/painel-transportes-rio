@@ -7,6 +7,7 @@
 # Detalhes e passo a passo (inclusive como criar o token): infra/coletor-iqt/LEIA-ME.md
 
 function Save-TokenCriptografado([string]$Token, [string]$Pasta) {
+    $ErrorActionPreference = 'Stop'
     # Criptografia do Windows (DPAPI): só este usuário, neste computador, consegue ler.
     $guardado = ConvertTo-SecureString $Token -AsPlainText -Force
     ConvertFrom-SecureString $guardado | Set-Content -LiteralPath (Join-Path $Pasta 'token.dat') -Encoding ASCII
@@ -73,8 +74,16 @@ function Install-ColetorIQT {
 
         Write-Host '4/4 Primeira coleta agora (pode levar alguns minutos)...'
         Write-Host ''
-        & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $script
-        $codigo = $LASTEXITCODE
+        # Se o instalador foi aberto no PowerShell 7, o Windows PowerShell 5.1 herdaria os módulos
+        # dele e perderia comandos básicos: por isso o PSModulePath é limpo só para esta execução.
+        $modulosAntes = $env:PSModulePath
+        try {
+            Remove-Item Env:PSModulePath -ErrorAction SilentlyContinue
+            & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $script
+            $codigo = $LASTEXITCODE
+        } finally {
+            $env:PSModulePath = $modulosAntes
+        }
         Write-Host ''
         if ($codigo -eq 0) {
             Write-Host 'Pronto! O coletor roda todo dia às 9h07 (ou assim que o computador for ligado).' -ForegroundColor Green
