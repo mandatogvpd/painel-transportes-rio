@@ -58,6 +58,23 @@ FONTES: tuple[Fonte, ...] = (
         observacoes=("Hexágonos com menos de 10 embarques no dia ficam de fora.",),
     ),
     Fonte(
+        nome="jae_hexagono_linha_dia",
+        descricao="Embarques do Jaé por hexágono, linha e dia (linhas de cada ponto do mapa)",
+        tipo="diaria",
+        tabelas_origem=("rj-smtr.bilhetagem.passageiro_tile_hora",),
+        chaves=("data", "tile_id", "modo", "servico_jae"),
+        obrigatorias=("data", "tile_id", "servico_jae", "embarques"),
+        coluna_volume="embarques",
+        # Só o necessário para a janela recente do mapa (28 dias): o histórico desta fonte é
+        # grande (uma linha por hexágono e linha a cada dia).
+        inicio=date(2026, 10, 25),
+        janela_revisao_dias=10,
+        lote_dias=7,
+        observacoes=(
+            "Combinações hexágono + linha com menos de 10 embarques no dia ficam de fora.",
+        ),
+    ),
+    Fonte(
         nome="jae_mapa_resumo_dia",
         descricao="Totais diários do mapa de calor, incluindo o que ficou de fora",
         tipo="diaria",

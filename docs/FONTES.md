@@ -9,6 +9,7 @@ para listar.
 | Fonte | Tabela de origem | Tipo | Relê os últimos | Usada em |
 |---|---|---|---|---|
 | `jae_hexagono_dia` | `rj-smtr.bilhetagem.passageiro_tile_hora` | diária | 10 dias | Mapa de calor |
+| `jae_hexagono_linha_dia` | `rj-smtr.bilhetagem.passageiro_tile_hora` | diária (desde 25/10/2026) | 10 dias | Mapa de calor: linhas que passam em cada hexágono |
 | `jae_mapa_resumo_dia` | `rj-smtr.bilhetagem.passageiro_tile_hora` | diária | 10 dias | Totais do mapa (inclui o que fica de fora) |
 | `jae_linha_hora_dia` | `rj-smtr.bilhetagem.passageiro_hora` | diária | 10 dias | Demanda, pico, BRT, série histórica |
 | `jae_linha_tipo_dia` | `rj-smtr.bilhetagem.passageiro_hora` | diária | 10 dias | Gratuidade, integração, meios de pagamento |
