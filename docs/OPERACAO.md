@@ -20,7 +20,9 @@ Com o coletor do gabinete instalado (`infra/coletor-iqt/LEIA-ME.md`), nada a faz
 PDF no dia seguinte e o fluxo **IQT** lê. Confira no topo da execução (anotação "IQT") se o número
 de serviços lidos faz sentido.
 
-Para não esperar, ou se não houver coletor: baixe o PDF no site da SMTR pelo navegador e envie
+Sem o coletor automático, rode à mão no computador do gabinete: `python scripts/coletar-iqt.py --enviar` (passo a passo em `infra/coletor-iqt/LEIA-ME-PYTHON.md`).
+
+Para não esperar, ou se nada disso for possível: baixe o PDF no site da SMTR pelo navegador e envie
 para `dados/fontes/iqt/` pelo GitHub (**Add file → Upload files**). O fluxo **IQT** roda na hora.
 
 ### Avisos do coletor

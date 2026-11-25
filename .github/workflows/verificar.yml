@@ -65,7 +65,7 @@ jobs:
           PYTHONUTF8: "1"
         run: |
           $ErrorActionPreference = 'Continue'
-          uv run pytest tests/test_coletor_powershell.py -v --junitxml=junit.xml 2>&1 | Tee-Object -FilePath pytest.log
+          uv run pytest tests/test_coletor_powershell.py tests/test_coletar_iqt_py.py -v --junitxml=junit.xml 2>&1 | Tee-Object -FilePath pytest.log
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Mostrar as falhas dos testes no topo da execução
         if: failure()

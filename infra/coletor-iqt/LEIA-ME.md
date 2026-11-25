@@ -7,6 +7,8 @@ servidores** (como os do GitHub), mas aceita um computador comum. Este coletor r
 computador do gabinete, baixa os PDFs sozinho todo dia e os entrega ao repositório. O resto
 (ler o PDF, conferir as notas, atualizar o painel) continua automático no GitHub.
 
+> Prefere rodar à mão, sem token nem instalador? Veja `LEIA-ME-PYTHON.md`.
+
 ## O que ele faz
 
 - Todo dia às 9h07 (ou assim que o computador for ligado, se estava desligado) confere os
