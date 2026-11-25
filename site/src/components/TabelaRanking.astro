@@ -1,0 +1,69 @@
+---
+// Lista curta dos piores ou melhores serviços em uma nota. Empates na borda são explicados.
+import { NOTA_DE_ALERTA, numeroBR, type Chave, type Ranking } from "../lib/linhas";
+
+interface Props {
+  titulo: string;
+  chave: Chave;
+  ranking: Ranking;
+  comConsorcio: boolean;
+}
+const { titulo, chave, ranking, comConsorcio } = Astro.props;
+const { itens, empate } = ranking;
+---
+
+<div>
+  <div class="tabela-rolagem">
+    <table>
+      <caption>{titulo}</caption>
+      <thead>
+        <tr>
+          <th scope="col">Serviço</th>
+          {comConsorcio && <th scope="col">Consórcio</th>}
+          <th scope="col" class="num">Nota</th>
+          <th scope="col" class="num">Km planejada</th>
+        </tr>
+      </thead>
+      <tbody>
+        {
+          itens.length === 0 ? (
+            <tr>
+              <td colspan={comConsorcio ? 4 : 3}>Sem dado no período.</td>
+            </tr>
+          ) : (
+            itens.map((s) => {
+              const v = s.notas[chave] as number;
+              const baixa = chave === "iqt" && v < NOTA_DE_ALERTA;
+              return (
+                <tr>
+                  <th scope="row" class="sigla">{s.servico}</th>
+                  {comConsorcio && <td>{s.consorcio ?? "—"}</td>}
+                  <td class="num">
+                    {baixa ? (
+                      <span class="nota nota--baixa">
+                        <span aria-hidden="true">⚠</span> {numeroBR(v)}
+                        <span class="visualmente-oculto"> (abaixo de {numeroBR(NOTA_DE_ALERTA)})</span>
+                      </span>
+                    ) : (
+                      <span class="nota">{numeroBR(v)}</span>
+                    )}
+                    {v > 1 && <sup title="Valor acima de 1,00, como publicado pela SMTR">*</sup>}
+                  </td>
+                  <td class="num">{s.km === null ? "—" : numeroBR(s.km)}</td>
+                </tr>
+              );
+            })
+          )
+        }
+      </tbody>
+    </table>
+  </div>
+  {
+    empate && (
+      <p class="nota-de-rodape">
+        {empate.quantidade} serviços empatam com nota {numeroBR(empate.valor)}. Aparecem os {empate.mostrados} de
+        maior km planejada.
+      </p>
+    )
+  }
+</div>

@@ -435,6 +435,181 @@ td.num {
   color: var(--alerta);
 }
 
+[hidden] {
+  display: none !important;
+}
+
+/* Filtros da tabela de linhas: só aparecem com JavaScript (sem ele, a tabela fica como está). */
+.filtros {
+  display: none;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 0.9rem 1rem;
+  align-items: end;
+  margin: 1.25rem 0 0.75rem;
+}
+
+.js .filtros {
+  display: grid;
+}
+
+.filtros label {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--marinho);
+  margin-bottom: 0.2rem;
+}
+
+.filtros input,
+.filtros select {
+  width: 100%;
+  padding: 0.5rem 0.65rem;
+  font: inherit;
+  color: var(--tinta);
+  background: var(--branco);
+  border: 1px solid #8a97a3;
+  border-radius: 8px;
+}
+
+.botao {
+  display: inline-block;
+  padding: 0.55rem 1rem;
+  font: inherit;
+  font-weight: 600;
+  color: var(--branco);
+  background: var(--azul);
+  border: 2px solid var(--azul);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.botao:hover {
+  background: var(--marinho);
+  border-color: var(--marinho);
+}
+
+.barra-tabela {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  margin: 0 0 0.6rem;
+}
+
+.js .barra-tabela {
+  display: flex;
+}
+
+.barra-tabela p {
+  margin: 0;
+  max-width: none;
+  color: var(--cinza);
+  font-size: 0.9rem;
+}
+
+/* Cabeçalho que ordena: o botão ocupa a célula toda e mostra a seta da ordem atual. */
+.ordenar {
+  all: unset;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  cursor: pointer;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: inherit;
+}
+
+.ordenar:focus-visible {
+  outline: 3px solid var(--ciano);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.ordenar::after {
+  content: "↕";
+  opacity: 0.45;
+}
+
+th[aria-sort="ascending"] .ordenar::after {
+  content: "▲";
+  opacity: 1;
+}
+
+th[aria-sort="descending"] .ordenar::after {
+  content: "▼";
+  opacity: 1;
+}
+
+.tabela-alta {
+  max-height: 75vh;
+  overflow: auto;
+}
+
+.tabela-alta thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+details.bloco {
+  margin: 1rem 0;
+  background: var(--branco);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  box-shadow: var(--sombra);
+}
+
+details.bloco > summary {
+  cursor: pointer;
+  padding: 0.9rem 1.2rem;
+  font-weight: 600;
+  color: var(--marinho);
+}
+
+details.bloco[open] > summary {
+  border-bottom: 1px solid var(--borda);
+}
+
+details.bloco > .corpo {
+  padding: 0.5rem 1.2rem 1.2rem;
+}
+
+.duas-colunas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: 1rem;
+}
+
+.indicadores-resumo {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+  max-width: none;
+}
+
+.indicador {
+  display: block;
+}
+
+.indicador__valor {
+  display: block;
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--marinho);
+}
+
+.indicador__rotulo {
+  display: block;
+  color: var(--cinza);
+  font-size: 0.9rem;
+}
+
 .nota-de-rodape {
   margin: 0.6rem 0 0;
   font-size: 0.85rem;

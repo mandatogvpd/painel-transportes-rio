@@ -1,20 +1,78 @@
 ---
 import Base from "../layouts/Base.astro";
-import EmConstrucao from "../components/EmConstrucao.astro";
+import TabelaRanking from "../components/TabelaRanking.astro";
+import { lerServicos } from "../lib/iqt";
+import { INDICADORES, filtrar, ranking, trimestreCurto, type Chave } from "../lib/linhas";
+
+const dados = lerServicos();
+const ultimo = dados?.trimestres[dados.trimestres.length - 1];
+const doTrimestre = dados && ultimo
+  ? filtrar(dados.servicos, { trimestre: ultimo, busca: "", faixa: "todas", consorcio: "" })
+  : [];
+const comConsorcio = doTrimestre.some((s) => s.consorcio);
+
+const medidas: { chave: Chave; nome: string; sigla: string }[] = [
+  { chave: "iqt", sigla: "IQT", nome: "Índice de Qualidade de Transportes (nota geral)" },
+  ...INDICADORES.map((c) => ({ chave: c as Chave, sigla: c.toUpperCase(), nome: dados?.nomes[c] ?? c })),
+];
 ---
 
 <Base titulo="Rankings">
-  <EmConstrucao
-    itens={[
-      "Consórcios e empresas do pior para o melhor IQT, pela média ponderada pela quilometragem planejada (mesmo método da SMTR)",
-      "Linhas com mais irregularidade de horários (indicador IR) e com mais horários abaixo do mínimo de viagens",
-      "Linhas com mais multas, com a frota mais velha e com mais descontos no subsídio",
-      "Quem melhorou e quem piorou em relação ao trimestre anterior",
-    ]}
-    fontes={[
-      "relatórios do IQT da SMTR",
-      "apuração do subsídio (rj-smtr.dashboard_subsidio_sppo_v2)",
-      "autuações disciplinares (rj-smtr.monitoramento)",
-    ]}
-  />
+  {
+    !dados || !ultimo ? (
+      <section class="chamada chamada--aviso" aria-labelledby="sem-dados">
+        <span class="chamada__rotulo" id="sem-dados">Sem dados no período</span>
+        <p>O robô ainda não leu nenhum relatório do IQT.</p>
+      </section>
+    ) : (
+      <>
+        <div class="chamada">
+          <span class="chamada__rotulo">Como ler</span>
+          <p>
+            Os 10 piores e os 10 melhores serviços de ônibus no {trimestreCurto(ultimo)}, na nota geral
+            (IQT) e em cada uma das sete notas que a compõem. Serviços com <strong>N.A.</strong> naquela
+            nota ficam de fora. Quando vários serviços têm a mesma nota na borda da lista, aparecem os de
+            maior quilometragem planejada, e o texto abaixo da tabela diz quantos empataram.
+          </p>
+          <p>
+            Os números são os publicados pela SMTR, sem alteração. A lista inclui serviços de qualquer
+            tamanho: use a coluna “Km planejada” para ver o porte de cada um. Para consórcios e empresas,
+            veja <a href="/consorcios/">IQT por consórcio e empresa</a>; para todos os serviços,
+            <a href="/qualidade/">Nota das linhas (IQT)</a>.
+          </p>
+        </div>
+
+        {
+          medidas.map((m) => (
+            <details class="bloco" open={m.chave === "iqt"}>
+              <summary>
+                {m.sigla}: {m.nome}
+              </summary>
+              <div class="corpo">
+                <div class="duas-colunas">
+                  <TabelaRanking
+                    titulo={`10 piores em ${m.sigla}`}
+                    chave={m.chave}
+                    ranking={ranking(doTrimestre, m.chave, "piores")}
+                    comConsorcio={comConsorcio}
+                  />
+                  <TabelaRanking
+                    titulo={`10 melhores em ${m.sigla}`}
+                    chave={m.chave}
+                    ranking={ranking(doTrimestre, m.chave, "melhores")}
+                    comConsorcio={comConsorcio}
+                  />
+                </div>
+              </div>
+            </details>
+          ))
+        }
+
+        <p class="nota-de-rodape">
+          Fonte: relatório do IQT da SMTR referente ao {trimestreCurto(ultimo)}. Notas abaixo de 0,80 no IQT
+          aparecem com ícone ⚠ e a indicação “abaixo de 0,80”.
+        </p>
+      </>
+    )
+  }
 </Base>

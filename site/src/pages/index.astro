@@ -1,6 +1,7 @@
 ---
 import Base from "../layouts/Base.astro";
 import SituacaoDados from "../components/SituacaoDados.astro";
+import ResumoIQT from "../components/ResumoIQT.astro";
 import { grupos } from "../lib/navegacao";
 
 const secoes = grupos.filter((g) => g.titulo !== "Início");
@@ -42,6 +43,8 @@ const secoes = grupos.filter((g) => g.titulo !== "Início");
       </section>
     ))
   }
+
+  <ResumoIQT />
 
   <SituacaoDados />
 </Base>

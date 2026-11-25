@@ -1,20 +1,235 @@
 ---
 import Base from "../layouts/Base.astro";
-import EmConstrucao from "../components/EmConstrucao.astro";
+import { lerServicos } from "../lib/iqt";
+import {
+  FAIXAS,
+  INDICADORES,
+  NOTA_DE_ALERTA,
+  filtrar,
+  linhaHtml,
+  numeroBR,
+  ordenar,
+  trimestreCurto,
+  variacoes,
+} from "../lib/linhas";
+
+const dados = lerServicos();
+const trimestres = dados?.trimestres ?? [];
+const ultimo = trimestres[trimestres.length - 1];
+
+// Tabela já pronta no build (vale também sem JavaScript): serviços do trimestre mais recente.
+const var_ = dados ? variacoes(dados.servicos) : new Map();
+const inicial = dados
+  ? ordenar(filtrar(dados.servicos, { trimestre: ultimo, busca: "", faixa: "todas", consorcio: "" }), "servico", "asc")
+  : [];
+const consorcios = [...new Set(inicial.map((s) => s.consorcio).filter((c): c is string => !!c))].sort();
+const nomes = dados?.nomes ?? {};
+const colunas = [
+  { chave: "servico", rotulo: "Serviço", classe: "" },
+  { chave: "consorcio", rotulo: "Consórcio", classe: "" },
+  { chave: "km", rotulo: "Km planejada", classe: "num" },
+  ...INDICADORES.map((c) => ({ chave: c, rotulo: c.toUpperCase(), classe: "num", nome: nomes[c] })),
+  { chave: "iqt", rotulo: "IQT", classe: "num", nome: "Índice de Qualidade de Transportes" },
+];
 ---
 
 <Base titulo="Nota das linhas (IQT)">
-  <EmConstrucao
-    itens={[
-      "A nota de cada linha de ônibus no trimestre (IQT, de 0 a 1) e as sete notas que a compõem",
-      "Consórcio e empresa de cada linha, com a comparação com o trimestre anterior",
-      "Tabela com busca, filtros por consórcio, empresa e faixa de nota, colunas que ordenam e download em CSV",
-      "Destaque, com ícone e texto, para as linhas abaixo de 0,80",
-    ]}
-    fontes={[
-      "relatórios trimestrais do IQT publicados pela SMTR (PDF, guardados sem alteração no repositório)",
-      "cadastro de linhas, consórcios e empresas do data lake da Prefeitura (rj-smtr.cadastro)",
-    ]}
-    observacao="O IQT mede as linhas do sistema atual (SPPO). As linhas que passam para o Sistema Rio serão avaliadas por outro índice, o IDT."
-  />
+  {
+    !dados ? (
+      <section class="chamada chamada--aviso" aria-labelledby="sem-dados">
+        <span class="chamada__rotulo" id="sem-dados">Sem dados no período</span>
+        <p>O robô ainda não leu nenhum relatório do IQT.</p>
+      </section>
+    ) : (
+      <>
+        <div class="chamada">
+          <span class="chamada__rotulo">Como ler</span>
+          <p>
+            O IQT (de 0 a 1) é a média simples de sete notas: atendimento (IA), faixas sem
+            penalidade (IFPA), idade da frota (IMF), regularidade (IR), infrações (ID),
+            ar-condicionado (IAC) e satisfação do usuário (ISU). Quando uma nota é <strong>N.A.</strong>,
+            ela não se aplica ao serviço e fica fora da média. “Serviço” é uma linha ou uma variação dela
+            (noturno, expresso etc.). O significado de cada sigla está no <a href="/glossario/">Glossário</a>.
+          </p>
+          <p>
+            Os números são os publicados pela SMTR, sem alteração. Os dados cobrem de{" "}
+            {trimestreCurto(trimestres[0])} a {trimestreCurto(ultimo)}. O consórcio de cada serviço só consta nos
+            relatórios de 2026 em diante.
+          </p>
+        </div>
+
+        <form class="filtros" id="filtros" role="search" aria-label="Filtrar a tabela" onsubmit="return false">
+          <div>
+            <label for="f-busca">Buscar serviço</label>
+            <input id="f-busca" type="search" placeholder="Ex.: 485 ou SP485" autocomplete="off" />
+          </div>
+          <div>
+            <label for="f-trimestre">Trimestre</label>
+            <select id="f-trimestre">
+              {[...trimestres].reverse().map((t) => (
+                <option value={t} selected={t === ultimo}>{trimestreCurto(t)}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label for="f-faixa">Faixa do IQT</label>
+            <select id="f-faixa">
+              {Object.entries(FAIXAS).map(([valor, rotulo]) => <option value={valor}>{rotulo}</option>)}
+            </select>
+          </div>
+          <div>
+            <label for="f-consorcio">Consórcio</label>
+            <select id="f-consorcio">
+              <option value="">Todos</option>
+              {consorcios.map((c) => <option value={c}>{c}</option>)}
+            </select>
+          </div>
+        </form>
+
+        <div class="barra-tabela">
+          <p id="contagem" aria-live="polite">
+            Mostrando {inicial.length} de {inicial.length} serviços em {trimestreCurto(ultimo)}.
+          </p>
+          <button type="button" class="botao" id="baixar-csv">Baixar tabela em CSV</button>
+        </div>
+
+        <div class="tabela-rolagem tabela-alta">
+          <table id="tabela-linhas">
+            <caption class="visualmente-oculto">Notas do IQT por serviço</caption>
+            <thead>
+              <tr>
+                {colunas.map((c) => (
+                  <th scope="col" class={c.classe} aria-sort="none">
+                    <button type="button" class="ordenar" data-chave={c.chave} title={c.nome}>
+                      {c.nome ? <abbr title={c.nome}>{c.rotulo}</abbr> : c.rotulo}
+                    </button>
+                  </th>
+                ))}
+                <th scope="col" class="num">Variação do IQT</th>
+              </tr>
+            </thead>
+            <tbody set:html={inicial.map((s) => linhaHtml(s, var_.get(`${s.trimestre}|${s.servico}`))).join("")} />
+          </table>
+        </div>
+
+        <p class="nota-de-rodape">
+          Destaque: IQT abaixo de {numeroBR(NOTA_DE_ALERTA)} aparece com ícone ⚠ e a indicação “abaixo de{" "}
+          {numeroBR(NOTA_DE_ALERTA)}”. A variação compara o IQT do mesmo serviço com o trimestre anterior; fica
+          em branco (—) quando o serviço não existia lá. Notas marcadas com * estão acima de 1,00 porque
+          foi assim que a SMTR publicou.
+        </p>
+        <p class="nota-de-rodape">
+          Fonte: relatórios trimestrais do IQT da SMTR, guardados sem alteração no
+          <a href="https://github.com/mandatogvpd/painel-transportes-rio/tree/main/dados/fontes/iqt">repositório do painel</a>.
+          Notas por consórcio e por empresa: <a href="/consorcios/">IQT por consórcio e empresa</a>.
+        </p>
+      </>
+    )
+  }
 </Base>
+
+<script>
+  import {
+    filtrar,
+    linhaHtml,
+    ordenar,
+    paraServicos,
+    trimestreCurto,
+    variacoes,
+    csv,
+    type ChaveOrdem,
+    type Faixa,
+    type Servico,
+  } from "../lib/linhas";
+
+  const tabela = document.getElementById("tabela-linhas");
+  if (tabela) {
+    const corpo = tabela.querySelector("tbody") as HTMLTableSectionElement;
+    const busca = document.getElementById("f-busca") as HTMLInputElement;
+    const seletorTri = document.getElementById("f-trimestre") as HTMLSelectElement;
+    const faixa = document.getElementById("f-faixa") as HTMLSelectElement;
+    const seletorCons = document.getElementById("f-consorcio") as HTMLSelectElement;
+    const contagem = document.getElementById("contagem") as HTMLElement;
+    const botaoCsv = document.getElementById("baixar-csv") as HTMLButtonElement;
+    const cabecalhos = [...tabela.querySelectorAll<HTMLTableCellElement>("thead th")];
+
+    let todos: Servico[] = [];
+    let variacao = new Map<string, number | null>();
+    let ordem: { chave: ChaveOrdem; dir: "asc" | "desc" } = { chave: "servico", dir: "asc" };
+    let atual: Servico[] = [];
+
+    const preencherConsorcios = () => {
+      const anterior = seletorCons.value;
+      const nomes = [
+        ...new Set(
+          todos
+            .filter((s) => s.trimestre === seletorTri.value && s.consorcio)
+            .map((s) => s.consorcio as string),
+        ),
+      ].sort();
+      seletorCons.innerHTML = '<option value="">Todos</option>';
+      for (const n of nomes) seletorCons.add(new Option(n, n));
+      seletorCons.value = nomes.includes(anterior) ? anterior : "";
+      seletorCons.disabled = nomes.length === 0;
+      seletorCons.title = nomes.length === 0 ? "Este trimestre não informa o consórcio de cada serviço" : "";
+    };
+
+    const desenhar = () => {
+      const filtrados = filtrar(todos, {
+        trimestre: seletorTri.value,
+        busca: busca.value,
+        faixa: faixa.value as Faixa,
+        consorcio: seletorCons.value,
+      });
+      atual = ordenar(filtrados, ordem.chave, ordem.dir);
+      const doTrimestre = todos.filter((s) => s.trimestre === seletorTri.value).length;
+      corpo.innerHTML =
+        atual.length === 0
+          ? `<tr><td colspan="${cabecalhos.length}">Nenhum serviço encontrado com esses filtros.</td></tr>`
+          : atual.map((s) => linhaHtml(s, variacao.get(`${s.trimestre}|${s.servico}`))).join("");
+      contagem.textContent = `Mostrando ${atual.length} de ${doTrimestre} serviços em ${trimestreCurto(seletorTri.value)}.`;
+      cabecalhos.forEach((th) => {
+        const chave = th.querySelector<HTMLElement>(".ordenar")?.dataset.chave;
+        th.setAttribute("aria-sort", chave === ordem.chave ? (ordem.dir === "asc" ? "ascending" : "descending") : "none");
+      });
+    };
+
+    tabela.querySelectorAll<HTMLButtonElement>(".ordenar").forEach((b) =>
+      b.addEventListener("click", () => {
+        const chave = b.dataset.chave as ChaveOrdem;
+        // Primeiro clique: texto de A a Z, notas da menor para a maior; segundo clique inverte.
+        ordem = { chave, dir: ordem.chave === chave && ordem.dir === "asc" ? "desc" : "asc" };
+        desenhar();
+      }),
+    );
+    [busca, faixa, seletorCons].forEach((el) => el.addEventListener("input", desenhar));
+    seletorTri.addEventListener("change", () => {
+      preencherConsorcios();
+      desenhar();
+    });
+    botaoCsv.addEventListener("click", () => {
+      const blob = new Blob([csv(atual, variacao)], { type: "text/csv;charset=utf-8" });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = `iqt-${seletorTri.value}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(link.href);
+    });
+
+    // Busca os dados de todos os trimestres. Se falhar, a tabela do build continua valendo.
+    fetch("/dados/iqt/servicos.json")
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((bruto) => {
+        todos = paraServicos(bruto);
+        variacao = variacoes(todos);
+        preencherConsorcios();
+        desenhar();
+      })
+      .catch(() => {
+        document.querySelector(".filtros")?.setAttribute("hidden", "");
+        botaoCsv.hidden = true;
+      });
+  }
+</script>

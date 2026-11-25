@@ -3,6 +3,9 @@
 // pela SMTR; aqui só se organiza a tabela, nada é recalculado.
 import fs from "node:fs";
 import path from "node:path";
+import { paraServicos, trimestresDe, type Bruto, type Servico } from "./linhas";
+
+export { NOTA_DE_ALERTA, numeroBR, trimestreCurto } from "./linhas";
 
 export type Nivel = "consorcio" | "sociedade";
 
@@ -21,9 +24,6 @@ export interface Tabela {
   trimestres: string[]; // do mais antigo ao mais recente
   linhas: Linha[]; // da maior nota à menor no último trimestre
 }
-
-/** Abaixo disso a nota é destacada (com ícone e texto, nunca só com cor). */
-export const NOTA_DE_ALERTA = 0.8;
 
 export function lerTabela(nivel: Nivel): Tabela | null {
   const arquivo = path.resolve(process.cwd(), "public", "dados", "iqt", `por_${nivel}.json`);
@@ -62,16 +62,6 @@ export function lerTabela(nivel: Nivel): Tabela | null {
   return { trimestres: ordem, linhas };
 }
 
-export function numeroBR(valor: number, casas = 2): string {
-  return valor.toLocaleString("pt-BR", { minimumFractionDigits: casas, maximumFractionDigits: casas });
-}
-
-/** "2T/2026": curto, para cabeçalho de coluna. */
-export function trimestreCurto(codigo: string): string {
-  const [ano, tri] = codigo.split("T");
-  return `${tri}T/${ano}`;
-}
-
 /**
  * Variação entre os dois últimos trimestres, em pontos de nota (a diferença das notas de duas
  * casas publicadas, arredondada para evitar ruído de ponto flutuante).
@@ -82,4 +72,14 @@ export function variacao(linha: Linha, trimestres: string[]): number | null {
   const anterior = linha.porTrimestre[trimestres[trimestres.length - 2]];
   if (!atual || !anterior) return null;
   return Math.round((atual.iqt - anterior.iqt) * 100) / 100;
+}
+
+/** Todas as notas por serviço (7 indicadores e IQT), de todos os trimestres lidos. */
+export function lerServicos(): { servicos: Servico[]; trimestres: string[]; nomes: Record<string, string> } | null {
+  const pasta = path.resolve(process.cwd(), "public", "dados", "iqt");
+  const arquivo = path.join(pasta, "servicos.json");
+  if (!fs.existsSync(arquivo)) return null;
+  const servicos = paraServicos(JSON.parse(fs.readFileSync(arquivo, "utf-8")) as Bruto);
+  const nomes = JSON.parse(fs.readFileSync(path.join(pasta, "indicadores.json"), "utf-8")) as Record<string, string>;
+  return { servicos, trimestres: trimestresDe(servicos), nomes };
 }

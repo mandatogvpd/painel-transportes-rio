@@ -30,8 +30,8 @@ export const grupos: Grupo[] = [
       {
         rotulo: "Nota das linhas (IQT)",
         href: "/qualidade/",
-        resumo: "A nota trimestral de cada linha de ônibus, com consórcio e empresa.",
-        pronta: false,
+        resumo: "A nota trimestral de cada linha de ônibus, com as sete notas que a compõem.",
+        pronta: true,
       },
       {
         rotulo: "IQT por consórcio e empresa",
@@ -42,8 +42,8 @@ export const grupos: Grupo[] = [
       {
         rotulo: "Rankings",
         href: "/rankings/",
-        resumo: "Piores e melhores linhas, consórcios e empresas em cada indicador.",
-        pronta: false,
+        resumo: "Os 10 piores e os 10 melhores serviços na nota geral e em cada indicador.",
+        pronta: true,
       },
     ],
   },
