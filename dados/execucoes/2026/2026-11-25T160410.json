@@ -1,0 +1,20 @@
+{
+  "inicio": "2026-11-25T16:04:10-03:00",
+  "fim": "2026-11-25T16:04:13-03:00",
+  "gb_lidos": 0.0,
+  "fontes": [
+    {
+      "fonte": "cadastro_servicos",
+      "tipo": "retrato",
+      "situacao": "ok",
+      "periodo": "",
+      "novos": 1,
+      "alterados": 0,
+      "iguais": 0,
+      "sem_dados": [],
+      "retidos": [],
+      "mensagens": [],
+      "linhas": 4147
+    }
+  ]
+}
