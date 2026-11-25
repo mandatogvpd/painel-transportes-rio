@@ -16,9 +16,10 @@ Em situação normal, ninguém precisa fazer nada: o robô roda sozinho e o site
 
 ## Saiu um IQT novo
 
-O robô procura toda segunda-feira. Para não esperar: baixe o PDF no site da SMTR e envie para
-`dados/fontes/iqt/` pelo GitHub (**Add file → Upload files**). O fluxo **IQT** roda na hora.
-Confira no resumo da execução se o número de linhas lidas faz sentido.
+O site da SMTR bloqueia o download pelo robô (ver `docs/FONTES.md`), então o PDF novo precisa ser
+enviado à mão: baixe no site da SMTR pelo navegador e envie para `dados/fontes/iqt/` pelo GitHub
+(**Add file → Upload files**). O fluxo **IQT** roda na hora e lê o arquivo.
+Confira no topo da execução (anotação "IQT") se o número de serviços lidos faz sentido.
 
 ## Recarregar um período
 

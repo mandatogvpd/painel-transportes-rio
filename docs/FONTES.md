@@ -27,9 +27,14 @@ Todas as fontes diárias começam em 01/10/2024 (início do 4T/2024, linha de ba
 ## Relatórios do IQT (PDF)
 
 Publicados pela SMTR em `transportes.prefeitura.rio`. Os originais ficam em `dados/fontes/iqt/`;
-os endereços conhecidos estão em `dados/fontes/iqt/urls.txt`. O robô também procura relatórios
-novos na API pública do site (WordPress). Se o site bloquear o download, basta enviar o PDF para
-a pasta pelo GitHub.
+os endereços conhecidos estão em `dados/fontes/iqt/urls.txt`.
+
+**O download automático não funciona.** Em 25/11/2025 o site da SMTR respondeu "Requisição
+Negada" (uma página de 242 bytes no lugar do PDF) para o robô do GitHub, em todos os endereços.
+Os servidores do GitHub são bloqueados pelo site; não há ajuste legítimo do robô que contorne isso.
+O caminho é manual: uma pessoa baixa o PDF pelo navegador e envia para `dados/fontes/iqt/`.
+O robô só lê o que está na pasta (toda segunda e a cada envio). Como são 4 relatórios por ano,
+o esforço é pequeno.
 
 Conferências feitas em cada PDF: pelo menos 200 linhas lidas, todas as notas entre 0 e 1,
 nenhuma linha repetida com valores diferentes e IQT igual à média simples dos indicadores (com
