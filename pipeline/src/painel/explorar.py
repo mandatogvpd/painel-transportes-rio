@@ -96,9 +96,11 @@ def subsidio(cliente) -> list[str]:
               COUNT(*) AS viagens,
               COUNTIF(indicador_viagem_dentro_limite) AS viagens_dentro_limite,
               ROUND(SUM(distancia_planejada), 2) AS km,
-              ROUND(SUM(IF(indicador_viagem_dentro_limite, distancia_planejada, 0)), 2) AS km_dentro,
+              ROUND(SUM(IF(indicador_viagem_dentro_limite, distancia_planejada, 0)), 2)
+                AS km_dentro,
               ROUND(SUM(distancia_planejada * subsidio_km), 2) AS f1_km_x_subsidio,
-              ROUND(SUM(IF(indicador_viagem_dentro_limite, distancia_planejada * subsidio_km, 0)), 2)
+              ROUND(SUM(IF(indicador_viagem_dentro_limite,
+                distancia_planejada * subsidio_km, 0)), 2)
                 AS f2_so_dentro_limite,
               ROUND(SUM(distancia_planejada * subsidio_km_teto), 2) AS f3_km_x_teto,
               ROUND(SUM(IF(indicador_viagem_dentro_limite, distancia_planejada * subsidio_km,
