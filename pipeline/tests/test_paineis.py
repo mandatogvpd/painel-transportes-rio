@@ -132,6 +132,7 @@ def test_fiscalizacao_resume_autuacoes_e_lacres(tmp_path):
             [
                 {
                     "data": d,
+                    "modo": modo,
                     "servico": "100",
                     "infracao": "123",
                     "situacao": "Pago",
@@ -139,8 +140,27 @@ def test_fiscalizacao_resume_autuacoes_e_lacres(tmp_path):
                     "valor": 100.0,
                     "pagas": 2,
                 }
+                for modo in ("ONIBUS", "TAXI")  # táxi não é transporte público: fica de fora
             ],
         )
+    # Dia gravado antes da coluna `modo` (misturava táxi): também fica de fora.
+    antigo = _dias(3)[2]
+    _gravar(
+        tmp_path,
+        "autuacoes_servico_dia",
+        antigo,
+        [
+            {
+                "data": antigo,
+                "servico": "100",
+                "infracao": "1",
+                "situacao": "Pago",
+                "autuacoes": 9,
+                "valor": 9.0,
+                "pagas": 9,
+            }
+        ],
+    )
     historico.gravar_retrato(
         "lacres",
         FIM,

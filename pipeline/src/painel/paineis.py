@@ -217,10 +217,18 @@ def subsidio(base: Path) -> dict[str, dict]:
 # ---------------------------------------------------------------- fiscalização
 
 
+MODOS_TRANSPORTE_PUBLICO = ["ONIBUS", "BRT", "STPL", "COMPLEMENTAR", "ESPECIAL COMPLEMENTA"]
+
+
 def fiscalizacao(base: Path) -> dict[str, dict]:
     saida: dict[str, dict] = {}
     t, inicio, fim = _ler("autuacoes_servico_dia", base)
     if t is not None:
+        # Só transporte público. Arquivos antigos (sem a coluna `modo`) misturavam táxi, frete e
+        # escolar: ficam de fora até a fonte devolver o dia já com o modo.
+        if "modo" not in t.column_names:
+            t = t.append_column("modo", pa.nulls(t.num_rows, pa.string()))
+        t = t.filter(pc.is_in(t["modo"], pa.array(MODOS_TRANSPORTE_PUBLICO)))
         com_mes = _com_mes(t)
         valores = ["autuacoes", "valor", "pagas"]
         saida["fiscalizacao/autuacoes_mensal.json"] = {
