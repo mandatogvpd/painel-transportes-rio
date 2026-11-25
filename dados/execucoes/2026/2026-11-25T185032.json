@@ -1,0 +1,20 @@
+{
+  "inicio": "2026-11-25T18:50:32-03:00",
+  "fim": "2026-11-25T18:51:18-03:00",
+  "gb_lidos": 1.835,
+  "fontes": [
+    {
+      "fonte": "jae_hexagono_linha_dia",
+      "tipo": "diaria",
+      "situacao": "ok",
+      "periodo": "2026-10-25 a 2026-11-24",
+      "novos": 31,
+      "alterados": 0,
+      "iguais": 0,
+      "sem_dados": [],
+      "retidos": [],
+      "mensagens": [],
+      "linhas": 788740
+    }
+  ]
+}
