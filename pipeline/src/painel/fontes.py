@@ -131,19 +131,22 @@ FONTES: tuple[Fonte, ...] = (
         observacoes=("A apuração é revista; os últimos 60 dias são relidos a cada execução.",),
     ),
     Fonte(
-        nome="subsidio_glosa_servico_dia",
-        descricao="Viagens remuneradas por linha e dia e valor glosado por tecnologia do ônibus",
+        nome="subsidio_valor_servico_dia",
+        descricao="Subsídio apurado por linha e dia (reconstruído com a regra da SMTR) e glosas",
         tipo="diaria",
         tabelas_origem=("rj-smtr.dashboard_subsidio_sppo.viagens_remuneradas",),
         chaves=("data", "servico"),
-        obrigatorias=("data", "servico", "viagens"),
-        coluna_volume="viagens",
+        obrigatorias=("data", "servico", "viagens_apuradas", "valor_apurado"),
+        coluna_volume="viagens_apuradas",
         inicio=INICIO_PADRAO,
         janela_revisao_dias=60,
         defasagem_dias=1,
         lote_dias=31,
         frequencia="quinzenal (apuração)",
-        observacoes=("A apuração é revista; os últimos 60 dias são relidos a cada execução.",),
+        observacoes=(
+            "Valor apurado = distância x subsídio por km das viagens dentro do limite, a regra "
+            "da SMTR; conferido com o Painel Subsídios oficial. Não desconta as penalidades.",
+        ),
     ),
     Fonte(
         nome="autuacoes_servico_dia",

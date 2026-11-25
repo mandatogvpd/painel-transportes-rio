@@ -14,7 +14,7 @@ para listar.
 | `jae_linha_tipo_dia` | `rj-smtr.bilhetagem.passageiro_hora` | diária | 10 dias | Gratuidade, integração, meios de pagamento |
 | `jae_receita_dia` | `rj-smtr.financeiro.bilhetagem_servico_operador_dia` | diária | 30 dias | Receita das passagens |
 | `subsidio_operacao_servico_dia` | `rj-smtr.subsidio.percentual_operacao_faixa_horaria` | diária | 60 dias | Subsídio (quilometragem rodada) |
-| `subsidio_glosa_servico_dia` | `rj-smtr.dashboard_subsidio_sppo.viagens_remuneradas` | diária | 60 dias | Subsídio (valor glosado) |
+| `subsidio_valor_servico_dia` | `rj-smtr.dashboard_subsidio_sppo.viagens_remuneradas` | diária | 60 dias | Subsídio (valor apurado e glosa) |
 | `autuacoes_servico_dia` | `rj-smtr.monitoramento.autuacao_disciplinar_historico` | diária | 90 dias | Fiscalização, rankings |
 | `viagens_servico_dia` | `rj-smtr.monitoramento.viagem_valida` | diária | 15 dias | Fiscalização, Sistema Rio |
 | `lacres` | `rj-smtr.monitoramento.veiculo_fiscalizacao_lacre` | retrato | — | Fiscalização |
@@ -62,13 +62,14 @@ divisão dos serviços compartilhados.
 
 ## Cuidados conhecidos
 
-- **Subsídio:** a tabela com o valor total apurado (`dashboard_subsidio_sppo_v2.sumario_faixa_servico_dia_pagamento`)
-  não é pública (`403`), e as tabelas `dashboard_subsidio_sppo.sumario_servico_dia*` terminam em
-  16/08/2024. O painel usa as que chegam até hoje: `subsidio.percentual_operacao_faixa_horaria`
-  (quilometragem planejada e rodada por faixa horária, com o POF) e
-  `dashboard_subsidio_sppo.viagens_remuneradas` (viagens e valor glosado por tecnologia).
-  **O valor total pago por linha não está publicado nessas tabelas** e não será estimado: o painel só
-  mostra números que as tabelas trazem. A aba Subsídio mostra, por ora, quilometragem e glosa.
+- **Subsídio:** a tabela oficial com o valor pago (`dashboard_subsidio_sppo_v2`) não é pública (`403`), e as
+  tabelas abertas `dashboard_subsidio_sppo.sumario_servico_dia*` terminam em 16/08/2024. O painel
+  **reconstrói o valor apurado** com a regra da SMTR (documentada no código aberto da Secretaria):
+  soma de `distancia_planejada x subsidio_km` das viagens com `indicador_viagem_dentro_limite` em
+  `dashboard_subsidio_sppo.viagens_remuneradas`. Conferência: serviço 100 em 31/10/2026 dá
+  R$ 7.153,59, 242 viagens e 3.651,21 km, iguais ao Painel Subsídios da SMTR (visto em 25/11/2026).
+  As **penalidades** por faixa horária (POF até 60%) não estão em reais nas tabelas públicas: o painel
+  mostra quantas faixas ficaram abaixo de 60% (`subsidio_operacao_servico_dia`), sem estimar o valor.
 - **Hexágonos do mapa:** a fonte `hexagonos` foi retirada. A tabela `rj-smtr.br_rj_riodejaneiro_geo.h3_res9`
   é uma view sobre `rj-smtr-staging`, que o robô não pode ler (`403`). O desenho de cada hexágono sai do
   `tile_id` (índice H3), que já vem nos embarques, sem precisar dessa tabela.
