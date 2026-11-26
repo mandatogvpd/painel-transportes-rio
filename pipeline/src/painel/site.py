@@ -45,7 +45,7 @@ _NAO_OPERA = "BILHETE DIGITAL"
 
 
 def nome_curto_empresa(nome: str) -> str:
-    """'AUTO VIACAO JABOUR LTDA.' -> 'Auto Viação Jabour': sem sufixo jurídico, em caixa de título."""
+    """'AUTO VIACAO JABOUR LTDA.' -> 'Auto Viação Jabour' (sem sufixo jurídico, caixa de título)."""
     texto = " ".join(nome.split())
     anterior = None
     while anterior != texto:
@@ -183,6 +183,17 @@ def preparar(raiz: Path | None = None, destino: Path | None = None) -> list[str]
     for caminho, dados in paineis.preparar(raiz / "dados" / "historico").items():
         _json(destino / caminho, dados)
         feitos.append(f"{caminho} ({len(dados.get('linhas', []))} linhas)")
+
+    # Contorno completo dos bairros: só para o build ligar cada hexágono ao seu bairro.
+    # Fica fora de site/public (não é publicado) e fora do Git (.cache/).
+    cache_build = raiz / "site" / ".cache"
+    completos = paineis.bairros_completos(raiz / "dados" / "historico")
+    arquivo_completo = cache_build / "bairros_completo.json"
+    if completos:
+        _json(arquivo_completo, completos)
+        feitos.append("site/.cache/bairros_completo.json (só para o build, não publicado)")
+    elif arquivo_completo.exists():
+        arquivo_completo.unlink()
 
     # USO INTERNO: só no computador do gabinete, nunca no build da publicação (GitHub).
     pasta_interna = raiz / "dados-sensiveis" / "frota"

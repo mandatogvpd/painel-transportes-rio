@@ -581,6 +581,21 @@ def _anel(texto: str) -> list[list[float]]:
 
 def _bairros(base: Path) -> dict | None:
     """Contorno de cada bairro (polígonos simplificados) com a região e a subprefeitura."""
+    return _contornos(base, simplificar=True)
+
+
+def bairros_completos(base: Path) -> dict | None:
+    """Contorno de cada bairro SEM simplificar (só para ligar hexágono → bairro no build).
+
+    O desenho do mapa usa o contorno leve de `_bairros`; mas qual bairro recebe cada hexágono
+    precisa do contorno completo, senão os hexágonos perto da divisa trocam de bairro e os
+    totais deixam de bater com a consulta no BigQuery (`ST_CONTAINS`). Este arquivo é grande e
+    não vai para o site publicado: fica em site/.cache (ignorado pelo Git).
+    """
+    return _contornos(base, simplificar=False)
+
+
+def _contornos(base: Path, simplificar: bool) -> dict | None:
     import re
 
     tabela = historico.ultimo_retrato("bairros", base)
@@ -592,7 +607,12 @@ def _bairros(base: Path) -> dict | None:
         poligonos = []
         # Cada polígono do WKT: ((anel externo), (buraco), ...). Só o anel externo é usado.
         for bloco in re.findall(r"\(\(([^()]+)\)", wkt):
-            anel = _anel(bloco)
+            if simplificar:
+                anel = _anel(bloco)
+            else:
+                anel = [
+                    [round(float(v), 6) for v in p.split()] for p in bloco.split(",") if p.strip()
+                ]
             if len(anel) >= 3:
                 poligonos.append(anel)
         if poligonos:

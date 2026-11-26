@@ -470,8 +470,18 @@ ORDER BY q;
       usa a função pública da CARTO (`carto-os.carto.H3_CENTER`).
     - Se o BigQuery recusar a função (por região ou permissão), a conferência por bairro não dá
       para ser feita só no BigQuery.
-    - O site usa o contorno dos bairros simplificado (precisão de cerca de 15 m), então um
-      hexágono bem na divisa pode cair no bairro vizinho.
+    - Para **desenhar** os bairros, o site usa um contorno simplificado (precisão de cerca de
+      15 m). Para **decidir de qual bairro é cada hexágono**, usa o contorno completo, o mesmo
+      critério do `ST_CONTAINS` acima. (Até 26/11/2026 usava o simplificado também, e hexágonos
+      na divisa trocavam de bairro.)
+    - **Use no `DECLARE` as mesmas datas que o mapa mostra** ("Validações no Jaé de … a …"). O
+      site se atualiza todo dia, e o período anda um dia por vez.
+    - **Diferença de 1 ou 2 por bairro é arredondamento e pode ser ignorada.** O arquivo do mapa
+      guarda a média de cada hexágono com 1 casa decimal e o gráfico soma esses valores; a
+      consulta soma o valor exato e arredonda no fim. Ex.: Barra da Tijuca deu 148.238 no SQL e
+      148.239 no gráfico (soma exata 148.238,1; soma dos hexágonos arredondados 148.238,8).
+    - Os dias mais recentes ainda recebem transações atrasadas; o robô relê os últimos 10 dias,
+      então o BigQuery pode estar um pouco à frente do site.
 
 ```sql
 DECLARE inicio DATE DEFAULT '2026-10-28';

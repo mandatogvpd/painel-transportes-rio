@@ -4,6 +4,8 @@ import Base from "../layouts/Base.astro";
 import Cartoes from "../components/Cartoes.astro";
 import MapaCalor from "../components/ilhas/MapaCalor.jsx";
 import { cellToBoundary, cellToLatLng } from "h3-js";
+import fs from "node:fs";
+import path from "node:path";
 import { compacto, inteiro, lerResumo, percentual, periodoBR, registros } from "../lib/paineis";
 
 const resumo = lerResumo("mapa/hexagonos.json");
@@ -38,14 +40,37 @@ const dentro = (lng: number, lat: number, anel: number[][]) => {
   }
   return d;
 };
-const caixas = bairrosBrutos.map((b) => {
-  const p = b.poligonos.flat();
-  return [Math.min(...p.map((q) => q[0])), Math.max(...p.map((q) => q[0])), Math.min(...p.map((q) => q[1])), Math.max(...p.map((q) => q[1]))];
+// Qual bairro recebe o hexágono usa o contorno COMPLETO (gerado no build em site/.cache, fora do
+// site publicado), igual ao ST_CONTAINS do BigQuery. O contorno leve (~15 m de tolerância) serve só
+// para desenhar: com ele, hexágonos perto da divisa trocavam de bairro e os totais não batiam.
+// Sem o arquivo completo, cai no contorno leve.
+const completoPorId = new Map<string, number[][][]>();
+try {
+  const arquivo = path.resolve(process.cwd(), ".cache", "bairros_completo.json");
+  if (fs.existsSync(arquivo)) {
+    for (const b of JSON.parse(fs.readFileSync(arquivo, "utf-8")).bairros as { id: string; poligonos: number[][][] }[]) {
+      completoPorId.set(b.id, b.poligonos);
+    }
+  }
+} catch {
+  completoPorId.clear();
+}
+const contornoDeBusca = bairrosBrutos.map((b) => completoPorId.get(b.id) ?? b.poligonos);
+const caixas = contornoDeBusca.map((polis) => {
+  const p = polis.flat();
+  let [minX, maxX, minY, maxY] = [Infinity, -Infinity, Infinity, -Infinity];
+  for (const q of p) {
+    if (q[0] < minX) minX = q[0];
+    if (q[0] > maxX) maxX = q[0];
+    if (q[1] < minY) minY = q[1];
+    if (q[1] > maxY) maxY = q[1];
+  }
+  return [minX, maxX, minY, maxY];
 });
 const bairroDe = (lat: number, lng: number) =>
   bairrosBrutos.findIndex(
-    (b, i) =>
-      lng >= caixas[i][0] && lng <= caixas[i][1] && lat >= caixas[i][2] && lat <= caixas[i][3] && b.poligonos.some((p) => dentro(lng, lat, p)),
+    (_, i) =>
+      lng >= caixas[i][0] && lng <= caixas[i][1] && lat >= caixas[i][2] && lat <= caixas[i][3] && contornoDeBusca[i].some((p) => dentro(lng, lat, p)),
   );
 
 const hexs = hexsBrutos.map((h) => {
