@@ -49,6 +49,32 @@ def test_selecionar():
         selecionar("nao_existe")
 
 
+def test_nome_curto_de_empresa():
+    assert site.nome_curto_empresa("AUTO VIACAO JABOUR LTDA.") == "Auto Viação Jabour"
+    assert site.nome_curto_empresa("EMPRESA DE TRANSPORTE BRASO LISBOA LTDA.") == "Empresa de Transporte Braso Lisboa"
+    assert site.nome_curto_empresa("TRANSURB S/A") == "Transurb"
+    assert site.nome_curto_empresa("GIRE  TRANSPORTES LTDA") == "Gire Transportes"
+
+
+def test_empresas_por_servico_ignora_bilhetagem_e_vinculos_encerrados():
+    base = config.HISTORICO
+    tabela = pa.table(
+        {
+            "servico_jae": ["100", "100", "100", "200", "300"],
+            "empresa": [
+                "AUTO VIACAO JABOUR LTDA.",
+                "CBD BILHETE DIGITAL S/A",
+                "EXPRESSO RECREIO LTDA",
+                "VIACAO ANTIGA S.A.",
+                None,
+            ],
+            "data_fim_validade": [None, None, None, "2025-01-01", None],
+        }
+    )
+    historico.gravar_retrato("cadastro_servico_operadora", date(2026, 11, 26), tabela, ("servico_jae",))
+    assert site.empresas_por_servico(base) == {"100": "Auto Viação Jabour; Expresso Recreio"}
+
+
 def test_preparar_site_gera_meta_e_iqt():
     historico.gravar_dia(
         "jae_mapa_resumo_dia",

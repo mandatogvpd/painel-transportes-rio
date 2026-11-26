@@ -12,6 +12,8 @@ export interface Servico {
   trimestre: string;
   servico: string;
   consorcio: string | null;
+  /** Empresas que operam o serviço hoje (cadastro da SMTR), separadas por "; ". Não vem do IQT. */
+  empresas: string | null;
   km: number | null;
   notas: Record<Chave, number | null>;
 }
@@ -26,6 +28,7 @@ export function paraServicos(bruto: Bruto): Servico[] {
   const iTri = col("trimestre");
   const iServ = col("servico");
   const iCons = col("consorcio"); // só existe de 2026 em diante
+  const iEmp = col("empresas");
   const iKm = col("km_planejada");
   const iNotas = [...INDICADORES, "iqt" as const].map((c) => [c, col(c)] as const);
   return bruto.linhas.map((l) => {
@@ -35,6 +38,7 @@ export function paraServicos(bruto: Bruto): Servico[] {
       trimestre: String(l[iTri]),
       servico: String(l[iServ]),
       consorcio: iCons >= 0 && l[iCons] ? String(l[iCons]) : null,
+      empresas: iEmp >= 0 && l[iEmp] ? String(l[iEmp]) : null,
       km: l[iKm] === null || l[iKm] === undefined ? null : Number(l[iKm]),
       notas,
     };
@@ -95,13 +99,15 @@ export function filtrar(servicos: Servico[], f: Filtro): Servico[] {
   return servicos.filter(
     (s) =>
       s.trimestre === f.trimestre &&
-      (busca === "" || s.servico.toLowerCase().includes(busca)) &&
+      (busca === "" ||
+        s.servico.toLowerCase().includes(busca) ||
+        (s.empresas ?? "").toLowerCase().includes(busca)) &&
       naFaixa(s.notas.iqt, f.faixa) &&
       (f.consorcio === "" || s.consorcio === f.consorcio),
   );
 }
 
-export type ChaveOrdem = "servico" | "consorcio" | "km" | "variacao" | Chave;
+export type ChaveOrdem = "servico" | "consorcio" | "empresas" | "km" | "variacao" | Chave;
 
 function valorDe(
   s: Servico,
@@ -110,6 +116,7 @@ function valorDe(
 ): string | number | null {
   if (chave === "servico") return s.servico;
   if (chave === "consorcio") return s.consorcio;
+  if (chave === "empresas") return s.empresas;
   if (chave === "km") return s.km;
   if (chave === "variacao") return variacao?.get(`${s.trimestre}|${s.servico}`) ?? null;
   return s.notas[chave];
@@ -190,6 +197,7 @@ export function linhaHtml(s: Servico, variacao: number | null | undefined): stri
   return (
     `<tr><th scope="row" class="sigla">${esc(s.servico)}</th>` +
     `<td>${s.consorcio ? esc(s.consorcio) : '<span title="o relatório deste trimestre não informa o consórcio">—</span>'}</td>` +
+    `<td>${s.empresas ? esc(s.empresas) : '<span title="o cadastro da SMTR não informa a empresa deste serviço">—</span>'}</td>` +
     `<td class="num">${s.km === null ? "—" : numeroBR(s.km)}</td>` +
     notas +
     `<td class="num">${celulaNota(s.notas.iqt, true)}</td>` +
@@ -203,13 +211,14 @@ export function linhaHtml(s: Servico, variacao: number | null | undefined): stri
 export function csv(lista: Servico[], variacao: Map<string, number | null>): string {
   const campo = (v: string | number | null) => (v === null ? "" : String(v));
   const num = (v: number | null) => (v === null ? "N.A." : numeroBR(v).replace(".", ""));
-  const cab = ["trimestre", "servico", "consorcio", "km_planejada", ...INDICADORES.map((i) => i.toUpperCase()), "IQT", "variacao_iqt"];
+  const cab = ["trimestre", "servico", "consorcio", "empresas", "km_planejada", ...INDICADORES.map((i) => i.toUpperCase()), "IQT", "variacao_iqt"];
   const linhas = lista.map((s) => {
     const v = variacao.get(`${s.trimestre}|${s.servico}`);
     return [
       s.trimestre,
       s.servico,
       campo(s.consorcio),
+      campo(s.empresas),
       s.km === null ? "" : numeroBR(s.km).replace(/\./g, ""),
       ...INDICADORES.map((i) => num(s.notas[i])),
       num(s.notas.iqt),

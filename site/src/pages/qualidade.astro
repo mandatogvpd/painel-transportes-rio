@@ -39,6 +39,7 @@ const nomes = dados?.nomes ?? {};
 const colunas = [
   { chave: "servico", rotulo: "Serviço", classe: "" },
   { chave: "consorcio", rotulo: "Consórcio", classe: "" },
+  { chave: "empresas", rotulo: "Empresa", classe: "", nome: "Empresas que operam o serviço hoje, segundo o cadastro da SMTR" },
   { chave: "km", rotulo: "Km planejada", classe: "num" },
   ...INDICADORES.map((c) => ({ chave: c, rotulo: c.toUpperCase(), classe: "num", nome: nomes[c] })),
   { chave: "iqt", rotulo: "IQT", classe: "num", nome: "Índice de Qualidade de Transportes" },
@@ -223,8 +224,8 @@ const siglas = INDICADORES.map((c) => c.toUpperCase());
         <h2 id="tabela">Todas as linhas</h2>
         <form class="filtros" id="filtros" role="search" aria-label="Filtrar a tabela" onsubmit="return false">
           <div>
-            <label for="f-busca">Buscar serviço</label>
-            <input id="f-busca" type="search" placeholder="Ex.: 485 ou SP485" autocomplete="off" />
+            <label for="f-busca">Buscar serviço ou empresa</label>
+            <input id="f-busca" type="search" placeholder="Ex.: 485, SP485 ou Jabour" autocomplete="off" />
           </div>
           <div>
             <label for="f-trimestre">Trimestre</label>
@@ -298,6 +299,12 @@ const siglas = INDICADORES.map((c) => c.toUpperCase());
             indicação “abaixo de {numeroBR(NOTA_DE_ALERTA)}”. A variação compara o IQT do mesmo serviço com o
             trimestre anterior; fica em branco (—) quando o serviço não existia lá. Notas marcadas com *
             estão acima de 1,00 porque foi assim que a SMTR publicou.
+          </p>
+          <p class="nota-de-rodape">
+            <strong>Empresa:</strong> não faz parte do relatório do IQT. Vem do cadastro de serviços e
+            operadoras da SMTR e mostra quem opera o serviço <em>hoje</em>, em todos os trimestres. Quando
+            há mais de uma empresa, todas aparecem separadas por ponto e vírgula. Os nomes foram
+            abreviados (sem “Ltda.” e “S.A.”). “—” indica serviço sem empresa no cadastro.
           </p>
           <p class="nota-de-rodape">
             <strong>Fonte:</strong> relatórios trimestrais do IQT da SMTR, guardados sem alteração no

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 from datetime import datetime
 from pathlib import Path
@@ -34,6 +35,53 @@ def _colunar(tabela: pa.Table) -> dict:
         "colunas": tabela.column_names,
         "linhas": [list(r.values()) for r in tabela.to_pylist()],
     }
+
+
+_SUFIXOS_JURIDICOS = re.compile(r"[\s,]+(LTDA\.?|S\.?\s?/?\s?A\.?|ME|EPP|EIRELI)\s*$", re.I)
+_PALAVRAS_MIUDAS = {"de", "da", "do", "das", "dos", "e"}
+_ACENTOS = {"viacao": "Viação", "gracas": "Graças", "maritimos": "Marítimos"}
+# Empresa de bilhetagem (Jaé): aparece em quase toda linha do cadastro, mas não opera ônibus.
+_NAO_OPERA = "BILHETE DIGITAL"
+
+
+def nome_curto_empresa(nome: str) -> str:
+    """'AUTO VIACAO JABOUR LTDA.' -> 'Auto Viação Jabour': sem sufixo jurídico, em caixa de título."""
+    texto = " ".join(nome.split())
+    anterior = None
+    while anterior != texto:
+        anterior = texto
+        texto = _SUFIXOS_JURIDICOS.sub("", texto)
+    palavras = []
+    for i, palavra in enumerate(texto.split(" ")):
+        chave = palavra.lower()
+        if chave in _ACENTOS:
+            palavras.append(_ACENTOS[chave])
+        elif i > 0 and chave in _PALAVRAS_MIUDAS:
+            palavras.append(chave)
+        else:
+            palavras.append(palavra.capitalize())
+    return " ".join(palavras)
+
+
+def empresas_por_servico(base: Path) -> dict[str, str]:
+    """Empresas que operam cada serviço hoje, pelo cadastro da SMTR (versão mais recente).
+
+    Só vínculos vigentes (sem data de fim). O código do serviço na Jaé é o mesmo do IQT.
+    Serviços com mais de uma empresa trazem todas, em ordem alfabética, separadas por "; ".
+    """
+    arquivos = historico.retratos("cadastro_servico_operadora", base)
+    if not arquivos:
+        return {}
+    tabela = pq.read_table(arquivos[-1], columns=["servico_jae", "empresa", "data_fim_validade"])
+    por_servico: dict[str, set[str]] = {}
+    for linha in tabela.to_pylist():
+        empresa = linha["empresa"]
+        if linha["data_fim_validade"] is not None or not empresa or not linha["servico_jae"]:
+            continue
+        if _NAO_OPERA in empresa.upper():
+            continue
+        por_servico.setdefault(linha["servico_jae"], set()).add(nome_curto_empresa(empresa))
+    return {s: "; ".join(sorted(e)) for s, e in por_servico.items()}
 
 
 def _ultima_execucao(raiz: Path) -> dict | None:
@@ -112,6 +160,12 @@ def preparar(raiz: Path | None = None, destino: Path | None = None) -> list[str]
         if "consorcio" in tabela.column_names:
             colunas.append("consorcio")
         tabela = tabela.select([*colunas, "km_planejada", *INDICADORES, "iqt"])
+        # Empresa de cada serviço (cadastro da SMTR, situação atual): não vem do relatório do IQT.
+        empresas = empresas_por_servico(raiz / "dados" / "historico")
+        tabela = tabela.append_column(
+            "empresas",
+            pa.array([empresas.get(s) for s in tabela["servico"].to_pylist()], pa.string()),
+        )
         _json(destino / "iqt" / "servicos.json", _colunar(tabela))
         _json(destino / "iqt" / "indicadores.json", NOME_INDICADORES)
         feitos.append(f"iqt/servicos.json ({tabela.num_rows} linhas)")
