@@ -10,8 +10,7 @@ credentials*.json
 service-account*.json
 
 # Dados que podem conter informações pessoais
-dados-sensiveis/
-dados-brutos/
+
 *.sqlite
 *.db
 *.csv
