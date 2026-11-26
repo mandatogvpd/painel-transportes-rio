@@ -33,7 +33,7 @@ export function Segmentos({ opcoes, valor, aoMudar, nome, rotulo }) {
         {opcoes.map(o => {
           const ativo = o.valor === valor;
           return (
-            <button key={o.valor} type="button" role="radio" aria-checked={ativo} className="segmentos__opcao" onClick={() => aoMudar(o.valor)}>
+            <button key={o.valor} type="button" role="radio" aria-checked={ativo} className="segmentos__opcao" onClick={() => aoMudar(o.valor)} title={o.dica}>
               {ativo && <motion.span layoutId={`segmento-${nome}`} className="segmentos__fundo" transition={MOLA} />}
               <span className="segmentos__texto">{o.rotulo}</span>
             </button>

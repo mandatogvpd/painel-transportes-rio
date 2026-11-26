@@ -2,6 +2,7 @@
 import {
   Alert02Icon,
   Analytics01Icon,
+  ArrowDataTransferHorizontalIcon,
   BookOpen01Icon,
   Building03Icon,
   Bus01Icon,
@@ -23,6 +24,7 @@ export const ICONE_ABA: Record<string, unknown> = {
   "/qualidade/": StarIcon,
   "/consorcios/": Building03Icon,
   "/rankings/": RankingIcon,
+  "/comparar/": ArrowDataTransferHorizontalIcon,
   "/mapa-de-calor/": FireIcon,
   "/demanda/": UserGroupIcon,
   "/gratuidade-e-integracao/": TicketStarIcon,
@@ -37,7 +39,7 @@ export const ICONE_ABA: Record<string, unknown> = {
 export const ICONE_GRUPO: Record<string, unknown> = {
   Início: Home01Icon,
   Qualidade: StarIcon,
-  Uso: MapsLocation01Icon,
+  Passageiros: MapsLocation01Icon,
   "Dinheiro e fiscalização": MoneyBag02Icon,
   "Entenda os dados": Analytics01Icon,
 };

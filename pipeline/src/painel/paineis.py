@@ -15,7 +15,7 @@ from pathlib import Path
 import pyarrow as pa
 import pyarrow.compute as pc
 
-from painel import historico
+from painel import historico, infracoes
 
 # Período "recente" mostrado por linha: os últimos 28 dias com dado (quatro semanas inteiras).
 DIAS_RECENTES = 28
@@ -435,6 +435,19 @@ def fiscalizacao(base: Path) -> dict[str, dict]:
             **_colunar(por_servico),
         }
         por_infracao = _soma(ano, ["infracao"], valores).sort_by([("autuacoes", "descending")])
+        # Descrição de cada código (dados/referencia/infracoes.json, gerada por
+        # `python -m painel referencia-infracoes`): o código sozinho não diz nada ao leitor.
+        ref = infracoes.carregar(base.parent / "referencia")
+        codigos = por_infracao["infracao"].to_pylist()
+        por_infracao = por_infracao.append_column(
+            "descricao", pa.array([ref.get(c, {}).get("descricao") for c in codigos], pa.string())
+        )
+        por_infracao = por_infracao.append_column(
+            "norma", pa.array([ref.get(c, {}).get("norma") for c in codigos], pa.string())
+        )
+        por_infracao = por_infracao.append_column(
+            "variantes", pa.array([ref.get(c, {}).get("variantes") for c in codigos], pa.int64())
+        )
         saida["fiscalizacao/autuacoes_infracao.json"] = {
             "periodo": _periodo(ini_ano, fim),
             **_colunar(por_infracao),

@@ -1,0 +1,2845 @@
+{
+ "fonte": "rj-smtr.veiculo.infracao (código e texto; de 2023-03 a 2025-06)",
+ "observacao": "Texto mais frequente de cada código. Um código pode ter redação diferente conforme o decreto; 'variantes' > 1 indica isso.",
+ "itens": [
+  {
+   "codigo": "010.I",
+   "descricao": "Certificado de Vistoria Anual (original), emitido pelo Órgão Gestor de Transportes do Município do Rio de Janeiro, exigível de acordo com o calendário por este instituído",
+   "norma": "art. 10, inc. I, Decreto 36343/12",
+   "variantes": 2,
+   "autos_na_base": 107429,
+   "completo": true,
+   "fonte_texto": "Decreto 36343/12 (texto do inciso)"
+  },
+  {
+   "codigo": "010.II",
+   "descricao": "Certificado ou comprovante de dedetização (original), com validade vigente",
+   "norma": "art. 10, inc. II, Decreto 36343/12",
+   "variantes": 2,
+   "autos_na_base": 126048,
+   "completo": true,
+   "fonte_texto": "Decreto 36343/12 (texto do inciso)"
+  },
+  {
+   "codigo": "010.III",
+   "descricao": "Recolocar veículo lacrado em operação, sem prévia autorização da smtr 07",
+   "norma": "art. 10, inc. III, Decreto 48072/20",
+   "variantes": 1,
+   "autos_na_base": 299,
+   "completo": true
+  },
+  {
+   "codigo": "010.IV",
+   "descricao": "Colocar em operação veículo não submetido a vistoria anual ordinária pela smtr…",
+   "norma": "art. 10, inc. IV, Decreto 48072/20",
+   "variantes": 1,
+   "autos_na_base": 61959,
+   "completo": false
+  },
+  {
+   "codigo": "010.V",
+   "descricao": "Colocar em operação veículo com layout externo ou pintura externa em desacordo…",
+   "norma": "art. 10, inc. V, Decreto 48072/20",
+   "variantes": 1,
+   "autos_na_base": 540,
+   "completo": false
+  },
+  {
+   "codigo": "010.VI",
+   "descricao": "Executar qualquer tipo de serviço não autorizado pela smtr 05",
+   "norma": "art. 10, inc. VI, Decreto 48072/20",
+   "variantes": 1,
+   "autos_na_base": 403,
+   "completo": true
+  },
+  {
+   "codigo": "011",
+   "descricao": "O permissionário/concessionário deverá armazenar, pelo prazo mínimo de 36 (trinta e seis) meses, os registros de abertura e encerramento de todas as viagens realizadas em todas as suas linhas, bem como de seus serviços, com o respectivo quantitativo de passageiros transportados por viagem, aplicando-se penalidade/sanção para cada transgressão - (penalidade/sanção por registro não armazenado por linha)",
+   "norma": "art. 11, Decreto 36343/12",
+   "variantes": 1,
+   "autos_na_base": 197,
+   "completo": true,
+   "fonte_texto": "Decreto 36343/12 (texto do inciso)"
+  },
+  {
+   "codigo": "012.I",
+   "descricao": "Falta, incorrecao ou alteracao de inf. grafica obrigatória 03",
+   "norma": "art. 12, inc. I, Decreto 48072/20",
+   "variantes": 1,
+   "autos_na_base": 164,
+   "completo": true
+  },
+  {
+   "codigo": "012.II",
+   "descricao": "Inoperância ou mal funcionam. do sistema de ar-cond. 04",
+   "norma": "art. 12, inc. II, Decreto 48072/20",
+   "variantes": 1,
+   "autos_na_base": 820,
+   "completo": true
+  },
+  {
+   "codigo": "012.IX",
+   "descricao": "Mau estado de para-brisa 04",
+   "norma": "art. 12, inc. IX, Decreto 48072/20",
+   "variantes": 1,
+   "autos_na_base": 134,
+   "completo": true
+  },
+  {
+   "codigo": "012.V",
+   "descricao": "Mau estado de bancos, estofamento rasgado, molejo ou estofo sem efeito... 04",
+   "norma": "art. 12, inc. V, Decreto 48072/20",
+   "variantes": 1,
+   "autos_na_base": 299,
+   "completo": true
+  },
+  {
+   "codigo": "012.VI",
+   "descricao": "Falta de limpeza interna ou externa 04",
+   "norma": "art. 12, inc. VI, Decreto 48072/20",
+   "variantes": 1,
+   "autos_na_base": 1147,
+   "completo": true
+  },
+  {
+   "codigo": "012.VII",
+   "descricao": "Mau estado de carroceria 05",
+   "norma": "art. 12, inc. VII, Decreto 48072/20",
+   "variantes": 2,
+   "autos_na_base": 8136,
+   "completo": true
+  },
+  {
+   "codigo": "012.VIII",
+   "descricao": "Mau estado de pintura ou adesivacao do veículo 03",
+   "norma": "art. 12, inc. VIII, Decreto 48072/20",
+   "variantes": 1,
+   "autos_na_base": 3272,
+   "completo": true
+  },
+  {
+   "codigo": "012.X",
+   "descricao": "Vidros faltando, quebrados ou trincados 05",
+   "norma": "art. 12, inc. X, Decreto 48072/20",
+   "variantes": 1,
+   "autos_na_base": 179,
+   "completo": true
+  },
+  {
+   "codigo": "012.XI",
+   "descricao": "Falta de para-choque dianteiro ou traseiro 05",
+   "norma": "art. 12, inc. XI, Decreto 48072/20",
+   "variantes": 1,
+   "autos_na_base": 131,
+   "completo": true
+  },
+  {
+   "codigo": "012.XII",
+   "descricao": "Falta, inoperância ou mal funcion. de limp de p.brisa 05",
+   "norma": "art. 12, inc. XII, Decreto 48072/20",
+   "variantes": 1,
+   "autos_na_base": 424,
+   "completo": true
+  },
+  {
+   "codigo": "012.XIII",
+   "descricao": "Falta ou inoperância de luzes nas lanternas de dir ou pisca-alerta 04",
+   "norma": "art. 12, inc. XIII, Decreto 48072/20",
+   "variantes": 2,
+   "autos_na_base": 984,
+   "completo": true
+  },
+  {
+   "codigo": "012.XV",
+   "descricao": "Falta ou avaria de oculo de lanternas indicadoras de direcao, parada... 04",
+   "norma": "art. 12, inc. XV, Decreto 48072/20",
+   "variantes": 1,
+   "autos_na_base": 787,
+   "completo": true
+  },
+  {
+   "codigo": "012.XVI",
+   "descricao": "Falta ou mal estado de espelho retrovisor externo 05",
+   "norma": "art. 12, inc. XVI, Decreto 48072/20",
+   "variantes": 1,
+   "autos_na_base": 328,
+   "completo": true
+  },
+  {
+   "codigo": "012.XXI",
+   "descricao": "Operar o veículo com pneumáticos sem frisos 05",
+   "norma": "art. 12, inc. XXI, Decreto 48072/20",
+   "variantes": 1,
+   "autos_na_base": 3019,
+   "completo": true
+  },
+  {
+   "codigo": "012.XXII",
+   "descricao": "012.xxii dec48072/20 operar veículo c engate de reboque 05",
+   "norma": null,
+   "variantes": 2,
+   "autos_na_base": 9132,
+   "completo": true
+  },
+  {
+   "codigo": "012.XXIV",
+   "descricao": "Operar veic c bagageiro barras transversais, bem como qualquer acres",
+   "norma": "art. 12, inc. XXIV, Decreto 48072/20",
+   "variantes": 2,
+   "autos_na_base": 4585,
+   "completo": true
+  },
+  {
+   "codigo": "012.XXXI",
+   "descricao": "Alteracao de caracteristica aprovada p veículo não prevista nos inc ant 05",
+   "norma": "art. 12, inc. XXXI, Decreto 48072/20",
+   "variantes": 2,
+   "autos_na_base": 2237,
+   "completo": true
+  },
+  {
+   "codigo": "013",
+   "descricao": "Excetuadas as intimações e comunicações relacionadas com a imposição de penalidades e exercício do direito de defesa previstas na Seção II do Capítulo V deste Código Disciplinar, o não cumprimento, na forma e nos prazos determinados, de ordens ou obrigações notificadas através de ofícios ordinários ou extraordinários, bem como de convocações, intimações, comunicados e outros expedidos pelo Órgão Gestor de Transportes do Município do Rio de Janeiro, efetivadas diretamente ou mediante publicação no Diário Oficial do Município do Rio de Janeiro, sujeita o permissionário/concessionário infrator à seguinte penalidade/sanção, para cada transgressão",
+   "norma": "art. 13, Decreto 37154/13",
+   "variantes": 2,
+   "autos_na_base": 42255,
+   "completo": true,
+   "fonte_texto": "Decreto 37154/13 (texto do inciso)"
+  },
+  {
+   "codigo": "013.I",
+   "descricao": "Não portar ciat 05",
+   "norma": "art. 13, inc. I, Decreto 48072/20",
+   "variantes": 1,
+   "autos_na_base": 2226,
+   "completo": true
+  },
+  {
+   "codigo": "013.II",
+   "descricao": "Portar cnh em categoria b, c, d ou e sem atividade remunerada 07",
+   "norma": "art. 13, inc. II, Decreto 48072/20",
+   "variantes": 1,
+   "autos_na_base": 299,
+   "completo": true
+  },
+  {
+   "codigo": "014",
+   "descricao": "Executadas as intimações e comunicações relacionadas com a imposicao de penalid…",
+   "norma": "art. 14, Decreto 36343/12",
+   "variantes": 2,
+   "autos_na_base": 1327550,
+   "completo": false
+  },
+  {
+   "codigo": "014.I",
+   "descricao": "Arrancar ou frear bruscamente o veículo 04",
+   "norma": "art. 14, inc. I, Decreto 48072/20",
+   "variantes": 1,
+   "autos_na_base": 268,
+   "completo": true
+  },
+  {
+   "codigo": "014.III",
+   "descricao": "Comprometer a segurança de terceiros 07",
+   "norma": "art. 14, inc. III, Decreto 48072/20",
+   "variantes": 1,
+   "autos_na_base": 298,
+   "completo": true
+  },
+  {
+   "codigo": "015.I",
+   "descricao": "Colocar em operação veículo não registrado no Órgão Gestor de Transportes do Município do Rio de Janeiro, (penalidade/sanção por veículo)",
+   "norma": "art. 15, inc. I, Decreto 37154/13",
+   "variantes": 1,
+   "autos_na_base": 583,
+   "completo": true,
+   "fonte_texto": "Decreto 37154/13 (texto do inciso)"
+  },
+  {
+   "codigo": "015.II",
+   "descricao": "Colocar em operação veículo com vida útil vencida - (penalidade/sanção por veículo)",
+   "norma": "art. 15, inc. II, Decreto 37154/13",
+   "variantes": 1,
+   "autos_na_base": 93,
+   "completo": true,
+   "fonte_texto": "Decreto 37154/13 (texto do inciso)"
+  },
+  {
+   "codigo": "015.III",
+   "descricao": "Colocar em operação veículo com selo de vistoria pertencente a outro veículo - (penalidade/sanção) por veículo",
+   "norma": "art. 15, inc. III, Decreto 37154/13",
+   "variantes": 1,
+   "autos_na_base": 656,
+   "completo": true,
+   "fonte_texto": "Decreto 37154/13 (texto do inciso)"
+  },
+  {
+   "codigo": "015.IV",
+   "descricao": "Recolocar veículo lacrardo em operação, sem prévia autorização do órgão…",
+   "norma": "art. 15, inc. IV, Decreto 37154/13",
+   "variantes": 2,
+   "autos_na_base": 987,
+   "completo": false
+  },
+  {
+   "codigo": "015.V",
+   "descricao": "Colocar em operação veículo não submetido à vistoria anual ordinária efetuada pelo Órgão Gestor de Transportes do Município do Rio de Janeiro (selo de vistoria vencido), ou sem selo de vistoria - (penalidade/sanção por veículo)",
+   "norma": "art. 15, inc. V, Decreto 37154/13",
+   "variantes": 2,
+   "autos_na_base": 52401,
+   "completo": true,
+   "fonte_texto": "Decreto 37154/13 (texto do inciso)"
+  },
+  {
+   "codigo": "015.VI",
+   "descricao": "Colocar em operação, em uma linha, veículo com \"layout\" externo e/ou pintura externa em desacordo com aquela aprovada pelo Órgão Gestor de Transportes do Município do Rio de Janeiro para o mesmo - (penalidade/sanção por veículo)",
+   "norma": "art. 15, inc. VI, Decreto 37154/13",
+   "variantes": 2,
+   "autos_na_base": 35771,
+   "completo": true,
+   "fonte_texto": "Decreto 37154/13 (texto do inciso)"
+  },
+  {
+   "codigo": "015.VII",
+   "descricao": "Efetuar a cobranca da tarifa de forma indevida ou não autorizada 07",
+   "norma": "art. 15, inc. VII, Decreto 48072/20",
+   "variantes": 1,
+   "autos_na_base": 2678,
+   "completo": true
+  },
+  {
+   "codigo": "015.VIII",
+   "descricao": "Recusar passageiros ou viagens, exceto quando em conformidade ... 07",
+   "norma": "art. 15, inc. VIII, Decreto 48072/20",
+   "variantes": 2,
+   "autos_na_base": 662,
+   "completo": true
+  },
+  {
+   "codigo": "015.X",
+   "descricao": "Trabalhar sem prezar o devido cuidado com a aparencia ou em desacordo... 04",
+   "norma": "art. 15, inc. X, Decreto 48072/20",
+   "variantes": 1,
+   "autos_na_base": 1029,
+   "completo": true
+  },
+  {
+   "codigo": "016",
+   "descricao": "Desautorizar fiscalização 07",
+   "norma": "art. 16, Decreto 48072/20",
+   "variantes": 2,
+   "autos_na_base": 6365,
+   "completo": true
+  },
+  {
+   "codigo": "016.I",
+   "descricao": "Colocar em operação veículo não registrado no Órgão Gestor de Transportes do Município do Rio de Janeiro, (penalidade/sanção por veículo)",
+   "norma": "art. 16, inc. I, Decreto 36343/12",
+   "variantes": 2,
+   "autos_na_base": 253939,
+   "completo": true,
+   "fonte_texto": "Decreto 36343/12 (texto do inciso)"
+  },
+  {
+   "codigo": "016.II",
+   "descricao": "Executar qualquer tipo de serviço não autorizado pelo Órgão Gestor de Transportes do Município do Rio de Janeiro - (penalidade/sanção por veículo)",
+   "norma": "art. 16, inc. II, Decreto 37154/13",
+   "variantes": 2,
+   "autos_na_base": 874490,
+   "completo": true,
+   "fonte_texto": "Decreto 37154/13 (texto do inciso)"
+  },
+  {
+   "codigo": "016.III",
+   "descricao": "Colocar em operação veículo com selo de vistoria pertencente a outro veículo - (penalidade/sanção) por veículo",
+   "norma": "art. 16, inc. III, Decreto 36343/12",
+   "variantes": 3,
+   "autos_na_base": 1420,
+   "completo": true,
+   "fonte_texto": "Decreto 36343/12 (texto do inciso)"
+  },
+  {
+   "codigo": "016.IV",
+   "descricao": "Recolocar veículo lacrado em operação, sem prévia autorização do Órgão Gestor de Transportes do Município do Rio de Janeiro - (penalidade/sanção por veículo)",
+   "norma": "art. 16, inc. IV, Decreto 36343/12",
+   "variantes": 2,
+   "autos_na_base": 28252,
+   "completo": true,
+   "fonte_texto": "Decreto 36343/12 (texto do inciso)"
+  },
+  {
+   "codigo": "016.IX",
+   "descricao": "Cobrar tarifa com valor inferior àquele determinado pelo Órgão Gestor de Transportes do Município do Rio de Janeiro, sem prévia autorização do mesmo - (penalidade/sanção por veículo)",
+   "norma": "art. 16, inc. IX, Decreto 37154/13",
+   "variantes": 1,
+   "autos_na_base": 164,
+   "completo": true,
+   "fonte_texto": "Decreto 37154/13 (texto do inciso)"
+  },
+  {
+   "codigo": "016.V",
+   "descricao": "Colocar em operação veículo não submetido à vistoria anual ordinária efetuada pelo Órgão Gestor de Transportes do Município do Rio de Janeiro (selo de vistoria vencido), ou sem selo de vistoria - (penalidade/sanção por veículo)",
+   "norma": "art. 16, inc. V, Decreto 36343/12",
+   "variantes": 2,
+   "autos_na_base": 885222,
+   "completo": true,
+   "fonte_texto": "Decreto 36343/12 (texto do inciso)"
+  },
+  {
+   "codigo": "016.VI",
+   "descricao": "Colocar em operação veículo com planta de carroceria em desacordo com aquela aprovada pelo Órgão Gestor de Transportes do Município do Rio de Janeiro para o mesmo - (penalidade/sanção por veículo)",
+   "norma": "art. 16, inc. VI, Decreto 36343/12",
+   "variantes": 1,
+   "autos_na_base": 14173,
+   "completo": true,
+   "fonte_texto": "Decreto 36343/12 (texto do inciso)"
+  },
+  {
+   "codigo": "016.VII",
+   "descricao": "Colocar em operação, em uma linha ou serviço, veículo com \"layout\" externo e/ou pintura externa em desacordo com aquela aprovada pelo Órgão Gestor de Transportes do Município do Rio de Janeiro para o mesmo - (penalidade/sanção por veículo)",
+   "norma": "art. 16, inc. VII, Decreto 36343/12",
+   "variantes": 2,
+   "autos_na_base": 6710,
+   "completo": true,
+   "fonte_texto": "Decreto 36343/12 (texto do inciso)"
+  },
+  {
+   "codigo": "016.VIII",
+   "descricao": "Cobrar tarifa com valor superior àquele determinado pelo Órgão Gestor de Transportes do Município do Rio de Janeiro, (penalidade/ sanção por veículo)",
+   "norma": "art. 16, inc. VIII, Decreto 37154/13",
+   "variantes": 1,
+   "autos_na_base": 358,
+   "completo": true,
+   "fonte_texto": "Decreto 37154/13 (texto do inciso)"
+  },
+  {
+   "codigo": "016.X",
+   "descricao": "Não respeitar o limite de passageiros beneficiários de gratuidade (penalidade/sanção por veículo/ viagem)",
+   "norma": "art. 16, inc. X, Decreto 37154/13",
+   "variantes": 1,
+   "autos_na_base": 358,
+   "completo": true,
+   "fonte_texto": "Decreto 37154/13 (texto do inciso)"
+  },
+  {
+   "codigo": "016.XI",
+   "descricao": "Impedir, dificultar ou burlar o exercício do direito dos passageiros beneficiários de gratuidade (penalidade/sanção por veículo / viagem)",
+   "norma": "art. 16, inc. XI, Decreto 37154/13",
+   "variantes": 1,
+   "autos_na_base": 194,
+   "completo": true,
+   "fonte_texto": "Decreto 37154/13 (texto do inciso)"
+  },
+  {
+   "codigo": "016.XII",
+   "descricao": "Retardar a viagem para angariar passageiros (penalidade/sanção por veículo / viagem)",
+   "norma": "art. 16, inc. XII, Decreto 37154/13",
+   "variantes": 1,
+   "autos_na_base": 48763,
+   "completo": true,
+   "fonte_texto": "Decreto 37154/13 (texto do inciso)"
+  },
+  {
+   "codigo": "016.XIII",
+   "descricao": "Desrespeitar a lotação autorizada de passageiros para um determinado tipo de veículo - (penalidade/sanção por veículo)",
+   "norma": "art. 16, inc. XIII, Decreto 37154/13",
+   "variantes": 1,
+   "autos_na_base": 10333,
+   "completo": true,
+   "fonte_texto": "Decreto 37154/13 (texto do inciso)"
+  },
+  {
+   "codigo": "016.XIV",
+   "descricao": "Operar uma linha com quantitativo de veículos inferior a 80% da frota determinada por turno (penalidade/sanção todos veículos da linha)",
+   "norma": "art. 16, inc. XIV, Decreto 37154/13",
+   "variantes": 1,
+   "autos_na_base": 328,
+   "completo": true,
+   "fonte_texto": "Decreto 37154/13 (texto do inciso)"
+  },
+  {
+   "codigo": "017.I",
+   "descricao": "Operar uma linha ou quaisquer de seus serviços com quantitativo de veículos inferior a 80% (oitenta por cento) ou superior a 100% da frota determinada, salvo por determinação específica para cada linha e/ou serviço expedida pelo Órgão Gestor de Transportes do Município do Rio de Janeiro",
+   "norma": "art. 17, inc. I, Decreto 36343/12",
+   "variantes": 1,
+   "autos_na_base": 10694108,
+   "completo": true,
+   "fonte_texto": "Decreto 36343/12 (texto do inciso)"
+  },
+  {
+   "codigo": "017.II",
+   "descricao": "Deixar de operar serviço noturno conforme estabelecido pela Lei Orgânica do Município do Rio de Janeiro",
+   "norma": "art. 17, inc. II, Decreto 36343/12",
+   "variantes": 1,
+   "autos_na_base": 12044,
+   "completo": true,
+   "fonte_texto": "Decreto 36343/12 (texto do inciso)"
+  },
+  {
+   "codigo": "017.III",
+   "descricao": "Alterar o itinerário aprovado de uma linha ou serviço",
+   "norma": "art. 17, inc. III, Decreto 36343/12",
+   "variantes": 1,
+   "autos_na_base": 30718,
+   "completo": true
+  },
+  {
+   "codigo": "017.IV",
+   "descricao": "Executar qualquer tipo de serviço não autorizado pelo Órgão Gestor de Transportes do Município do Rio de Janeiro - (penalidade/sanção por veículo)",
+   "norma": "art. 17, inc. IV, Decreto 36343/12",
+   "variantes": 1,
+   "autos_na_base": 9061,
+   "completo": true,
+   "fonte_texto": "Decreto 36343/12 (texto do inciso)"
+  },
+  {
+   "codigo": "017.IX",
+   "descricao": "Suspender por 24 (vinte e quatro) horas ou mais, sem autorização prévia do Órgão Gestor de transportes do Município do Rio de Janeiro, a operação do sistema de controle da linha através de GPS",
+   "norma": "art. 17, inc. IX, Decreto 36343/12",
+   "variantes": 1,
+   "autos_na_base": 19585,
+   "completo": true,
+   "fonte_texto": "Decreto 36343/12 (texto do inciso)"
+  },
+  {
+   "codigo": "017.V",
+   "descricao": "Não cumprir o período de operação estabelecido para uma linha ou serviço",
+   "norma": "art. 17, inc. V, Decreto 36343/12",
+   "variantes": 1,
+   "autos_na_base": 5400,
+   "completo": true,
+   "fonte_texto": "Decreto 36343/12 (texto do inciso)"
+  },
+  {
+   "codigo": "017.VI",
+   "descricao": "Suprimir ou acrescentar horário estabelecido para a operação de um serviço - (penalidade/sanção por viagem suprimida ou acrescida)",
+   "norma": "art. 17, inc. VI, Decreto 36343/12",
+   "variantes": 1,
+   "autos_na_base": 11182,
+   "completo": true,
+   "fonte_texto": "Decreto 36343/12 (texto do inciso)"
+  },
+  {
+   "codigo": "017.VII",
+   "descricao": "Suspender por 24 (vinte e quatro) horas ou mais, sem autorização prévia do Órgão Gestor de Transportes do Município do Rio de Janeiro, a operação de uma linha ou serviço, em um ou ambos os sentidos",
+   "norma": "art. 17, inc. VII, Decreto 36343/12",
+   "variantes": 2,
+   "autos_na_base": 83927,
+   "completo": true,
+   "fonte_texto": "Decreto 36343/12 (texto do inciso)"
+  },
+  {
+   "codigo": "017.VIII",
+   "descricao": "Suspender por 4 (quatro) horas ou mais, sem autorização prévia do Órgão Gestor de Transportes do Município do Rio de Janeiro, a operação de uma linha ou serviço, em um ou ambos os sentidos",
+   "norma": "art. 17, inc. VIII, Decreto 36343/12",
+   "variantes": 1,
+   "autos_na_base": 169915,
+   "completo": true,
+   "fonte_texto": "Decreto 36343/12 (texto do inciso)"
+  },
+  {
+   "codigo": "017.X",
+   "descricao": "Suspender por 1 (uma) hora ou mais, sem autorização prévia do Órgão Gestor de transportes do Município do Rio de Janeiro, a operação do sistema de controle da linha através de GPS",
+   "norma": "art. 17, inc. X, Decreto 36343/12",
+   "variantes": 1,
+   "autos_na_base": 820,
+   "completo": true,
+   "fonte_texto": "Decreto 36343/12 (texto do inciso)"
+  },
+  {
+   "codigo": "017.XI",
+   "descricao": "Falta de informação ao usuário a respeito da operação do Sistema BRT nas estações",
+   "norma": "art. 17, inc. XI, Decreto 36343/12",
+   "variantes": 1,
+   "autos_na_base": 49196,
+   "completo": true,
+   "fonte_texto": "Decreto 36343/12 (texto do inciso)"
+  },
+  {
+   "codigo": "017.XII",
+   "descricao": "Operar com veículo cujo tipo de tecnologia seja diferente daquele determinado pelo Órgão Gestor de Transportes do Município do Rio de Janeiro para uma linha ou serviço - (penalidade/sanção por veículo)",
+   "norma": "art. 17, inc. XII, Decreto 36343/12",
+   "variantes": 1,
+   "autos_na_base": 128555,
+   "completo": true,
+   "fonte_texto": "Decreto 36343/12 (texto do inciso)"
+  },
+  {
+   "codigo": "017.XIII",
+   "descricao": "Cobrar tarifa com valor superior àquele determinado pelo Órgão Gestor de Transportes do Município do Rio de Janeiro, (penalidade/sanção por linha ou serviço)",
+   "norma": "art. 17, inc. XIII, Decreto 36343/12",
+   "variantes": 1,
+   "autos_na_base": 592,
+   "completo": true,
+   "fonte_texto": "Decreto 36343/12 (texto do inciso)"
+  },
+  {
+   "codigo": "017.XIV",
+   "descricao": "Cobrar tarifa com valor inferior àquele determinado pelo Órgão Gestor de Transportes do Município do Rio de Janeiro, sem prévia autorização do mesmo - (penalidade/sanção por linha ou serviço)",
+   "norma": "art. 17, inc. XIV, Decreto 36343/12",
+   "variantes": 1,
+   "autos_na_base": 30618,
+   "completo": true,
+   "fonte_texto": "Decreto 36343/12 (texto do inciso)"
+  },
+  {
+   "codigo": "017.XIX",
+   "descricao": "Desrespeitar a lotação autorizada de passageiros para um determinado tipo de veículo - (penalidade/sanção por veículo)",
+   "norma": "art. 17, inc. XIX, Decreto 36343/12",
+   "variantes": 1,
+   "autos_na_base": 11005,
+   "completo": true,
+   "fonte_texto": "Decreto 36343/12 (texto do inciso)"
+  },
+  {
+   "codigo": "017.XV",
+   "descricao": "Cobrar tarifa a bordo nos veículos do brt",
+   "norma": "art. 17, inc. XV, Decreto 36343/12",
+   "variantes": 1,
+   "autos_na_base": 555,
+   "completo": true
+  },
+  {
+   "codigo": "017.XVII",
+   "descricao": "Impedir, dificultar ou burlar o exercício do direito dos passageiros beneficiários de gratuidade, em um veículo ou em uma viagem - (penalidade/sanção por veículo ou por viagem)",
+   "norma": "art. 17, inc. XVII, Decreto 36343/12",
+   "variantes": 1,
+   "autos_na_base": 2764,
+   "completo": true,
+   "fonte_texto": "Decreto 36343/12 (texto do inciso)"
+  },
+  {
+   "codigo": "017.XVIII",
+   "descricao": "Retardar a viagem para angariar passageiros",
+   "norma": "art. 17, inc. XVIII, Decreto 36343/12",
+   "variantes": 1,
+   "autos_na_base": 1535,
+   "completo": true
+  },
+  {
+   "codigo": "018.I",
+   "descricao": "Abastecimento de veículos com passageiros em seu interior",
+   "norma": "art. 18, inc. I, Decreto 37154/13",
+   "variantes": 2,
+   "autos_na_base": 8798,
+   "completo": true
+  },
+  {
+   "codigo": "018.III",
+   "descricao": "Não remoção de via pública, de veículo avariado ou apresentando problemas mecânicos, considerado como não remoção a permanência do veículo por tempo superior a 60 (sessenta) minutos em qualquer via Município do Rio de Janeiro (penalidade/sanção por veículo)",
+   "norma": "art. 18, inc. III, Decreto 37154/13",
+   "variantes": 1,
+   "autos_na_base": 164,
+   "completo": true,
+   "fonte_texto": "Decreto 37154/13 (texto do inciso)"
+  },
+  {
+   "codigo": "019.I",
+   "descricao": "Insuficiência de limpeza ou higiene na área ocupada pelo permissionário/concessionário",
+   "norma": "art. 19, inc. I, Decreto 37154/13",
+   "variantes": 1,
+   "autos_na_base": 164,
+   "completo": true,
+   "fonte_texto": "Decreto 37154/13 (texto do inciso)"
+  },
+  {
+   "codigo": "019.II",
+   "descricao": "Vozerio, algazarra ou atitude inconveniente de Auxiliares de Transporte do permissionário/concessionário",
+   "norma": "art. 19, inc. II, Decreto 37154/13",
+   "variantes": 1,
+   "autos_na_base": 194,
+   "completo": true,
+   "fonte_texto": "Decreto 37154/13 (texto do inciso)"
+  },
+  {
+   "codigo": "019.III",
+   "descricao": "Não remoção de via pública, de veículo avariado ou apresentando problemas mecânicos, considerado como não remoção a permanência do veículo por tempo superior a 30 (trinta) minutos em qualquer via Município do Rio de Janeiro (penalidade/sanção por veículo)",
+   "norma": "art. 19, inc. III, Decreto 36343/12",
+   "variantes": 1,
+   "autos_na_base": 2974,
+   "completo": true,
+   "fonte_texto": "Decreto 36343/12 (texto do inciso)"
+  },
+  {
+   "codigo": "020.I",
+   "descricao": "Operar ponto terminal de uma linha em local diferente daquele determinado pelo Órgão Gestor de Transportes do Município do Rio de Janeiro",
+   "norma": "art. 20, inc. I, Decreto 37154/13",
+   "variantes": 3,
+   "autos_na_base": 79922,
+   "completo": true,
+   "fonte_texto": "Decreto 37154/13 (texto do inciso)"
+  },
+  {
+   "codigo": "020.II",
+   "descricao": "Veículo estacionado em local não destinado a ponto terminal de uma linha, aplicando-se para cada transgressão - (penalidade/sanção por veículo)",
+   "norma": "art. 20, inc. II, Decreto 37154/13",
+   "variantes": 3,
+   "autos_na_base": 7255,
+   "completo": true,
+   "fonte_texto": "Decreto 37154/13 (texto do inciso)"
+  },
+  {
+   "codigo": "020.III",
+   "descricao": "Falta de organização nas estações",
+   "norma": "art. 20, inc. III, Decreto 36343/12",
+   "variantes": 2,
+   "autos_na_base": 56274,
+   "completo": true
+  },
+  {
+   "codigo": "020.IV",
+   "descricao": "Falta ou mau funcionamento de iluminação interna e/ou externa nas estações",
+   "norma": "art. 20, inc. IV, Decreto 36343/12",
+   "variantes": 2,
+   "autos_na_base": 12128,
+   "completo": true,
+   "fonte_texto": "Decreto 36343/12 (texto do inciso)"
+  },
+  {
+   "codigo": "020.IX",
+   "descricao": "Não submeter o veículo a vistoria ordinário ou extraordinária",
+   "norma": "art. 20, inc. IX, Decreto 52095/23",
+   "variantes": 2,
+   "autos_na_base": 103573,
+   "completo": true
+  },
+  {
+   "codigo": "020.V",
+   "descricao": "Conduzir veic. sem possuir cnh ou que esteja c/ categoria dif. de 'd' ou 'e' 0…",
+   "norma": "art. 20, inc. V, Decreto 52095/23",
+   "variantes": 2,
+   "autos_na_base": 21431,
+   "completo": false
+  },
+  {
+   "codigo": "020.VI",
+   "descricao": "Falta de equipamentos de segurança e combate a incendio",
+   "norma": "art. 20, inc. VI, Decreto 36343/12",
+   "variantes": 2,
+   "autos_na_base": 26527,
+   "completo": true
+  },
+  {
+   "codigo": "020.VII",
+   "descricao": "Falta de informação grafica obrigatória",
+   "norma": "art. 20, inc. VII, Decreto 36343/12",
+   "variantes": 1,
+   "autos_na_base": 6692,
+   "completo": true
+  },
+  {
+   "codigo": "020.VIII",
+   "descricao": "Veículo estacionado com motor em funcionamento, exceto quando equipado com aparelho de ar condicionado",
+   "norma": "art. 20, inc. VIII, Decreto 36343/12",
+   "variantes": 2,
+   "autos_na_base": 10062,
+   "completo": true,
+   "fonte_texto": "Decreto 36343/12 (texto do inciso)"
+  },
+  {
+   "codigo": "020.XIII",
+   "descricao": "Não cumprir, na forma os prazos determinados, ordens ou obrig",
+   "norma": "art. 20, inc. XIII, Decreto 52095/23",
+   "variantes": 1,
+   "autos_na_base": 1620,
+   "completo": true
+  },
+  {
+   "codigo": "020.XV",
+   "descricao": "Veicular ou divulgar qualquer tipo de comunicação, aviso, publicidade, publicação ou",
+   "norma": "art. 20, inc. XV, Decreto 52095/23",
+   "variantes": 1,
+   "autos_na_base": 135,
+   "completo": true,
+   "fonte_texto": "Decreto 52095/23 (texto do inciso)"
+  },
+  {
+   "codigo": "021.I",
+   "descricao": "Operar ponto terminal e/ou regulador de uma linha ou serviço em local diferente daquele determinado pelo Órgão Gestor de Transportes do Município do Rio de Janeiro",
+   "norma": "art. 21, inc. I, Decreto 36343/12",
+   "variantes": 2,
+   "autos_na_base": 25420,
+   "completo": true,
+   "fonte_texto": "Decreto 36343/12 (texto do inciso)"
+  },
+  {
+   "codigo": "021.II",
+   "descricao": "Veículo estacionado em local não destinado a ponto terminal e/ou regulador de uma linha ou serviço, aplicando-se para cada transgressão - (penalidade/sanção por veículo)",
+   "norma": "art. 21, inc. II, Decreto 36343/12",
+   "variantes": 1,
+   "autos_na_base": 13042,
+   "completo": true,
+   "fonte_texto": "Decreto 36343/12 (texto do inciso)"
+  },
+  {
+   "codigo": "021.III",
+   "descricao": "CNH compatível com a categoria do veículo conduzido e dentro do prazo de validade",
+   "norma": "art. 21, inc. III, Decreto 52095/23",
+   "variantes": 1,
+   "autos_na_base": 217,
+   "completo": true,
+   "fonte_texto": "Decreto 52095/23 (texto do inciso)"
+  },
+  {
+   "codigo": "021.IX",
+   "descricao": "Demais documentos exigidos por atos normativos editados pela smtr",
+   "norma": "art. 21, inc. IX, Decreto 52095/23",
+   "variantes": 1,
+   "autos_na_base": 164,
+   "completo": true
+  },
+  {
+   "codigo": "021.VI",
+   "descricao": "Apolice de seguro ou proposta eimitda ha no maximo 30 dias",
+   "norma": "art. 21, inc. VI, Decreto 52095/23",
+   "variantes": 1,
+   "autos_na_base": 164,
+   "completo": true
+  },
+  {
+   "codigo": "021.VIII",
+   "descricao": "Selo de vistoria afixado no para-brisa dianteiro",
+   "norma": "art. 21, inc. VIII, Decreto 52095/23",
+   "variantes": 1,
+   "autos_na_base": 434,
+   "completo": true
+  },
+  {
+   "codigo": "022",
+   "descricao": "Os pontos terminais de linhas com frota determinada superior a 3 (três) veículos devem ser atendidos por despachantes do permissionário/concessionário, os quais são responsáveis pelo controle operacional dos mesmos e pela elaboração dos mapas de movimento e controle das guias dos veículos, caracterizando-se como penalizáveis, isolada ou cumulativamente, a ausência de despachantes e/ou a falta da documentação aqui referida",
+   "norma": "art. 22, Decreto 36343/12",
+   "variantes": 1,
+   "autos_na_base": 31428,
+   "completo": true,
+   "fonte_texto": "Decreto 36343/12 (texto do inciso)"
+  },
+  {
+   "codigo": "022.I",
+   "descricao": "Falta, incorrecao ou alteracao de informação grafica obrigatória",
+   "norma": "art. 22, inc. I, Decreto 37154/13",
+   "variantes": 1,
+   "autos_na_base": 2445,
+   "completo": true
+  },
+  {
+   "codigo": "022.II",
+   "descricao": "Inoperância ou mau funcionamento do sistema de ar condicionado, nos veículos em que seja exigida a utilização do equipamento",
+   "norma": "art. 22, inc. II, Decreto 37154/13",
+   "variantes": 1,
+   "autos_na_base": 1292,
+   "completo": true,
+   "fonte_texto": "Decreto 37154/13 (texto do inciso)"
+  },
+  {
+   "codigo": "022.IV",
+   "descricao": "Falta, inoperância ou mau funcionamento das luminárias internas do veículo",
+   "norma": "art. 22, inc. IV, Decreto 37154/13",
+   "variantes": 1,
+   "autos_na_base": 164,
+   "completo": true,
+   "fonte_texto": "Decreto 37154/13 (texto do inciso)"
+  },
+  {
+   "codigo": "022.IX",
+   "descricao": "Colocar em operação veículo sem \"layout\" aprovado pela smtr ou com o mesmo al…",
+   "norma": "art. 22, inc. IX, Decreto 52095/23",
+   "variantes": 2,
+   "autos_na_base": 1057,
+   "completo": false
+  },
+  {
+   "codigo": "022.V",
+   "descricao": "Mau funcionamento de janelas, por falta de batentes e/ou falta de puxadores",
+   "norma": "art. 22, inc. V, Decreto 37154/13",
+   "variantes": 1,
+   "autos_na_base": 656,
+   "completo": true,
+   "fonte_texto": "Decreto 37154/13 (texto do inciso)"
+  },
+  {
+   "codigo": "022.VI",
+   "descricao": "Mau estado de bancos, por estofamento rasgado, molejo ou estofo sem efeito, por parte quebrada ou ausente",
+   "norma": "art. 22, inc. VI, Decreto 37154/13",
+   "variantes": 1,
+   "autos_na_base": 10089,
+   "completo": true,
+   "fonte_texto": "Decreto 37154/13 (texto do inciso)"
+  },
+  {
+   "codigo": "022.VII",
+   "descricao": "Colocar em operação veículo não submetido à vistoria anual ordinária efetuada pela SMTR (selo",
+   "norma": "art. 22, inc. VII, Decreto 52095/23",
+   "variantes": 2,
+   "autos_na_base": 6291,
+   "completo": true,
+   "fonte_texto": "Decreto 52095/23 (texto do inciso)"
+  },
+  {
+   "codigo": "022.VIII",
+   "descricao": "Falta de limpeza interna e/ou externa",
+   "norma": "art. 22, inc. VIII, Decreto 37154/13",
+   "variantes": 2,
+   "autos_na_base": 1328,
+   "completo": true
+  },
+  {
+   "codigo": "023.I",
+   "descricao": "Alterar trajeto estabelecido pela smtr ou trafegar fora dos limites",
+   "norma": "art. 23, inc. I, Decreto 52095/23",
+   "variantes": 2,
+   "autos_na_base": 63428,
+   "completo": true
+  },
+  {
+   "codigo": "023.II",
+   "descricao": "Inoperância ou mau funcionamento do sistema de ar condicionado, nos veículos em que seja exigida a utilização do equipamento",
+   "norma": "art. 23, inc. II, Decreto 36343/12",
+   "variantes": 3,
+   "autos_na_base": 5900191,
+   "completo": true,
+   "fonte_texto": "Decreto 36343/12 (texto do inciso)"
+  },
+  {
+   "codigo": "023.III",
+   "descricao": "Falta, inoperância ou mau funcionamento de dos dispositivos internos de iluminação de informação aos passageiros",
+   "norma": "art. 23, inc. III, Decreto 36343/12",
+   "variantes": 3,
+   "autos_na_base": 18141,
+   "completo": true,
+   "fonte_texto": "Decreto 36343/12 (texto do inciso)"
+  },
+  {
+   "codigo": "023.IV",
+   "descricao": "Falta, inoperância ou mau funcionamento das luminárias internas do veículo",
+   "norma": "art. 23, inc. IV, Decreto 36343/12",
+   "variantes": 2,
+   "autos_na_base": 47809,
+   "completo": true,
+   "fonte_texto": "Decreto 36343/12 (texto do inciso)"
+  },
+  {
+   "codigo": "023.IX",
+   "descricao": "Falta de limpeza interna e/ou externa",
+   "norma": "art. 23, inc. IX, Decreto 36343/12",
+   "variantes": 1,
+   "autos_na_base": 191359,
+   "completo": true
+  },
+  {
+   "codigo": "023.V",
+   "descricao": "Falta, inoperância ou mau funcionamento dos dispositivos de sinal ótico ou sonoro, acionados, respectivamente, por botão interruptor ou por cordão",
+   "norma": "art. 23, inc. V, Decreto 36343/12",
+   "variantes": 2,
+   "autos_na_base": 106505,
+   "completo": true,
+   "fonte_texto": "Decreto 36343/12 (texto do inciso)"
+  },
+  {
+   "codigo": "023.VI",
+   "descricao": "Falta de vidros ou vidros quebrados nas janelas",
+   "norma": "art. 23, inc. VI, Decreto 37154/13",
+   "variantes": 2,
+   "autos_na_base": 70592,
+   "completo": true
+  },
+  {
+   "codigo": "023.VII",
+   "descricao": "Mau estado de bancos, por estofamento rasgado, molejo ou estofo sem efeito, por parte quebrada ou ausente",
+   "norma": "art. 23, inc. VII, Decreto 36343/12",
+   "variantes": 2,
+   "autos_na_base": 373411,
+   "completo": true,
+   "fonte_texto": "Decreto 36343/12 (texto do inciso)"
+  },
+  {
+   "codigo": "023.VIII",
+   "descricao": "Inoperância ou mau funcionamento de porta de serviço",
+   "norma": "art. 23, inc. VIII, Decreto 36343/12",
+   "variantes": 1,
+   "autos_na_base": 46396,
+   "completo": true
+  },
+  {
+   "codigo": "023.X",
+   "descricao": "Inoperância ou mau funcionamento de caixa de vista eletrônica ou similar",
+   "norma": "art. 23, inc. X, Decreto 36343/12",
+   "variantes": 1,
+   "autos_na_base": 126618,
+   "completo": true,
+   "fonte_texto": "Decreto 36343/12 (texto do inciso)"
+  },
+  {
+   "codigo": "023.XI",
+   "descricao": "Alteração de característica aprovada para o veículo, não prevista nos incisos anteriores",
+   "norma": "art. 23, inc. XI, Decreto 36343/12",
+   "variantes": 1,
+   "autos_na_base": 5536,
+   "completo": true,
+   "fonte_texto": "Decreto 36343/12 (texto do inciso)"
+  },
+  {
+   "codigo": "024.I",
+   "descricao": "Mau funcionamento das portas das estações",
+   "norma": "art. 24, inc. I, Decreto 36343/12",
+   "variantes": 2,
+   "autos_na_base": 49329,
+   "completo": true
+  },
+  {
+   "codigo": "024.II",
+   "descricao": "Piso furado, cortado, rachado ou solto",
+   "norma": "art. 24, inc. II, Decreto 36343/12",
+   "variantes": 2,
+   "autos_na_base": 123879,
+   "completo": true
+  },
+  {
+   "codigo": "024.III",
+   "descricao": "Piso derrapante",
+   "norma": "art. 24, inc. III, Decreto 36343/12",
+   "variantes": 2,
+   "autos_na_base": 31334,
+   "completo": true
+  },
+  {
+   "codigo": "024.IV",
+   "descricao": "Revestimento interno, das laterais e/ou do teto, danificado ou ausente",
+   "norma": "art. 24, inc. IV, Decreto 36343/12",
+   "variantes": 2,
+   "autos_na_base": 107759,
+   "completo": true
+  },
+  {
+   "codigo": "024.IX",
+   "descricao": "Mau estado da carroceria",
+   "norma": "art. 24, inc. IX, Decreto 36343/12",
+   "variantes": 2,
+   "autos_na_base": 90575,
+   "completo": true
+  },
+  {
+   "codigo": "024.V",
+   "descricao": "Friso solto",
+   "norma": "art. 24, inc. V, Decreto 36343/12",
+   "variantes": 2,
+   "autos_na_base": 14387,
+   "completo": true
+  },
+  {
+   "codigo": "024.VI",
+   "descricao": "Falta ou avaria de oculos de lanternas indicadoras de direcao (dianteira…",
+   "norma": "art. 24, inc. VI, Decreto 37154/13",
+   "variantes": 2,
+   "autos_na_base": 6101,
+   "completo": false
+  },
+  {
+   "codigo": "024.VII",
+   "descricao": "Falta ou mau estado de espelho retrovisor externo",
+   "norma": "art. 24, inc. VII, Decreto 37154/13",
+   "variantes": 2,
+   "autos_na_base": 87542,
+   "completo": true
+  },
+  {
+   "codigo": "024.VIII",
+   "descricao": "Balaústre, corrimão ou coluna, interno ou externo, quebrado, solto ou oferecendo perigo aos passageiros, por item",
+   "norma": "art. 24, inc. VIII, Decreto 36343/12",
+   "variantes": 2,
+   "autos_na_base": 13795,
+   "completo": true,
+   "fonte_texto": "Decreto 36343/12 (texto do inciso)"
+  },
+  {
+   "codigo": "024.X",
+   "descricao": "Mau estado da pintura do veículo",
+   "norma": "art. 24, inc. X, Decreto 36343/12",
+   "variantes": 2,
+   "autos_na_base": 49682,
+   "completo": true
+  },
+  {
+   "codigo": "024.XI",
+   "descricao": "Falta de disco registrador de velocidade e tempo do tacografo",
+   "norma": "art. 24, inc. XI, Decreto 37154/13",
+   "variantes": 2,
+   "autos_na_base": 35315,
+   "completo": true
+  },
+  {
+   "codigo": "024.XII",
+   "descricao": "Mau estado do para-brisa",
+   "norma": "art. 24, inc. XII, Decreto 36343/12",
+   "variantes": 2,
+   "autos_na_base": 107326,
+   "completo": true
+  },
+  {
+   "codigo": "024.XIII",
+   "descricao": "Falta de frisos em pneumáticos",
+   "norma": "art. 24, inc. XIII, Decreto 37154/13",
+   "variantes": 2,
+   "autos_na_base": 303157,
+   "completo": true
+  },
+  {
+   "codigo": "024.XIV",
+   "descricao": "Falta de vidros ou vidros quebrados nas janelas",
+   "norma": "art. 24, inc. XIV, Decreto 36343/12",
+   "variantes": 1,
+   "autos_na_base": 16175,
+   "completo": true
+  },
+  {
+   "codigo": "024.XIX",
+   "descricao": "Alteração de característica aprovada para o veículo, não prevista nos incisos anteriores",
+   "norma": "art. 24, inc. XIX, Decreto 36343/12",
+   "variantes": 1,
+   "autos_na_base": 2328,
+   "completo": true,
+   "fonte_texto": "Decreto 36343/12 (texto do inciso)"
+  },
+  {
+   "codigo": "024.XV",
+   "descricao": "Inoperância ou mau funcionamento de dispositivo de acessibilidade para pessoas portadoras de deficiência ou com mobilidade reduzida, conforme ABNT 15.570/2008 e regulamentação municipal específica",
+   "norma": "art. 24, inc. XV, Decreto 36343/12",
+   "variantes": 1,
+   "autos_na_base": 664118,
+   "completo": true,
+   "fonte_texto": "Decreto 36343/12 (texto do inciso)"
+  },
+  {
+   "codigo": "024.XVI",
+   "descricao": "Mau funcionamento da catraca, de modo que não permita o giro em ambos os sentidos",
+   "norma": "art. 24, inc. XVI, Decreto 36343/12",
+   "variantes": 1,
+   "autos_na_base": 307,
+   "completo": true,
+   "fonte_texto": "Decreto 36343/12 (texto do inciso)"
+  },
+  {
+   "codigo": "024.XVII",
+   "descricao": "Adulteracao ou violacao de lacre da catraca",
+   "norma": "art. 24, inc. XVII, Decreto 36343/12",
+   "variantes": 1,
+   "autos_na_base": 3652,
+   "completo": true
+  },
+  {
+   "codigo": "024.XVIII",
+   "descricao": "Ausência ou mau estado de paines divisorios",
+   "norma": "art. 24, inc. XVIII, Decreto 36343/12",
+   "variantes": 1,
+   "autos_na_base": 5349,
+   "completo": true
+  },
+  {
+   "codigo": "025.I",
+   "descricao": "Falta de para choque dianteiro ou traseiro",
+   "norma": "art. 25, inc. I, Decreto 36343/12",
+   "variantes": 2,
+   "autos_na_base": 2435,
+   "completo": true
+  },
+  {
+   "codigo": "025.II",
+   "descricao": "Falta, inoperância, mau funcionamento ou prazo de validade do extintor de incêndio vencido",
+   "norma": "art. 25, inc. II, Decreto 36343/12",
+   "variantes": 2,
+   "autos_na_base": 105521,
+   "completo": true,
+   "fonte_texto": "Decreto 36343/12 (texto do inciso)"
+  },
+  {
+   "codigo": "025.III",
+   "descricao": "Falta, inoperância ou mau funcionamento de limpador de para - brisa",
+   "norma": "art. 25, inc. III, Decreto 36343/12",
+   "variantes": 2,
+   "autos_na_base": 41810,
+   "completo": true,
+   "fonte_texto": "Decreto 36343/12 (texto do inciso)"
+  },
+  {
+   "codigo": "025.IV",
+   "descricao": "Falta ou inoperância de luzes nas lanternas indicadoras de direção (dianteira, lateral e/ou traseira) ou de pisca - alerta",
+   "norma": "art. 25, inc. IV, Decreto 36343/12",
+   "variantes": 1,
+   "autos_na_base": 25038,
+   "completo": true,
+   "fonte_texto": "Decreto 36343/12 (texto do inciso)"
+  },
+  {
+   "codigo": "025.IX",
+   "descricao": "Mau funcionamento de porta do veículo",
+   "norma": "art. 25, inc. IX, Decreto 52095/23",
+   "variantes": 1,
+   "autos_na_base": 164,
+   "completo": true
+  },
+  {
+   "codigo": "025.V",
+   "descricao": "Falta ou inoperância de luz nas lanternas indicadoras de acionamento de freio e/ou de marcha a ré",
+   "norma": "art. 25, inc. V, Decreto 36343/12",
+   "variantes": 2,
+   "autos_na_base": 77287,
+   "completo": true,
+   "fonte_texto": "Decreto 36343/12 (texto do inciso)"
+  },
+  {
+   "codigo": "025.VI",
+   "descricao": "Falta ou avaria de óculo de lanternas indicadoras de direção (dianteira, lateral e/ou traseira), de parada ou de acionamento de freio e/ou de marcha à ré",
+   "norma": "art. 25, inc. VI, Decreto 36343/12",
+   "variantes": 2,
+   "autos_na_base": 17718,
+   "completo": true,
+   "fonte_texto": "Decreto 36343/12 (texto do inciso)"
+  },
+  {
+   "codigo": "025.VII",
+   "descricao": "Falta ou mau estado de espelho retrovisor externo",
+   "norma": "art. 25, inc. VII, Decreto 36343/12",
+   "variantes": 2,
+   "autos_na_base": 4220,
+   "completo": true
+  },
+  {
+   "codigo": "025.VIII",
+   "descricao": "Falta ou mau estado de espelho retrovisor interno",
+   "norma": "art. 25, inc. VIII, Decreto 36343/12",
+   "variantes": 2,
+   "autos_na_base": 2502,
+   "completo": true
+  },
+  {
+   "codigo": "025.X",
+   "descricao": "Falta ou inoperância de equipamento registrador instantâneo inalterável de velocidade e tempo (tacógrafo) de acordo com legislação específica em vigor",
+   "norma": "art. 25, inc. X, Decreto 36343/12",
+   "variantes": 3,
+   "autos_na_base": 49974,
+   "completo": true,
+   "fonte_texto": "Decreto 36343/12 (texto do inciso)"
+  },
+  {
+   "codigo": "025.XI",
+   "descricao": "Falta de disco registrador de velocidade e tempo do tacografo",
+   "norma": "art. 25, inc. XI, Decreto 36343/12",
+   "variantes": 2,
+   "autos_na_base": 2268,
+   "completo": true
+  },
+  {
+   "codigo": "025.XII",
+   "descricao": "Falta, mau funcionamento ou inoperância do dispositivo que impede a aceleração do veículo quando quaisquer das portas de serviço estiverem abertas, bem como sua abertura com o veículo em movimento",
+   "norma": "art. 25, inc. XII, Decreto 36343/12",
+   "variantes": 3,
+   "autos_na_base": 86178,
+   "completo": true,
+   "fonte_texto": "Decreto 36343/12 (texto do inciso)"
+  },
+  {
+   "codigo": "025.XIII",
+   "descricao": "Falta ou mau estado de saídas de emergência (escotilhas e/ou janelas) ou mau funcionamento de seus mecanismos de acionamento",
+   "norma": "art. 25, inc. XIII, Decreto 36343/12",
+   "variantes": 3,
+   "autos_na_base": 84544,
+   "completo": true,
+   "fonte_texto": "Decreto 36343/12 (texto do inciso)"
+  },
+  {
+   "codigo": "025.XIV",
+   "descricao": "Alteração de característica aprovada para o veículo não prevista nos incisos anteriores",
+   "norma": "art. 25, inc. XIV, Decreto 37154/13",
+   "variantes": 2,
+   "autos_na_base": 631,
+   "completo": true,
+   "fonte_texto": "Decreto 37154/13 (texto do inciso)"
+  },
+  {
+   "codigo": "025.XV",
+   "descricao": "Falta de frisos em pneumáticos",
+   "norma": "art. 25, inc. XV, Decreto 36343/12",
+   "variantes": 1,
+   "autos_na_base": 44832,
+   "completo": true
+  },
+  {
+   "codigo": "025.XVI",
+   "descricao": "Alteração de característica aprovada para o veículo não prevista nos incisos anteriores",
+   "norma": "art. 25, inc. XVI, Decreto 36343/12",
+   "variantes": 1,
+   "autos_na_base": 16179,
+   "completo": true,
+   "fonte_texto": "Decreto 36343/12 (texto do inciso)"
+  },
+  {
+   "codigo": "026.II",
+   "descricao": "Falta ou inoperância de motor de arranque",
+   "norma": "art. 26, inc. II, Decreto 36343/12",
+   "variantes": 2,
+   "autos_na_base": 3104,
+   "completo": true
+  },
+  {
+   "codigo": "026.III",
+   "descricao": "Comprometer a segurança de terceiros",
+   "norma": "art. 26, inc. III, Decreto 52095/23",
+   "variantes": 1,
+   "autos_na_base": 576,
+   "completo": true
+  },
+  {
+   "codigo": "026.IV",
+   "descricao": "Caixa de marcha com defeito",
+   "norma": "art. 26, inc. IV, Decreto 36343/12",
+   "variantes": 1,
+   "autos_na_base": 606,
+   "completo": true
+  },
+  {
+   "codigo": "026.IX",
+   "descricao": "Defeito na caixa, em ponteira, barra ou volante de direcao",
+   "norma": "art. 26, inc. IX, Decreto 36343/12",
+   "variantes": 1,
+   "autos_na_base": 45,
+   "completo": true
+  },
+  {
+   "codigo": "026.XI",
+   "descricao": "Feixe de molas danificado ou faltando acessorios",
+   "norma": "art. 26, inc. XI, Decreto 36343/12",
+   "variantes": 1,
+   "autos_na_base": 1941,
+   "completo": true
+  },
+  {
+   "codigo": "026.XII",
+   "descricao": "Falta de urbanidade",
+   "norma": "art. 26, inc. XII, Decreto 52095/23",
+   "variantes": 1,
+   "autos_na_base": 298,
+   "completo": true
+  },
+  {
+   "codigo": "026.XIII",
+   "descricao": "Utilização de equipamento que produza som audível pelo lado externo do veículo,",
+   "norma": "art. 26, inc. XIII, Decreto 52095/23",
+   "variantes": 1,
+   "autos_na_base": 2957,
+   "completo": true,
+   "fonte_texto": "Decreto 52095/23 (texto do inciso)"
+  },
+  {
+   "codigo": "026.XIV",
+   "descricao": "Alteração de característica aprovada para o veículo não prevista nos incisos anteriores",
+   "norma": "art. 26, inc. XIV, Decreto 36343/12",
+   "variantes": 1,
+   "autos_na_base": 1803,
+   "completo": true,
+   "fonte_texto": "Decreto 36343/12 (texto do inciso)"
+  },
+  {
+   "codigo": "027",
+   "descricao": "O Auxiliar de Transporte, assim denominado o empregado do permissionário/concessionário que exerça a função de motorista e despachante envolvidos diretamente na prestação do serviço público ou inspetor, conforme definido no caput do Art. 5º, deve portar consigo, de modo ostensivo, o crachá de identificação ou o cartão de Auxiliar de Transporte - CIAT original, caracterizando - se a sua ausência como penalizável com a seguinte sanção",
+   "norma": "art. 27, Decreto 37154/13",
+   "variantes": 1,
+   "autos_na_base": 612,
+   "completo": true,
+   "fonte_texto": "Decreto 37154/13 (texto do inciso)"
+  },
+  {
+   "codigo": "028",
+   "descricao": "O Auxiliar de Transporte, assim denominado o empregado do permissionário/concessionário que exerça a função de motorista, cobrador, despachante, agente fiscalizador, auxiliar de estação, bilheteiro, funcionários terceirizados envolvidos diretamente na prestação do serviço público ou inspetor, conforme definido no caput do Art. 5º, deve portar consigo, de modo ostensivo, o crachá de identificação ou o cartão de Auxiliar de Transporte - CIAT original, caracterizando - se a sua ausência como penalizável com a seguinte sanção",
+   "norma": "art. 28, Decreto 36343/12",
+   "variantes": 1,
+   "autos_na_base": 328,
+   "completo": true,
+   "fonte_texto": "Decreto 36343/12 (texto do inciso)"
+  },
+  {
+   "codigo": "028.II",
+   "descricao": "Permitir o embarque ou desembarque de passageiros em local não devidamente sinalizado para tal",
+   "norma": "art. 28, inc. II, Decreto 37154/13",
+   "variantes": 1,
+   "autos_na_base": 1014,
+   "completo": true,
+   "fonte_texto": "Decreto 37154/13 (texto do inciso)"
+  },
+  {
+   "codigo": "028.IV",
+   "descricao": "Arrancar ou frear bruscamente o veículo",
+   "norma": "art. 28, inc. IV, Decreto 37154/13",
+   "variantes": 1,
+   "autos_na_base": 270,
+   "completo": true
+  },
+  {
+   "codigo": "028.IX",
+   "descricao": "Retardar a viagem, reduzindo a velocidade ou prolongando a parada em pontos intermediários ou reguladores, com o fim de angariar passageiro",
+   "norma": "art. 28, inc. IX, Decreto 37154/13",
+   "variantes": 1,
+   "autos_na_base": 328,
+   "completo": true,
+   "fonte_texto": "Decreto 37154/13 (texto do inciso)"
+  },
+  {
+   "codigo": "028.V",
+   "descricao": "Obstruir a via, especialmente o cruzamento de vias, com o veículo parado",
+   "norma": "art. 28, inc. V, Decreto 37154/13",
+   "variantes": 1,
+   "autos_na_base": 164,
+   "completo": true,
+   "fonte_texto": "Decreto 37154/13 (texto do inciso)"
+  },
+  {
+   "codigo": "028.VI",
+   "descricao": "Comprometer a segurança de terceiros",
+   "norma": "art. 28, inc. VI, Decreto 37154/13",
+   "variantes": 1,
+   "autos_na_base": 1280,
+   "completo": true
+  },
+  {
+   "codigo": "028.VII",
+   "descricao": "Viajar com qualquer porta aberta, conduzir passageiro em degrau de acesso ao carro, ou, ainda, conduzir qualquer pessoa com o corpo parcialmente ou totalmente colocado fora do veículo",
+   "norma": "art. 28, inc. VII, Decreto 37154/13",
+   "variantes": 1,
+   "autos_na_base": 2086,
+   "completo": true,
+   "fonte_texto": "Decreto 37154/13 (texto do inciso)"
+  },
+  {
+   "codigo": "028.X",
+   "descricao": "Desrespeitar a lotação autorizada de passageiros para o veículo",
+   "norma": "art. 28, inc. X, Decreto 37154/13",
+   "variantes": 1,
+   "autos_na_base": 2339,
+   "completo": true
+  },
+  {
+   "codigo": "028.XIII",
+   "descricao": "Limitar o quantitativo de passageiros beneficiários de gratuidade por veículo ou por viagem, salvo nos casos previstos na legislação vigente",
+   "norma": "art. 28, inc. XIII, Decreto 37154/13",
+   "variantes": 1,
+   "autos_na_base": 328,
+   "completo": true,
+   "fonte_texto": "Decreto 37154/13 (texto do inciso)"
+  },
+  {
+   "codigo": "029.I",
+   "descricao": "Não atender às solicitações de parada para embarque ou desembarque de passageiros nos locais devidamente sinalizados para tal",
+   "norma": "art. 29, inc. I, Decreto 36343/12",
+   "variantes": 1,
+   "autos_na_base": 16063,
+   "completo": true,
+   "fonte_texto": "Decreto 36343/12 (texto do inciso)"
+  },
+  {
+   "codigo": "029.II",
+   "descricao": "Permitir o embarque ou desembarque de passageiros em local não devidamente sinalizado para tal",
+   "norma": "art. 29, inc. II, Decreto 36343/12",
+   "variantes": 1,
+   "autos_na_base": 42762,
+   "completo": true,
+   "fonte_texto": "Decreto 36343/12 (texto do inciso)"
+  },
+  {
+   "codigo": "029.III",
+   "descricao": "Diminuir a marcha sem parar o veículo ou pará-lo afastado do meio--fio, dificultando o embarque ou desembarque seguro do passageiro em local devidamente sinalizado para tal",
+   "norma": "art. 29, inc. III, Decreto 36343/12",
+   "variantes": 1,
+   "autos_na_base": 18163,
+   "completo": true,
+   "fonte_texto": "Decreto 36343/12 (texto do inciso)"
+  },
+  {
+   "codigo": "029.IV",
+   "descricao": "Arrancar ou frear bruscamente o veículo",
+   "norma": "art. 29, inc. IV, Decreto 36343/12",
+   "variantes": 1,
+   "autos_na_base": 923,
+   "completo": true
+  },
+  {
+   "codigo": "029.IX",
+   "descricao": "Conversar, na funcao de motorista, estando o veículo em transito",
+   "norma": "art. 29, inc. IX, Decreto 36343/12",
+   "variantes": 1,
+   "autos_na_base": 1665,
+   "completo": true
+  },
+  {
+   "codigo": "029.VI",
+   "descricao": "Comprometer a segurança de terceiros",
+   "norma": "art. 29, inc. VI, Decreto 36343/12",
+   "variantes": 1,
+   "autos_na_base": 467,
+   "completo": true
+  },
+  {
+   "codigo": "029.VII",
+   "descricao": "Viajar com qualquer porta aberta, conduzir passageiro ou Auxiliar de Transporte em degrau de acesso ao carro, ou, ainda, conduzir qualquer pessoa com o corpo parcialmente ou totalmente colocado fora do veículo",
+   "norma": "art. 29, inc. VII, Decreto 36343/12",
+   "variantes": 1,
+   "autos_na_base": 35343,
+   "completo": true,
+   "fonte_texto": "Decreto 36343/12 (texto do inciso)"
+  },
+  {
+   "codigo": "029.X",
+   "descricao": "Retardar a viagem, reduzindo a velocidade ou prolongando a parada em pontos intermediários ou reguladores, com o fim de angariar passageiro",
+   "norma": "art. 29, inc. X, Decreto 36343/12",
+   "variantes": 1,
+   "autos_na_base": 4038,
+   "completo": true,
+   "fonte_texto": "Decreto 36343/12 (texto do inciso)"
+  },
+  {
+   "codigo": "029.XII",
+   "descricao": "Cobrar indevidamente ou sonegar troco ao passageiro",
+   "norma": "art. 29, inc. XII, Decreto 36343/12",
+   "variantes": 1,
+   "autos_na_base": 1376,
+   "completo": true
+  },
+  {
+   "codigo": "029.XIII",
+   "descricao": "Transitar com o veículo com ausência ou insuficiência na iluminação interna e/ou nos dispositivos internos ou externos de informação aos passageiros",
+   "norma": "art. 29, inc. XIII, Decreto 36343/12",
+   "variantes": 1,
+   "autos_na_base": 3250,
+   "completo": true,
+   "fonte_texto": "Decreto 36343/12 (texto do inciso)"
+  },
+  {
+   "codigo": "029.XIX",
+   "descricao": "Parar em estação não designada ou deixar de parar em estação designada",
+   "norma": "art. 29, inc. XIX, Decreto 36343/12",
+   "variantes": 1,
+   "autos_na_base": 4709,
+   "completo": true,
+   "fonte_texto": "Decreto 36343/12 (texto do inciso)"
+  },
+  {
+   "codigo": "029.XV",
+   "descricao": "Impedir, dificultar ou burlar o exercício do direito dos passageiros beneficiários de gratuidade",
+   "norma": "art. 29, inc. XV, Decreto 36343/12",
+   "variantes": 1,
+   "autos_na_base": 271,
+   "completo": true,
+   "fonte_texto": "Decreto 36343/12 (texto do inciso)"
+  },
+  {
+   "codigo": "029.XVI",
+   "descricao": "Utilizar fones nos ouvidos conectados a aparelhagem sonora ou de telefone celular",
+   "norma": "art. 29, inc. XVI, Decreto 36343/12",
+   "variantes": 1,
+   "autos_na_base": 3446,
+   "completo": true,
+   "fonte_texto": "Decreto 36343/12 (texto do inciso)"
+  },
+  {
+   "codigo": "029.XVII",
+   "descricao": "Parar o veículo fora do local designado na estação, comprometendo o embarque/desembarque de passageiros e/ou a sua segurança",
+   "norma": "art. 29, inc. XVII, Decreto 36343/12",
+   "variantes": 1,
+   "autos_na_base": 12707,
+   "completo": true,
+   "fonte_texto": "Decreto 36343/12 (texto do inciso)"
+  },
+  {
+   "codigo": "029.XX",
+   "descricao": "Parar o veículo fora da estacao",
+   "norma": "art. 29, inc. XX, Decreto 36343/12",
+   "variantes": 1,
+   "autos_na_base": 303,
+   "completo": true
+  },
+  {
+   "codigo": "03.I",
+   "descricao": "Deixar de alt cad pessoal ou veículo, no prazo de 30 dias a contar da ocorrencia…",
+   "norma": "art. 3, inc. I, Decreto 48072/20",
+   "variantes": 1,
+   "autos_na_base": 135,
+   "completo": false
+  },
+  {
+   "codigo": "03.II",
+   "descricao": "Entregar veículo a terceiro, não cadastrado na smtr 07",
+   "norma": "art. 3, inc. II, Decreto 48072/20",
+   "variantes": 1,
+   "autos_na_base": 298,
+   "completo": true
+  },
+  {
+   "codigo": "03.III",
+   "descricao": "Atr3.iii dec48072/20 entregar veic a condutor cadastrado na smtr, com ciat regular, mas sem vinculo…",
+   "norma": null,
+   "variantes": 1,
+   "autos_na_base": 6122,
+   "completo": false
+  },
+  {
+   "codigo": "032",
+   "descricao": "O Auxiliar de Transporte deve trabalhar devidamente uniformizado, observando o asseio pessoal e de seu uniforme",
+   "norma": "art. 32, Decreto 37154/13",
+   "variantes": 1,
+   "autos_na_base": 4126,
+   "completo": true,
+   "fonte_texto": "Decreto 37154/13 (texto do inciso)"
+  },
+  {
+   "codigo": "033",
+   "descricao": "O Auxiliar de Transporte não deve fumar no interior do veículo, assim como deve fazer cumprir a legislação que estabelece proibição idêntica para os passageiros",
+   "norma": "art. 33, Decreto 37154/13",
+   "variantes": 2,
+   "autos_na_base": 221,
+   "completo": true,
+   "fonte_texto": "Decreto 37154/13 (texto do inciso)"
+  },
+  {
+   "codigo": "034",
+   "descricao": "O Auxiliar de Transporte não deve fumar no interior do veículo, assim como deve fazer cumprir a legislação que estabelece proibição idêntica para os passageiros",
+   "norma": "art. 34, Decreto 36343/12",
+   "variantes": 1,
+   "autos_na_base": 21,
+   "completo": true,
+   "fonte_texto": "Decreto 36343/12 (texto do inciso)"
+  },
+  {
+   "codigo": "035",
+   "descricao": "O Auxiliar de Transporte não deve fazer uso abusivo ou indevido de farol alto e/ou freios, assim como não deve acelerar o motor com o objetivo de chamar a atenção",
+   "norma": "art. 35, Decreto 36343/12",
+   "variantes": 1,
+   "autos_na_base": 57,
+   "completo": true,
+   "fonte_texto": "Decreto 36343/12 (texto do inciso)"
+  },
+  {
+   "codigo": "037",
+   "descricao": "O Auxiliar de Transporte não deve permitir a prática de mendicância e a venda de objetos ou alimentos no interior do veículo",
+   "norma": "art. 37, Decreto 36343/12",
+   "variantes": 1,
+   "autos_na_base": 6952,
+   "completo": true,
+   "fonte_texto": "Decreto 36343/12 (texto do inciso)"
+  },
+  {
+   "codigo": "039.I",
+   "descricao": "Abandonar o veículo sem concluir a viagem",
+   "norma": "art. 39, inc. I, Decreto 37154/13",
+   "variantes": 1,
+   "autos_na_base": 134,
+   "completo": true
+  },
+  {
+   "codigo": "039.II",
+   "descricao": "Interromper viagem, durante a operação, sem motivo justo",
+   "norma": "art. 39, inc. II, Decreto 37154/13",
+   "variantes": 1,
+   "autos_na_base": 135,
+   "completo": true
+  },
+  {
+   "codigo": "039.III",
+   "descricao": "Estacionar veículo em local não destinado a ponto terminal e/ou regulador de uma linha ou serviço",
+   "norma": "art. 39, inc. III, Decreto 37154/13",
+   "variantes": 1,
+   "autos_na_base": 164,
+   "completo": true,
+   "fonte_texto": "Decreto 37154/13 (texto do inciso)"
+  },
+  {
+   "codigo": "04",
+   "descricao": "Desautorizar a fiscalização 07",
+   "norma": "art. 4, Decreto 48072/20",
+   "variantes": 1,
+   "autos_na_base": 1156,
+   "completo": true
+  },
+  {
+   "codigo": "040.I",
+   "descricao": "Alterar ou não concluir o itinerário autorizado do veículo",
+   "norma": "art. 40, inc. I, Decreto 36343/12",
+   "variantes": 1,
+   "autos_na_base": 85835,
+   "completo": true
+  },
+  {
+   "codigo": "040.II",
+   "descricao": "Desautorizar a fiscalização",
+   "norma": "art. 40, inc. II, Decreto 37154/13",
+   "variantes": 2,
+   "autos_na_base": 989,
+   "completo": true
+  },
+  {
+   "codigo": "040.IV",
+   "descricao": "Estacionar veículo em local não destinado a ponto terminal e/ou regulador de uma linha ou serviço",
+   "norma": "art. 40, inc. IV, Decreto 36343/12",
+   "variantes": 1,
+   "autos_na_base": 26,
+   "completo": true,
+   "fonte_texto": "Decreto 36343/12 (texto do inciso)"
+  },
+  {
+   "codigo": "040.V",
+   "descricao": "Falta de urbanidade",
+   "norma": "art. 40, inc. V, Decreto 36343/12",
+   "variantes": 1,
+   "autos_na_base": 503,
+   "completo": true
+  },
+  {
+   "codigo": "041.I",
+   "descricao": "36343/12 impedir ou dificultar o acesso do agente fiscalizador ao registro de passagei…",
+   "norma": "art. 41, inc. I",
+   "variantes": 1,
+   "autos_na_base": 732,
+   "completo": false
+  },
+  {
+   "codigo": "041.II",
+   "descricao": "36343/12 desautorizar a fiscalização",
+   "norma": "art. 41, inc. II",
+   "variantes": 1,
+   "autos_na_base": 4995,
+   "completo": true
+  },
+  {
+   "codigo": "05",
+   "descricao": "Deixar de efetuar vistoria ordinária ou extraordinária 05",
+   "norma": "art. 5, Decreto 48072/20",
+   "variantes": 2,
+   "autos_na_base": 1417,
+   "completo": true
+  },
+  {
+   "codigo": "05.I",
+   "descricao": "Permitir que o auxiliar de transp. exerca a funcao sem estar registrado 0…",
+   "norma": "art. 5, inc. I, Decreto 37154/13",
+   "variantes": 2,
+   "autos_na_base": 9050,
+   "completo": false
+  },
+  {
+   "codigo": "05.III",
+   "descricao": "Não instruir os Auxiliares de Transporte quanto às determinações do Órgão Gestor de Transportes do Município do Rio de Janeiro que lhes digam respeito",
+   "norma": "art. 5, inc. III, Decreto 36343/12",
+   "variantes": 1,
+   "autos_na_base": 1913,
+   "completo": true,
+   "fonte_texto": "Decreto 36343/12 (texto do inciso)"
+  },
+  {
+   "codigo": "05.V",
+   "descricao": "Não manter bilheteiro nas estações do BRT, exceto naquelas que o órgão gestor dispensar sua presença",
+   "norma": "art. 5, inc. V, Decreto 36343/12",
+   "variantes": 1,
+   "autos_na_base": 7872,
+   "completo": true,
+   "fonte_texto": "Decreto 36343/12 (texto do inciso)"
+  },
+  {
+   "codigo": "06.I",
+   "descricao": "Impedir ou dificultar o acesso do agente fiscalizador ao registro de passageiros transportados, viagens realizadas ou outras informações operacionais ordinárias",
+   "norma": "art. 6, inc. I, Decreto 36343/12",
+   "variantes": 1,
+   "autos_na_base": 581,
+   "completo": true,
+   "fonte_texto": "Decreto 36343/12 (texto do inciso)"
+  },
+  {
+   "codigo": "06.II",
+   "descricao": "Recusar credencial do agente fiscalizador",
+   "norma": "art. 6, inc. II, Decreto 36343/12",
+   "variantes": 1,
+   "autos_na_base": 653,
+   "completo": true
+  },
+  {
+   "codigo": "06.III",
+   "descricao": "Desautorizar a fiscalização",
+   "norma": "art. 6, inc. III, Decreto 37154/13",
+   "variantes": 1,
+   "autos_na_base": 3308,
+   "completo": true
+  },
+  {
+   "codigo": "06.IV",
+   "descricao": "Preencher com inexatidão ou incorreção os documentos exigidos pelo Órgão Gestor de Transportes do Município do Rio de Janeiro para acompanhamento da operação de veículo e/ou linha",
+   "norma": "art. 6, inc. IV, Decreto 36343/12",
+   "variantes": 1,
+   "autos_na_base": 615,
+   "completo": true,
+   "fonte_texto": "Decreto 36343/12 (texto do inciso)"
+  },
+  {
+   "codigo": "07.I",
+   "descricao": "Não efetuar vistoria ordinária ou extraordinária - (penalidade/sanção por veículo)",
+   "norma": "art. 7, inc. I, Decreto 36343/12",
+   "variantes": 3,
+   "autos_na_base": 5082863,
+   "completo": true,
+   "fonte_texto": "Decreto 36343/12 (texto do inciso)"
+  },
+  {
+   "codigo": "07.II",
+   "descricao": "Não apresentar veículo para vistoria ordinária ou extraordinária conforme agendamento prévio, salvo com justificativa formal deferida pelo Órgão Gestor de Transportes do Município do Rio de Janeiro, mediante requerimento com antecedência mínima de 24 (vinte e quatro horas) - (penalidade/sanção por veículo)",
+   "norma": "art. 7, inc. II, Decreto 37154/13",
+   "variantes": 2,
+   "autos_na_base": 426372,
+   "completo": true,
+   "fonte_texto": "Decreto 37154/13 (texto do inciso)"
+  },
+  {
+   "codigo": "07.III",
+   "descricao": "Sem selo de vistoria no para-brisa dianteiro 05",
+   "norma": "art. 7, inc. III, Decreto 48072/20",
+   "variantes": 1,
+   "autos_na_base": 2510,
+   "completo": true
+  },
+  {
+   "codigo": "07.IV",
+   "descricao": "Não portar certf. de afericao do taximetro atualizado 07",
+   "norma": "art. 7, inc. IV, Decreto 48072/20",
+   "variantes": 1,
+   "autos_na_base": 1247,
+   "completo": true
+  },
+  {
+   "codigo": "07.V",
+   "descricao": "Não portar certif. homologacao gnv atualizado 07",
+   "norma": "art. 7, inc. V, Decreto 48072/20",
+   "variantes": 1,
+   "autos_na_base": 3508,
+   "completo": true
+  },
+  {
+   "codigo": "07.VI",
+   "descricao": "Sem apolice de seguro ou proposta emitida ha no max. 30 dias 07",
+   "norma": "art. 7, inc. VI, Decreto 48072/20",
+   "variantes": 2,
+   "autos_na_base": 14857,
+   "completo": true
+  },
+  {
+   "codigo": "07.VII",
+   "descricao": "Não portar no veículo outros documentos de porte obrigatórios 05",
+   "norma": "art. 7, inc. VII, Decreto 48072/20",
+   "variantes": 1,
+   "autos_na_base": 463,
+   "completo": true
+  },
+  {
+   "codigo": "08",
+   "descricao": "Não cumprir, na forma e prazos, de ordens ou obrigacoes notificadas... 04",
+   "norma": "art. 8, Decreto 48072/20",
+   "variantes": 2,
+   "autos_na_base": 4292,
+   "completo": true
+  },
+  {
+   "codigo": "09",
+   "descricao": "Titular da autorização n podera veicular ou divulgar comunicacao sem aut... 03",
+   "norma": "art. 9, Decreto 48072/20",
+   "variantes": 1,
+   "autos_na_base": 623,
+   "completo": true
+  },
+  {
+   "codigo": "09.I",
+   "descricao": "Certificado de Vistoria Anual (original), emitido pelo Órgão Gestor de Transportes do Município do Rio de Janeiro, exigível de acordo com o calendário por este instituído",
+   "norma": "art. 9, inc. I, Decreto 37154/13",
+   "variantes": 1,
+   "autos_na_base": 38993,
+   "completo": true,
+   "fonte_texto": "Decreto 37154/13 (texto do inciso)"
+  },
+  {
+   "codigo": "09.II",
+   "descricao": "Certificado ou comprovante de dedetização (original), com validade vigente",
+   "norma": "art. 9, inc. II, Decreto 37154/13",
+   "variantes": 1,
+   "autos_na_base": 492,
+   "completo": true,
+   "fonte_texto": "Decreto 37154/13 (texto do inciso)"
+  },
+  {
+   "codigo": "1.1",
+   "descricao": "Execução de transporte a frete sem a devida autorização da smtu, por veículo utilizado",
+   "norma": null,
+   "variantes": 2,
+   "autos_na_base": 1148,
+   "completo": true
+  },
+  {
+   "codigo": "1.1.01.1",
+   "descricao": "Deixar de cumprir os editais,aviso,ordem,instr.convoc.e etc",
+   "norma": null,
+   "variantes": 1,
+   "autos_na_base": 196307,
+   "completo": true
+  },
+  {
+   "codigo": "1.14",
+   "descricao": "Desautorizar a fiscalização do órgão municipal competente",
+   "norma": null,
+   "variantes": 1,
+   "autos_na_base": 302,
+   "completo": true
+  },
+  {
+   "codigo": "1.16",
+   "descricao": "Manter serviço de trasp. a frete,cooperar ou facilitar a operação de veículo agregado",
+   "norma": null,
+   "variantes": 1,
+   "autos_na_base": 30,
+   "completo": true
+  },
+  {
+   "codigo": "1.17",
+   "descricao": "Romper lacre imposto pela smtu",
+   "norma": null,
+   "variantes": 1,
+   "autos_na_base": 669,
+   "completo": true
+  },
+  {
+   "codigo": "1.18",
+   "descricao": "Recolocar o veículo em trafego sem prévia liberacao da smtu",
+   "norma": null,
+   "variantes": 1,
+   "autos_na_base": 164,
+   "completo": true
+  },
+  {
+   "codigo": "1.19",
+   "descricao": "Trasporte de passageiro que exceda o quantitativo estabelecido no contrato e/ou plano de viagem",
+   "norma": null,
+   "variantes": 1,
+   "autos_na_base": 519,
+   "completo": true
+  },
+  {
+   "codigo": "1.5",
+   "descricao": "Entrega de veículo a terceiros sem prévia autorização da smtu, por veículo utilizado",
+   "norma": null,
+   "variantes": 1,
+   "autos_na_base": 6586,
+   "completo": true
+  },
+  {
+   "codigo": "1.6",
+   "descricao": "Não atender a ofício, intimações e com. expedidas pela smtu na forma e nos prazos determinados",
+   "norma": null,
+   "variantes": 1,
+   "autos_na_base": 30,
+   "completo": true
+  },
+  {
+   "codigo": "1.7",
+   "descricao": "Não apresent. veic. p/vistoria ord. ou extraord. nas datas determ. pela smtu, por veic. não apresent…",
+   "norma": null,
+   "variantes": 1,
+   "autos_na_base": 739194,
+   "completo": false
+  },
+  {
+   "codigo": "1.8",
+   "descricao": "Não registrar na smtu contrato e/ou plano de viagem, por documento",
+   "norma": null,
+   "variantes": 1,
+   "autos_na_base": 552,
+   "completo": true
+  },
+  {
+   "codigo": "1.9",
+   "descricao": "Não portar documentacao obrigatória na operação do serviço",
+   "norma": null,
+   "variantes": 1,
+   "autos_na_base": 4331,
+   "completo": true
+  },
+  {
+   "codigo": "10.II",
+   "descricao": "Colocar em operação veículo não registrado no órgão gestor de transportes…",
+   "norma": "art. 10, inc. II, Decreto 38242/13",
+   "variantes": 1,
+   "autos_na_base": 30,
+   "completo": false
+  },
+  {
+   "codigo": "10.V",
+   "descricao": "Recolocar veículo lacrado em operação, sem prévia autorização do 07",
+   "norma": "art. 10, inc. V, Decreto 38242/13",
+   "variantes": 1,
+   "autos_na_base": 60,
+   "completo": true
+  },
+  {
+   "codigo": "10.VI",
+   "descricao": "Colocar em operação veículo não submetido a vistoria anual ordinária 07…",
+   "norma": "art. 10, inc. VI, Decreto 38242/13",
+   "variantes": 2,
+   "autos_na_base": 8520,
+   "completo": false
+  },
+  {
+   "codigo": "10.VIII",
+   "descricao": "Não apresentar apolice de seguro de responsabilidade civil, na vigencia…",
+   "norma": "art. 10, inc. VIII, Decreto 38242/13",
+   "variantes": 1,
+   "autos_na_base": 4196,
+   "completo": false
+  },
+  {
+   "codigo": "12.III",
+   "descricao": "Colocar em operação veículo com selo de vistoria pertencente a outro v…",
+   "norma": "art. 12, inc. III, Decreto 38363/2014",
+   "variantes": 1,
+   "autos_na_base": 164,
+   "completo": false
+  },
+  {
+   "codigo": "12.IX",
+   "descricao": "Executar qualquer tipo de serviço não autorizado pelo órgão gestor de t…",
+   "norma": "art. 12, inc. IX, Decreto 38363/2014",
+   "variantes": 1,
+   "autos_na_base": 1939,
+   "completo": false
+  },
+  {
+   "codigo": "12.V",
+   "descricao": "Colocar em operação veículo não submetido a vistoria anual ordinária efe…",
+   "norma": "art. 12, inc. V, Decreto 38363/2014",
+   "variantes": 1,
+   "autos_na_base": 2187,
+   "completo": false
+  },
+  {
+   "codigo": "12.VII",
+   "descricao": "Mau estado da carroceria 05",
+   "norma": "art. 12, inc. VII, Decreto 38242/13",
+   "variantes": 3,
+   "autos_na_base": 2986,
+   "completo": true
+  },
+  {
+   "codigo": "12.VIII",
+   "descricao": "Mau estado da pintura do veículo 03",
+   "norma": "art. 12, inc. VIII, Decreto 38242/13",
+   "variantes": 1,
+   "autos_na_base": 718,
+   "completo": true
+  },
+  {
+   "codigo": "12.X",
+   "descricao": "Falta de vidros ou vidros quebrados nas janelas",
+   "norma": "art. 12, inc. X, Decreto 38242/13",
+   "variantes": 1,
+   "autos_na_base": 164,
+   "completo": true
+  },
+  {
+   "codigo": "12.XI",
+   "descricao": "Falta de para-choque dianteiro ou traseiro 05",
+   "norma": "art. 12, inc. XI, Decreto 38242/13",
+   "variantes": 1,
+   "autos_na_base": 194,
+   "completo": true
+  },
+  {
+   "codigo": "12.XII",
+   "descricao": "Falta, inoperância, mau funcionamento ou prazo de validade do extintor…",
+   "norma": "art. 12, inc. XII, Decreto 38242/13",
+   "variantes": 1,
+   "autos_na_base": 164,
+   "completo": false
+  },
+  {
+   "codigo": "12.XIV",
+   "descricao": "Falta ou inoperância de luzes nas lanternas indicadoras de direcao 04",
+   "norma": "art. 12, inc. XIV, Decreto 38242/13",
+   "variantes": 1,
+   "autos_na_base": 164,
+   "completo": true
+  },
+  {
+   "codigo": "12.XV",
+   "descricao": "Falta ou inoperância de luz nas lanternas indicadoras de acionamento 05…",
+   "norma": "art. 12, inc. XV, Decreto 38242/13",
+   "variantes": 1,
+   "autos_na_base": 60,
+   "completo": false
+  },
+  {
+   "codigo": "12.XVII",
+   "descricao": "Falta ou mau estado de espelho retrovisor externo 07",
+   "norma": "art. 12, inc. XVII, Decreto 38242/13",
+   "variantes": 1,
+   "autos_na_base": 30,
+   "completo": true
+  },
+  {
+   "codigo": "12.XXI",
+   "descricao": "Falta, inoperância ou violacao do taximetro 07",
+   "norma": "art. 12, inc. XXI, Decreto 38242/13",
+   "variantes": 1,
+   "autos_na_base": 164,
+   "completo": true
+  },
+  {
+   "codigo": "12.XXII",
+   "descricao": "Alteracao de caracteristica aprovada para o veículo não prevista 05",
+   "norma": "art. 12, inc. XXII, Decreto 38242/13",
+   "variantes": 2,
+   "autos_na_base": 2466,
+   "completo": true
+  },
+  {
+   "codigo": "14",
+   "descricao": "O titular de autorização e o taxista auxiliar deverao portar, de 05",
+   "norma": "art. 14, Decreto 38242/13",
+   "variantes": 2,
+   "autos_na_base": 1090,
+   "completo": true
+  },
+  {
+   "codigo": "14.VIII",
+   "descricao": "Mau estado da carroceria 05",
+   "norma": "art. 14, inc. VIII, Decreto 38363/2014",
+   "variantes": 1,
+   "autos_na_base": 30,
+   "completo": true
+  },
+  {
+   "codigo": "15.XIV",
+   "descricao": "Alteracao de caracteristica aprovada para o veículo não prevista nos i…",
+   "norma": "art. 15, inc. XIV, Decreto 38363/2014",
+   "variantes": 1,
+   "autos_na_base": 194,
+   "completo": false
+  },
+  {
+   "codigo": "16",
+   "descricao": "O autorizatario e o auxiliar de transporte devem portar consigo,de modo ostens…",
+   "norma": "art. 16, Decreto 38363/2014",
+   "variantes": 1,
+   "autos_na_base": 328,
+   "completo": false
+  },
+  {
+   "codigo": "16.II",
+   "descricao": "Colocar em operação veículo com vida util vencida - (penalidade/sanção po…",
+   "norma": "art. 16, inc. II, Decreto 32843/10",
+   "variantes": 2,
+   "autos_na_base": 880,
+   "completo": false
+  },
+  {
+   "codigo": "16.V",
+   "descricao": "Colocar em operação veículo não submetido a vistoria anual ordinária efetu…",
+   "norma": "art. 16, inc. V, Decreto 32843/10",
+   "variantes": 1,
+   "autos_na_base": 656,
+   "completo": false
+  },
+  {
+   "codigo": "16.VII",
+   "descricao": "Deixar de manter no veículo os documentos exigidos pelo órgão 07",
+   "norma": "art. 16, inc. VII, Decreto 38242/13",
+   "variantes": 1,
+   "autos_na_base": 60,
+   "completo": true
+  },
+  {
+   "codigo": "17.II",
+   "descricao": "Desautorizar a fiscalização.o taxista auxiliar colaborara com a fiscaliza…",
+   "norma": "art. 17, inc. II, Decreto 38242/13",
+   "variantes": 1,
+   "autos_na_base": 284,
+   "completo": false
+  },
+  {
+   "codigo": "17.IV",
+   "descricao": "Alterar o itinerário aprovado de uma linha ou serviço",
+   "norma": "art. 17, inc. IV, Decreto 32843/10",
+   "variantes": 1,
+   "autos_na_base": 30,
+   "completo": true
+  },
+  {
+   "codigo": "17.V",
+   "descricao": "Executar qualquer tipo de serviço não autorizado pelo órgão gestor de tran…",
+   "norma": "art. 17, inc. V, Decreto 32843/10",
+   "variantes": 1,
+   "autos_na_base": 164,
+   "completo": false
+  },
+  {
+   "codigo": "18.VII",
+   "descricao": "Deixar de manter no veículo os documentos exigidos pelo órgão gestor d…",
+   "norma": "art. 18, inc. VII, Decreto 38363/2014",
+   "variantes": 1,
+   "autos_na_base": 328,
+   "completo": false
+  },
+  {
+   "codigo": "2.1",
+   "descricao": "Identificacao externa dos veic. em desacordo c/ as normas editadas pelo poder permitente,por veículo…",
+   "norma": null,
+   "variantes": 2,
+   "autos_na_base": 2582,
+   "completo": false
+  },
+  {
+   "codigo": "2.12",
+   "descricao": "Falta de selo ou selo vencido",
+   "norma": null,
+   "variantes": 1,
+   "autos_na_base": 26676,
+   "completo": true
+  },
+  {
+   "codigo": "2.17",
+   "descricao": "Feixe de molas danificados",
+   "norma": null,
+   "variantes": 1,
+   "autos_na_base": 85,
+   "completo": true
+  },
+  {
+   "codigo": "2.2",
+   "descricao": "Operação de contrato suspenso nos termos da legislacao vigente",
+   "norma": null,
+   "variantes": 1,
+   "autos_na_base": 30,
+   "completo": true
+  },
+  {
+   "codigo": "2.20",
+   "descricao": "Colocacao desautorizada de adesivos ou decalques",
+   "norma": null,
+   "variantes": 1,
+   "autos_na_base": 30,
+   "completo": true
+  },
+  {
+   "codigo": "2.21",
+   "descricao": "Pneumáticos sem frisos",
+   "norma": null,
+   "variantes": 1,
+   "autos_na_base": 597,
+   "completo": true
+  },
+  {
+   "codigo": "2.22",
+   "descricao": "Parar ou estacionar o veículo em local que esteja em desacordo com plano de viagem",
+   "norma": null,
+   "variantes": 1,
+   "autos_na_base": 180,
+   "completo": true
+  },
+  {
+   "codigo": "2.3",
+   "descricao": "Utilizacao do veic. para outro tipo de serviço, como fretamento, escolar ou complementar",
+   "norma": null,
+   "variantes": 2,
+   "autos_na_base": 3116,
+   "completo": true
+  },
+  {
+   "codigo": "2.4",
+   "descricao": "Entrega de veic. a terceiros sem prévia autorização da smtu",
+   "norma": null,
+   "variantes": 1,
+   "autos_na_base": 55445,
+   "completo": true
+  },
+  {
+   "codigo": "2.5",
+   "descricao": "Circulação do veículo lacrado",
+   "norma": null,
+   "variantes": 1,
+   "autos_na_base": 329,
+   "completo": true
+  },
+  {
+   "codigo": "20.II",
+   "descricao": "Vozerio, algazarra ou atitude inconveniente de auxiliares de transporte d…",
+   "norma": "art. 20, inc. II, Decreto 32843/10",
+   "variantes": 1,
+   "autos_na_base": 164,
+   "completo": false
+  },
+  {
+   "codigo": "21.I",
+   "descricao": "Operar ponto terminal e/ou regulador de uma linha ou serviço em local dife…",
+   "norma": "art. 21, inc. I, Decreto 32843/10",
+   "variantes": 1,
+   "autos_na_base": 164,
+   "completo": false
+  },
+  {
+   "codigo": "23.II",
+   "descricao": "Inoperância ou mau funcionamento do sistema de ar condicionado, nos veicu…",
+   "norma": "art. 23, inc. II, Decreto 32843/10",
+   "variantes": 1,
+   "autos_na_base": 164,
+   "completo": false
+  },
+  {
+   "codigo": "23.V",
+   "descricao": "Falta, inoperância ou mau funcionamento dos dispositivos de sinal ótico ou…",
+   "norma": "art. 23, inc. V, Decreto 32843/10",
+   "variantes": 1,
+   "autos_na_base": 30,
+   "completo": false
+  },
+  {
+   "codigo": "23.VI",
+   "descricao": "Mau funcionamento de janelas, por falta de batentes e/ou falta de puxador…",
+   "norma": "art. 23, inc. VI, Decreto 32843/10",
+   "variantes": 1,
+   "autos_na_base": 164,
+   "completo": false
+  },
+  {
+   "codigo": "24.VII",
+   "descricao": "Balaustre, corrimao ou coluna, interno ou externo, quebrado, solto ou of…",
+   "norma": "art. 24, inc. VII, Decreto 32843/10",
+   "variantes": 1,
+   "autos_na_base": 164,
+   "completo": false
+  },
+  {
+   "codigo": "24.XIII",
+   "descricao": "Falta de vidros ou vidros quebrados nas janelas",
+   "norma": "art. 24, inc. XIII, Decreto 32843/10",
+   "variantes": 1,
+   "autos_na_base": 358,
+   "completo": true
+  },
+  {
+   "codigo": "24.XIV",
+   "descricao": "Inoperância ou mau funcionamento de dispositivo de acessibilidade para p…",
+   "norma": "art. 24, inc. XIV, Decreto 32843/10",
+   "variantes": 1,
+   "autos_na_base": 60,
+   "completo": false
+  },
+  {
+   "codigo": "24.XV",
+   "descricao": "Mau funcionamento da catraca, de modo que não permita o giro em ambos os…",
+   "norma": "art. 24, inc. XV, Decreto 32843/10",
+   "variantes": 1,
+   "autos_na_base": 164,
+   "completo": false
+  },
+  {
+   "codigo": "24.XVIII",
+   "descricao": "Dec 32843 alteracao de caracteristica aprovada para o veículo, não prevista nos inc…",
+   "norma": "art. 24, inc. XVIII",
+   "variantes": 1,
+   "autos_na_base": 30,
+   "completo": false
+  },
+  {
+   "codigo": "25.XVI",
+   "descricao": "Alteracao de caracteristica aprovada para o veículo não prevista nos inc…",
+   "norma": "art. 25, inc. XVI, Decreto 32843/10",
+   "variantes": 1,
+   "autos_na_base": 30,
+   "completo": false
+  },
+  {
+   "codigo": "3.1",
+   "descricao": "Desacatamento das determinacoes emanadas da fiscalização da smtu, bem como da guarda municipal",
+   "norma": null,
+   "variantes": 1,
+   "autos_na_base": 359,
+   "completo": true
+  },
+  {
+   "codigo": "3.3",
+   "descricao": "Direcao inadequada, que ponha em risco a vida de passag., desobedeca as regras de sinalisacao ou aum…",
+   "norma": null,
+   "variantes": 1,
+   "autos_na_base": 1983,
+   "completo": false
+  },
+  {
+   "codigo": "32",
+   "descricao": "O auxiliar de transporte não deve exercer sua funcao alcoolizado, sob efeito de…",
+   "norma": "art. 32, Decreto 32843/10",
+   "variantes": 1,
+   "autos_na_base": 90,
+   "completo": false
+  },
+  {
+   "codigo": "4",
+   "descricao": "Desautorizar a fiscalização.o titular da autorização tem o dever de colaborar com…",
+   "norma": "art. 4, Decreto 38242/13",
+   "variantes": 1,
+   "autos_na_base": 194,
+   "completo": false
+  },
+  {
+   "codigo": "4.1",
+   "descricao": "Não-apresentação do veic. para vistoria ordinária ou extraordinária nas datas determ. pela smtu",
+   "norma": null,
+   "variantes": 1,
+   "autos_na_base": 433656,
+   "completo": true
+  },
+  {
+   "codigo": "4.10",
+   "descricao": "Em caso de parada em pontos determ. para o sist. de transp. coletivo por oni",
+   "norma": null,
+   "variantes": 1,
+   "autos_na_base": 1777,
+   "completo": true
+  },
+  {
+   "codigo": "4.2",
+   "descricao": "Autorizatario/permissionario não portar a document. obrigatória para operação do serviço",
+   "norma": null,
+   "variantes": 1,
+   "autos_na_base": 9854,
+   "completo": true
+  },
+  {
+   "codigo": "4.3",
+   "descricao": "Autorizatario/permissionario operar com veic. fora dos padroes estabelecidos pela smtu ou com idade…",
+   "norma": null,
+   "variantes": 1,
+   "autos_na_base": 358,
+   "completo": false
+  },
+  {
+   "codigo": "4.4",
+   "descricao": "Identificacao externa do veículo em desacordo com as normas editadas pelo poder público",
+   "norma": null,
+   "variantes": 1,
+   "autos_na_base": 11062,
+   "completo": true
+  },
+  {
+   "codigo": "4.6",
+   "descricao": "Ausência, mau funcionamento ou inoperância dos equipamentos obrigatórios de segurança que trata a re…",
+   "norma": null,
+   "variantes": 1,
+   "autos_na_base": 44793,
+   "completo": false
+  },
+  {
+   "codigo": "4.7",
+   "descricao": "Falta de selo de vistoria ou selo vencido",
+   "norma": null,
+   "variantes": 1,
+   "autos_na_base": 44365,
+   "completo": true
+  },
+  {
+   "codigo": "4.8",
+   "descricao": "Inatividade de motor de arranque",
+   "norma": null,
+   "variantes": 1,
+   "autos_na_base": 30,
+   "completo": true
+  },
+  {
+   "codigo": "4.9",
+   "descricao": "Transito com derramamento do combustivel ou lubrificantes na via via pública",
+   "norma": null,
+   "variantes": 1,
+   "autos_na_base": 164,
+   "completo": true
+  },
+  {
+   "codigo": "40.II",
+   "descricao": "Abandonar o veículo sem concluir a viagem",
+   "norma": "art. 40, inc. II, Decreto 32843/10",
+   "variantes": 1,
+   "autos_na_base": 60,
+   "completo": true
+  },
+  {
+   "codigo": "5",
+   "descricao": "Deixar de efetuar vistoria ordinária ou extraordinária",
+   "norma": "art. 5, anexo II, Decreto 38242/13",
+   "variantes": 1,
+   "autos_na_base": 3085271,
+   "completo": true
+  },
+  {
+   "codigo": "5.1",
+   "descricao": "Transporte de passageiros em quantitativo que execeda o estabelec. para a capac. licenc. do veic., p…",
+   "norma": null,
+   "variantes": 1,
+   "autos_na_base": 644,
+   "completo": false
+  },
+  {
+   "codigo": "5.2",
+   "descricao": "Mau fucnionamento das janelas",
+   "norma": null,
+   "variantes": 1,
+   "autos_na_base": 194,
+   "completo": true
+  },
+  {
+   "codigo": "5.3",
+   "descricao": "Mau funcionamento das portas",
+   "norma": null,
+   "variantes": 1,
+   "autos_na_base": 492,
+   "completo": true
+  },
+  {
+   "codigo": "5.4",
+   "descricao": "Parada ou estacion. do veic. para embarq. de ou desembarq. de passag. em local não autorizado a oper…",
+   "norma": null,
+   "variantes": 1,
+   "autos_na_base": 314,
+   "completo": false
+  },
+  {
+   "codigo": "5.5",
+   "descricao": "Veículo ser posto em movimento ou transitar com a porta aberta",
+   "norma": null,
+   "variantes": 1,
+   "autos_na_base": 642,
+   "completo": true
+  },
+  {
+   "codigo": "5.6",
+   "descricao": "Dada a partida no veículo com passag. embarcando e desembarcando",
+   "norma": null,
+   "variantes": 1,
+   "autos_na_base": 164,
+   "completo": true
+  },
+  {
+   "codigo": "5.7",
+   "descricao": "Cobranca de tarifa diferente do valor aprovado ou de recusa da devolucao do troco",
+   "norma": null,
+   "variantes": 1,
+   "autos_na_base": 164,
+   "completo": true
+  },
+  {
+   "codigo": "5.I",
+   "descricao": "Permitir que o auxiliar de transp. exerca a funcao sem estar registrado…",
+   "norma": "art. 5, inc. I, Decreto 32843/10",
+   "variantes": 3,
+   "autos_na_base": 17287,
+   "completo": false
+  },
+  {
+   "codigo": "5.II",
+   "descricao": "Não comunicar ao órgão gestor de transportes do municipio do rio de janeir…",
+   "norma": "art. 5, inc. II, Decreto 32843/10",
+   "variantes": 1,
+   "autos_na_base": 30,
+   "completo": false
+  },
+  {
+   "codigo": "51.I",
+   "descricao": "Impedir ou dificultar o acesso do agente fiscalizador ao registro de pa…",
+   "norma": "art. 51, inc. I, Decreto 37802/2013",
+   "variantes": 1,
+   "autos_na_base": 358,
+   "completo": false
+  },
+  {
+   "codigo": "52.I",
+   "descricao": "Não efetuar vistoria ordinária ou extraordinária",
+   "norma": "art. 52, inc. I, Decreto 37802/2013",
+   "variantes": 1,
+   "autos_na_base": 970,
+   "completo": true
+  },
+  {
+   "codigo": "54",
+   "descricao": "Os documentos originais pertinentes ao veículo devem encontrar-se no interior…",
+   "norma": "art. 54, Decreto 37802/2013",
+   "variantes": 1,
+   "autos_na_base": 283,
+   "completo": false
+  },
+  {
+   "codigo": "57.I",
+   "descricao": "Colocar em operação veículo não registrado na smtr (penalidade)",
+   "norma": "art. 57, inc. I, Decreto 37802/2013",
+   "variantes": 1,
+   "autos_na_base": 30,
+   "completo": true
+  },
+  {
+   "codigo": "57.II",
+   "descricao": "Manter em operação veículo com vida util vencida (penalidade/sanção) 0…",
+   "norma": "art. 57, inc. II, Decreto 37802/2013",
+   "variantes": 1,
+   "autos_na_base": 164,
+   "completo": false
+  },
+  {
+   "codigo": "57.V",
+   "descricao": "Colocar em operação veículo não submetido a vistoria anual ordinária efe…",
+   "norma": "art. 57, inc. V, Decreto 37802/2013",
+   "variantes": 1,
+   "autos_na_base": 4844,
+   "completo": false
+  },
+  {
+   "codigo": "57.VI",
+   "descricao": "Colocar em operação veículo com caracteristicas visuais -layout externo…",
+   "norma": "art. 57, inc. VI, Decreto 37802/2013",
+   "variantes": 1,
+   "autos_na_base": 1492,
+   "completo": false
+  },
+  {
+   "codigo": "58.II",
+   "descricao": "Executar qualquer tipo de serviço diverso do autorizado pela smtr",
+   "norma": "art. 58, inc. II, Decreto 37802/2013",
+   "variantes": 1,
+   "autos_na_base": 850,
+   "completo": true
+  },
+  {
+   "codigo": "6.3",
+   "descricao": "Não-atendimento a oficios, intimações, ordens, avisos, instrucoes e comunicações expedidadas pela sm…",
+   "norma": null,
+   "variantes": 1,
+   "autos_na_base": 1638,
+   "completo": false
+  },
+  {
+   "codigo": "6.4",
+   "descricao": "Mau estado dos bancos, seja por estofamento rasgado, molejo sem efeito ou partes quebradas",
+   "norma": null,
+   "variantes": 1,
+   "autos_na_base": 970,
+   "completo": true
+  },
+  {
+   "codigo": "6.5",
+   "descricao": "Falta de vidros ou presenca de vidros quebrados",
+   "norma": null,
+   "variantes": 1,
+   "autos_na_base": 1930,
+   "completo": true
+  },
+  {
+   "codigo": "6.6",
+   "descricao": "Falta de limpeza interna e/ou externa",
+   "norma": null,
+   "variantes": 1,
+   "autos_na_base": 30,
+   "completo": true
+  },
+  {
+   "codigo": "6.7",
+   "descricao": "Mau estado de carroceria",
+   "norma": null,
+   "variantes": 1,
+   "autos_na_base": 3581,
+   "completo": true
+  },
+  {
+   "codigo": "6.8",
+   "descricao": "Mau estado de pintura",
+   "norma": null,
+   "variantes": 1,
+   "autos_na_base": 952,
+   "completo": true
+  },
+  {
+   "codigo": "6.9",
+   "descricao": "Colocacao desautorizada de adesivos ou decalques",
+   "norma": null,
+   "variantes": 1,
+   "autos_na_base": 328,
+   "completo": true
+  },
+  {
+   "codigo": "6.III",
+   "descricao": "Desautorizar a fiscalização",
+   "norma": "art. 6, inc. III, Decreto 32843/10",
+   "variantes": 1,
+   "autos_na_base": 673,
+   "completo": true
+  },
+  {
+   "codigo": "6.IV",
+   "descricao": "Preencher com inexatidao ou incorrecao os documentos exigidos pelo órgão g…",
+   "norma": "art. 6, inc. IV, Decreto 32843/10",
+   "variantes": 1,
+   "autos_na_base": 30,
+   "completo": false
+  },
+  {
+   "codigo": "60.I",
+   "descricao": "Falta, incorrecao ou alteracao de informação grafica obrigatória",
+   "norma": "art. 60, inc. I, Decreto 37802/2013",
+   "variantes": 1,
+   "autos_na_base": 164,
+   "completo": true
+  },
+  {
+   "codigo": "60.III",
+   "descricao": "Falta, inoperância ou mau funcionamento das luminárias internas do vei…",
+   "norma": "art. 60, inc. III, Decreto 37802/2013",
+   "variantes": 1,
+   "autos_na_base": 164,
+   "completo": false
+  },
+  {
+   "codigo": "60.IV",
+   "descricao": "Mau funcionamento de janelas, por qualquer motivo",
+   "norma": "art. 60, inc. IV, Decreto 37802/2013",
+   "variantes": 1,
+   "autos_na_base": 328,
+   "completo": true
+  },
+  {
+   "codigo": "60.V",
+   "descricao": "Mau estado de bancos",
+   "norma": "art. 60, inc. V, Decreto 37802/2013",
+   "variantes": 1,
+   "autos_na_base": 492,
+   "completo": true
+  },
+  {
+   "codigo": "60.VI",
+   "descricao": "Inoperância ou mau funcionamento de portas",
+   "norma": "art. 60, inc. VI, Decreto 37802/2013",
+   "variantes": 1,
+   "autos_na_base": 522,
+   "completo": true
+  },
+  {
+   "codigo": "62",
+   "descricao": "O autorizatario, deve portar consigo, de modo ostensivo, a carteira de auxilia…",
+   "norma": "art. 62, Decreto 37802/2013",
+   "variantes": 1,
+   "autos_na_base": 1302,
+   "completo": false
+  },
+  {
+   "codigo": "63.I",
+   "descricao": "Arrancar ou frear bruscamente o veículo",
+   "norma": "art. 63, inc. I, Decreto 37802/2013",
+   "variantes": 1,
+   "autos_na_base": 164,
+   "completo": true
+  },
+  {
+   "codigo": "63.II",
+   "descricao": "Comprometer a segurança de terceiros",
+   "norma": "art. 63, inc. II, Decreto 37802/2013",
+   "variantes": 1,
+   "autos_na_base": 746,
+   "completo": true
+  },
+  {
+   "codigo": "63.III",
+   "descricao": "Viajar com porta aberta, ou conduzir qualquer pessoa com o corpo parci…",
+   "norma": "art. 63, inc. III, Decreto 37802/2013",
+   "variantes": 1,
+   "autos_na_base": 910,
+   "completo": false
+  },
+  {
+   "codigo": "7",
+   "descricao": "O autorizatario devera submeter os veículos a vistoria determinada pelo órgão",
+   "norma": "art. 7, Decreto 38363/2014",
+   "variantes": 1,
+   "autos_na_base": 13330,
+   "completo": true
+  },
+  {
+   "codigo": "7.2",
+   "descricao": "Utilizacao de aparelhos sonoros no interior do veículo, exceto em casos autorizados pela smtu",
+   "norma": null,
+   "variantes": 1,
+   "autos_na_base": 30,
+   "completo": true
+  },
+  {
+   "codigo": "7.3",
+   "descricao": "Abastecimento de combustivel ou manutencao do veículo com passageiros a bordo",
+   "norma": null,
+   "variantes": 1,
+   "autos_na_base": 30,
+   "completo": true
+  },
+  {
+   "codigo": "7.I",
+   "descricao": "Certificado de vistoria anual (original), emitido pelo órgão gestor de 03…",
+   "norma": "art. 7, inc. I, Decreto 38242/13",
+   "variantes": 2,
+   "autos_na_base": 344,
+   "completo": false
+  },
+  {
+   "codigo": "70.I",
+   "descricao": "Alterar o trajeto estabelecido pela smtr ou trafegar fora dos limites da…",
+   "norma": "art. 70, inc. I, Decreto 37802/2013",
+   "variantes": 1,
+   "autos_na_base": 31388,
+   "completo": false
+  },
+  {
+   "codigo": "70.II",
+   "descricao": "Abandonar o veículo sem concluir a viagem",
+   "norma": "art. 70, inc. II, Decreto 37802/2013",
+   "variantes": 1,
+   "autos_na_base": 224,
+   "completo": true
+  },
+  {
+   "codigo": "8",
+   "descricao": "O não cumprimento, na forma e nos prazos determinados, de 05",
+   "norma": "art. 8, Decreto 38242/13",
+   "variantes": 2,
+   "autos_na_base": 1918,
+   "completo": true
+  },
+  {
+   "codigo": "9",
+   "descricao": "O titular da autorização não podera veicular ou divulgar qualquer 03",
+   "norma": "art. 9, Decreto 38242/13",
+   "variantes": 1,
+   "autos_na_base": 492,
+   "completo": true
+  },
+  {
+   "codigo": "99.1",
+   "descricao": "Lei n. 2422 de 04/06/96 - fixacao do número do \"disque denuncia\" nos vidros traseiros",
+   "norma": null,
+   "variantes": 1,
+   "autos_na_base": 1389,
+   "completo": true
+  },
+  {
+   "codigo": "99.I",
+   "descricao": "Decreto n. 36.969/13 caracteriza-se como penalizavel o uso de pelicula nos vidros dos veículos regul…",
+   "norma": null,
+   "variantes": 1,
+   "autos_na_base": 7833,
+   "completo": false
+  },
+  {
+   "codigo": "99.II",
+   "descricao": "Caracteriza-se como penalizavel a circulação em áreas ou vias proibidas pelo pod…",
+   "norma": "Resolucao 2351/2013",
+   "variantes": 1,
+   "autos_na_base": 69746,
+   "completo": false
+  }
+ ]
+}

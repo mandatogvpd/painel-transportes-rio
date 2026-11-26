@@ -3,7 +3,7 @@
 // das sete notas (radar, contra a média de todos) e a nota trimestre a trimestre.
 // Os números são os publicados pela SMTR; a regra do ranking (empates, N.A.) é a de lib/linhas.ts.
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ranking } from '../../lib/linhas';
 import Radar from '../graficos/Radar';
 import Linhas from '../graficos/Linhas';
@@ -36,8 +36,10 @@ function Segmentos({ opcoes, valor, aoMudar, nome, rotulo }) {
   );
 }
 
-function Lista({ titulo, resultado, chave, selecionado, aoEscolher, lado }) {
+function Lista({ titulo, resultado, chave, selecionado, aoEscolher, lado, cascata }) {
   const { itens, empate } = resultado;
+  // Cascata lenta só na abertura da página; ao trocar de filtro a lista se refaz rápido.
+  const atraso = i => (cascata ? 0.1 + i * 0.045 : i * 0.012);
   return (
     <section className="ranking__lista">
       <h3 className="ranking__titulo">
@@ -48,7 +50,9 @@ function Lista({ titulo, resultado, chave, selecionado, aoEscolher, lado }) {
         <p className="nota-de-rodape">Sem dado no período.</p>
       ) : (
         <ol className="ranking__itens">
-          <AnimatePresence initial={false} mode="popLayout">
+          {/* Entrada ao abrir a página: cada linha surge em cascata (sobe e desfoca → nítida), no
+              estilo do Blur Text; com "reduzir movimento" no sistema, a lista aparece parada. */}
+          <AnimatePresence mode="popLayout">
             {itens.map((s, i) => {
               const v = s.notas[chave];
               const baixa = chave === 'iqt' && v < ALERTA;
@@ -56,10 +60,10 @@ function Lista({ titulo, resultado, chave, selecionado, aoEscolher, lado }) {
                 <motion.li
                   key={s.servico}
                   layout
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.96 }}
-                  transition={{ ...MOLA, delay: i * 0.015 }}
+                  initial={{ opacity: 0, y: 14, filter: 'blur(6px)' }}
+                  animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+                  exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.12, delay: 0 } }}
+                  transition={{ ...MOLA, delay: atraso(i), filter: { duration: 0.4, delay: atraso(i) } }}
                 >
                   <button
                     type="button"
@@ -108,10 +112,26 @@ export default function RankingInterativo({ servicos, historico, trimestres, med
   const [tamanho, setTamanho] = useState(10);
   const consorcios = useMemo(() => [...new Set(servicos.map(s => s.consorcio).filter(Boolean))].sort(), [servicos]);
   const lista = useMemo(() => (consorcio ? servicos.filter(s => s.consorcio === consorcio) : servicos), [servicos, consorcio]);
-  const piores = useMemo(() => ranking(lista, chave, 'piores', tamanho, tamanho * 2), [lista, chave, tamanho]);
-  const melhores = useMemo(() => ranking(lista, chave, 'melhores', tamanho, tamanho * 2), [lista, chave, tamanho]);
+  // Cada quadro mostra no máximo `tamanho` linhas (10 ou 20). Em caso de empate na borda, entram os
+  // de maior km planejada e o texto abaixo da lista informa quantos empataram.
+  const piores = useMemo(() => ranking(lista, chave, 'piores', tamanho, tamanho), [lista, chave, tamanho]);
+  const melhores = useMemo(() => ranking(lista, chave, 'melhores', tamanho, tamanho), [lista, chave, tamanho]);
+  // Nenhum serviço vem selecionado ao abrir. Clicar de novo no mesmo serviço, no botão "Limpar
+  // seleção" ou na tecla Esc tira a seleção.
   const [escolhido, setEscolhido] = useState(null);
-  const atual = servicos.find(s => s.servico === (escolhido ?? piores.itens[0]?.servico));
+  const atual = escolhido ? servicos.find(s => s.servico === escolhido) : null;
+  const [cascata, setCascata] = useState(true);
+  useEffect(() => {
+    const t = setTimeout(() => setCascata(false), 2200);
+    return () => clearTimeout(t);
+  }, []);
+  const alternar = servico => setEscolhido(anterior => (anterior === servico ? null : servico));
+  useEffect(() => {
+    if (!escolhido) return undefined;
+    const aoTecla = e => e.key === 'Escape' && setEscolhido(null);
+    window.addEventListener('keydown', aoTecla);
+    return () => window.removeEventListener('keydown', aoTecla);
+  }, [escolhido]);
   const opcoesIndice = [
     { valor: 'iqt', rotulo: 'IQT', dica: 'Índice de Qualidade de Transportes (nota geral)' },
     ...indicadores.map(c => ({ valor: c, rotulo: c.toUpperCase(), dica: nomes[c] }))
@@ -157,19 +177,27 @@ export default function RankingInterativo({ servicos, historico, trimestres, med
             resultado={piores}
             chave={chave}
             lado="piores"
+            cascata={cascata}
             selecionado={atual?.servico}
-            aoEscolher={setEscolhido}
+            aoEscolher={alternar}
           />
           <Lista
             titulo={`${tamanho} melhores`}
             resultado={melhores}
             chave={chave}
             lado="melhores"
+            cascata={cascata}
             selecionado={atual?.servico}
-            aoEscolher={setEscolhido}
+            aoEscolher={alternar}
           />
         </LayoutGroup>
 
+        {!atual && (
+          <aside className="ranking__detalhe ranking__detalhe--vazio">
+            <p className="ranking__detalhe-rotulo">Serviço selecionado</p>
+            <p>Clique num serviço das listas para ver as sete notas dele e a evolução trimestre a trimestre.</p>
+          </aside>
+        )}
         {atual && (
           <aside className="ranking__detalhe" aria-live="polite">
             <AnimatePresence mode="wait">
@@ -180,8 +208,15 @@ export default function RankingInterativo({ servicos, historico, trimestres, med
                 exit={{ opacity: 0, y: -8, filter: 'blur(4px)' }}
                 transition={{ duration: 0.3 }}
               >
-                <p className="ranking__detalhe-rotulo">Serviço selecionado</p>
-                <h3 className="ranking__detalhe-titulo">{atual.servico}</h3>
+                <div className="ranking__detalhe-cabeca">
+                  <div>
+                    <p className="ranking__detalhe-rotulo">Serviço selecionado</p>
+                    <h3 className="ranking__detalhe-titulo">{atual.servico}</h3>
+                  </div>
+                  <button type="button" className="dados__botao" onClick={() => setEscolhido(null)} title="Tira a seleção (tecla Esc)">
+                    Limpar seleção
+                  </button>
+                </div>
                 <p className="ranking__detalhe-sub">
                   {atual.consorcio ?? 'consórcio não informado'} · {formatar(atual.km, 'inteiro')} km planejados ·
                   IQT{' '}

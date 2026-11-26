@@ -14,7 +14,16 @@ const porInfracao = lerResumo("fiscalizacao/autuacoes_infracao.json");
 const lacres = lerResumo("fiscalizacao/lacres_mensal.json");
 
 type Mensal = { mes: string; situacao: string; autuacoes: number; valor: number; pagas: number };
-type Agregado = { servico?: string; infracao?: string; autuacoes: number; valor: number; pagas: number };
+type Agregado = {
+  servico?: string;
+  infracao?: string;
+  descricao?: string | null;
+  norma?: string | null;
+  variantes?: number | null;
+  autuacoes: number;
+  valor: number;
+  pagas: number;
+};
 type Lacre = { mes: string; consorcio: string; lacres: number; ativos: number };
 
 const regs = registros<Mensal>(mensal);
@@ -38,6 +47,10 @@ const lacMes = somarPor(lac, "mes", "lacres");
 const ativos = lac.reduce((s, x) => s + x.ativos, 0);
 const lacConsorcio = somarPor(lac, "consorcio", "lacres").sort((a, b) => b.valor - a.valor);
 const topInfracoes = infracoes.slice(0, 12);
+// Rótulo do gráfico: código + descrição (o nome inteiro aparece na dica ao passar o mouse).
+const rotuloInfracao = (i: Agregado) => `${i.infracao ?? "—"}${i.descricao ? ` · ${i.descricao}` : ""}`;
+const semDescricao = infracoes.filter((i) => !i.descricao).length;
+const cortadas = infracoes.filter((i) => i.descricao?.endsWith("…")).length;
 const topLinhas = servicos.filter((s) => s.servico && s.servico !== "(não informado)").slice(0, 12);
 ---
 
@@ -56,7 +69,14 @@ const topLinhas = servicos.filter((s) => s.servico && s.servico !== "(não infor
           </p>
           <p>
             Táxi, frete e escolar ficam de fora. Autos sem linha aparecem como “(não informado)”. Cada auto
-            conta uma vez, na versão mais recente. A infração aparece pelo código usado pela SMTR.
+            conta uma vez, na versão mais recente. A infração aparece pelo código usado pela SMTR, com a
+            descrição tirada do cadastro de infrações dos veículos (<code>rj-smtr.veiculo.infracao</code>,
+            atualizado até jun/2025). Essa fonte guarda só os 100 primeiros caracteres do texto; quando o texto
+            veio cortado, ele foi completado com o do próprio inciso do decreto (36.343/2012, 37.154/2013 ou
+            52.095/2023), e só depois de conferir que o começo é idêntico. Um mesmo código pode ter redação
+            diferente conforme o decreto: mostramos a mais frequente.
+            {cortadas > 0 && `${cortadas} códigos seguem com o texto cortado (“…”) porque o decreto traz redação diferente do cadastro. `}
+            {semDescricao > 0 && `${semDescricao} códigos recentes não têm descrição no cadastro e ficam com “—”. `}
             <strong> Lacres</strong> são ônibus retirados de circulação pela fiscalização. Fontes:
             <code>rj-smtr.monitoramento.autuacao_disciplinar_historico</code> e
             <code>rj-smtr.monitoramento.veiculo_fiscalizacao_lacre</code>.
@@ -93,10 +113,14 @@ const topLinhas = servicos.filter((s) => s.servico && s.servico !== "(não infor
           </CartaoGrafico>
           <CartaoGrafico
             titulo="As 12 infrações mais frequentes"
-            descricao={`Pelo código da SMTR, ${periodoBR(porInfracao?.periodo)}.`}
-            tabela={{ colunas: ["Código", "Autuações", "Valor"], linhas: infracoes.map((i) => [i.infracao ?? "—", inteiro(i.autuacoes), reais(i.valor)]) }}
+            descricao={`Código da SMTR e o que ele significa, ${periodoBR(porInfracao?.periodo)}. Passe o mouse para ler a descrição inteira; todas estão em “Ver dados”.`}
+            tabela={{
+              colunas: ["Código", "Descrição", "Norma", "Autuações", "Valor"],
+              alinhar: ["esq", "esq", "esq", "dir", "dir"],
+              linhas: infracoes.map((i) => [i.infracao ?? "—", i.descricao ?? "—", i.norma ?? "—", inteiro(i.autuacoes), reais(i.valor)]),
+            }}
           >
-            <Barras client:visible horizontal rotulos={topInfracoes.map((i) => i.infracao ?? "—")} series={[{ nome: "Autuações", valores: topInfracoes.map((i) => i.autuacoes) }]} formato="inteiro" />
+            <Barras client:visible horizontal rotulos={topInfracoes.map(rotuloInfracao)} series={[{ nome: "Autuações", valores: topInfracoes.map((i) => i.autuacoes) }]} formato="inteiro" fracaoNomes={0.62} />
           </CartaoGrafico>
         </div>
 

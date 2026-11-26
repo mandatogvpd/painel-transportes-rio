@@ -1,6 +1,7 @@
 ---
 // Bloco de texto explicativo ("Como ler", avisos). O texto entra com o Scroll Reveal (React Bits):
-// some o desfoque e ganha opacidade quando o bloco aparece na tela. Sem JavaScript, fica como está.
+// some o desfoque e ganha opacidade quando o bloco aparece na tela (na versão curta, o resumo
+// também sobe suavemente). Sem JavaScript ou com "reduzir movimento", fica como está.
 //
 // Versão curta: com o slot "resumo", só o resumo aparece e o texto completo abre em "Saiba mais"
 // (Collapsible do Animate UI). Ex.:
@@ -31,7 +32,21 @@ const curta = Astro.slots.has("resumo");
       curta ? (
         <>
           <div class="chamada__resumo">
-            <slot name="resumo" />
+            <ScrollReveal
+              client:visible
+              as="div"
+              mode="enter"
+              effect="rise"
+              baseOpacity={0.1}
+              baseRotation={0}
+              blurStrength={5}
+              baseOffset={10}
+              duration={0.8}
+              containerClassName="revelar"
+              textClassName="revelar__texto"
+            >
+              <slot name="resumo" />
+            </ScrollReveal>
           </div>
           <Recolhivel client:visible>
             <slot />

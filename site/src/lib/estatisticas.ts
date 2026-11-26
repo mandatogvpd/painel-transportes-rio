@@ -56,6 +56,58 @@ export function histograma(servicos: Servico[], trimestre: string, passo = 0.05)
   return faixas;
 }
 
+export interface PerfilConsorcio {
+  nome: string;
+  servicos: number;
+  /** Serviços com IQT abaixo de 0,80 (só os que têm IQT). */
+  abaixo: number;
+  comIqt: number;
+  /** Cada indicador (e o IQT): média dos serviços ponderada pela km planejada; N.A. fica de fora. */
+  notas: Record<string, number | null>;
+}
+
+function ponderada(lista: Servico[], chave: string): number | null {
+  let soma = 0;
+  let peso = 0;
+  for (const s of lista) {
+    const v = s.notas[chave as keyof typeof s.notas];
+    if (v === null || v === undefined || !s.km) continue;
+    soma += v * s.km;
+    peso += s.km;
+  }
+  return peso > 0 ? Math.round((soma / peso) * 1000) / 1000 : null;
+}
+
+/**
+ * Nota de cada indicador por consórcio: média dos serviços ponderada pela km planejada, a mesma
+ * lógica da nota oficial por consórcio (conferido: o IQT calculado assim bate com o publicado pela
+ * SMTR, com a mesma quantidade de serviços). A SMTR NÃO publica os sete indicadores por consórcio:
+ * estes são calculados pelo painel a partir das notas de cada serviço, e a página diz isso.
+ * `geral` = todos os serviços com consórcio informado no trimestre.
+ */
+export function perfilPorConsorcio(servicos: Servico[], trimestre: string) {
+  const chaves = [...INDICADORES, "iqt"] as string[];
+  const doTri = servicos.filter((s) => s.trimestre === trimestre && s.consorcio);
+  const montar = (nome: string, lista: Servico[]): PerfilConsorcio => {
+    const comIqt = lista.filter((s) => s.notas.iqt !== null);
+    return {
+      nome,
+      servicos: lista.length,
+      comIqt: comIqt.length,
+      abaixo: comIqt.filter((s) => (s.notas.iqt as number) < NOTA_DE_ALERTA).length,
+      notas: Object.fromEntries(chaves.map((c) => [c, ponderada(lista, c)])),
+    };
+  };
+  const porConsorcio = new Map<string, Servico[]>();
+  for (const s of doTri) porConsorcio.set(s.consorcio as string, [...(porConsorcio.get(s.consorcio as string) ?? []), s]);
+  return {
+    consorcios: [...porConsorcio.entries()]
+      .map(([nome, lista]) => montar(nome, lista))
+      .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")),
+    geral: montar("Todos os consórcios", doTri),
+  };
+}
+
 /** Média simples de cada indicador por consórcio (serviços do consórcio no trimestre). */
 export function indicadoresPorConsorcio(servicos: Servico[], trimestre: string) {
   const porConsorcio = new Map<string, Servico[]>();

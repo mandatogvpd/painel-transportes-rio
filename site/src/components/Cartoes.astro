@@ -4,7 +4,8 @@
 import Indicadores from "./ilhas/Indicadores.jsx";
 
 interface Props {
-  itens: { valor: string; rotulo: string }[];
+  /** `dica`: valor completo, mostrado num balão ao passar o mouse sobre o número. */
+  itens: { valor: string; rotulo: string; dica?: string }[];
   colunas?: number;
 }
 const { itens, colunas } = Astro.props;

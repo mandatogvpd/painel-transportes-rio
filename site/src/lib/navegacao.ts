@@ -47,10 +47,16 @@ export const grupos: Grupo[] = [
         resumo: "Os 10 piores e os 10 melhores serviços na nota geral e em cada indicador.",
         pronta: true,
       },
+      {
+        rotulo: "Comparar",
+        href: "/comparar/",
+        resumo: "Coloque até 3 consórcios ou empresas lado a lado e compare a nota oficial de cada trimestre.",
+        pronta: true,
+      },
     ],
   },
   {
-    titulo: "Uso",
+    titulo: "Passageiros",
     abas: [
       {
         rotulo: "Mapa de calor",

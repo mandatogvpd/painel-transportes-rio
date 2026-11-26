@@ -926,6 +926,20 @@ dialog.busca::backdrop {
   box-shadow: var(--sombra);
 }
 
+/* Entrada do cartão ao abrir a página: sobe e aparece (o texto dentro se revela em seguida). */
+@keyframes chamada-entra {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .js .chamada {
+    animation: chamada-entra 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
 /* O texto ocupa a largura do cartão (alinhado com tabelas e gráficos). */
 .chamada p,
 .chamada ul,
@@ -1111,6 +1125,17 @@ html:not(.js) .recolhivel__gatilho {
 /* Com JavaScript, o valor final do build fica invisível até a contagem começar (sem "piscar"). */
 .js .indicador__espera {
   opacity: 0;
+}
+
+/* Valor completo: a caixa branca vem da dica global (lib/dicas.ts, atributo data-dica). */
+.indicador__valor--dica {
+  width: fit-content;
+  max-width: 100%;
+  cursor: help;
+  border-radius: 6px;
+  text-decoration: underline dotted rgba(14, 44, 79, 0.45);
+  text-underline-offset: 6px;
+  text-decoration-thickness: 1.5px;
 }
 
 .indicador__rotulo {
@@ -2045,6 +2070,13 @@ details.bloco > .corpo {
   color: var(--marinho);
 }
 
+/* Colunas de texto (descrições, normas): alinhadas à esquerda, com quebra de linha. */
+.tabela-dados .esq {
+  min-width: 6rem;
+  text-align: left;
+  white-space: normal;
+}
+
 .tabela-dados tbody tr:hover {
   background: #f5f8fc;
 }
@@ -2276,6 +2308,11 @@ abbr[data-dica] {
   flex-wrap: wrap;
   gap: 0.75rem 1rem;
   margin: 0.25rem 0 1rem;
+}
+
+.mapa-calor__limpar {
+  align-self: flex-end;
+  margin-left: auto;
 }
 
 .mapa-calor__area {
@@ -2770,6 +2807,189 @@ abbr[data-dica] {
 .ranking__detalhe {
   position: sticky;
   top: calc(var(--altura-topo) + 16px);
+}
+
+/* ---- Comparar (aba /comparar/) ---- */
+.comparar__controles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  margin: 0.25rem 0 1rem;
+}
+
+.comparar__estado {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.9rem;
+  color: var(--cinza);
+}
+
+.comparar__busca {
+  display: grid;
+  gap: 0.25rem;
+  max-width: 320px;
+  margin: 0 0 0.75rem;
+  font-size: 0.85rem;
+}
+
+.comparar__busca label {
+  margin-left: 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--cinza);
+}
+
+.comparar__busca input {
+  width: 100%;
+  height: 38px;
+  padding: 0 0.9rem;
+  font: inherit;
+  font-size: 0.875rem;
+  color: var(--tinta);
+  background: var(--papel);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-pilula);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.comparar__busca input:hover {
+  border-color: var(--borda-forte);
+}
+
+.comparar__busca input:focus {
+  outline: none;
+  border-color: var(--azul);
+  box-shadow: 0 0 0 3px rgb(0 176 240 / 22%);
+}
+
+.comparar__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  max-height: 220px;
+  margin: 0 0 1.25rem;
+  padding: 2px;
+  overflow-y: auto;
+}
+
+.comparar__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.4rem 0.8rem;
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--marinho);
+  background: var(--papel);
+  border: 1px solid var(--borda);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+.comparar__chip:hover:not(:disabled) {
+  border-color: var(--azul);
+  transform: translateY(-1px);
+}
+
+.comparar__chip[aria-pressed="true"] {
+  background: #eaf3fb;
+  border-color: var(--azul);
+  font-weight: 600;
+}
+
+.comparar__chip:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.comparar__chip i,
+.comparar__nome i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex: none;
+}
+
+.comparar__chip-nota {
+  font-size: 0.75rem;
+  color: var(--cinza);
+  font-variant-numeric: tabular-nums;
+}
+
+.comparar__vazio {
+  padding: 1.5rem;
+  color: var(--cinza);
+  text-align: center;
+  background: var(--papel);
+  border: 1px dashed var(--borda);
+  border-radius: var(--raio-cartao);
+}
+
+.comparar__cartoes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 0.75rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.comparar__cartao {
+  display: grid;
+  gap: 0.2rem;
+  padding: 14px 16px;
+  background: var(--papel);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-cartao);
+  box-shadow: var(--sombra);
+}
+
+.comparar__cartao strong {
+  font-size: 1.9rem;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  color: var(--marinho);
+  font-variant-numeric: tabular-nums;
+}
+
+.comparar__nome {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-weight: 600;
+}
+
+.comparar__aviso,
+.comparar__destaque {
+  margin: 1rem 0;
+  padding: 0.85rem 1.1rem;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  background: #f1f6fb;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-cartao);
+}
+
+.comparar__sub {
+  font-size: 0.8rem;
+  color: var(--cinza);
+}
+
+.ranking__detalhe-cabeca {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.ranking__detalhe--vazio {
+  color: var(--cinza);
+  font-size: 0.9rem;
+  line-height: 1.5;
 }
 
 .ranking__titulo {

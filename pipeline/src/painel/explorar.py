@@ -80,6 +80,91 @@ def _tabela_markdown(titulo: str, tabela) -> list[str]:
     return [*saida, ""]
 
 
+TABELA_AUTOS = "rj-smtr.monitoramento.autuacao_disciplinar_historico"
+PALAVRAS_DESCRICAO = ("descr", "infra", "artigo", "tipific", "nome", "gravid", "natureza", "texto")
+
+
+def perguntas_do_gabinete(cliente) -> list[str]:
+    """Duas perguntas do gabinete, só com leitura de metadados e de textos de tabelas de cadastro.
+
+    1. Existe uma descrição para cada código de infração (07.I, 024.XV…)?
+    2. O Jaé tem alguma tabela agregada de pessoas/cartões (perfil de uso), e a coluna de cliente
+       da transação pode ser lida? (só simulação: nenhum identificador é lido ou mostrado)
+    """
+    linhas = ["## 1. Descrição dos códigos de infração", ""]
+    try:
+        d = cliente.descrever_tabela(TABELA_AUTOS)
+        colunas = list(d["colunas"])
+        linhas += [f"Colunas de `{TABELA_AUTOS}`: {_celula(', '.join(colunas))}", ""]
+        texto = [c for c in colunas if any(p in c.lower() for p in PALAVRAS_DESCRICAO)]
+        if texto:
+            lista = ", ".join(f"ANY_VALUE({c}) AS {c}" for c in texto if c != "id_infracao")
+            sql = (
+                f"SELECT CAST(id_infracao AS STRING) AS id_infracao, COUNT(*) AS autos"
+                f"{', ' + lista if lista else ''} FROM `{TABELA_AUTOS}` "
+                "WHERE data >= DATE_SUB(CURRENT_DATE(), INTERVAL 365 DAY) "
+                "GROUP BY 1 ORDER BY autos DESC LIMIT 200"
+            )
+            gb = cliente.estimar(sql, {}) / GB
+            if gb <= 20:
+                titulo = f"Códigos e colunas de texto ({gb:.2f} GB)"
+                linhas += _tabela_markdown(titulo, cliente.consultar(sql, {}))
+            else:
+                linhas += [f"Consulta de códigos não rodada (leria {gb:.1f} GB).", ""]
+        else:
+            linhas += ["Nenhuma coluna da tabela parece descrever a infração.", ""]
+    except Exception as erro:  # noqa: BLE001
+        linhas += [f"❌ {type(erro).__name__}: {_celula(erro)[:300]}", ""]
+
+    linhas += ["Tabelas de `rj-smtr` com nome ligado a infração:", ""]
+    try:
+        achadas = []
+        for dataset in cliente.listar_datasets("rj-smtr"):
+            for nome, _ in cliente.listar_tabelas("rj-smtr", dataset):
+                if any(p in nome.lower() for p in ("infrac", "autua", "tipific", "multa")):
+                    achadas.append(f"rj-smtr.{dataset}.{nome}")
+        for tabela in sorted(achadas):
+            linhas.append(_linha_tabela(cliente, tabela))
+        if not achadas:
+            linhas.append("Nenhuma.")
+    except Exception as erro:  # noqa: BLE001
+        linhas.append(f"❌ {type(erro).__name__}: {_celula(erro)[:300]}")
+    linhas.append("")
+
+    linhas += ["## 2. Perfil de uso do Jaé (pessoas e cartões)", ""]
+    try:
+        achadas = []
+        for dataset in cliente.listar_datasets("rj-smtr"):
+            for nome, _ in cliente.listar_tabelas("rj-smtr", dataset):
+                n = nome.lower()
+                if any(p in n for p in ("cliente", "usuario", "cartao", "passageiro", "transacao")):
+                    achadas.append(f"rj-smtr.{dataset}.{nome}")
+        linhas += [
+            "| Tabela | Abre? | Tipo | Linhas | Partição | Leitura (simulada) | Colunas |",
+            "|---|---|---|---|---|---|---|",
+        ]
+        for tabela in sorted(achadas):
+            linhas.append(_linha_tabela(cliente, tabela))
+    except Exception as erro:  # noqa: BLE001
+        linhas.append(f"❌ {type(erro).__name__}: {_celula(erro)[:300]}")
+    linhas.append("")
+    # Só simulação (dry run): não lê nem mostra nenhum identificador, só diz se a coluna abre.
+    for coluna in ("id_cliente", "hash_cliente"):
+        tabela = "rj-smtr.br_rj_riodejaneiro_bilhetagem.transacao"
+        sql = (
+            f"SELECT COUNT(DISTINCT {coluna}) FROM `{tabela}` "
+            "WHERE data = DATE_SUB(CURRENT_DATE(), INTERVAL 3 DAY)"
+        )
+        prefixo = f"- Coluna `{coluna}` em `transacao`:"
+        try:
+            gb = cliente.estimar(sql, {}) / GB
+            linhas.append(f"{prefixo} ✅ a simulação passa ({gb:.2f} GB); NÃO rodei.")
+        except Exception as erro:  # noqa: BLE001
+            linhas.append(f"{prefixo} ❌ {_celula(erro)[:200]}")
+    linhas.append("")
+    return linhas
+
+
 def subsidio(cliente) -> list[str]:
     r = REFERENCIA
     linhas = [

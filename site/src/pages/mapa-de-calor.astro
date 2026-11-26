@@ -102,12 +102,15 @@ const resumoMapa = lerResumo("mapa/hexagonos.json");
         <Chamada rotulo="Como ler">
           <p slot="resumo">
             Onde as pessoas embarcam, em média por dia, {periodoBR(resumo?.periodo)}. Clique no mapa para ver
-            o detalhe de cada ponto ou bairro.
+            o detalhe de cada área ou bairro.
           </p>
           <p>
-            Cada hexágono cobre cerca de 0,1 km² (uns 14 campos de futebol). Hexágonos com menos de 10
-            embarques no dia ficam de fora, para proteger a privacidade. A divisão por modo só existe para o
-            dia inteiro. {foraDosBairros > 0 && `${foraDosBairros} hexágonos têm o centro fora do contorno dos bairros e só aparecem nos desenhos de hexágono e círculo. `}
+            O mapa é dividido em <strong>áreas</strong> de cerca de 0,1 km² (uns 14 campos de futebol); cada
+            área é um hexágono, que pode ser desenhado como hexágono, como círculo ou somado por bairro.
+            Áreas com menos de 10 embarques no dia ficam de fora, para proteger a privacidade. A divisão
+            por modo só existe para o dia inteiro. {foraDosBairros > 0 && `${foraDosBairros} áreas têm o centro fora do contorno dos bairros e só aparecem nos desenhos de hexágono e círculo. `}
+            Horários: madrugada 0h–4h59, pico da manhã 5h–8h59, entrepico 9h–15h59, pico da tarde
+            16h–19h59 e noite 20h–23h59.
             Fontes: <code>rj-smtr.bilhetagem.passageiro_tile_hora</code> (SMTR) e os bairros do
             <code>datario.dados_mestres.bairro</code>.
           </p>
@@ -115,9 +118,17 @@ const resumoMapa = lerResumo("mapa/hexagonos.json");
 
         <Cartoes
           itens={[
-            { valor: compacto(total), rotulo: "embarques por dia nos hexágonos do mapa" },
-            { valor: inteiro(hexs.length), rotulo: "hexágonos com embarque (cerca de 0,1 km² cada)" },
-            { valor: percentual(pico, total), rotulo: "dos embarques acontecem no pico da manhã (5h–8h)" },
+            {
+              valor: compacto(total),
+              rotulo: "embarques por dia no mapa",
+              dica: `${inteiro(total)} embarques por dia (média diária, soma de todas as áreas do mapa)`,
+            },
+            { valor: inteiro(hexs.length), rotulo: "áreas com embarque (cerca de 0,1 km² cada)" },
+            {
+              valor: percentual(pico, total),
+              rotulo: "dos embarques acontecem no pico da manhã (5h–8h59)",
+              dica: `${inteiro(pico)} de ${inteiro(total)} embarques por dia`,
+            },
             { valor: inteiro(bairros.length), rotulo: "bairros no mapa" },
           ]}
         />

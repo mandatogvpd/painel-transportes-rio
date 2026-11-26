@@ -19,15 +19,16 @@ const RAMPA = ['#dbe7f3', '#a9c6e3', '#6f9fcf', '#3a74b0', '#0e2c4f'];
 const VAZIO = '#eef2f6';
 // Posições no vetor de valores de cada hexágono (ver mapa-de-calor.astro).
 const IDX = { embarques: 0, madrugada: 1, pico_manha: 2, entrepico: 3, pico_tarde: 4, noite: 5, onibus: 6, brt: 7, van: 8, outros_modos: 9 };
-const FAIXAS = [
-  { valor: 'embarques', rotulo: 'Dia inteiro' },
-  { valor: 'madrugada', rotulo: 'Madrugada' },
-  { valor: 'pico_manha', rotulo: 'Pico manhã' },
-  { valor: 'entrepico', rotulo: 'Entrepico' },
-  { valor: 'pico_tarde', rotulo: 'Pico tarde' },
-  { valor: 'noite', rotulo: 'Noite' }
-];
 const HORARIO = { madrugada: '0h–4h59', pico_manha: '5h–8h59', entrepico: '9h–15h59', pico_tarde: '16h–19h59', noite: '20h–23h59' };
+const FAIXAS = [
+  { valor: 'embarques', rotulo: 'Dia inteiro', dica: 'Dia inteiro: das 0h às 23h59' },
+  { valor: 'madrugada', rotulo: 'Madrugada', dica: `Madrugada: ${HORARIO.madrugada}` },
+  { valor: 'pico_manha', rotulo: 'Pico manhã', dica: `Pico da manhã: ${HORARIO.pico_manha}` },
+  { valor: 'entrepico', rotulo: 'Entrepico', dica: `Entrepico (entre os picos): ${HORARIO.entrepico}` },
+  { valor: 'pico_tarde', rotulo: 'Pico tarde', dica: `Pico da tarde: ${HORARIO.pico_tarde}` },
+  { valor: 'noite', rotulo: 'Noite', dica: `Noite: ${HORARIO.noite}` }
+];
+const DICA_HORARIOS = `Madrugada ${HORARIO.madrugada} · Pico manhã ${HORARIO.pico_manha} · Entrepico ${HORARIO.entrepico} · Pico tarde ${HORARIO.pico_tarde} · Noite ${HORARIO.noite}`;
 const MODOS = [
   { valor: 'embarques', rotulo: 'Todos' },
   { valor: 'onibus', rotulo: 'Ônibus' },
@@ -80,6 +81,14 @@ export default function MapaCalor({ hexs, bairros, largura, altura, periodo, dia
       .then(setLinhasHex)
       .catch(() => setLinhasHex({ erro: true, hexagonos: {}, linhas: [] }));
   }, [escolha, linhasHex, urlLinhas]);
+
+  // Esc limpa a seleção (área ou bairro) e volta à visão geral.
+  useEffect(() => {
+    if (!escolha) return undefined;
+    const aoTecla = e => e.key === 'Escape' && setEscolha(null);
+    window.addEventListener('keydown', aoTecla);
+    return () => window.removeEventListener('keydown', aoTecla);
+  }, [escolha]);
 
   // Trocar o horário, o modo ou o desenho fecha a dica que estava aberta.
   useEffect(() => esconder(), [visual, faixa, modo]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -157,7 +166,7 @@ export default function MapaCalor({ hexs, bairros, largura, altura, periodo, dia
     const top = [...linhas.entries()].sort((a, c) => c[1] - a[1]).slice(0, 12).map(([li, v]) => ({ linha: linhasHex.linhas[li], v }));
     const ranking = escolha.tipo === 'bairro' ? [...porBairro].sort((a, c) => c - a).indexOf(porBairro[escolha.i]) + 1 : null;
     return {
-      titulo: escolha.tipo === 'bairro' ? b.nome : `Hexágono em ${b?.nome ?? 'área fora dos bairros'}`,
+      titulo: escolha.tipo === 'bairro' ? b.nome : `Área em ${b?.nome ?? 'região fora dos bairros'}`,
       sub: b ? `${b.regiao ?? ''}${b.subprefeitura ? ` · subprefeitura ${b.subprefeitura}` : ''}` : '',
       hexagonos: lista.length,
       total: soma('embarques'),
@@ -185,7 +194,7 @@ export default function MapaCalor({ hexs, bairros, largura, altura, periodo, dia
     <div className="mapa-calor">
       <div className="mapa-calor__controles">
         <div className="seletor">
-          <span className="seletor__rotulo">Horário {modo !== 'embarques' ? '(com modo escolhido, vale o dia inteiro)' : ''}</span>
+          <span className="seletor__rotulo" title={DICA_HORARIOS}>Horário {modo !== 'embarques' ? '(com modo escolhido, vale o dia inteiro)' : ''}</span>
           <Segmentos nome="faixa" rotulo="Horário" opcoes={FAIXAS} valor={modo !== 'embarques' ? 'embarques' : faixa} aoMudar={v => { setFaixa(v); setModo('embarques'); }} />
         </div>
         <div className="seletor">
@@ -196,11 +205,16 @@ export default function MapaCalor({ hexs, bairros, largura, altura, periodo, dia
           <span className="seletor__rotulo">Desenho</span>
           <Segmentos nome="visual" rotulo="Desenho" opcoes={VISUAIS} valor={visual} aoMudar={setVisual} />
         </div>
+        {escolha && (
+          <button type="button" className="dados__botao mapa-calor__limpar" onClick={() => setEscolha(null)} title="Tira a seleção e volta à visão geral (tecla Esc)">
+            <HugeiconsIcon icon={Cancel01Icon} size={14} strokeWidth={2} /> Limpar seleção
+          </button>
+        )}
       </div>
 
       <CartaoR
         titulo={`Embarques por dia, em média · ${rotuloMedida}${modo === 'embarques' && faixa !== 'embarques' ? ` (${HORARIO[faixa]})` : ''}`}
-        descricao={`Validações no Jaé ${periodo} (${dias} dias): ${formatar(total, 'inteiro')} por dia neste recorte. ${visual === 'bairro' ? 'Cada bairro soma os hexágonos cujo centro fica dentro dele.' : 'Cada hexágono cobre cerca de 0,1 km².'} Clique para ver o detalhe; arraste e use a roda do mouse para dar zoom.`}
+        descricao={`Validações no Jaé ${periodo} (${dias} dias): ${formatar(total, 'inteiro')} por dia neste recorte. ${visual === 'bairro' ? 'Cada bairro soma as áreas cujo centro fica dentro dele.' : 'Cada área do mapa cobre cerca de 0,1 km².'} Clique para ver o detalhe; arraste e use a roda do mouse para dar zoom.`}
       >
         <div className="mapa-calor__area" ref={caixa}>
           <div className="mapa-calor__zoom">
@@ -270,8 +284,12 @@ export default function MapaCalor({ hexs, bairros, largura, altura, periodo, dia
           {legenda.map((t, i) => (
             <span key={t}><i style={{ background: RAMPA[i] }} aria-hidden="true" />{t}</span>
           ))}
-          <span className="nota-de-rodape">embarques por dia {visual === 'bairro' ? 'no bairro' : 'no hexágono'}</span>
+          <span className="nota-de-rodape">embarques por dia {visual === 'bairro' ? 'no bairro' : 'na área'}</span>
         </div>
+        <p className="nota-de-rodape mapa-calor__horarios">
+          <strong>Horários:</strong> madrugada {HORARIO.madrugada} · pico da manhã {HORARIO.pico_manha} · entrepico{' '}
+          {HORARIO.entrepico} · pico da tarde {HORARIO.pico_tarde} · noite {HORARIO.noite}.
+        </p>
       </CartaoR>
 
       <AnimatePresence mode="wait">
@@ -292,7 +310,7 @@ export default function MapaCalor({ hexs, bairros, largura, altura, periodo, dia
                 <p className="ranking__detalhe-sub">{detalhe.sub}</p>
               </div>
               <button type="button" className="dados__botao" onClick={() => setEscolha(null)}>
-                <HugeiconsIcon icon={Cancel01Icon} size={14} strokeWidth={2} /> Fechar
+                <HugeiconsIcon icon={Cancel01Icon} size={14} strokeWidth={2} /> Limpar seleção
               </button>
             </div>
             <ul className="mapa-calor__numeros">
@@ -303,7 +321,7 @@ export default function MapaCalor({ hexs, bairros, largura, altura, periodo, dia
               ) : (
                 <li><strong>{formatar(detalhe.faixas.reduce((a, f) => (f.valor > a.valor ? f : a)).valor, 'inteiro')}</strong><span>no horário mais movimentado: {detalhe.faixas.reduce((a, f) => (f.valor > a.valor ? f : a)).rotulo}</span></li>
               )}
-              {escolha.tipo === 'bairro' && <li><strong>{detalhe.hexagonos}</strong><span>hexágonos com embarque no bairro</span></li>}
+              {escolha.tipo === 'bairro' && <li><strong>{detalhe.hexagonos}</strong><span>áreas com embarque no bairro (cerca de 0,1 km² cada)</span></li>}
             </ul>
             <div className="grade-graficos">
               <CartaoR
@@ -323,7 +341,7 @@ export default function MapaCalor({ hexs, bairros, largura, altura, periodo, dia
             </div>
             <CartaoR
               titulo="As linhas com mais embarques aqui"
-              descricao={`Média de embarques por dia de cada linha ${escolha.tipo === 'bairro' ? 'nos hexágonos do bairro' : 'neste hexágono'}. Combinações de hexágono e linha com menos de 10 embarques no dia ficam de fora (privacidade).`}
+              descricao={`Média de embarques por dia de cada linha ${escolha.tipo === 'bairro' ? 'nas áreas do bairro' : 'nesta área'}. Combinações de área e linha com menos de 10 embarques no dia ficam de fora (privacidade).`}
               tabela={detalhe.top.length ? { colunas: ['Linha', 'Modo', 'Embarques por dia'], linhas: detalhe.top.map(t => [`${t.linha[0]}${t.linha[2] ? ` · ${t.linha[2]}` : ''}`, t.linha[1], formatar(t.v, 'inteiro')]) } : undefined}
             >
               {!linhasHex ? (
@@ -334,7 +352,7 @@ export default function MapaCalor({ hexs, bairros, largura, altura, periodo, dia
                 <Barras
                   key={`${escolha.tipo}-${escolha.i}`}
                   horizontal
-                  rotulos={detalhe.top.map(t => `${t.linha[0]}${t.linha[2] ? ` · ${t.linha[2]}` : ''}`.slice(0, 40))}
+                  rotulos={detalhe.top.map(t => `${t.linha[0]}${t.linha[2] ? ` · ${t.linha[2]}` : ''}`)}
                   series={[{ nome: 'Embarques por dia', valores: detalhe.top.map(t => t.v) }]}
                   formato="inteiro"
                 />
@@ -343,16 +361,22 @@ export default function MapaCalor({ hexs, bairros, largura, altura, periodo, dia
           </motion.section>
         ) : (
           <motion.p key="dica" className="mapa-calor__convite" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-            Clique num hexágono, círculo ou bairro do mapa para ver os embarques por horário e por modo e as linhas que passam ali.
+            Clique numa área ou num bairro do mapa para ver os embarques por horário e por modo e as linhas que passam ali.
           </motion.p>
         )}
       </AnimatePresence>
 
       <CartaoR
         titulo={`Os 15 bairros com mais embarques · ${rotuloMedida}`}
-        descricao="Soma dos hexágonos de cada bairro, em embarques por dia."
+        descricao="Soma das áreas de cada bairro, em embarques por dia. Escolha o horário abaixo (é o mesmo filtro do mapa)."
         tabela={{ colunas: ['Bairro', 'Embarques por dia'], linhas: rankingBairros.map(b => [b.nome, formatar(b.v, 'inteiro')]) }}
       >
+        <div className="seletor">
+          <span className="seletor__rotulo" title={DICA_HORARIOS}>
+            Horário {modo !== 'embarques' ? '(com modo escolhido, vale o dia inteiro)' : ''}
+          </span>
+          <Segmentos nome="faixa-ranking" rotulo="Horário do ranking" opcoes={FAIXAS} valor={modo !== 'embarques' ? 'embarques' : faixa} aoMudar={v => { setFaixa(v); setModo('embarques'); }} />
+        </div>
         <Barras key={medida} horizontal rotulos={rankingBairros.map(b => b.nome)} series={[{ nome: 'Embarques por dia', valores: rankingBairros.map(b => b.v) }]} formato="inteiro" />
       </CartaoR>
     </div>

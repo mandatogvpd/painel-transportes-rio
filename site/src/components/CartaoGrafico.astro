@@ -9,7 +9,7 @@ interface Props {
   titulo: string;
   descricao?: string;
   /** Mesmos números do gráfico, já formatados. */
-  tabela?: { colunas: string[]; linhas: (string | number)[][] };
+  tabela?: { colunas: string[]; linhas: (string | number)[][]; alinhar?: ("esq" | "dir")[] };
   class?: string;
 }
 const { titulo, descricao, tabela, class: classe } = Astro.props;
@@ -33,7 +33,7 @@ const id = `g-${Math.random().toString(36).slice(2, 8)}`;
     <slot />
     {
       tabela && tabela.linhas.length > 0 && (
-        <PainelDados client:visible titulo={titulo} colunas={tabela.colunas} linhas={tabela.linhas.map((l) => l.map((v) => String(v)))} />
+        <PainelDados client:visible titulo={titulo} colunas={tabela.colunas} linhas={tabela.linhas.map((l) => l.map((v) => String(v)))} alinhar={tabela.alinhar} />
       )
     }
   </figure>

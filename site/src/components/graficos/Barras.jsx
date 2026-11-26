@@ -28,6 +28,8 @@ export default function Barras({
   referencia,
   altura,
   rotuloValor = true,
+  // Horizontais: parte da largura reservada aos nomes (aumente para rótulos longos, como descrições).
+  fracaoNomes = 0.4,
   // Verticais: números no topo das barras e linha-guia ligando os topos (picos e vales).
   rotulosTopo = false,
   linhaGuia = false
@@ -65,7 +67,11 @@ export default function Barras({
   if (horizontal) {
     const linha = 30;
     const A = altura ?? n * linha + 24;
-    const larguraNome = Math.min(230, Math.max(...rotulos.map(r => String(r).length)) * 7 + 16);
+    // Coluna dos nomes: no máximo ~40% da largura do gráfico; nome maior que isso vira "…" (o nome
+    // inteiro aparece na dica ao passar o mouse e na tabela "Ver dados"). Assim nada esbarra na borda.
+    const larguraNome = Math.min(Math.max(120, L * fracaoNomes),Math.max(...rotulos.map(r => String(r).length)) * 7 + 16);
+    const cabem = Math.max(6, Math.floor((larguraNome - 16) / 7));
+    const curto = r => (String(r).length > cabem ? `${String(r).slice(0, cabem - 1).trimEnd()}…` : String(r));
     const m = { esq: larguraNome, dir: rotuloValor ? 90 : 16, topo: 8 };
     const w = L - m.esq - m.dir;
     const xs = v => (v / fim) * w;
@@ -81,7 +87,7 @@ export default function Barras({
               <g key={i} className="grafico__ponto" onPointerMove={e => dicaDe(e, i)}>
                 <rect x={0} y={m.topo + i * linha} width={L} height={linha} className="grafico__alvo" />
                 <text x={m.esq - 10} y={yb + alt / 2 + 4} textAnchor="end" className="grafico__eixo grafico__eixo--nome">
-                  {r}
+                  {curto(r)}
                 </text>
                 {series.map((s, k) => {
                   const v = val(k, i);

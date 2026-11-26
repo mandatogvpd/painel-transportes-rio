@@ -19,6 +19,7 @@ import {
   NOTA_DE_ALERTA,
   filtrar,
   linhaHtml,
+  listaDeEmpresas,
   numeroBR,
   ordenar,
   trimestreCurto,
@@ -35,6 +36,7 @@ const inicial = dados
   ? ordenar(filtrar(dados.servicos, { trimestre: ultimo, busca: "", faixa: "todas", consorcio: "" }), "servico", "asc")
   : [];
 const consorcios = [...new Set(inicial.map((s) => s.consorcio).filter((c): c is string => !!c))].sort();
+const empresasLista = [...new Set(inicial.flatMap((s) => listaDeEmpresas(s)))].sort((a, b) => a.localeCompare(b, "pt-BR"));
 const nomes = dados?.nomes ?? {};
 const colunas = [
   { chave: "servico", rotulo: "Serviço", classe: "" },
@@ -251,6 +253,14 @@ const siglas = INDICADORES.map((c) => c.toUpperCase());
             </select>
             <SeletorFiltro client:load alvo="f-consorcio" />
           </div>
+          <div>
+            <label for="f-empresa">Empresa</label>
+            <select id="f-empresa">
+              <option value="">Todas</option>
+              {empresasLista.map((e) => <option value={e}>{e}</option>)}
+            </select>
+            <SeletorFiltro client:load alvo="f-empresa" />
+          </div>
         </form>
 
         <div class="barra-tabela">
@@ -303,7 +313,8 @@ const siglas = INDICADORES.map((c) => c.toUpperCase());
           <p class="nota-de-rodape">
             <strong>Empresa:</strong> não faz parte do relatório do IQT. Vem do cadastro de serviços e
             operadoras da SMTR e mostra quem opera o serviço <em>hoje</em>, em todos os trimestres. Quando
-            há mais de uma empresa, todas aparecem separadas por ponto e vírgula. Os nomes foram
+            há mais de uma empresa, todas aparecem separadas por ponto e vírgula, e o filtro “Empresa” traz
+            todo serviço em que ela aparece. Os nomes foram
             abreviados (sem “Ltda.” e “S.A.”). “—” indica serviço sem empresa no cadastro.
           </p>
           <p class="nota-de-rodape">
@@ -321,6 +332,7 @@ const siglas = INDICADORES.map((c) => c.toUpperCase());
   import {
     filtrar,
     linhaHtml,
+    listaDeEmpresas,
     ordenar,
     paraServicos,
     trimestreCurto,
@@ -338,6 +350,7 @@ const siglas = INDICADORES.map((c) => c.toUpperCase());
     const seletorTri = document.getElementById("f-trimestre") as HTMLSelectElement;
     const faixa = document.getElementById("f-faixa") as HTMLSelectElement;
     const seletorCons = document.getElementById("f-consorcio") as HTMLSelectElement;
+    const seletorEmp = document.getElementById("f-empresa") as HTMLSelectElement;
     const porPagina = document.getElementById("f-por-pagina") as HTMLSelectElement;
     const contagem = document.getElementById("contagem") as HTMLElement;
     const paginacao = document.querySelector(".paginacao") as HTMLElement;
@@ -368,6 +381,18 @@ const siglas = INDICADORES.map((c) => c.toUpperCase());
       seletorCons.value = nomes.includes(anterior) ? anterior : "";
       seletorCons.disabled = nomes.length === 0;
       seletorCons.title = nomes.length === 0 ? "Este trimestre não informa o consórcio de cada serviço" : "";
+    };
+
+    // Empresas do trimestre escolhido (cada serviço pode ter mais de uma; o filtro olha todas).
+    const preencherEmpresas = () => {
+      const anterior = seletorEmp.value;
+      const nomes = [
+        ...new Set(todos.filter((s) => s.trimestre === seletorTri.value).flatMap((s) => listaDeEmpresas(s))),
+      ].sort((a, b) => a.localeCompare(b, "pt-BR"));
+      seletorEmp.innerHTML = '<option value="">Todas</option>';
+      for (const n of nomes) seletorEmp.add(new Option(n, n));
+      seletorEmp.value = nomes.includes(anterior) ? anterior : "";
+      seletorEmp.disabled = nomes.length === 0;
     };
 
     /** Números das páginas com reticências: 1 … 4 5 6 … 19. */
@@ -415,6 +440,7 @@ const siglas = INDICADORES.map((c) => c.toUpperCase());
         busca: busca.value,
         faixa: faixa.value as Faixa,
         consorcio: seletorCons.value,
+        empresa: seletorEmp.value,
       });
       atual = ordenar(filtrados, ordem.chave, ordem.dir, variacao);
       const tamanho = Number(porPagina.value) || 25;
@@ -464,9 +490,10 @@ const siglas = INDICADORES.map((c) => c.toUpperCase());
         filtrarDeNovo();
       }),
     );
-    [busca, faixa, seletorCons, porPagina].forEach((el) => el.addEventListener("input", filtrarDeNovo));
+    [busca, faixa, seletorCons, seletorEmp, porPagina].forEach((el) => el.addEventListener("input", filtrarDeNovo));
     seletorTri.addEventListener("change", () => {
       preencherConsorcios();
+      preencherEmpresas();
       filtrarDeNovo();
     });
     paginas.addEventListener("click", (e) => {
@@ -494,6 +521,7 @@ const siglas = INDICADORES.map((c) => c.toUpperCase());
         todos = paraServicos(bruto);
         variacao = variacoes(todos);
         preencherConsorcios();
+        preencherEmpresas();
         desenhar();
       })
       .catch(() => {

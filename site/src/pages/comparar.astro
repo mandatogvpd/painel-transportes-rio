@@ -1,0 +1,85 @@
+---
+import Chamada from "../components/Chamada.astro";
+import Base from "../layouts/Base.astro";
+import CompararIQT from "../components/ilhas/CompararIQT.jsx";
+import { lerTabela, lerServicos, trimestreCurto, numeroBR, NOTA_DE_ALERTA } from "../lib/iqt";
+import { INDICADORES } from "../lib/linhas";
+import { perfilPorConsorcio } from "../lib/estatisticas";
+
+const consorcios = lerTabela("consorcio");
+const empresas = lerTabela("sociedade");
+const servicos = lerServicos();
+const trimestres = consorcios?.trimestres ?? [];
+const intervalo =
+  trimestres.length > 1
+    ? `de ${trimestreCurto(trimestres[0])} a ${trimestreCurto(trimestres[trimestres.length - 1])}`
+    : trimestres.length === 1
+      ? `em ${trimestreCurto(trimestres[0])}`
+      : "";
+
+// As sete notas por consórcio (calculadas a partir das notas de cada serviço) e a conferência contra
+// o IQT oficial: a maior diferença e se a quantidade de serviços bate. Nada é estimado.
+const perfis: Record<string, ReturnType<typeof perfilPorConsorcio>> = {};
+let desvioMaximo = 0;
+let servicosBatem = true;
+if (servicos && consorcios) {
+  for (const t of trimestres) {
+    perfis[t] = perfilPorConsorcio(servicos.servicos, t);
+    for (const c of consorcios.linhas) {
+      const oficial = c.porTrimestre[t];
+      const meu = perfis[t].consorcios.find((p) => p.nome === c.nome);
+      if (!oficial || !meu || meu.notas.iqt === null) continue;
+      desvioMaximo = Math.max(desvioMaximo, Math.abs(meu.notas.iqt - oficial.iqt));
+      if (meu.servicos !== oficial.servicos) servicosBatem = false;
+    }
+  }
+}
+desvioMaximo = Math.round(desvioMaximo * 1000) / 1000;
+---
+
+<Base titulo="Comparar">
+  {
+    !consorcios || !empresas || !servicos ? (
+      <Chamada rotulo="Sem dados no período" tipo="aviso">
+        <p>
+          O robô ainda não leu nenhum relatório do IQT com a nota por consórcio e por empresa. A SMTR passou
+          a divulgar essa nota a partir do 1º trimestre de 2026.
+        </p>
+      </Chamada>
+    ) : (
+      <>
+        <Chamada rotulo="Como ler">
+          <p slot="resumo">
+            Escolha até 3 consórcios ou 3 empresas e compare a nota de cada um, trimestre a trimestre ({intervalo}).
+            Para consórcios, também as sete notas (radar).
+          </p>
+          <p>
+            A <strong>nota geral (IQT)</strong>, o número de serviços e a km planejada de consórcios e empresas são os
+            publicados pela SMTR, sem alteração. As <strong>sete notas</strong> (IA, IFPA, IMF, IR, ID, IAC e ISU) a SMTR só
+            publica por serviço; para os consórcios, o painel as reúne pela média dos serviços ponderada pela km, e
+            {servicosBatem ? " essa conta reproduz o IQT oficial (mesma quantidade de serviços)" : " a conferência com o IQT oficial está na nota abaixo"}.
+            Para empresas isso não é possível sem estimar, então elas aparecem só com os números oficiais. Para a nota de
+            cada linha, veja <a href="/qualidade/">Nota das linhas (IQT)</a>.
+          </p>
+        </Chamada>
+
+        <h2 id="comparar">Lado a lado</h2>
+        <CompararIQT
+          client:load
+          consorcios={consorcios}
+          empresas={empresas}
+          perfis={perfis}
+          indicadores={[...INDICADORES]}
+          nomes={servicos.nomes}
+          desvioMaximo={desvioMaximo}
+          alerta={NOTA_DE_ALERTA}
+        />
+
+        <p class="nota-de-rodape">
+          ⚠ = IQT abaixo de {numeroBR(NOTA_DE_ALERTA)}. Fonte: relatórios trimestrais do IQT da SMTR. Consórcio de cada
+          serviço: informado nos relatórios de 2026 em diante.
+        </p>
+      </>
+    )
+  }
+</Base>

@@ -5,8 +5,11 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowDown01Icon, Download04Icon, Table01Icon } from '@hugeicons/core-free-icons';
 import { baixarCsv, nomeDeArquivo } from './csv';
 
-export default function PainelDados({ titulo, colunas, linhas }) {
+// `alinhar` (opcional): um item por coluna, 'esq' ou 'dir'. Sem ele, a 1ª coluna é o título da linha
+// e as demais ficam à direita (números). Colunas de texto longo (descrições) usam 'esq'.
+export default function PainelDados({ titulo, colunas, linhas, alinhar }) {
   if (!linhas?.length) return null;
+  const classe = i => (i === 0 ? undefined : alinhar?.[i] === 'esq' ? 'esq' : 'num');
   return (
     <Collapsible.Root className="dados">
       <div className="dados__barra">
@@ -33,7 +36,7 @@ export default function PainelDados({ titulo, colunas, linhas }) {
             <thead>
               <tr>
                 {colunas.map((c, i) => (
-                  <th key={c} scope="col" className={i > 0 ? 'num' : undefined}>
+                  <th key={c} scope="col" className={classe(i)}>
                     {c}
                   </th>
                 ))}
@@ -48,7 +51,7 @@ export default function PainelDados({ titulo, colunas, linhas }) {
                         {v}
                       </th>
                     ) : (
-                      <td key={i} className="num">
+                      <td key={i} className={classe(i)}>
                         {v}
                       </td>
                     )

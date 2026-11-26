@@ -19,7 +19,7 @@ export default function CartaoR({ titulo, descricao, tabela, children, className
         <figcaption>{titulo}</figcaption>
         {descricao && <p className="grafico__descricao">{descricao}</p>}
         {children}
-        {tabela && <PainelDados titulo={titulo} colunas={tabela.colunas} linhas={tabela.linhas} />}
+        {tabela && <PainelDados titulo={titulo} colunas={tabela.colunas} linhas={tabela.linhas} alinhar={tabela.alinhar} />}
       </figure>
     </SpotlightCard>
   );

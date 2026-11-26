@@ -211,6 +211,7 @@ def cmd_explorar(args: argparse.Namespace) -> int:
 
     cliente = ClienteBigQuery()
     linhas = ["# Exploração do data lake", ""]
+    linhas += explorar.perguntas_do_gabinete(cliente)
     linhas += explorar.subsidio(cliente)
     linhas += explorar.auditoria(cliente)
     _escrever_resumo("\n".join(linhas), args.resumo, "Exploração do data lake")
@@ -298,6 +299,16 @@ def cmd_interno(args: argparse.Namespace) -> int:
     return 1 if all(i.startswith("❌") for i in itens) else 0
 
 
+def cmd_referencia_infracoes(args: argparse.Namespace) -> int:
+    from painel import infracoes
+    from painel.bigquery import ClienteBigQuery
+
+    cliente = ClienteBigQuery()
+    destino = infracoes.gerar(cliente)
+    print(f"Referência de infrações salva em {destino} ({cliente.bytes_lidos / 1e9:.2f} GB lidos)")
+    return 0
+
+
 def cmd_baixar_interno(args: argparse.Namespace) -> int:
     from painel import interno
 
@@ -348,6 +359,12 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--saida", help="pasta de saída (padrão: dados-sensiveis/frota)")
     p.add_argument("--resumo", help="arquivo onde anexar o relatório em Markdown")
     p.set_defaults(func=cmd_interno)
+
+    p = sub.add_parser(
+        "referencia-infracoes",
+        help="gera dados/referencia/infracoes.json (descrição de cada código de infração)",
+    )
+    p.set_defaults(func=cmd_referencia_infracoes)
 
     p = sub.add_parser("baixar-interno", help="baixa do GitHub os dados internos mais recentes")
     p.set_defaults(func=cmd_baixar_interno)

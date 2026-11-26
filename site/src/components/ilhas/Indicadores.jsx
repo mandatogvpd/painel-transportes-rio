@@ -17,22 +17,27 @@ export function lerNumero(texto) {
   return { prefixo, numero, casas: frac.length, sufixo };
 }
 
-function Valor({ valor }) {
+function Valor({ valor, dica }) {
   // No HTML do build vai o valor final (vale sem JavaScript). Com JavaScript, o CSS o esconde até a
   // ilha carregar (.indicador__espera), para não aparecer "0" parado nem o número piscar.
+  // `dica` (opcional): texto com o valor completo, num balão ao passar o mouse ou focar com o teclado.
   const [montado, setMontado] = useState(false);
   useEffect(() => setMontado(true), []);
   const n = lerNumero(valor);
-  if (!n) return <span className="indicador__valor">{valor}</span>;
+  const comDica = dica
+    ? { tabIndex: 0, 'data-dica': dica, className: 'indicador__valor indicador__valor--dica' }
+    : { className: 'indicador__valor' };
+  if (!n) return <span {...comDica}>{valor}</span>;
   if (!montado) {
     return (
-      <span className="indicador__valor">
+      <span {...comDica}>
         <span className="indicador__espera">{valor}</span>
       </span>
     );
   }
   return (
-    <span className="indicador__valor">
+    <span {...comDica}>
+      {dica && <span className="visualmente-oculto">{dica}. </span>}
       {/* Leitores de tela ouvem o valor final, não a contagem. */}
       <span className="visualmente-oculto">{valor}</span>
       <span aria-hidden="true">
@@ -73,7 +78,7 @@ export default function Indicadores({ itens, colunas }) {
         id: k,
         content: (
           <div className="indicador">
-            <Valor valor={i.valor} />
+            <Valor valor={i.valor} dica={i.dica} />
             <span className="indicador__rotulo">{i.rotulo}</span>
           </div>
         )

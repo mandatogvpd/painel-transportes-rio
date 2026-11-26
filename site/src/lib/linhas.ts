@@ -92,6 +92,13 @@ export interface Filtro {
   busca: string;
   faixa: Faixa;
   consorcio: string; // "" = todos
+  /** Uma empresa; o serviço entra se ela estiver entre as empresas dele. "" ou ausente = todas. */
+  empresa?: string;
+}
+
+/** Separa o campo `empresas` ("A; B") nas empresas individuais. */
+export function listaDeEmpresas(s: Servico): string[] {
+  return s.empresas ? s.empresas.split("; ").filter(Boolean) : [];
 }
 
 export function filtrar(servicos: Servico[], f: Filtro): Servico[] {
@@ -103,7 +110,8 @@ export function filtrar(servicos: Servico[], f: Filtro): Servico[] {
         s.servico.toLowerCase().includes(busca) ||
         (s.empresas ?? "").toLowerCase().includes(busca)) &&
       naFaixa(s.notas.iqt, f.faixa) &&
-      (f.consorcio === "" || s.consorcio === f.consorcio),
+      (f.consorcio === "" || s.consorcio === f.consorcio) &&
+      (!f.empresa || listaDeEmpresas(s).includes(f.empresa)),
   );
 }
 
