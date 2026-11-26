@@ -12,6 +12,11 @@ updates:
     groups:
       site:
         patterns: ["*"]
+    # TypeScript 7 não é aceito pelo @astrojs/check (exige 5 ou 6): quebra o npm ci.
+    # Reavaliar quando o @astrojs/check publicar versão compatível.
+    ignore:
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: uv
     directory: /pipeline
     schedule:
