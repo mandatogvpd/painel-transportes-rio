@@ -1,39 +1,73 @@
 # Lista de conferência dos dados do painel
 
-Para conferir, aba por aba, se os números do site batem com as fontes oficiais. Marque cada item
-(`[x]`) quando conferir. Situação dos arquivos do site em 26/11/2026.
+Para refazer, fora do painel, **cada número do site** e ver se bate. O documento segue a ordem do
+menu: **menu → aba → seção → cartão, gráfico ou tabela**. Para cada item há três coisas:
 
-O documento tem três partes principais:
-- **Seção 1:** cada fonte do data lake, com links, consulta de conferência e onde ver no site.
-- **Seção 2:** o IQT e os PDFs da SMTR.
-- **Seção 3:** **como cada número é calculado**, cartão por cartão e gráfico por gráfico, na
-  ordem do menu.
+- **Onde ver:** o caminho no site.
+- **Conta:** como o número é calculado.
+- **Como reproduzir:**
+  - uma **consulta pronta para o BigQuery**, quando o dado vem do data lake da Prefeitura;
+  - ou o **passo a passo no Excel**, quando o dado vem dos PDFs do IQT.
 
-## Como achar cada informação no site
+Marque cada item (`[x]`) quando conferir. Situação dos arquivos do site em 26/11/2026.
 
-O caminho de cada informação vem escrito assim:
+---
 
-> **Onde ver:** Menu **Uso** → aba **Demanda e horários de pico** → seção **Embarques no tempo** → gráfico **Embarques por mês** → botão **Ver dados**
+## 0. Antes de começar
 
-- **Menu:** os grupos do menu do topo e da barra lateral. São eles:
-  - **Início**
-  - **Qualidade**
-  - **Uso**
-  - **Dinheiro e fiscalização**
-  - **Entenda os dados**
-- **Aba:** a página dentro do grupo.
-- **Seção:** o título grande dentro da página. Na barra lateral, as seções aparecem em cinza
-  embaixo do nome da aba; clicar numa seção leva até ela.
-- **Gráfico ou tabela:** o título do cartão.
-- **Ver dados** abre a tabela com os números do gráfico. **Baixar CSV** salva esses números
-  numa planilha.
-- **Cartões do topo:** os números grandes logo abaixo do aviso "Como ler", no começo da aba.
+### 0.1 Como rodar uma consulta no BigQuery
 
-Os links `http://localhost:4321/...` abrem a página direto na seção, com o servidor ligado.
+1. Entre no [console do BigQuery](https://console.cloud.google.com/bigquery) com uma conta Google
+   que tenha um projeto do Google Cloud. O projeto do painel serve.
+2. Clique em **+** (nova consulta), cole a consulta inteira e clique em **Executar**.
+3. O resultado aparece embaixo. Em **Salvar resultados**, dá para baixar em CSV ou mandar para o
+   Google Planilhas.
 
-### Mapa do menu
+**Custo:** o BigQuery cobra pelo volume lido. As consultas leem só o período necessário e custam
+centavos; as que leem o histórico inteiro (mês a mês desde out/2024) leem mais. Antes de
+executar, o canto direito do editor mostra quanto a consulta vai ler.
 
-| Menu | Aba | Endereço |
+### 0.2 As datas no começo de cada consulta
+
+Cada consulta começa com linhas `DECLARE`, que definem o período:
+
+```sql
+DECLARE inicio DATE DEFAULT '2026-10-28';
+DECLARE fim DATE DEFAULT '2026-11-24';
+```
+
+As datas escritas são as dos arquivos do site em 26/11/2026. Quando o robô atualizar o site, o
+período muda. **Use sempre o período escrito no texto da própria aba** (ex.: "de 28/10/2026 a
+24/11/2026") e troque só essas duas datas.
+
+### 0.3 Por que um número pode não bater exatamente
+
+- **Correções da Prefeitura.** A SMTR corrige dados recentes. O robô relê os últimos dias (10 a
+  90, conforme a fonte), mas, se a correção veio depois da última leitura, o BigQuery de hoje
+  pode estar um pouco diferente do site.
+- **Dias que ficaram fora do site.** Alguns dias foram retidos na conferência automática do robô
+  ou gravados num formato antigo. As consultas já excluem esses dias, para dar o mesmo número do
+  site. A lista completa está no **Apêndice B**.
+- **Arredondamento.** O robô arredonda algumas médias antes de somar; a diferença fica nas casas
+  decimais.
+- **Último mês incompleto.** Nos gráficos mês a mês, o último mês (nov/26) vai só até o último dia
+  com dado.
+
+### 0.4 Termos usados em todo o documento
+
+- **Período recente:** os 28 dias que terminam no último dia guardado da fonte. Hoje é de 28/10 a
+  24/11/2026.
+- **Média por dia:** soma do período ÷ número de dias **com dado** no período, normalmente 28.
+- **Período anterior:** os 28 dias logo antes do período recente.
+- **Variação (%)** = (período recente − período anterior) ÷ período anterior × 100.
+- **Linha de picos e vales** (barras verticais): liga o topo das barras. "Pico" é a barra mais
+  alta; "vale", a mais baixa acima de zero.
+- **Rosca:** com muitas categorias, as menores se juntam numa fatia cinza "Outros".
+- **Ver dados** abre a tabela com os números do gráfico. **Baixar CSV** salva esses números.
+
+### 0.5 Mapa do menu
+
+| Menu | Aba | Endereço (com o servidor ligado) |
 |---|---|---|
 | Início | Visão geral | <http://localhost:4321/> |
 | Qualidade | Nota das linhas (IQT) | <http://localhost:4321/qualidade/> |
@@ -49,352 +83,1406 @@ Os links `http://localhost:4321/...` abrem a página direto na seção, com o se
 | Entenda os dados | Glossário | <http://localhost:4321/glossario/> |
 | Entenda os dados | Sobre os dados | <http://localhost:4321/sobre-os-dados/> |
 
-## Como conferir com a fonte oficial
+### 0.6 A base do IQT no Excel (usada nas abas de Qualidade e no Início)
 
-- **Tabelas do data lake da Prefeitura (BigQuery):** cada fonte tem dois links.
-  - **Tabela:** abre a tabela no console do Google Cloud. Precisa entrar com uma conta Google que
-    tenha um projeto do Google Cloud; o projeto do painel serve. Na aba **Visualizar** dá para ver
-    as linhas sem gastar nada.
-  - **Código da SMTR:** mostra como a Secretaria monta a tabela.
-- **Consultas de conferência:** cole no console do BigQuery e clique em **Executar**. Todas leem
-  só um mês ou um dia, então o custo é baixo.
-- **Período recente:** os cartões e rankings "do período" usam os **últimos 28 dias** com dado
-  completo, de 28/10/2026 a 24/11/2026.
+O IQT não está no BigQuery: vem dos PDFs da SMTR (links no **Apêndice A**). A conferência tem dois
+passos.
+
+1. **A planilha do site.**
+   - Vá em **Qualidade → Nota das linhas (IQT) → Todas as linhas**, escolha o **Trimestre** no
+     filtro e clique em **Baixar tabela em CSV**.
+   - Abra o arquivo no Excel. As colunas são:
+
+     | Coluna | Conteúdo |
+     |---|---|
+     | A | trimestre |
+     | B | serviço |
+     | C | consórcio (só a partir de 2026) |
+     | D | empresas (do cadastro da SMTR, não do PDF; ver 2.3) |
+     | E | km planejada |
+     | F a L | as sete notas: IA, IFPA, IMF, IR, ID, IAC, ISU |
+     | M | IQT |
+     | N | variação do IQT |
+
+   - "N.A." = sem nota. O Excel ignora esse texto nas médias, como o site.
+2. **Conferir a planilha com o PDF.** Escolha umas 10 linhas e compare com a tabela por serviço do
+   PDF do mesmo trimestre: km, as sete notas e o IQT. Inclua linhas com nota baixa e com nota alta.
+   A coluna D (empresas) não está no PDF; ela é conferida no item 2.3.
+   - [ ] Planilha conferida com o PDF.
+
+Com a planilha conferida, as fórmulas de cada item abaixo refazem as contas do site. As fórmulas
+estão no formato do Excel em português, com `;` entre os argumentos.
 
 ---
 
-## 1. Fontes do data lake (BigQuery)
+## 1. Menu Início → aba Visão geral
 
-### 1.1 Embarques do Jaé por linha e hora: `jae_linha_hora_dia`
-- Tabela: [rj-smtr.bilhetagem.passageiro_hora](https://console.cloud.google.com/bigquery?p=rj-smtr&d=bilhetagem&t=passageiro_hora&page=table)
-- Código da SMTR: [passageiro_hora.sql](https://github.com/prefeitura-rio/pipelines_rj_smtr/blob/main/queries/models/bilhetagem/passageiro_hora.sql)
-- O que o painel guarda: soma de `quantidade_passageiros` por dia, hora, modo, consórcio e linha.
-- Guardado de 01/10/2024 a 25/11/2026. O robô relê os últimos 10 dias a cada execução.
-- Usada nas abas **Demanda e horários de pico**, **BRT** e **Nota das linhas (IQT)**. Nesta
-  última, só nos passageiros por dia.
+### 1.1 Seção "O que dá para ver"
+Só atalhos para as outras abas. Nada a conferir.
 
-- [ ] Total de outubro de 2026 por modo.
-  **Onde ver:** Menu **Uso** → aba **Demanda e horários de pico** → seção **Embarques no tempo** →
-  deixe **Modo: Todos** e nenhuma linha escolhida → gráfico **Embarques por mês · …** → **Ver
-  dados**. Há uma coluna por modo; olhe a linha "out/26".
-  ([abrir](http://localhost:4321/demanda/#graficos))
-  ```sql
-  SELECT modo, SUM(quantidade_passageiros) AS embarques
+### 1.2 Seção "Nota das linhas no …" (último trimestre do IQT)
+
+- [ ] **Cartão "serviços de ônibus avaliados pelo IQT"**
+  - **Conta:** número de serviços na tabela do PDF do último trimestre.
+  - **Como reproduzir:** na planilha do último trimestre (0.6), `=CONT.VALORES(B:B)-1`.
+- [ ] **Cartão "⚠ serviços com IQT abaixo de 0,80 (x% do total)"**
+  - **Conta:** serviços com IQT menor que 0,80. O percentual é ÷ total de serviços, arredondado.
+  - **Como reproduzir:**
+    - Quantidade: `=CONT.SE(M:M;"<0,8")`.
+    - Percentual: `=ARRED(CONT.SE(M:M;"<0,8")/(CONT.VALORES(B:B)-1)*100;0)`.
+- [ ] **Cartões "maior nota entre os consórcios" e "menor nota entre os consórcios"**
+  - **Conta:** a maior e a menor nota da tabela "IQT por consórcio" do PDF. A SMTR só publica essa
+    tabela desde o 1T/2026.
+  - **Como reproduzir:** leia a tabela de IQT por consórcio no PDF do último trimestre e escolha a
+    maior e a menor nota.
+
+### 1.3 Seção "Situação dos dados"
+
+- [ ] **Primeira e última data de cada fonte**
+  - **Conta:** datas do histórico do robô. Sem conta.
+  - **Como reproduzir:** a consulta abaixo mostra até quando cada tabela da Prefeitura tem dado.
+    - A última data do site costuma ser 1 dia antes, porque o robô lê o dia anterior.
+    - No subsídio, a diferença é maior, porque a apuração é quinzenal.
+
+```sql
+SELECT 'passageiro_hora' AS tabela, MIN(data) AS primeira, MAX(data) AS ultima
+FROM `rj-smtr.bilhetagem.passageiro_hora` WHERE data >= '2024-10-01'
+UNION ALL
+SELECT 'passageiro_tile_hora', MIN(data), MAX(data)
+FROM `rj-smtr.bilhetagem.passageiro_tile_hora` WHERE data >= '2024-10-01'
+UNION ALL
+SELECT 'bilhetagem_servico_operador_dia', MIN(data_ordem), MAX(data_ordem)
+FROM `rj-smtr.financeiro.bilhetagem_servico_operador_dia` WHERE data_ordem >= '2024-10-01'
+UNION ALL
+SELECT 'percentual_operacao_faixa_horaria', MIN(data), MAX(data)
+FROM `rj-smtr.subsidio.percentual_operacao_faixa_horaria` WHERE data >= '2024-10-01'
+UNION ALL
+SELECT 'viagens_remuneradas', MIN(data), MAX(data)
+FROM `rj-smtr.dashboard_subsidio_sppo.viagens_remuneradas` WHERE data >= '2024-10-01'
+UNION ALL
+SELECT 'autuacao_disciplinar_historico', MIN(data), MAX(data)
+FROM `rj-smtr.monitoramento.autuacao_disciplinar_historico` WHERE data >= '2024-10-01'
+UNION ALL
+SELECT 'viagem_valida', MIN(data), MAX(data)
+FROM `rj-smtr.monitoramento.viagem_valida` WHERE data >= '2024-10-01'
+```
+
+---
+
+## 2. Menu Qualidade → aba Nota das linhas (IQT)
+
+Todas as notas vêm dos PDFs. As médias e contagens são **calculadas pelo painel** a partir delas.
+Use a planilha do item 0.6.
+
+### 2.1 Cartões do topo (último trimestre)
+
+- [ ] **"IQT médio (média simples)"**
+  - **Conta:** soma do IQT ÷ número de serviços com nota, com duas casas. Ao lado vem a diferença
+    para o trimestre anterior.
+  - **Como reproduzir:**
+    - Média: `=ARRED(MÉDIA(M:M);2)`.
+    - Diferença: a mesma fórmula na planilha do trimestre anterior, e subtraia uma da outra.
+- [ ] **"IQT médio ponderado pela km planejada de cada serviço"**
+  - **Conta:** soma de (IQT × km planejada) ÷ soma das km planejadas, só com serviços que têm nota
+    e km.
+  - **Como reproduzir:** crie duas colunas auxiliares e faça a divisão.
+    - Na coluna P: `=SE(E(ÉNÚM(M2);ÉNÚM(E2);E2>0);M2*E2;"")`, copiada para baixo.
+    - Na coluna Q: `=SE(E(ÉNÚM(M2);ÉNÚM(E2);E2>0);E2;"")`, copiada para baixo.
+    - Resultado: `=ARRED(SOMA(P:P)/SOMA(Q:Q);2)`.
+- [ ] **"⚠ serviços abaixo de 0,80 (x% do total)"**
+  - **Como reproduzir:** igual ao item 1.2, com `=CONT.SE(M:M;"<0,8")`.
+- [ ] **"serviços avaliados no trimestre"**
+  - **Como reproduzir:** `=CONT.VALORES(B:B)-1`.
+
+### 2.2 Seção "Panorama no …"
+
+- [ ] **Gráfico "IQT médio por trimestre"**
+  - **Conta:** as duas médias do item 2.1 (simples e ponderada), para cada trimestre desde o
+    4T/2024.
+  - **Como reproduzir:** baixe a planilha de cada trimestre e repita as fórmulas do 2.1. Compare
+    com **Ver dados**.
+- [ ] **Gráfico "As sete notas: último × primeiro trimestre"** (radar)
+  - **Conta:** média simples de cada nota entre todos os serviços, no último trimestre e no
+    4T/2024.
+  - **Como reproduzir:** nas duas planilhas, `=ARRED(MÉDIA(F:F);2)` para a IA. Repita trocando a
+    coluna: G para IFPA, H para IMF, I para IR, J para ID, K para IAC e L para ISU.
+- [ ] **Gráfico "Quantos serviços em cada faixa de nota"**
+  - **Conta:** serviços do último trimestre contados em faixas de 0,05 de IQT.
+    - A primeira faixa começa na menor nota.
+    - A última inclui o 1,00 e os valores acima de 1,00.
+  - **Como reproduzir:**
+    - Uma faixa qualquer, de 0,75 a 0,79, por exemplo: `=CONT.SES(M:M;">=0,75";M:M;"<0,8")`.
+    - A última faixa: `=CONT.SE(M:M;">=0,95")`.
+- [ ] **Gráfico "Serviços por faixa de nota"** (rosca)
+  - **Como reproduzir:**
+    - Abaixo de 0,80: `=CONT.SE(M:M;"<0,8")`.
+    - De 0,80 a 0,89: `=CONT.SES(M:M;">=0,8";M:M;"<0,9")`.
+    - 0,90 ou mais: `=CONT.SE(M:M;">=0,9")`.
+- [ ] **Gráfico "Nota da linha × passageiros por dia"**
+  - **Conta:**
+    - Cada ponto é uma linha de ônibus. Na horizontal, o IQT do último trimestre (planilha, coluna
+      M).
+    - Na vertical, a média de embarques por dia no Jaé no período recente, da linha **de ônibus**
+      com o mesmo código.
+    - Linhas sem embarque com o mesmo código ficam de fora.
+  - **Como reproduzir a vertical:** rode a consulta abaixo e procure o código da linha.
+
+```sql
+DECLARE inicio DATE DEFAULT '2026-10-28';
+DECLARE fim DATE DEFAULT '2026-11-24';
+DECLARE dias INT64;
+SET dias = (SELECT COUNT(DISTINCT data) FROM `rj-smtr.bilhetagem.passageiro_hora`
+            WHERE data BETWEEN inicio AND fim);
+SELECT servico_jae AS linha, ROUND(SUM(quantidade_passageiros) / dias) AS embarques_por_dia
+FROM `rj-smtr.bilhetagem.passageiro_hora`
+WHERE data BETWEEN inicio AND fim AND modo = 'Ônibus'
+GROUP BY servico_jae
+ORDER BY embarques_por_dia DESC;
+```
+
+### 2.3 Seção "Todas as linhas" (tabela)
+
+- [ ] **Colunas Km planejada, IA, IFPA, IMF, IR, ID, IAC, ISU e IQT**
+  - **Conta:** como publicadas no PDF.
+  - **Como reproduzir:** é a conferência do passo 2 do item 0.6.
+- [ ] **Coluna Empresa**
+  - **Conta:** **não vem do relatório do IQT.** Sai do cadastro de operadoras da SMTR, na versão
+    mais recente que o robô guardou.
+    - Entram só os vínculos vigentes, sem data de fim.
+    - Fica de fora a empresa de bilhetagem ("Bilhete Digital"), que aparece em quase toda linha
+      do cadastro mas não opera ônibus.
+    - Serviços com mais de uma empresa listam todas, em ordem alfabética, separadas por "; ".
+    - O site encurta o nome: tira "LTDA", "S.A." etc. e põe em caixa de título. Por exemplo,
+      "AUTO VIACAO JABOUR LTDA." vira "Auto Viação Jabour".
+    - É a situação **de hoje**: num trimestre antigo, a empresa mostrada pode não ser a que
+      operava a linha na época.
+  - **Como reproduzir:**
+
+```sql
+SELECT so.servico_jae AS servico,
+  STRING_AGG(DISTINCT o.operadora, '; ' ORDER BY o.operadora) AS empresas
+FROM `rj-smtr.cadastro.servico_operadora` AS so
+JOIN `rj-smtr.cadastro.operadoras` AS o ON o.id_operadora_jae = so.id_operadora_jae
+WHERE so.data_fim_validade IS NULL
+  AND UPPER(o.operadora) NOT LIKE '%BILHETE DIGITAL%'
+GROUP BY servico
+ORDER BY servico;
+```
+
+- [ ] **Coluna Variação do IQT**
+  - **Conta:** IQT do trimestre − IQT do mesmo serviço no trimestre anterior, com duas casas.
+    Fica vazia se o serviço não tinha nota antes.
+  - **Como reproduzir:**
+    - Cole a planilha do trimestre anterior numa aba chamada `Anterior`.
+    - Na planilha atual: `=SEERRO(ARRED(M2-PROCV(B2;Anterior!B:M;12;FALSO);2);"")`.
+- [ ] **Valores fora de 0 a 1** (ex.: IR = 1,01 no 3T/2025): mantidos como a SMTR publicou.
+  Ordene a coluna IR na tabela do site e confira no PDF.
+
+---
+
+## 3. Menu Qualidade → aba IQT por consórcio e empresa
+
+### 3.1 Seção "Por consórcio"
+
+- [ ] **Gráfico "IQT por consórcio: … × …" e tabela "IQT por consórcio, do maior para o menor…"**
+  - **Conta:** nota publicada pela SMTR para cada consórcio. Nenhuma conta do painel.
+  - **Como reproduzir:** compare com a tabela de IQT por consórcio dos PDFs de 1T e 2T/2026.
+- [ ] **Gráfico "Tamanho de cada consórcio no …"**
+  - **Conta:** número de serviços e milhões de km planejados, como publicados.
+  - **Como reproduzir:** mesma tabela do PDF.
+- [ ] **Radares "O perfil das sete notas em cada consórcio"**
+  - **Conta (do painel):** média simples de cada nota entre os serviços do consórcio no último
+    trimestre (azul), contra a média simples de todos os serviços (cinza).
+  - **Como reproduzir:**
+    - Na planilha do último trimestre, para o consórcio Intersul e a nota IA:
+      `=ARRED(MÉDIASE(F:F;C:C;"Intersul");2)`. Troque o nome do consórcio e a coluna da nota
+      (F a L).
+    - A linha cinza: `=ARRED(MÉDIA(F:F);2)`.
+    - O número de serviços embaixo do título: `=CONT.SE(C:C;"Intersul")`.
+
+### 3.2 Seção "Por empresa (sociedade consorciada)"
+
+- [ ] **Gráfico "IQT de cada empresa no …" e tabela "IQT por empresa…"**
+  - **Conta:** notas publicadas pela SMTR. Nenhuma conta do painel.
+  - **Como reproduzir:** compare com a tabela por sociedade consorciada dos PDFs de 2026.
+
+---
+
+## 4. Menu Qualidade → aba Rankings
+
+### 4.1 Seção "Piores e melhores no …"
+
+- [ ] **Listas "… piores" e "… melhores"**
+  - **Conta:** notas do último trimestre, como publicadas.
+    - "Piores": da menor nota para a maior. "Melhores": da maior para a menor.
+    - Serviços sem nota (N.A.) ficam de fora.
+    - **Empate:** passa na frente quem tem mais km planejada; depois, pelo código.
+    - Se os empatados na última posição couberem numa lista de até 20 (para "10"), todos
+      aparecem. Se não, aparecem os de maior km e um aviso diz quantos empataram.
+  - **Botões:**
+    - **Índice** troca a nota: o IQT ou uma das sete.
+    - **Consórcio** filtra os serviços.
+    - **Quantos** escolhe 10 ou 20.
+  - **Como reproduzir no Excel**, na planilha do último trimestre:
+    1. Filtre a coluna da nota escolhida (M para o IQT, F a L para as sete notas) tirando "N.A.".
+       Para um consórcio, filtre também a coluna C.
+    2. **Classificar:** primeiro pela coluna da nota (crescente para piores, decrescente para
+       melhores), depois pela coluna E (km) decrescente, depois pela B.
+    3. As 10 ou 20 primeiras linhas são o ranking.
+- [ ] **Detalhe ao clicar num serviço**
+  - **Radar:** as sete notas do serviço (colunas F a L da linha dele), contra a média de cada
+    coluna (`=MÉDIA(F:F)` etc.).
+  - **Linha do tempo:** o IQT do serviço em cada trimestre. Procure o serviço na planilha de cada
+    trimestre; fica vazio onde ele não foi avaliado.
+
+---
+
+## 5. Menu Uso → aba Mapa de calor
+
+**Base:** [rj-smtr.bilhetagem.passageiro_tile_hora](https://console.cloud.google.com/bigquery?p=rj-smtr&d=bilhetagem&t=passageiro_tile_hora&page=table).
+- Cada hexágono (`tile_id`, padrão H3) tem cerca de 0,1 km².
+- **Regra de privacidade:** a soma de um hexágono num dia só entra se tiver **10 embarques ou
+  mais**; nos dias abaixo disso, ele conta como zero.
+- A média por dia é: soma dos dias que entraram ÷ dias com dado no período.
+
+### 5.1 Cartões do topo
+
+- [ ] **"embarques por dia nos hexágonos do mapa"**, **"hexágonos com embarque"** e **"dos
+  embarques acontecem no pico da manhã (5h–8h)"**
+  - **Conta:**
+    - Primeiro: soma das médias por dia de todos os hexágonos.
+    - Segundo: quantos hexágonos tiveram pelo menos um dia acima do limite.
+    - Terceiro: soma do pico da manhã ÷ soma do dia inteiro.
+
+```sql
+DECLARE inicio DATE DEFAULT '2026-10-28';
+DECLARE fim DATE DEFAULT '2026-11-24';
+WITH dia AS (
+  SELECT data, tile_id,
+    SUM(quantidade_passageiros) AS embarques,
+    SUM(IF(hora BETWEEN 5 AND 8, quantidade_passageiros, 0)) AS pico_manha
+  FROM `rj-smtr.bilhetagem.passageiro_tile_hora`
+  WHERE data BETWEEN inicio AND fim AND tile_id IS NOT NULL
+  GROUP BY data, tile_id
+  HAVING embarques >= 10
+)
+SELECT
+  ROUND(SUM(embarques) / COUNT(DISTINCT data)) AS embarques_por_dia,
+  COUNT(DISTINCT tile_id) AS hexagonos_com_embarque,
+  ROUND(100 * SUM(pico_manha) / SUM(embarques), 1) AS pct_pico_manha
+FROM dia;
+```
+
+- [ ] **"bairros no mapa"**
+  - **Conta:** quantos bairros há no cadastro oficial.
+
+```sql
+SELECT COUNT(*) AS bairros FROM `datario.dados_mestres.bairro`;
+```
+
+### 5.2 Seção "Mapa"
+
+- [ ] **Valor de cada hexágono, por horário e por modo**
+  - **Conta:** média por dia no período, em cada faixa de horário e em cada modo.
+  - **Botão Horário:** madrugada 0h–4h, pico da manhã 5h–8h, entrepico 9h–15h, pico da tarde
+    16h–19h, noite 20h–23h.
+  - **Botão Modo:** ônibus, BRT, van ou outros. "Outros" é qualquer outro modo ou embarque sem
+    modo. A divisão por modo só existe para o dia inteiro.
+  - **Como reproduzir:** a consulta lista todos os hexágonos, do maior para o menor.
+    - O site não mostra o código do hexágono. Para conferir um lugar específico, use o desenho
+      por bairros (próximo item).
+
+```sql
+DECLARE inicio DATE DEFAULT '2026-10-28';
+DECLARE fim DATE DEFAULT '2026-11-24';
+DECLARE dias INT64;
+SET dias = (SELECT COUNT(DISTINCT data) FROM `rj-smtr.bilhetagem.passageiro_tile_hora`
+            WHERE data BETWEEN inicio AND fim AND tile_id IS NOT NULL);
+WITH dia AS (
+  SELECT data, tile_id,
+    SUM(quantidade_passageiros) AS embarques,
+    SUM(IF(hora BETWEEN 0 AND 4, quantidade_passageiros, 0)) AS madrugada,
+    SUM(IF(hora BETWEEN 5 AND 8, quantidade_passageiros, 0)) AS pico_manha,
+    SUM(IF(hora BETWEEN 9 AND 15, quantidade_passageiros, 0)) AS entrepico,
+    SUM(IF(hora BETWEEN 16 AND 19, quantidade_passageiros, 0)) AS pico_tarde,
+    SUM(IF(hora BETWEEN 20 AND 23, quantidade_passageiros, 0)) AS noite,
+    SUM(IF(modo = 'Ônibus', quantidade_passageiros, 0)) AS onibus,
+    SUM(IF(modo = 'BRT', quantidade_passageiros, 0)) AS brt,
+    SUM(IF(modo = 'Van', quantidade_passageiros, 0)) AS van,
+    SUM(IF(modo NOT IN ('Ônibus', 'BRT', 'Van') OR modo IS NULL, quantidade_passageiros, 0)) AS outros
+  FROM `rj-smtr.bilhetagem.passageiro_tile_hora`
+  WHERE data BETWEEN inicio AND fim AND tile_id IS NOT NULL
+  GROUP BY data, tile_id
+  HAVING embarques >= 10
+)
+SELECT tile_id,
+  ROUND(SUM(embarques) / dias, 1) AS dia_inteiro,
+  ROUND(SUM(madrugada) / dias, 1) AS madrugada,
+  ROUND(SUM(pico_manha) / dias, 1) AS pico_manha,
+  ROUND(SUM(entrepico) / dias, 1) AS entrepico,
+  ROUND(SUM(pico_tarde) / dias, 1) AS pico_tarde,
+  ROUND(SUM(noite) / dias, 1) AS noite,
+  ROUND(SUM(onibus) / dias, 1) AS onibus,
+  ROUND(SUM(brt) / dias, 1) AS brt,
+  ROUND(SUM(van) / dias, 1) AS van,
+  ROUND(SUM(outros) / dias, 1) AS outros
+FROM dia
+GROUP BY tile_id
+ORDER BY dia_inteiro DESC;
+```
+
+- [ ] **Cores da legenda (cinco tons)**
+  - **Conta:** cada tom reúne cerca de 1/5 dos hexágonos com embarque. Os quatro limites são os
+    valores nas posições de 20%, 40%, 60% e 80% da lista ordenada.
+  - **Como reproduzir** (dia inteiro):
+
+```sql
+DECLARE inicio DATE DEFAULT '2026-10-28';
+DECLARE fim DATE DEFAULT '2026-11-24';
+DECLARE dias INT64;
+SET dias = (SELECT COUNT(DISTINCT data) FROM `rj-smtr.bilhetagem.passageiro_tile_hora`
+            WHERE data BETWEEN inicio AND fim AND tile_id IS NOT NULL);
+WITH dia AS (
+  SELECT data, tile_id, SUM(quantidade_passageiros) AS embarques
+  FROM `rj-smtr.bilhetagem.passageiro_tile_hora`
+  WHERE data BETWEEN inicio AND fim AND tile_id IS NOT NULL
+  GROUP BY data, tile_id
+  HAVING embarques >= 10
+),
+hex AS (SELECT tile_id, ROUND(SUM(embarques) / dias, 1) AS media FROM dia GROUP BY tile_id),
+ordem AS (
+  SELECT media, ROW_NUMBER() OVER (ORDER BY media) - 1 AS pos, COUNT(*) OVER () AS total
+  FROM hex WHERE media > 0
+)
+SELECT q AS posicao, MAX(IF(pos = CAST(FLOOR(q * (total - 1)) AS INT64), media, NULL)) AS limite
+FROM ordem CROSS JOIN UNNEST([0.2, 0.4, 0.6, 0.8]) AS q
+GROUP BY q
+ORDER BY q;
+```
+
+- [ ] **Desenho por bairros, detalhe ao clicar e gráfico "Os 15 bairros com mais embarques"**
+  - **Conta:**
+    - Cada hexágono vai para o bairro onde fica o **centro** dele. O bairro soma esses hexágonos.
+    - Hexágonos com o centro fora de todos os bairros (ex.: na água) ficam fora dos bairros.
+    - No detalhe, **Por horário do dia** e **Por modo** são as mesmas somas, por faixa e por modo.
+  - **Como reproduzir:**
+    - O BigQuery não tem uma função própria para achar o centro de um hexágono H3. A consulta
+      usa a função pública da CARTO (`carto-os.carto.H3_CENTER`).
+    - Se o BigQuery recusar a função (por região ou permissão), a conferência por bairro não dá
+      para ser feita só no BigQuery.
+    - O site usa o contorno dos bairros simplificado (precisão de cerca de 15 m), então um
+      hexágono bem na divisa pode cair no bairro vizinho.
+
+```sql
+DECLARE inicio DATE DEFAULT '2026-10-28';
+DECLARE fim DATE DEFAULT '2026-11-24';
+DECLARE dias INT64;
+SET dias = (SELECT COUNT(DISTINCT data) FROM `rj-smtr.bilhetagem.passageiro_tile_hora`
+            WHERE data BETWEEN inicio AND fim AND tile_id IS NOT NULL);
+WITH dia AS (
+  SELECT data, tile_id,
+    SUM(quantidade_passageiros) AS embarques,
+    SUM(IF(hora BETWEEN 5 AND 8, quantidade_passageiros, 0)) AS pico_manha,
+    SUM(IF(hora BETWEEN 16 AND 19, quantidade_passageiros, 0)) AS pico_tarde
+  FROM `rj-smtr.bilhetagem.passageiro_tile_hora`
+  WHERE data BETWEEN inicio AND fim AND tile_id IS NOT NULL
+  GROUP BY data, tile_id
+  HAVING embarques >= 10
+),
+hex AS (
+  SELECT tile_id,
+    SUM(embarques) / dias AS embarques,
+    SUM(pico_manha) / dias AS pico_manha,
+    SUM(pico_tarde) / dias AS pico_tarde
+  FROM dia GROUP BY tile_id
+)
+SELECT b.nome AS bairro,
+  COUNT(*) AS hexagonos,
+  ROUND(SUM(h.embarques)) AS embarques_por_dia,
+  ROUND(SUM(h.pico_manha)) AS pico_manha,
+  ROUND(SUM(h.pico_tarde)) AS pico_tarde
+FROM hex AS h
+JOIN `datario.dados_mestres.bairro` AS b
+  ON ST_CONTAINS(b.geometry, `carto-os.carto.H3_CENTER`(h.tile_id))
+GROUP BY b.nome
+ORDER BY embarques_por_dia DESC;
+```
+
+- [ ] **Detalhe: "As linhas com mais embarques aqui"**
+  - **Conta:**
+    - Usa os embarques por hexágono e linha (desde 25/10/2026).
+    - Uma combinação hexágono + linha só entra no dia em que tem 10 embarques ou mais.
+    - O robô guarda as **12 linhas com mais embarques de cada hexágono**, em média por dia.
+    - Num bairro, a lista soma as listas dos hexágonos do bairro, por isso é aproximada: uma linha
+      que não está entre as 12 de nenhum hexágono não aparece.
+  - **Como reproduzir** (as 12 linhas de cada hexágono):
+
+```sql
+DECLARE inicio DATE DEFAULT '2026-10-28';
+DECLARE fim DATE DEFAULT '2026-11-24';
+DECLARE dias INT64;
+SET dias = (SELECT COUNT(DISTINCT data) FROM `rj-smtr.bilhetagem.passageiro_tile_hora`
+            WHERE data BETWEEN inicio AND fim AND tile_id IS NOT NULL AND servico_jae IS NOT NULL);
+WITH dia AS (
+  SELECT data, tile_id, modo, servico_jae, SUM(quantidade_passageiros) AS embarques
+  FROM `rj-smtr.bilhetagem.passageiro_tile_hora`
+  WHERE data BETWEEN inicio AND fim AND tile_id IS NOT NULL AND servico_jae IS NOT NULL
+  GROUP BY data, tile_id, modo, servico_jae
+  HAVING embarques >= 10
+),
+por_linha AS (
+  SELECT tile_id, modo, servico_jae, ROUND(SUM(embarques) / dias, 1) AS embarques_por_dia
+  FROM dia GROUP BY tile_id, modo, servico_jae
+)
+SELECT *
+FROM por_linha
+WHERE TRUE
+QUALIFY ROW_NUMBER() OVER (PARTITION BY tile_id ORDER BY embarques_por_dia DESC) <= 12
+ORDER BY tile_id, embarques_por_dia DESC;
+```
+
+---
+
+## 6. Menu Uso → aba Demanda e horários de pico
+
+**Base:** [rj-smtr.bilhetagem.passageiro_hora](https://console.cloud.google.com/bigquery?p=rj-smtr&d=bilhetagem&t=passageiro_hora&page=table),
+soma de `quantidade_passageiros`. **O dia 25/10/2026 ficou fora do site** (retido na conferência do
+robô): as consultas mês a mês o excluem.
+
+### 6.1 Cartões do topo
+
+- [ ] **"embarques em 28 dias, todos os modos"**, **"embarques por dia, em média"** e **"em
+  relação aos 28 dias anteriores"**
+  - **Conta:**
+    - Primeiro: soma de todos os embarques no período recente.
+    - Segundo: o primeiro ÷ dias com dado.
+    - Terceiro: variação contra os 28 dias anteriores. O total anterior soma **só as linhas que
+      tiveram embarque no período recente**; uma linha que deixou de existir não entra.
+
+```sql
+DECLARE inicio DATE DEFAULT '2026-10-28';
+DECLARE fim DATE DEFAULT '2026-11-24';
+WITH base AS (
+  SELECT data,
+    COALESCE(modo, '(não informado)') AS modo,
+    COALESCE(consorcio, '(não informado)') AS consorcio,
+    COALESCE(servico_jae, '(não informado)') AS servico_jae,
+    COALESCE(descricao_servico_jae, '(não informado)') AS descricao,
+    quantidade_passageiros AS q
   FROM `rj-smtr.bilhetagem.passageiro_hora`
-  WHERE data BETWEEN '2026-10-01' AND '2026-10-31'
-  GROUP BY modo ORDER BY embarques DESC
-  ```
-- [ ] Uma linha específica (troque `'100'` por qualquer linha).
-  **Onde ver:** Menu **Uso** → aba **Demanda e horários de pico** → seção **Embarques por linha** →
-  tabela **Embarques por linha …** → digite a linha na busca → coluna de **média por dia**.
-  ([abrir](http://localhost:4321/demanda/#linhas))
-  ```sql
-  SELECT SUM(quantidade_passageiros) / 28 AS media_por_dia
+  WHERE data BETWEEN DATE_SUB(inicio, INTERVAL 28 DAY) AND fim
+),
+atual AS (
+  SELECT modo, consorcio, servico_jae, descricao, SUM(q) AS total
+  FROM base WHERE data >= inicio GROUP BY 1, 2, 3, 4
+),
+anterior AS (
+  SELECT modo, consorcio, servico_jae, descricao, SUM(q) AS total
+  FROM base WHERE data < inicio GROUP BY 1, 2, 3, 4
+)
+SELECT
+  SUM(a.total) AS embarques_28_dias,
+  (SELECT COUNT(DISTINCT data) FROM base WHERE data >= inicio) AS dias,
+  ROUND(SUM(a.total) / (SELECT COUNT(DISTINCT data) FROM base WHERE data >= inicio)) AS por_dia,
+  SUM(b.total) AS embarques_28_dias_antes,
+  ROUND(100 * (SUM(a.total) / SUM(b.total) - 1), 1) AS variacao_pct
+FROM atual AS a
+LEFT JOIN anterior AS b USING (modo, consorcio, servico_jae, descricao);
+```
+
+- [ ] **"hora com mais embarques (média do período)"**
+  - **Conta:** a hora com a maior média de embarques por dia, somando todos os modos. É a
+    primeira linha do resultado da consulta abaixo.
+
+```sql
+DECLARE inicio DATE DEFAULT '2026-10-28';
+DECLARE fim DATE DEFAULT '2026-11-24';
+DECLARE dias INT64;
+SET dias = (SELECT COUNT(DISTINCT data) FROM `rj-smtr.bilhetagem.passageiro_hora`
+            WHERE data BETWEEN inicio AND fim);
+SELECT hora, ROUND(SUM(quantidade_passageiros) / dias) AS media_por_dia
+FROM `rj-smtr.bilhetagem.passageiro_hora`
+WHERE data BETWEEN inicio AND fim
+GROUP BY hora
+ORDER BY media_por_dia DESC;
+```
+
+### 6.2 Seção "Embarques no tempo"
+
+Os botões **Modo** e **Escolha uma ou mais linhas** mudam os gráficos. As consultas abaixo mostram
+como filtrar.
+
+- [ ] **Gráfico "Embarques por mês · …"**
+  - **Conta:**
+    - Sem linha escolhida: soma de cada mês, por modo.
+    - Com linhas escolhidas: soma de cada mês de cada linha.
+  - **Como reproduzir:** as consultas abaixo leem o histórico inteiro e custam mais. Para conferir
+    um mês, troque as datas. Para um modo, acrescente `AND modo = 'BRT'` (ou outro modo) no `WHERE`.
+
+```sql
+-- Por modo
+SELECT FORMAT_DATE('%Y-%m', data) AS mes,
+  COALESCE(modo, '(não informado)') AS modo,
+  SUM(quantidade_passageiros) AS embarques
+FROM `rj-smtr.bilhetagem.passageiro_hora`
+WHERE data BETWEEN '2024-10-01' AND '2026-11-24'
+  AND data != '2026-10-25'  -- dia que ficou fora do site
+GROUP BY mes, modo
+ORDER BY mes, modo;
+```
+
+```sql
+-- Linhas escolhidas (troque os códigos)
+SELECT FORMAT_DATE('%Y-%m', data) AS mes, servico_jae AS linha,
+  SUM(quantidade_passageiros) AS embarques
+FROM `rj-smtr.bilhetagem.passageiro_hora`
+WHERE data BETWEEN '2024-10-01' AND '2026-11-24'
+  AND data != '2026-10-25'
+  AND servico_jae IN ('100', '232')
+GROUP BY mes, linha
+ORDER BY linha, mes;
+```
+
+- [ ] **Gráfico "Embarques por hora do dia · …"**
+  - **Conta:** média de embarques por dia em cada hora e modo: soma da hora no período ÷ dias com
+    dado.
+
+```sql
+DECLARE inicio DATE DEFAULT '2026-10-28';
+DECLARE fim DATE DEFAULT '2026-11-24';
+DECLARE dias INT64;
+SET dias = (SELECT COUNT(DISTINCT data) FROM `rj-smtr.bilhetagem.passageiro_hora`
+            WHERE data BETWEEN inicio AND fim);
+SELECT hora, COALESCE(modo, '(não informado)') AS modo,
+  ROUND(SUM(quantidade_passageiros) / dias) AS media_por_dia
+FROM `rj-smtr.bilhetagem.passageiro_hora`
+WHERE data BETWEEN inicio AND fim
+  -- AND servico_jae IN ('100')   -- tire o "--" para ver uma linha
+GROUP BY hora, modo
+ORDER BY hora, modo;
+```
+
+- [ ] **Rosca "Embarques por modo"** (sem escolha), **"As linhas com mais embarques"** (com modo)
+  e **"Divisão entre as linhas escolhidas"**
+  - **Conta:** total do período recente por modo, as 6 linhas de maior total do modo, ou o total
+    de cada linha escolhida.
+
+```sql
+DECLARE inicio DATE DEFAULT '2026-10-28';
+DECLARE fim DATE DEFAULT '2026-11-24';
+SELECT COALESCE(modo, '(não informado)') AS modo, SUM(quantidade_passageiros) AS embarques
+FROM `rj-smtr.bilhetagem.passageiro_hora`
+WHERE data BETWEEN inicio AND fim
+GROUP BY modo
+ORDER BY embarques DESC;
+```
+
+Para as linhas de um modo ou as linhas escolhidas, use a consulta da tabela do item 6.3 e olhe a
+coluna `total_28_dias`.
+
+- [ ] **Gráfico "Média por dia da semana · …"**
+  - **Conta:** usa as **últimas 12 semanas** (84 dias, de 02/09 a 24/11/2026). É a soma de cada
+    dia da semana ÷ quantos daqueles dias tiveram dado. Feriados entram como dia normal.
+  - Na consulta, `dia_semana` vai de 1 (domingo) a 7 (sábado).
+
+```sql
+DECLARE inicio DATE DEFAULT '2026-09-02';  -- 83 dias antes do fim
+DECLARE fim DATE DEFAULT '2026-11-24';
+WITH dias AS (
+  SELECT EXTRACT(DAYOFWEEK FROM data) AS dia_semana, COUNT(DISTINCT data) AS n
   FROM `rj-smtr.bilhetagem.passageiro_hora`
-  WHERE data BETWEEN '2026-10-28' AND '2026-11-24' AND servico_jae = '100'
-  ```
-- [ ] Horário de pico. Compare a hora de maior soma na consulta acima, agrupada por `hora`.
-  **Onde ver:** Menu **Uso** → aba **Demanda e horários de pico** → cartão do topo **"hora com
-  mais embarques"**. O gráfico é **Embarques por hora do dia · …**, na seção **Embarques no tempo**.
-- [ ] BRT.
-  **Onde ver:** Menu **Uso** → aba **BRT**:
-  - Cartão do topo **"embarques por dia no BRT, em média"**.
-  - Seção **Embarques no tempo** → gráfico **Embarques por mês · BRT**.
-  - Seção **Embarques por estação** → tabela.
+  WHERE data BETWEEN inicio AND fim
+  GROUP BY dia_semana
+)
+SELECT EXTRACT(DAYOFWEEK FROM p.data) AS dia_semana,
+  COALESCE(p.modo, '(não informado)') AS modo,
+  ROUND(SUM(p.quantidade_passageiros) / ANY_VALUE(d.n)) AS media_por_dia
+FROM `rj-smtr.bilhetagem.passageiro_hora` AS p
+JOIN dias AS d ON d.dia_semana = EXTRACT(DAYOFWEEK FROM p.data)
+WHERE p.data BETWEEN inicio AND fim
+GROUP BY dia_semana, modo
+ORDER BY dia_semana, modo;
+```
 
-  ([abrir](http://localhost:4321/brt/#graficos))
-  Use a primeira consulta, filtrando `AND modo = 'BRT'`.
+- [ ] **Gráfico "As 10 linhas com mais embarques · …"**
+  - **Conta:** as 10 maiores médias por dia no período recente (todas as linhas, ou só as do modo
+    escolhido).
+  - **Como reproduzir:** as 10 primeiras linhas da consulta do item 6.3. Para um modo, acrescente
+    `WHERE a.modo = 'BRT'` antes do `ORDER BY`.
 
-### 1.2 Embarques por tipo de transação, usuário e pagamento: `jae_linha_tipo_dia`
-- Tabela: a mesma [rj-smtr.bilhetagem.passageiro_hora](https://console.cloud.google.com/bigquery?p=rj-smtr&d=bilhetagem&t=passageiro_hora&page=table)
-- O que o painel guarda: embarques e valor por dia, modo, consórcio, linha, tipo de transação,
-  tipo de usuário, produto e meio de pagamento.
-- Guardado de 01/10/2024 a 25/11/2026.
-- Usada na aba **Gratuidade e integração**.
+### 6.3 Seção "Embarques por linha" (tabela)
 
-- [ ] Gratuidades e integrações de outubro de 2026.
-  **Onde ver:** Menu **Uso** → aba **Gratuidade e integração** → seção **Como se embarca** → sem
-  escolher linha → gráfico **Embarques por tipo de transação, por mês · …** → **Ver dados**.
-  ([abrir](http://localhost:4321/gratuidade-e-integracao/#graficos))
-  ```sql
-  SELECT tipo_transacao, SUM(quantidade_passageiros) AS embarques
+- [ ] **Colunas Média por dia, Total (28 dias), Variação e Hora de pico**
+  - **Conta:**
+    - Média por dia = total ÷ dias com dado.
+    - Variação = total ÷ total dos 28 dias anteriores − 1. Fica vazia se a linha não teve
+      embarque antes.
+    - Hora de pico = hora com a maior média por dia daquela linha.
+    - "(não informado)" = embarques que o Jaé registrou sem linha ou sem modo.
+
+```sql
+DECLARE inicio DATE DEFAULT '2026-10-28';
+DECLARE fim DATE DEFAULT '2026-11-24';
+DECLARE dias INT64;
+SET dias = (SELECT COUNT(DISTINCT data) FROM `rj-smtr.bilhetagem.passageiro_hora`
+            WHERE data BETWEEN inicio AND fim);
+WITH base AS (
+  SELECT data, hora,
+    COALESCE(modo, '(não informado)') AS modo,
+    COALESCE(consorcio, '(não informado)') AS consorcio,
+    COALESCE(servico_jae, '(não informado)') AS servico_jae,
+    COALESCE(descricao_servico_jae, '(não informado)') AS descricao,
+    quantidade_passageiros AS q
   FROM `rj-smtr.bilhetagem.passageiro_hora`
-  WHERE data BETWEEN '2026-10-01' AND '2026-10-31'
-  GROUP BY tipo_transacao ORDER BY embarques DESC
-  ```
-- [ ] Estudantes e idosos no período recente.
-  **Onde ver:** Menu **Uso** → aba **Gratuidade e integração**:
-  - Cartões do topo **"embarques de estudantes…"** e **"embarques de idosos…"**.
-  - Seção **Como se embarca** → gráfico **Quem embarca: tipo de usuário · …** → **Ver dados**.
-  ```sql
-  SELECT tipo_usuario, SUM(quantidade_passageiros) AS embarques
+  WHERE data BETWEEN DATE_SUB(inicio, INTERVAL 28 DAY) AND fim
+),
+atual AS (
+  SELECT modo, consorcio, servico_jae, descricao, SUM(q) AS total
+  FROM base WHERE data >= inicio GROUP BY 1, 2, 3, 4
+),
+anterior AS (
+  SELECT modo, consorcio, servico_jae, descricao, SUM(q) AS total
+  FROM base WHERE data < inicio GROUP BY 1, 2, 3, 4
+),
+por_hora AS (
+  SELECT modo, consorcio, servico_jae, descricao, hora, SUM(q) AS total
+  FROM base WHERE data >= inicio GROUP BY 1, 2, 3, 4, 5
+),
+pico AS (
+  SELECT modo, consorcio, servico_jae, descricao,
+    ARRAY_AGG(hora ORDER BY total DESC, hora LIMIT 1)[OFFSET(0)] AS hora_de_pico
+  FROM por_hora GROUP BY 1, 2, 3, 4
+)
+SELECT a.servico_jae AS linha, a.descricao, a.modo, a.consorcio,
+  ROUND(a.total / dias) AS media_por_dia,
+  a.total AS total_28_dias,
+  ROUND(100 * (a.total / b.total - 1), 1) AS variacao_pct,
+  p.hora_de_pico
+FROM atual AS a
+LEFT JOIN anterior AS b USING (modo, consorcio, servico_jae, descricao)
+LEFT JOIN pico AS p USING (modo, consorcio, servico_jae, descricao)
+ORDER BY media_por_dia DESC;
+```
+
+---
+
+## 7. Menu Uso → aba Gratuidade e integração
+
+**Base:** a mesma `rj-smtr.bilhetagem.passageiro_hora`.
+- "Gratuidade" e "Integração" são valores do campo `tipo_transacao`.
+- "Estudante", "Idoso" etc. são valores do campo `tipo_usuario`.
+- O dia 25/10/2026 ficou fora do site.
+
+### 7.1 Cartões do topo (período recente)
+
+- [ ] **"dos embarques são gratuidade"**, **"dos embarques são integração"**, **"embarques de
+  estudantes"** e **"embarques de idosos"**
+  - **Conta:**
+    - Os dois primeiros: embarques do tipo ÷ todos os embarques.
+    - Os dois últimos: soma dos embarques do tipo de usuário.
+
+```sql
+DECLARE inicio DATE DEFAULT '2026-10-28';
+DECLARE fim DATE DEFAULT '2026-11-24';
+SELECT
+  SUM(quantidade_passageiros) AS embarques,
+  SUM(IF(tipo_transacao = 'Gratuidade', quantidade_passageiros, 0)) AS gratuidades,
+  ROUND(100 * SUM(IF(tipo_transacao = 'Gratuidade', quantidade_passageiros, 0))
+        / SUM(quantidade_passageiros), 1) AS pct_gratuidade,
+  SUM(IF(tipo_transacao = 'Integração', quantidade_passageiros, 0)) AS integracoes,
+  ROUND(100 * SUM(IF(tipo_transacao = 'Integração', quantidade_passageiros, 0))
+        / SUM(quantidade_passageiros), 1) AS pct_integracao,
+  SUM(IF(tipo_usuario = 'Estudante', quantidade_passageiros, 0)) AS estudantes,
+  SUM(IF(tipo_usuario = 'Idoso', quantidade_passageiros, 0)) AS idosos
+FROM `rj-smtr.bilhetagem.passageiro_hora`
+WHERE data BETWEEN inicio AND fim;
+```
+
+### 7.2 Seção "Como se embarca"
+
+- [ ] **Gráfico "Embarques por tipo de transação, por mês · …"**
+  - **Conta:**
+    - Sem linha escolhida: soma de cada mês por tipo de transação.
+    - Com uma linha: gratuidades, integrações e "demais embarques" (o total menos os dois).
+    - Com várias linhas, o gráfico vira **"Parte de gratuidades por mês"**: gratuidades ÷
+      embarques de cada linha.
+
+```sql
+-- Todas as linhas, por tipo de transação
+SELECT FORMAT_DATE('%Y-%m', data) AS mes,
+  COALESCE(tipo_transacao, '(não informado)') AS tipo_transacao,
+  SUM(quantidade_passageiros) AS embarques
+FROM `rj-smtr.bilhetagem.passageiro_hora`
+WHERE data BETWEEN '2024-10-01' AND '2026-11-24'
+  AND data != '2026-10-25'
+GROUP BY mes, tipo_transacao
+ORDER BY mes, tipo_transacao;
+```
+
+```sql
+-- Linhas escolhidas (troque os códigos): gratuidades, integrações, demais e % de gratuidade
+SELECT FORMAT_DATE('%Y-%m', data) AS mes, servico_jae AS linha,
+  SUM(quantidade_passageiros) AS embarques,
+  SUM(IF(tipo_transacao = 'Gratuidade', quantidade_passageiros, 0)) AS gratuidades,
+  SUM(IF(tipo_transacao = 'Integração', quantidade_passageiros, 0)) AS integracoes,
+  SUM(IF(tipo_transacao NOT IN ('Gratuidade', 'Integração') OR tipo_transacao IS NULL,
+         quantidade_passageiros, 0)) AS demais,
+  ROUND(100 * SUM(IF(tipo_transacao = 'Gratuidade', quantidade_passageiros, 0))
+        / SUM(quantidade_passageiros), 1) AS pct_gratuidade
+FROM `rj-smtr.bilhetagem.passageiro_hora`
+WHERE data BETWEEN '2024-10-01' AND '2026-11-24'
+  AND data != '2026-10-25'
+  AND servico_jae IN ('100', '232')
+GROUP BY mes, linha
+ORDER BY linha, mes;
+```
+
+- [ ] **Rosca "Quem embarca: tipo de usuário · …"**, **rosca "Como se paga: meio de pagamento"**
+  e **gráfico "Os 10 produtos mais usados"**
+  - **Conta:** totais do período recente por tipo de usuário, por meio de pagamento e pelo par
+    produto + meio. Com linhas escolhidas, o primeiro mostra só as delas: acrescente
+    `AND servico_jae IN (...)`.
+
+```sql
+DECLARE inicio DATE DEFAULT '2026-10-28';
+DECLARE fim DATE DEFAULT '2026-11-24';
+SELECT 'tipo de usuário' AS grupo, COALESCE(tipo_usuario, '(não informado)') AS categoria,
+  SUM(quantidade_passageiros) AS embarques
+FROM `rj-smtr.bilhetagem.passageiro_hora`
+WHERE data BETWEEN inicio AND fim GROUP BY categoria
+UNION ALL
+SELECT 'meio de pagamento', COALESCE(meio_pagamento, '(não informado)'),
+  SUM(quantidade_passageiros)
+FROM `rj-smtr.bilhetagem.passageiro_hora`
+WHERE data BETWEEN inicio AND fim GROUP BY 2
+UNION ALL
+SELECT 'produto (meio)',
+  CONCAT(COALESCE(produto, '(não informado)'), ' (', COALESCE(meio_pagamento, '(não informado)'), ')'),
+  SUM(quantidade_passageiros)
+FROM `rj-smtr.bilhetagem.passageiro_hora`
+WHERE data BETWEEN inicio AND fim GROUP BY 2
+ORDER BY grupo, embarques DESC;
+```
+
+- [ ] **Gráfico "Meio de pagamento mês a mês (parte de cada um)"**
+  - **Conta:** em cada mês, embarques de cada meio ÷ total do mês. Cada barra soma 100%.
+
+```sql
+WITH mes_meio AS (
+  SELECT FORMAT_DATE('%Y-%m', data) AS mes,
+    COALESCE(meio_pagamento, '(não informado)') AS meio,
+    SUM(quantidade_passageiros) AS embarques
   FROM `rj-smtr.bilhetagem.passageiro_hora`
-  WHERE data BETWEEN '2026-10-28' AND '2026-11-24'
-  GROUP BY tipo_usuario ORDER BY embarques DESC
-  ```
-- [ ] Meio de pagamento (RioCard, cartão Jaé, QR Code): mesma consulta, trocando `tipo_usuario`
-  por `meio_pagamento`.
-  **Onde ver:** mesma aba → seção **Como se embarca** →
-  - gráfico **Como se paga: meio de pagamento** (período recente);
-  - gráfico **Meio de pagamento mês a mês (parte de cada um)** (mês a mês).
-- [ ] Produtos. Mesma consulta com `produto, meio_pagamento`.
-  **Onde ver:** mesma aba → seção **Como se embarca** → gráfico **Os 10 produtos mais usados** →
-  **Ver dados**.
-- [ ] Tipo de transação por modo. Mesma consulta com `modo, tipo_transacao`.
-  **Onde ver:** mesma aba → seção **Como se embarca** → gráfico **Tipo de transação em cada modo
-  (parte de cada um)** → **Ver dados**.
-- [ ] Por linha.
-  **Onde ver:** mesma aba → seção **Por linha** → tabela **Gratuidade e integração por linha …** →
-  busque a linha. ([abrir](http://localhost:4321/gratuidade-e-integracao/#linhas))
+  WHERE data BETWEEN '2024-10-01' AND '2026-11-24'
+    AND data != '2026-10-25'
+  GROUP BY mes, meio
+)
+SELECT mes, meio AS meio_pagamento, embarques,
+  ROUND(100 * embarques / SUM(embarques) OVER (PARTITION BY mes), 1) AS pct_do_mes
+FROM mes_meio
+ORDER BY mes, embarques DESC;
+```
 
-### 1.3 Embarques por hexágono (mapa de calor): `jae_hexagono_dia`, `jae_hexagono_linha_dia` e `jae_mapa_resumo_dia`
-- Tabela: [rj-smtr.bilhetagem.passageiro_tile_hora](https://console.cloud.google.com/bigquery?p=rj-smtr&d=bilhetagem&t=passageiro_tile_hora&page=table)
-- Código da SMTR: [passageiro_tile_hora.sql](https://github.com/prefeitura-rio/pipelines_rj_smtr/blob/main/queries/models/bilhetagem/passageiro_tile_hora.sql)
-- O que o painel guarda:
-  - **Por hexágono:** embarques por dia, por faixa de horário e por modo.
-  - **Por hexágono e linha:** desde 25/10/2026.
-  - **Totais do dia:** incluem o que ficou de fora.
-- Regra de privacidade: hexágono (ou hexágono + linha) com **menos de 10 embarques no dia** fica de fora.
-- Faixas de horário:
-  - madrugada: 0h–4h
-  - pico da manhã: 5h–8h
-  - entrepico: 9h–15h
-  - pico da tarde: 16h–19h
-  - noite: 20h–23h
-- Usada na aba **Mapa de calor**.
+- [ ] **Gráfico "Tipo de transação em cada modo (parte de cada um)"**
+  - **Conta:** em cada modo, a parte de cada tipo de transação no período recente.
 
-- [ ] Totais do mapa.
-  **Onde ver:** Menu **Uso** → aba **Mapa de calor** → cartões do topo:
-  - **"embarques por dia nos hexágonos do mapa"**
-  - **"hexágonos com embarque"**
-  - **"dos embarques acontecem no pico da manhã"**
+```sql
+DECLARE inicio DATE DEFAULT '2026-10-28';
+DECLARE fim DATE DEFAULT '2026-11-24';
+WITH modo_tipo AS (
+  SELECT COALESCE(modo, '(não informado)') AS m,
+    COALESCE(tipo_transacao, '(não informado)') AS tipo,
+    SUM(quantidade_passageiros) AS embarques
+  FROM `rj-smtr.bilhetagem.passageiro_hora`
+  WHERE data BETWEEN inicio AND fim
+  GROUP BY m, tipo
+)
+SELECT m AS modo, tipo AS tipo_transacao, embarques,
+  ROUND(100 * embarques / SUM(embarques) OVER (PARTITION BY m), 1) AS pct_do_modo
+FROM modo_tipo
+ORDER BY modo, embarques DESC;
+```
 
-  ([abrir](http://localhost:4321/mapa-de-calor/))
-- [ ] Quanto ficou de fora pelo limite de 10 embarques num dia (deve ser uma parte pequena do total):
-  ```sql
-  SELECT COUNT(*) AS hexagonos, SUM(e) AS embarques,
-         COUNTIF(e < 10) AS hexagonos_omitidos, SUM(IF(e < 10, e, 0)) AS embarques_omitidos
-  FROM (SELECT tile_id, SUM(quantidade_passageiros) AS e
-        FROM `rj-smtr.bilhetagem.passageiro_tile_hora`
-        WHERE data = '2026-11-20' AND tile_id IS NOT NULL GROUP BY tile_id)
-  ```
-- [ ] Detalhe de um ponto. Compare as linhas listadas com a tabela, filtrando pelo `tile_id` do
-  hexágono.
-  **Onde ver:** Menu **Uso** → aba **Mapa de calor** → seção **Mapa** → clique num hexágono. Abaixo
-  do mapa aparecem:
-  - gráfico **Por horário do dia**;
-  - gráfico **Por modo**;
-  - gráfico **As linhas com mais embarques aqui**.
-- [ ] Bairros.
-  **Onde ver:** mesma seção → botão **Desenho: Bairros** → gráfico **Os 15 bairros com mais
-  embarques · …**. Os botões **Horário** (Dia inteiro, Madrugada, Pico manhã…) e **Modo** (Todos,
-  Ônibus, BRT…) mudam o mapa e esse gráfico.
+### 7.3 Seção "Por linha" (tabela)
 
-### 1.4 Receita das passagens: `jae_receita_dia`
-- Tabela: [rj-smtr.financeiro.bilhetagem_servico_operador_dia](https://console.cloud.google.com/bigquery?p=rj-smtr&d=financeiro&t=bilhetagem_servico_operador_dia&page=table)
-- Código da SMTR: [bilhetagem_servico_operador_dia.sql](https://github.com/prefeitura-rio/pipelines_rj_smtr/blob/main/queries/models/financeiro/bilhetagem_servico_operador_dia.sql)
-- O que o painel guarda: transações, gratuidades, integrações e valor bruto, taxa, líquido e rateios,
-  por dia, consórcio, empresa e linha.
-- **A data é a da ordem de pagamento, não a do embarque.** Por isso há 739 dias com dado, e não 784:
-  nem todo dia tem ordem de pagamento.
-- Usada na aba **Subsídio**, na seção **Receita das passagens no Jaé**.
+- [ ] **Colunas Embarques, Gratuidades, % gratuidade, Integrações e % integração**
+  - **Conta:** somas do período recente por modo, consórcio e linha. % = tipo ÷ embarques.
 
-- [ ] Valor bruto de outubro de 2026 por consórcio.
-  **Onde ver:** Menu **Dinheiro e fiscalização** → aba **Subsídio** → seção **Receita das passagens
-  no Jaé** →
-  - gráfico **Valor bruto das passagens por mês** (total do mês);
-  - gráfico **Valor bruto por consórcio** (por consórcio, no período recente).
+```sql
+DECLARE inicio DATE DEFAULT '2026-10-28';
+DECLARE fim DATE DEFAULT '2026-11-24';
+SELECT
+  COALESCE(servico_jae, '(não informado)') AS linha,
+  COALESCE(modo, '(não informado)') AS modo,
+  COALESCE(consorcio, '(não informado)') AS consorcio,
+  SUM(quantidade_passageiros) AS embarques,
+  SUM(IF(tipo_transacao = 'Gratuidade', quantidade_passageiros, 0)) AS gratuidades,
+  ROUND(100 * SUM(IF(tipo_transacao = 'Gratuidade', quantidade_passageiros, 0))
+        / SUM(quantidade_passageiros), 1) AS pct_gratuidade,
+  SUM(IF(tipo_transacao = 'Integração', quantidade_passageiros, 0)) AS integracoes,
+  ROUND(100 * SUM(IF(tipo_transacao = 'Integração', quantidade_passageiros, 0))
+        / SUM(quantidade_passageiros), 1) AS pct_integracao
+FROM `rj-smtr.bilhetagem.passageiro_hora`
+WHERE data BETWEEN inicio AND fim
+GROUP BY linha, modo, consorcio
+ORDER BY embarques DESC;
+```
 
-  ([abrir](http://localhost:4321/subsidio/#receita))
-  ```sql
-  SELECT consorcio, ROUND(SUM(valor_total_transacao_bruto), 2) AS valor_bruto,
-         SUM(quantidade_total_transacao) AS transacoes
+---
+
+## 8. Menu Uso → aba BRT
+
+**Base:** `rj-smtr.bilhetagem.passageiro_hora` com `modo = 'BRT'`, e as coordenadas de
+[rj-smtr.cadastro.servicos](https://console.cloud.google.com/bigquery?p=rj-smtr&d=cadastro&t=servicos&page=table).
+
+### 8.1 Cartões do topo
+
+- [ ] **"embarques por dia no BRT, em média"**, **"em relação aos 28 dias anteriores"**,
+  **"estações e serviços com embarque"** e **"dos embarques de pico são de manhã"**
+  - **Conta:**
+    - Primeiro: soma do BRT no período ÷ dias com dado.
+    - Segundo: variação, com o mesmo cuidado da Demanda (o anterior soma só quem teve embarque no
+      período recente).
+    - Terceiro: quantas estações e serviços tiveram embarque.
+    - Quarto: média das 5h às 8h ÷ (essa média + a das 16h às 19h). Pode diferir por
+      arredondamento.
+
+```sql
+DECLARE inicio DATE DEFAULT '2026-10-28';
+DECLARE fim DATE DEFAULT '2026-11-24';
+WITH base AS (
+  SELECT data, hora,
+    COALESCE(consorcio, '(não informado)') AS consorcio,
+    COALESCE(servico_jae, '(não informado)') AS servico_jae,
+    COALESCE(descricao_servico_jae, '(não informado)') AS descricao,
+    quantidade_passageiros AS q
+  FROM `rj-smtr.bilhetagem.passageiro_hora`
+  WHERE data BETWEEN DATE_SUB(inicio, INTERVAL 28 DAY) AND fim AND modo = 'BRT'
+),
+atual AS (
+  SELECT consorcio, servico_jae, descricao, SUM(q) AS total,
+    SUM(IF(hora BETWEEN 5 AND 8, q, 0)) AS manha,
+    SUM(IF(hora BETWEEN 16 AND 19, q, 0)) AS tarde
+  FROM base WHERE data >= inicio GROUP BY 1, 2, 3
+),
+anterior AS (
+  SELECT consorcio, servico_jae, descricao, SUM(q) AS total
+  FROM base WHERE data < inicio GROUP BY 1, 2, 3
+)
+SELECT
+  ROUND(SUM(a.total) / (SELECT COUNT(DISTINCT data) FROM base WHERE data >= inicio)) AS por_dia,
+  ROUND(100 * (SUM(a.total) / SUM(b.total) - 1), 1) AS variacao_pct,
+  COUNT(*) AS estacoes_e_servicos,
+  ROUND(100 * SUM(a.manha) / (SUM(a.manha) + SUM(a.tarde))) AS pct_pico_de_manha
+FROM atual AS a
+LEFT JOIN anterior AS b USING (consorcio, servico_jae, descricao);
+```
+
+### 8.2 Seção "Onde se embarca no BRT"
+
+- [ ] **Mapa "Estações do BRT: tamanho e horário de cada uma"** e **gráfico "Pico da manhã ×
+  pico da tarde nas 15 estações mais movimentadas"**
+  - **Conta:**
+    - Tamanho da bolinha = média por dia.
+    - Cor = saldo (manhã − tarde) ÷ (manhã + tarde): azul acima de +0,15 (mais de manhã), laranja
+      abaixo de −0,15 (mais à tarde), cinza entre os dois.
+    - Manhã = média por dia das 5h às 8h; tarde = das 16h às 19h.
+    - Só aparecem no mapa as estações com coordenada no cadastro: 152 de 167.
+    - O gráfico usa as 15 maiores médias por dia.
+
+```sql
+DECLARE inicio DATE DEFAULT '2026-10-28';
+DECLARE fim DATE DEFAULT '2026-11-24';
+DECLARE dias INT64;
+SET dias = (SELECT COUNT(DISTINCT data) FROM `rj-smtr.bilhetagem.passageiro_hora`
+            WHERE data BETWEEN inicio AND fim);
+WITH estacao AS (
+  SELECT servico_jae, ANY_VALUE(descricao_servico_jae) AS descricao,
+    ROUND(SUM(quantidade_passageiros) / dias) AS media_por_dia,
+    ROUND(SUM(IF(hora BETWEEN 5 AND 8, quantidade_passageiros, 0)) / dias) AS manha,
+    ROUND(SUM(IF(hora BETWEEN 16 AND 19, quantidade_passageiros, 0)) / dias) AS tarde
+  FROM `rj-smtr.bilhetagem.passageiro_hora`
+  WHERE data BETWEEN inicio AND fim AND modo = 'BRT'
+  GROUP BY servico_jae
+),
+coordenada AS (
+  SELECT servico_jae, ANY_VALUE(latitude) AS latitude, ANY_VALUE(longitude) AS longitude
+  FROM `rj-smtr.cadastro.servicos`
+  WHERE latitude IS NOT NULL AND longitude IS NOT NULL
+  GROUP BY servico_jae
+)
+SELECT e.*,
+  ROUND((e.manha - e.tarde) / GREATEST(e.manha + e.tarde, 1), 2) AS saldo,
+  c.latitude, c.longitude
+FROM estacao AS e
+LEFT JOIN coordenada AS c USING (servico_jae)
+ORDER BY media_por_dia DESC;
+```
+
+As estações com `latitude` vazia no resultado são as que não aparecem no mapa.
+
+### 8.3 Seções "Embarques no tempo" e "Embarques por estação"
+
+- [ ] Mesmas contas da Demanda (itens 6.2 e 6.3). Use as mesmas consultas, acrescentando
+  `AND modo = 'BRT'` no `WHERE`. A consulta da tabela 6.3 com esse filtro dá a tabela de estações.
+
+---
+
+## 9. Menu Dinheiro e fiscalização → aba Subsídio
+
+- **Mês de referência** dos cartões, da seção "Operação por consórcio" e da tabela por linha: o
+  **penúltimo** mês com dado, **outubro de 2026**. O último mês costuma estar pela metade, porque a
+  apuração é quinzenal.
+- **Período recente da receita:** 28/10 a 24/11/2026.
+
+### 9.1 Cartões do topo
+
+- [ ] **"subsídio apurado em out/26 (antes das penalidades)"**, **"viagens remuneradas no mês"**
+  e **"glosado por tecnologia do ônibus no mês"**
+  - **Conta:**
+    - O subsídio é a soma, em todas as viagens dentro do limite, de **distância planejada ×
+      subsídio por km**. É a regra da SMTR, reconstruída pelo painel, porque a tabela oficial com
+      o valor pago não é pública.
+    - As penalidades não estão descontadas.
+    - O robô arredonda por dia e linha; a diferença fica nos centavos.
+
+```sql
+DECLARE inicio DATE DEFAULT '2026-10-01';
+DECLARE fim DATE DEFAULT '2026-10-31';
+SELECT
+  ROUND(SUM(IF(indicador_viagem_dentro_limite, distancia_planejada * subsidio_km, 0)), 2) AS subsidio_apurado,
+  COUNTIF(indicador_viagem_dentro_limite) AS viagens_remuneradas,
+  ROUND(SUM(IFNULL(valor_glosado_tecnologia, 0)), 2) AS glosado_tecnologia
+FROM `rj-smtr.dashboard_subsidio_sppo.viagens_remuneradas`
+WHERE data BETWEEN inicio AND fim AND servico IS NOT NULL;
+```
+
+- [ ] **"em passagens no Jaé de 28/10/2026 a 24/11/2026"**
+  - **Conta:** soma do valor bruto de todos os consórcios no período recente. Consórcios com
+    valor até R$ 1 ficam fora. A data é a da ordem de pagamento.
+
+```sql
+DECLARE inicio DATE DEFAULT '2026-10-28';
+DECLARE fim DATE DEFAULT '2026-11-24';
+SELECT ROUND(SUM(valor_bruto), 2) AS valor_bruto_total
+FROM (
+  SELECT COALESCE(consorcio, '(não informado)') AS consorcio,
+    SUM(valor_total_transacao_bruto) AS valor_bruto
   FROM `rj-smtr.financeiro.bilhetagem_servico_operador_dia`
-  WHERE data_ordem BETWEEN '2026-10-01' AND '2026-10-31'
-  GROUP BY consorcio ORDER BY valor_bruto DESC
-  ```
-- [ ] Por linha.
-  **Onde ver:** mesma seção → tabela **Receita das passagens por linha …** → busque a linha.
-- [ ] Total recente.
-  **Onde ver:** mesma aba → cartão do topo **"em passagens no Jaé …"**.
-- [ ] **Julho de 2025 aparece menor.** Há dias retidos na conferência do robô. Confirmar com a
-  consulta acima, trocando as datas para julho de 2025.
-  **Onde ver:** gráfico **Valor bruto das passagens por mês** → **Ver dados** → linha "jul/25".
-
-### 1.5 Subsídio apurado: `subsidio_valor_servico_dia`
-- Tabela: [rj-smtr.dashboard_subsidio_sppo.viagens_remuneradas](https://console.cloud.google.com/bigquery?p=rj-smtr&d=dashboard_subsidio_sppo&t=viagens_remuneradas&page=table)
-- Código da SMTR: [viagens_remuneradas.sql](https://github.com/prefeitura-rio/pipelines_rj_smtr/blob/main/queries/models/dashboard_subsidio_sppo/viagens_remuneradas.sql)
-- O valor **é reconstruído pelo painel** com a regra da SMTR: distância planejada × subsídio por km,
-  somado só nas viagens dentro do limite. A tabela oficial com o valor pago (`dashboard_subsidio_sppo_v2`)
-  não é pública. As **penalidades não estão descontadas**.
-- Guardado até 13/11/2026. A apuração da SMTR sai com atraso e é revista; o robô relê 60 dias.
-- Referência oficial para comparar: o [Painel de Subsídios da Prefeitura (Power BI)](https://app.powerbi.com/view?r=eyJrIjoiMGU4MGFkZDctMjljOC00YmNmLTgyY2MtOTFmZjMxZTBmODk3IiwidCI6IjkwNzI2YWVlLWQwMmMtNDlmZS05ODlmLTQ1ZGVmM2QwNjlkYyJ9).
-- Usada na aba **Subsídio**.
-
-- [x] Linha 100 em 31/10/2026: R$ 7.153,59, 242 viagens e 3.651,21 km, iguais ao painel oficial
-  (conferido em 25/11/2026).
-- [ ] Repetir para mais duas ou três linhas e dias no Power BI.
-  **Onde ver:** Menu **Dinheiro e fiscalização** → aba **Subsídio** → seção **Subsídio por linha em
-  …** → tabela → busque a linha. ([abrir](http://localhost:4321/subsidio/#linhas))
-- [ ] Total de um mês (ex.: outubro de 2026) contra o mesmo mês no Power BI.
-  **Onde ver:** mesma aba → seção **Subsídio apurado** → gráfico **Subsídio apurado por mês (antes
-  das penalidades)** → **Ver dados**. ([abrir](http://localhost:4321/subsidio/#subsidio))
-- [ ] Último mês.
-  **Onde ver:** mesma aba → cartões do topo:
-  - **"subsídio apurado em …"**
-  - **"viagens remuneradas no mês"**
-  - **"glosado por tecnologia do ônibus no mês"**
-
-### 1.6 Quilometragem e faixas horárias: `subsidio_operacao_servico_dia`
-- Tabela: [rj-smtr.subsidio.percentual_operacao_faixa_horaria](https://console.cloud.google.com/bigquery?p=rj-smtr&d=subsidio&t=percentual_operacao_faixa_horaria&page=table)
-- Código da SMTR: [percentual_operacao_faixa_horaria.sql](https://github.com/prefeitura-rio/pipelines_rj_smtr/blob/main/queries/models/subsidio/percentual_operacao_faixa_horaria.sql)
-- O que o painel guarda: viagens e km planejada e apurada por dia, consórcio e linha, e quantas
-  faixas horárias ficaram com operação (POF) até 60%. O valor das penalidades em reais não é
-  público e **não é estimado**.
-- Guardado até 16/11/2026.
-- Usada na aba **Subsídio**, na seção **Operação por consórcio**.
-
-- [ ] Km planejada × apurada de outubro de 2026 por consórcio.
-  **Onde ver:** Menu **Dinheiro e fiscalização** → aba **Subsídio** → seção **Operação por
-  consórcio** → ([abrir](http://localhost:4321/subsidio/#consorcios))
-  - gráfico **Km planejada × rodada em …**
-  - gráfico **Faixas horárias abaixo de 60% em …**
-  - gráfico **Km rodada ÷ km planejada, mês a mês**
-  ```sql
-  SELECT consorcio, ROUND(SUM(km_planejada_faixa), 2) AS km_planejada,
-         ROUND(SUM(km_apurada_faixa), 2) AS km_apurada, COUNTIF(pof <= 60) AS faixas_ate_60
-  FROM `rj-smtr.subsidio.percentual_operacao_faixa_horaria`
-  WHERE data BETWEEN '2026-10-01' AND '2026-10-31' AND servico IS NOT NULL
+  WHERE data_ordem BETWEEN inicio AND fim
   GROUP BY consorcio
-  ```
+)
+WHERE valor_bruto > 1;
+```
 
-### 1.7 Viagens e velocidade: `viagens_servico_dia`
-- Tabela: [rj-smtr.monitoramento.viagem_valida](https://console.cloud.google.com/bigquery?p=rj-smtr&d=monitoramento&t=viagem_valida&page=table)
-- Código da SMTR: [viagem_valida.sql](https://github.com/prefeitura-rio/pipelines_rj_smtr/blob/main/queries/models/monitoramento/viagem_valida.sql)
-- O que o painel guarda: viagens, veículos distintos, km e velocidade média por dia, sistema, tipo
-  de dia, consórcio e linha. É uma tabela de monitoramento interno da SMTR e **não serve para
-  apurar subsídio**.
-- Usada na aba **Subsídio**, na seção **Viagens e velocidade**.
+### 9.2 Seção "Subsídio apurado"
 
-- [ ] Viagens e velocidade de uma linha.
-  **Onde ver:** Menu **Dinheiro e fiscalização** → aba **Subsídio** → seção **Viagens e velocidade** →
-  ([abrir](http://localhost:4321/subsidio/#viagens))
-  - gráfico **Velocidade média por consórcio e tipo de dia**;
-  - tabela **Viagens por linha …**.
-- [ ] **Guardado só desde 01/08/2026**, embora a documentação diga 01/10/2024. Conferir se o
-  data lake tem dados antes de agosto de 2026:
-  ```sql
-  SELECT MIN(data), MAX(data) FROM `rj-smtr.monitoramento.viagem_valida`
-  WHERE data >= '2024-10-01'
-  ```
+- [ ] **Gráfico "Subsídio apurado por mês (antes das penalidades)"**
+  - **Conta:** a soma do primeiro cartão, para cada mês.
 
-### 1.8 Autuações: `autuacoes_servico_dia`
-- Tabela: [rj-smtr.monitoramento.autuacao_disciplinar_historico](https://console.cloud.google.com/bigquery?p=rj-smtr&d=monitoramento&t=autuacao_disciplinar_historico&page=table)
-- Código da SMTR: [autuacao_disciplinar_historico.sql](https://github.com/prefeitura-rio/pipelines_rj_smtr/blob/main/queries/models/monitoramento/autuacao_disciplinar_historico.sql)
-- O que o painel guarda: autos por dia, modo, linha, infração e situação, com valor e quantos foram
-  pagos. Cada auto entra uma vez, na última atualização.
-- Só modos de transporte público: ônibus, BRT, STPL, complementar e especial complementar.
-  Táxi e outros ficam de fora.
-- Guardado de 01/10/2024 a 21/11/2026. O robô relê 90 dias, porque os autos mudam de situação com atraso.
-- Usada na aba **Fiscalização**.
+```sql
+SELECT FORMAT_DATE('%Y-%m', data) AS mes,
+  ROUND(SUM(IF(indicador_viagem_dentro_limite, distancia_planejada * subsidio_km, 0)), 2) AS subsidio_apurado,
+  COUNTIF(indicador_viagem_dentro_limite) AS viagens_remuneradas
+FROM `rj-smtr.dashboard_subsidio_sppo.viagens_remuneradas`
+WHERE data BETWEEN '2024-10-01' AND '2026-11-13' AND servico IS NOT NULL
+GROUP BY mes
+ORDER BY mes;
+```
 
-- [ ] Autos de outubro de 2026 por modo.
-  **Onde ver:** Menu **Dinheiro e fiscalização** → aba **Fiscalização** → seção **Autuações** →
-  ([abrir](http://localhost:4321/fiscalizacao/#autuacoes))
-  - gráfico **Autuações por mês, pela situação do auto** → **Ver dados** → linha "out/26";
-  - gráfico **Situação dos autos**;
-  - gráfico **As 12 infrações mais frequentes**.
-  ```sql
-  SELECT UPPER(modo) AS modo, COUNT(*) AS autos, COUNTIF(data_pagamento IS NOT NULL) AS pagas
-  FROM `rj-smtr.monitoramento.autuacao_disciplinar_historico`
-  WHERE data BETWEEN '2026-10-01' AND '2026-10-31'
-    AND UPPER(modo) IN ('ONIBUS','BRT','STPL','COMPLEMENTAR','ESPECIAL COMPLEMENTA')
-  QUALIFY ROW_NUMBER() OVER (PARTITION BY id_auto_infracao ORDER BY datetime_ultima_atualizacao DESC) = 1
-  ```
-  Esta consulta lista um auto por linha. Para o total, some ou conte as linhas no próprio console.
-- [ ] Totais dos últimos 12 meses.
-  **Onde ver:** mesma aba → cartões do topo:
-  - **"autuações …"**
-  - **"valor das autuações no mesmo período"**
-  - **"das autuações já foram pagas"**
-- [ ] Por linha.
-  **Onde ver:** mesma aba → seção **Por linha** → ([abrir](http://localhost:4321/fiscalizacao/#linhas))
-  - gráfico **As 12 linhas com mais autuações**;
-  - tabela **Autuações por linha …** → **Buscar linha**.
-- [ ] **Autos sem linha:** a fiscalização tem 3.446 autos sem linha informada. Falta confirmar se
-  são de vans.
-  **Onde ver:** tabela **Autuações por linha** → linha "(não informado)".
+### 9.3 Seção "Operação por consórcio" (outubro de 2026)
 
-### 1.9 Lacres: `lacres`
-- Tabela: [rj-smtr.monitoramento.veiculo_fiscalizacao_lacre](https://console.cloud.google.com/bigquery?p=rj-smtr&d=monitoramento&t=veiculo_fiscalizacao_lacre&page=table)
-- Código da SMTR: [veiculo_fiscalizacao_lacre.sql](https://github.com/prefeitura-rio/pipelines_rj_smtr/blob/main/queries/models/monitoramento/veiculo_fiscalizacao_lacre.sql)
-- Retrato da tabela inteira, de 25/11/2026, com os lacres desde 01/10/2024. O site mostra só
-  contagens por mês e consórcio, nunca o veículo.
-- Usada na aba **Fiscalização**, na seção **Ônibus lacrados**.
+- [ ] **Gráfico "Km planejada × rodada em out/26"**, **rosca "Faixas horárias abaixo de 60% em
+  out/26"** e **gráfico "Km rodada ÷ km planejada, mês a mês"**
+  - **Conta:**
+    - Primeiro: soma da km planejada e da km apurada de todas as faixas horárias de cada
+      consórcio.
+    - Segundo: quantas faixas tiveram percentual de operação **até 60%**. A consulta do robô usa
+      "menor ou igual a 60", então inclui as de exatamente 60%.
+    - Terceiro: km apurada ÷ km planejada, por consórcio e mês.
 
-- [ ] Lacres por consórcio, e quantos ainda estão sem data de liberação. O painel conta lacres,
-  não veículos: um ônibus lacrado duas vezes conta duas.
-  **Onde ver:** Menu **Dinheiro e fiscalização** → aba **Fiscalização**:
-  - cartão do topo **"ônibus lacrados ainda sem data de liberação"**;
-  - seção **Ônibus lacrados** → gráficos **Lacres por mês de início** e **Lacres por consórcio**.
+```sql
+SELECT FORMAT_DATE('%Y-%m', data) AS mes,
+  COALESCE(consorcio, '(não informado)') AS consorcio,
+  ROUND(SUM(km_planejada_faixa), 2) AS km_planejada,
+  ROUND(SUM(km_apurada_faixa), 2) AS km_rodada,
+  ROUND(100 * SUM(km_apurada_faixa) / SUM(km_planejada_faixa), 1) AS pct_rodada,
+  COUNT(*) AS faixas,
+  COUNTIF(pof <= 60) AS faixas_ate_60
+FROM `rj-smtr.subsidio.percentual_operacao_faixa_horaria`
+WHERE data BETWEEN '2024-10-01' AND '2026-11-16' AND servico IS NOT NULL
+GROUP BY mes, consorcio
+ORDER BY mes, consorcio;
+```
 
-  ([abrir](http://localhost:4321/fiscalizacao/#lacres))
-  ```sql
-  SELECT consorcio, COUNT(*) AS lacres, COUNTIF(data_fim_lacre IS NULL) AS sem_liberacao
-  FROM `rj-smtr.monitoramento.veiculo_fiscalizacao_lacre`
-  WHERE data_inicio_lacre >= '2024-10-01' GROUP BY consorcio
-  ```
+Para os dois primeiros gráficos, olhe as linhas de `2026-10`.
 
-### 1.10 Cadastros: `cadastro_servico_operadora` e `cadastro_servicos`
-- Tabelas:
-  - [rj-smtr.cadastro.servico_operadora](https://console.cloud.google.com/bigquery?p=rj-smtr&d=cadastro&t=servico_operadora&page=table) + [rj-smtr.cadastro.operadoras](https://console.cloud.google.com/bigquery?p=rj-smtr&d=cadastro&t=operadoras&page=table)
-  - [rj-smtr.cadastro.servicos](https://console.cloud.google.com/bigquery?p=rj-smtr&d=cadastro&t=servicos&page=table)
-- Código da SMTR:
-  - [servico_operadora.sql](https://github.com/prefeitura-rio/pipelines_rj_smtr/blob/main/queries/models/cadastro/servico_operadora.sql)
-  - [operadoras.sql](https://github.com/prefeitura-rio/pipelines_rj_smtr/blob/main/queries/models/cadastro/operadoras.sql)
-  - [servicos.sql](https://github.com/prefeitura-rio/pipelines_rj_smtr/blob/main/queries/models/cadastro/servicos.sql)
-- Para que servem:
-  - **Consórcio e empresa de cada linha** (`cadastro_servico_operadora`): o robô coleta, mas
-    **nenhuma aba usa ainda**. O consórcio que aparece nas tabelas vem das próprias tabelas do Jaé
-    e da receita.
-  - Coordenadas do BRT (`cadastro_servicos`): **152 dos 167 pontos do BRT com embarque** (estações e serviços) têm
-    coordenada no cadastro. Os outros 15 não aparecem no mapa do BRT.
-- O nome da empresa vem mascarado pela SMTR quando o operador é pessoa física (vans).
+### 9.4 Seção "Receita das passagens no Jaé"
 
-- [ ] Escolher 3 linhas e ver se o consórcio do site bate com o do cadastro.
-  **Onde ver:** Menu **Uso** → aba **Demanda e horários de pico** → seção **Embarques por linha** →
-  tabela → coluna **Consórcio**. A empresa de cada linha ainda não aparece em nenhuma aba.
-- [ ] Ver quais pontos do BRT ficaram sem coordenada (deve dar cerca de 15).
-  **Onde ver:** Menu **Uso** → aba **BRT** → seção **Onde se embarca no BRT** → mapa **Estações do
-  BRT: tamanho e horário de cada uma**. Também o cartão do topo **"estações e serviços com
-  embarque"** (167). ([abrir](http://localhost:4321/brt/#mapa))
-  ```sql
-  SELECT DISTINCT p.servico_jae, p.descricao_servico_jae
-  FROM `rj-smtr.bilhetagem.passageiro_hora` AS p
-  LEFT JOIN `rj-smtr.cadastro.servicos` AS s
-    ON s.servico_jae = p.servico_jae AND s.latitude IS NOT NULL
-  WHERE p.data BETWEEN '2026-10-28' AND '2026-11-24' AND p.modo = 'BRT' AND s.servico_jae IS NULL
-  ```
+Base: [rj-smtr.financeiro.bilhetagem_servico_operador_dia](https://console.cloud.google.com/bigquery?p=rj-smtr&d=financeiro&t=bilhetagem_servico_operador_dia&page=table).
+A data é a da **ordem de pagamento**. 46 dias ficaram fora do site, quase todos em julho e agosto
+de 2025 (Apêndice B); a consulta mês a mês os exclui.
 
-### 1.11 Bairros: `bairros`
-- Tabela: [datario.dados_mestres.bairro](https://console.cloud.google.com/bigquery?p=datario&d=dados_mestres&t=bairro&page=table) (Escritório de Dados, [data.rio](https://www.data.rio/))
-- Retrato de 25/11/2026. O desenho dos bairros é simplificado para o mapa ficar leve.
-- Usada nas abas **Mapa de calor** (desenho por bairros e ranking de bairros) e **BRT** (mapa de fundo).
+- [ ] **Gráfico "Valor bruto das passagens por mês"**
 
-- [ ] O mapa tem 167 bairros.
-  **Onde ver:** Menu **Uso** → aba **Mapa de calor** → cartão do topo **"bairros no mapa"**.
-  ```sql
-  SELECT COUNT(*) FROM `datario.dados_mestres.bairro`
-  ```
+```sql
+DECLARE fora ARRAY<DATE> DEFAULT [
+  DATE '2024-11-15', DATE '2025-07-10', DATE '2025-07-11', DATE '2025-07-12', DATE '2025-07-13',
+  DATE '2025-07-14', DATE '2025-07-15', DATE '2025-07-17', DATE '2025-07-18', DATE '2025-07-19',
+  DATE '2025-07-20', DATE '2025-07-21', DATE '2025-07-22', DATE '2025-07-26', DATE '2025-07-27',
+  DATE '2025-07-28', DATE '2025-07-29', DATE '2025-07-31', DATE '2025-08-01', DATE '2025-08-02',
+  DATE '2025-08-03', DATE '2025-08-04', DATE '2025-08-05', DATE '2025-08-06', DATE '2025-08-07',
+  DATE '2025-08-08', DATE '2025-08-09', DATE '2025-08-10', DATE '2025-08-11', DATE '2025-08-12',
+  DATE '2025-08-13', DATE '2025-08-14', DATE '2025-08-15', DATE '2025-08-16', DATE '2025-08-17',
+  DATE '2025-08-18', DATE '2025-08-19', DATE '2025-08-21', DATE '2025-08-22', DATE '2025-08-27',
+  DATE '2025-09-03', DATE '2025-12-26', DATE '2026-03-07', DATE '2026-09-06', DATE '2026-10-05',
+  DATE '2026-10-26'];
+SELECT FORMAT_DATE('%Y-%m', data_ordem) AS mes,
+  ROUND(SUM(valor_total_transacao_bruto), 2) AS valor_bruto,
+  SUM(quantidade_total_transacao) AS transacoes
+FROM `rj-smtr.financeiro.bilhetagem_servico_operador_dia`
+WHERE data_ordem BETWEEN '2024-10-01' AND '2026-11-24'
+  AND data_ordem NOT IN UNNEST(fora)
+GROUP BY mes
+ORDER BY mes;
+```
+
+- [ ] **Rosca "Valor bruto por consórcio"** e **tabela "Receita das passagens por linha"**
+  - **Conta:**
+    - Somas do período recente.
+    - **Valor por transação** = valor bruto ÷ transações. As gratuidades estão nas transações, por
+      isso linhas com muita gratuidade têm valor por transação menor.
+
+```sql
+DECLARE inicio DATE DEFAULT '2026-10-28';
+DECLARE fim DATE DEFAULT '2026-11-24';
+SELECT
+  COALESCE(consorcio, '(não informado)') AS consorcio,
+  COALESCE(servico_jae, '(não informado)') AS linha,
+  COALESCE(descricao_servico_jae, '(não informado)') AS descricao,
+  ROUND(SUM(valor_total_transacao_bruto), 2) AS valor_bruto,
+  SUM(quantidade_total_transacao) AS transacoes,
+  SUM(quantidade_transacao_gratuidade) AS gratuidades,
+  SUM(quantidade_transacao_integracao) AS integracoes,
+  ROUND(SUM(valor_total_transacao_bruto) / NULLIF(SUM(quantidade_total_transacao), 0), 2) AS valor_por_transacao
+FROM `rj-smtr.financeiro.bilhetagem_servico_operador_dia`
+WHERE data_ordem BETWEEN inicio AND fim
+GROUP BY consorcio, linha, descricao
+ORDER BY valor_bruto DESC;
+```
+
+Para a rosca por consórcio, some a coluna `valor_bruto` por consórcio. Também dá para trocar a
+última parte por `GROUP BY consorcio`.
+
+### 9.5 Seção "Viagens e velocidade"
+
+Base: [rj-smtr.monitoramento.viagem_valida](https://console.cloud.google.com/bigquery?p=rj-smtr&d=monitoramento&t=viagem_valida&page=table).
+- Período: **25/10 a 21/11/2026**, com só **25 dias com dado**; 14, 15 e 16/11 ficaram fora.
+- É uma tabela de monitoramento da SMTR, não a base do subsídio.
+
+- [ ] **Gráfico "Velocidade média por consórcio e tipo de dia"** e **tabela "Viagens por linha"**
+  - **Conta:**
+    - Viagens por dia = viagens ÷ dias com dado.
+    - Veículos por dia = soma dos veículos diferentes de cada dia ÷ dias com dado.
+    - **Velocidade média** = soma de (velocidade média do dia × viagens) ÷ soma das viagens.
+  - **Atenção:** o gráfico do site mostra só três tipos de dia e deixa o **sábado de fora**
+    (Pendências).
+
+```sql
+DECLARE inicio DATE DEFAULT '2026-10-25';
+DECLARE fim DATE DEFAULT '2026-11-21';
+DECLARE fora ARRAY<DATE> DEFAULT [DATE '2026-11-14', DATE '2026-11-15', DATE '2026-11-16'];
+WITH dia AS (
+  SELECT data,
+    COALESCE(sistema, '(não informado)') AS sistema,
+    COALESCE(tipo_dia, '(não informado)') AS tipo_dia,
+    COALESCE(consorcio, '(não informado)') AS consorcio,
+    COALESCE(servico, '(não informado)') AS servico,
+    COUNT(*) AS viagens,
+    COUNT(DISTINCT id_veiculo) AS veiculos,
+    AVG(velocidade_media) AS velocidade
+  FROM `rj-smtr.monitoramento.viagem_valida`
+  WHERE data BETWEEN inicio AND fim AND data NOT IN UNNEST(fora)
+  GROUP BY 1, 2, 3, 4, 5
+)
+-- Tabela "Viagens por linha"
+SELECT servico AS linha, sistema, consorcio,
+  ROUND(SUM(viagens) / (SELECT COUNT(DISTINCT data) FROM dia), 1) AS viagens_por_dia,
+  ROUND(SUM(veiculos) / (SELECT COUNT(DISTINCT data) FROM dia), 1) AS veiculos_por_dia,
+  ROUND(SUM(velocidade * viagens) / SUM(viagens), 1) AS velocidade_media
+FROM dia
+GROUP BY linha, sistema, consorcio
+ORDER BY viagens_por_dia DESC;
+```
+
+Para o gráfico de velocidade, apague tudo o que vem depois de `-- Tabela "Viagens por linha"` e
+ponha no lugar:
+
+```sql
+SELECT tipo_dia, consorcio,
+  ROUND(SUM(velocidade * viagens) / SUM(viagens), 1) AS velocidade_media
+FROM dia
+GROUP BY tipo_dia, consorcio
+ORDER BY consorcio, tipo_dia;
+```
+
+### 9.6 Seção "Subsídio por linha em out/26" (tabela)
+
+- [ ] **Colunas Subsídio apurado, Viagens remuneradas, Km remunerada, Rodada / planejada, Faixas
+  abaixo de 60% e Glosa por tecnologia**
+  - **Conta:**
+    - Somas do mês por linha, nas duas tabelas do subsídio.
+    - Rodada / planejada = km apurada nas faixas ÷ km planejada.
+    - Faixas = "x de y" com operação até 60%.
+
+```sql
+DECLARE inicio DATE DEFAULT '2026-10-01';
+DECLARE fim DATE DEFAULT '2026-10-31';
+WITH valor AS (
+  SELECT servico,
+    ROUND(SUM(IF(indicador_viagem_dentro_limite, distancia_planejada * subsidio_km, 0)), 2) AS subsidio_apurado,
+    COUNTIF(indicador_viagem_dentro_limite) AS viagens_remuneradas,
+    ROUND(SUM(IF(indicador_viagem_dentro_limite, distancia_planejada, 0)), 2) AS km_remunerada,
+    ROUND(SUM(IFNULL(valor_glosado_tecnologia, 0)), 2) AS glosa_tecnologia
+  FROM `rj-smtr.dashboard_subsidio_sppo.viagens_remuneradas`
+  WHERE data BETWEEN inicio AND fim AND servico IS NOT NULL
+  GROUP BY servico
+),
+operacao AS (
+  SELECT servico, ANY_VALUE(COALESCE(consorcio, '(não informado)')) AS consorcio,
+    SUM(km_planejada_faixa) AS km_planejada,
+    SUM(km_apurada_faixa) AS km_apurada,
+    COUNT(*) AS faixas,
+    COUNTIF(pof <= 60) AS faixas_ate_60
+  FROM `rj-smtr.subsidio.percentual_operacao_faixa_horaria`
+  WHERE data BETWEEN inicio AND fim AND servico IS NOT NULL
+  GROUP BY servico
+)
+SELECT servico AS linha, o.consorcio, v.subsidio_apurado, v.viagens_remuneradas, v.km_remunerada,
+  ROUND(100 * o.km_apurada / NULLIF(o.km_planejada, 0), 1) AS pct_rodada_planejada,
+  CONCAT(CAST(o.faixas_ate_60 AS STRING), ' de ', CAST(o.faixas AS STRING)) AS faixas_ate_60,
+  v.glosa_tecnologia
+FROM valor AS v
+FULL OUTER JOIN operacao AS o USING (servico)
+ORDER BY v.subsidio_apurado DESC;
+```
+
+- [x] Conferido antes: linha 100 em 31/10/2026 dá R$ 7.153,59, 242 viagens e 3.651,21 km, iguais
+  ao [Painel de Subsídios da Prefeitura](https://app.powerbi.com/view?r=eyJrIjoiMGU4MGFkZDctMjljOC00YmNmLTgyY2MtOTFmZjMxZTBmODk3IiwidCI6IjkwNzI2YWVlLWQwMmMtNDlmZS05ODlmLTQ1ZGVmM2QwNjlkYyJ9).
+- [ ] Repetir com mais duas ou três linhas no Painel de Subsídios: troque o período da consulta
+  acima por um dia só.
 
 ---
 
-## 2. IQT: Índice de Qualidade do Transporte (PDFs da SMTR)
+## 10. Menu Dinheiro e fiscalização → aba Fiscalização
 
-- Página oficial: <https://transportes.prefeitura.rio/indicequalidadesppo/>
-- Os PDFs ficam guardados no repositório, em `dados/fontes/iqt/`. A origem de cada arquivo (link,
-  data e código de conferência SHA-256) está em `dados/fontes/iqt/origem.json`.
-- Usado nas abas **Visão geral** (Início) e nas três do menu **Qualidade**.
+**Base:** [rj-smtr.monitoramento.autuacao_disciplinar_historico](https://console.cloud.google.com/bigquery?p=rj-smtr&d=monitoramento&t=autuacao_disciplinar_historico&page=table).
+- Só modos de transporte público: ônibus, BRT, STPL, complementar e especial complementar.
+- Cada auto entra uma vez, na versão mais recente.
+- "Pago" = tem data de pagamento.
+- **71 dias ficaram fora do site** (Apêndice B): 41 que não estão no histórico e 30 gravados antes
+  de existir a coluna "modo". As consultas os excluem.
+
+### 10.1 Cartões do topo (de 22/11/2025 a 21/11/2026)
+
+- [ ] **"autuações …"**, **"valor das autuações no mesmo período"** e **"das autuações já foram
+  pagas"**
+
+```sql
+DECLARE inicio DATE DEFAULT '2025-11-22';
+DECLARE fim DATE DEFAULT '2026-11-21';
+DECLARE fora ARRAY<DATE> DEFAULT [
+  DATE '2025-11-22', DATE '2025-11-30', DATE '2025-12-14', DATE '2025-12-21', DATE '2025-12-25',
+  DATE '2026-01-02', DATE '2026-01-03', DATE '2026-01-17', DATE '2026-01-18', DATE '2026-02-07',
+  DATE '2026-02-14', DATE '2026-02-22', DATE '2026-02-23', DATE '2026-02-27', DATE '2026-03-01',
+  DATE '2026-03-07', DATE '2026-03-08', DATE '2026-03-14', DATE '2026-03-15', DATE '2026-03-20',
+  DATE '2026-03-28', DATE '2026-03-29', DATE '2026-04-03', DATE '2026-04-04', DATE '2026-04-12',
+  DATE '2026-04-18', DATE '2026-04-19', DATE '2026-04-21', DATE '2026-04-23', DATE '2026-04-25',
+  DATE '2026-04-27', DATE '2026-05-02', DATE '2026-05-03', DATE '2026-05-10', DATE '2026-05-16',
+  DATE '2026-05-23', DATE '2026-05-24', DATE '2026-05-31', DATE '2026-06-20', DATE '2026-06-28',
+  DATE '2026-07-12', DATE '2026-07-17', DATE '2026-07-26', DATE '2026-08-02', DATE '2026-08-09',
+  DATE '2026-08-15', DATE '2026-08-16', DATE '2026-08-22', DATE '2026-08-30', DATE '2026-09-05',
+  DATE '2026-09-06', DATE '2026-09-07', DATE '2026-09-13', DATE '2026-09-14', DATE '2026-10-03',
+  DATE '2026-10-04', DATE '2026-10-09', DATE '2026-10-11', DATE '2026-10-17', DATE '2026-10-18',
+  DATE '2026-10-22', DATE '2026-11-02', DATE '2026-11-18'];
+WITH autos AS (
+  SELECT data, servico, id_infracao, status, valor, data_pagamento
+  FROM `rj-smtr.monitoramento.autuacao_disciplinar_historico`
+  WHERE data BETWEEN inicio AND fim AND data NOT IN UNNEST(fora)
+    AND UPPER(modo) IN ('ONIBUS', 'BRT', 'STPL', 'COMPLEMENTAR', 'ESPECIAL COMPLEMENTA')
+  QUALIFY ROW_NUMBER() OVER (PARTITION BY id_auto_infracao ORDER BY datetime_ultima_atualizacao DESC) = 1
+)
+SELECT COUNT(*) AS autuacoes,
+  ROUND(SUM(valor), 2) AS valor,
+  COUNTIF(data_pagamento IS NOT NULL) AS pagas,
+  ROUND(100 * COUNTIF(data_pagamento IS NOT NULL) / COUNT(*), 1) AS pct_pagas
+FROM autos;
+```
+
+- [ ] **"ônibus lacrados ainda sem data de liberação"**: ver item 10.4.
+
+### 10.2 Seção "Autuações"
+
+- [ ] **Gráfico "Autuações por mês, pela situação do auto"** e **rosca "Situação dos autos"**
+  - **Conta:**
+    - Autos por mês da data do auto, desde out/2024, empilhados pelas 4 situações mais comuns; o
+      resto vai para "Outras".
+    - A rosca soma o período todo.
+
+```sql
+DECLARE fora ARRAY<DATE> DEFAULT [
+  DATE '2024-10-02', DATE '2024-12-22', DATE '2024-12-25', DATE '2025-08-02', DATE '2025-09-06',
+  DATE '2025-09-21', DATE '2025-10-11', DATE '2025-10-29', DATE '2025-11-22', DATE '2025-11-30',
+  DATE '2025-12-14', DATE '2025-12-21', DATE '2025-12-25', DATE '2026-01-02', DATE '2026-01-03',
+  DATE '2026-01-17', DATE '2026-01-18', DATE '2026-02-07', DATE '2026-02-14', DATE '2026-02-22',
+  DATE '2026-02-23', DATE '2026-02-27', DATE '2026-03-01', DATE '2026-03-07', DATE '2026-03-08',
+  DATE '2026-03-14', DATE '2026-03-15', DATE '2026-03-20', DATE '2026-03-28', DATE '2026-03-29',
+  DATE '2026-04-03', DATE '2026-04-04', DATE '2026-04-12', DATE '2026-04-18', DATE '2026-04-19',
+  DATE '2026-04-21', DATE '2026-04-23', DATE '2026-04-25', DATE '2026-04-27', DATE '2026-05-02',
+  DATE '2026-05-03', DATE '2026-05-10', DATE '2026-05-16', DATE '2026-05-23', DATE '2026-05-24',
+  DATE '2026-05-31', DATE '2026-06-20', DATE '2026-06-28', DATE '2026-07-12', DATE '2026-07-17',
+  DATE '2026-07-26', DATE '2026-08-02', DATE '2026-08-09', DATE '2026-08-15', DATE '2026-08-16',
+  DATE '2026-08-22', DATE '2026-08-30', DATE '2026-09-05', DATE '2026-09-06', DATE '2026-09-07',
+  DATE '2026-09-13', DATE '2026-09-14', DATE '2026-10-03', DATE '2026-10-04', DATE '2026-10-09',
+  DATE '2026-10-11', DATE '2026-10-17', DATE '2026-10-18', DATE '2026-10-22', DATE '2026-11-02',
+  DATE '2026-11-18'];
+WITH autos AS (
+  SELECT data, COALESCE(status, '(não informado)') AS situacao
+  FROM `rj-smtr.monitoramento.autuacao_disciplinar_historico`
+  WHERE data BETWEEN '2024-10-01' AND '2026-11-21' AND data NOT IN UNNEST(fora)
+    AND UPPER(modo) IN ('ONIBUS', 'BRT', 'STPL', 'COMPLEMENTAR', 'ESPECIAL COMPLEMENTA')
+  QUALIFY ROW_NUMBER() OVER (PARTITION BY id_auto_infracao ORDER BY datetime_ultima_atualizacao DESC) = 1
+)
+SELECT FORMAT_DATE('%Y-%m', data) AS mes, situacao, COUNT(*) AS autuacoes
+FROM autos
+GROUP BY mes, situacao
+ORDER BY mes, autuacoes DESC;
+```
+
+Para a rosca, troque as três últimas linhas por
+`SELECT situacao, COUNT(*) AS autuacoes FROM autos GROUP BY situacao ORDER BY autuacoes DESC;`.
+
+- [ ] **Gráfico "As 12 infrações mais frequentes"**
+  - **Conta:** total por código de infração da SMTR, de 22/11/2025 a 21/11/2026.
+  - **Como reproduzir:** use a consulta do item 10.1 e troque o `SELECT` final por:
+
+```sql
+SELECT COALESCE(CAST(id_infracao AS STRING), '(não informado)') AS infracao,
+  COUNT(*) AS autuacoes
+FROM autos
+GROUP BY infracao
+ORDER BY autuacoes DESC
+LIMIT 12;
+```
+
+### 10.3 Seção "Por linha"
+
+- [ ] **Gráfico "As 12 linhas com mais autuações"** e **tabela "Autuações por linha"**
+  - **Conta:**
+    - Somas de 22/11/2025 a 21/11/2026. % pagas = pagas ÷ autuações.
+    - O gráfico deixa de fora os autos sem linha; na tabela eles aparecem como "(não informado)".
+  - **Como reproduzir:** use a consulta do item 10.1 e troque o `SELECT` final por:
+
+```sql
+SELECT COALESCE(servico, '(não informado)') AS linha,
+  COUNT(*) AS autuacoes,
+  ROUND(SUM(valor), 2) AS valor,
+  COUNTIF(data_pagamento IS NOT NULL) AS pagas,
+  ROUND(100 * COUNTIF(data_pagamento IS NOT NULL) / COUNT(*), 1) AS pct_pagas
+FROM autos
+GROUP BY linha
+ORDER BY autuacoes DESC;
+```
+
+### 10.4 Seção "Ônibus lacrados" e o cartão de lacres
+
+Base: [rj-smtr.monitoramento.veiculo_fiscalizacao_lacre](https://console.cloud.google.com/bigquery?p=rj-smtr&d=monitoramento&t=veiculo_fiscalizacao_lacre&page=table),
+retrato de 25/11/2026, lacres desde 01/10/2024.
+- **Atenção:** a tabela tem **uma linha por lacre e auto de infração**. O site conta linhas. Um
+  lacre ligado a dois autos conta duas vezes.
+- Em 25/11/2026 eram 2.297 linhas para 1.418 lacres diferentes (veículo + data de início).
+
+- [ ] **Gráfico "Lacres por mês de início"**, **rosca "Lacres por consórcio"** e **cartão "ônibus
+  lacrados ainda sem data de liberação"**
+  - **Conta:**
+    - Linhas por mês de início e por consórcio.
+    - O cartão conta as linhas sem data de fim.
+
+```sql
+SELECT FORMAT_DATE('%Y-%m', data_inicio_lacre) AS mes,
+  COALESCE(consorcio, '(não informado)') AS consorcio,
+  COUNT(*) AS linhas_como_no_site,
+  COUNT(DISTINCT CONCAT(id_veiculo, '|', CAST(data_inicio_lacre AS STRING))) AS lacres_diferentes,
+  COUNTIF(data_fim_lacre IS NULL) AS sem_data_de_liberacao
+FROM `rj-smtr.monitoramento.veiculo_fiscalizacao_lacre`
+WHERE data_inicio_lacre >= '2024-10-01'
+GROUP BY mes, consorcio
+ORDER BY mes, consorcio;
+```
+
+Some `linhas_como_no_site` por mês para o gráfico, por consórcio para a rosca, e
+`sem_data_de_liberacao` inteira para o cartão.
+
+---
+
+## 11. Menu Dinheiro e fiscalização → aba Frota (uso interno)
+
+Só tem conteúdo no computador do gabinete. Os dados são por veículo (placa e permissão), por isso
+**nunca vão para o Git nem para o site publicado**.
+
+- **Seções:**
+  - Cartões do topo
+  - Cada veículo
+  - As 50 placas com mais autos de infração
+  - Autos por permissão
+  - Autos de infração
+  - Lacres
+- **Consultas:** as que o robô usa ficam em `pipeline/src/painel/consultas_internas/`:
+  - `frota.sql`
+  - `autuacoes_veiculo.sql`
+  - `lacres_veiculo.sql`
+  - `viagens_veiculo.sql`
+- **Para reproduzir:**
+  - Abra o arquivo, troque `@inicio` e `@fim` por datas entre aspas (ex.: `'2026-10-01'`) e rode no
+    BigQuery.
+  - O período de cada seção está escrito no título dela na aba.
+- Não copie esses resultados para fora do computador do gabinete.
+
+---
+
+## 12. Menu Entenda os dados → abas Glossário e Sobre os dados
+
+Só textos explicativos, sem números calculados.
+- [ ] Revisar os textos; todos são rascunho até o gabinete aprovar.
+- [ ] Na aba **Sobre os dados**, as fontes listadas batem com o **Apêndice A**.
+
+---
+
+## Apêndice A. Fontes oficiais
+
+### A.1 Tabelas do data lake (BigQuery)
+
+| Tabela | Abrir no BigQuery | Código da SMTR | Abas |
+|---|---|---|---|
+| `rj-smtr.bilhetagem.passageiro_hora` | [abrir](https://console.cloud.google.com/bigquery?p=rj-smtr&d=bilhetagem&t=passageiro_hora&page=table) | [passageiro_hora.sql](https://github.com/prefeitura-rio/pipelines_rj_smtr/blob/main/queries/models/bilhetagem/passageiro_hora.sql) | Demanda, Gratuidade, BRT, Nota das linhas |
+| `rj-smtr.bilhetagem.passageiro_tile_hora` | [abrir](https://console.cloud.google.com/bigquery?p=rj-smtr&d=bilhetagem&t=passageiro_tile_hora&page=table) | [passageiro_tile_hora.sql](https://github.com/prefeitura-rio/pipelines_rj_smtr/blob/main/queries/models/bilhetagem/passageiro_tile_hora.sql) | Mapa de calor |
+| `rj-smtr.financeiro.bilhetagem_servico_operador_dia` | [abrir](https://console.cloud.google.com/bigquery?p=rj-smtr&d=financeiro&t=bilhetagem_servico_operador_dia&page=table) | [bilhetagem_servico_operador_dia.sql](https://github.com/prefeitura-rio/pipelines_rj_smtr/blob/main/queries/models/financeiro/bilhetagem_servico_operador_dia.sql) | Subsídio (receita) |
+| `rj-smtr.dashboard_subsidio_sppo.viagens_remuneradas` | [abrir](https://console.cloud.google.com/bigquery?p=rj-smtr&d=dashboard_subsidio_sppo&t=viagens_remuneradas&page=table) | [viagens_remuneradas.sql](https://github.com/prefeitura-rio/pipelines_rj_smtr/blob/main/queries/models/dashboard_subsidio_sppo/viagens_remuneradas.sql) | Subsídio |
+| `rj-smtr.subsidio.percentual_operacao_faixa_horaria` | [abrir](https://console.cloud.google.com/bigquery?p=rj-smtr&d=subsidio&t=percentual_operacao_faixa_horaria&page=table) | [percentual_operacao_faixa_horaria.sql](https://github.com/prefeitura-rio/pipelines_rj_smtr/blob/main/queries/models/subsidio/percentual_operacao_faixa_horaria.sql) | Subsídio |
+| `rj-smtr.monitoramento.viagem_valida` | [abrir](https://console.cloud.google.com/bigquery?p=rj-smtr&d=monitoramento&t=viagem_valida&page=table) | [viagem_valida.sql](https://github.com/prefeitura-rio/pipelines_rj_smtr/blob/main/queries/models/monitoramento/viagem_valida.sql) | Subsídio (viagens) |
+| `rj-smtr.monitoramento.autuacao_disciplinar_historico` | [abrir](https://console.cloud.google.com/bigquery?p=rj-smtr&d=monitoramento&t=autuacao_disciplinar_historico&page=table) | [autuacao_disciplinar_historico.sql](https://github.com/prefeitura-rio/pipelines_rj_smtr/blob/main/queries/models/monitoramento/autuacao_disciplinar_historico.sql) | Fiscalização |
+| `rj-smtr.monitoramento.veiculo_fiscalizacao_lacre` | [abrir](https://console.cloud.google.com/bigquery?p=rj-smtr&d=monitoramento&t=veiculo_fiscalizacao_lacre&page=table) | [veiculo_fiscalizacao_lacre.sql](https://github.com/prefeitura-rio/pipelines_rj_smtr/blob/main/queries/models/monitoramento/veiculo_fiscalizacao_lacre.sql) | Fiscalização |
+| `rj-smtr.cadastro.servicos` | [abrir](https://console.cloud.google.com/bigquery?p=rj-smtr&d=cadastro&t=servicos&page=table) | [servicos.sql](https://github.com/prefeitura-rio/pipelines_rj_smtr/blob/main/queries/models/cadastro/servicos.sql) | BRT (coordenadas) |
+| `rj-smtr.cadastro.servico_operadora` + `operadoras` | [abrir](https://console.cloud.google.com/bigquery?p=rj-smtr&d=cadastro&t=servico_operadora&page=table) | [servico_operadora.sql](https://github.com/prefeitura-rio/pipelines_rj_smtr/blob/main/queries/models/cadastro/servico_operadora.sql) | Nota das linhas (coluna Empresa) |
+| `datario.dados_mestres.bairro` | [abrir](https://console.cloud.google.com/bigquery?p=datario&d=dados_mestres&t=bairro&page=table) | Escritório de Dados ([data.rio](https://www.data.rio/)) | Mapa de calor, BRT |
+
+As consultas exatas que o robô roda ficam em `pipeline/src/painel/consultas/`, uma por fonte.
+
+### A.2 IQT (PDFs da SMTR)
+
+Página oficial: <https://transportes.prefeitura.rio/indicequalidadesppo/>. Os PDFs também ficam
+em `dados/fontes/iqt/`, com link, data e código de conferência (SHA-256) em
+`dados/fontes/iqt/origem.json`.
 
 | Trimestre | Relatório |
 |---|---|
@@ -407,461 +1495,91 @@ Os links `http://localhost:4321/...` abrem a página direto na seção, com o se
 | 2T/2026 | [Resultados Agregados 2T_2026 (Apuração SMTR)](https://transportes.prefeitura.rio/wp-content/uploads/sites/31/2026/08/SMTR-_-Resultados-Agregados-do-Indice-de-Qualidade-de-Transportes-do-SPPO-2T_2026-Apuracao-SMTR.pdf) |
 | Metodologia | [Nota Técnica 01/2025](https://transportes.prefeitura.rio/wp-content/uploads/sites/31/2025/09/Nota-Tecnica-01_2025-Calculo-e-Metodologia-do-Indice-de-Qualidade-de-Transportes-do-SPPO.pdf) e [tabela do índice](https://transportes.prefeitura.rio/wp-content/uploads/sites/31/2026/06/tabela_indice_qualidade_.pdf) |
 
-- [ ] **Resumo da página inicial:** quantos serviços foram avaliados e quantos ficaram abaixo de 0,80.
-  **Onde ver:** Menu **Início** → aba **Visão geral** → seção **Nota das linhas no …**. Compare
-  com o total de linhas da tabela do PDF do último trimestre. ([abrir](http://localhost:4321/#resumo-iqt))
-- [ ] **Por linha:** escolher 5 linhas, uma com nota baixa e uma com nota alta. Conferir o IQT e as
-  sete notas no PDF do trimestre.
-  **Onde ver:** Menu **Qualidade** → aba **Nota das linhas (IQT)** → seção **Todas as linhas** →
-  tabela → busque a linha. As colunas são o IQT e as sete notas.
-  ([abrir](http://localhost:4321/qualidade/#tabela))
-- [ ] **Variação:** conferir a variação de uma linha entre dois trimestres, a partir dos dois PDFs.
-  **Onde ver:** mesma tabela → coluna **Variação do IQT**.
-- [ ] **Panorama:** os quatro cartões do topo:
-  - **IQT médio (média simples)**
-  - **IQT médio ponderado pela km planejada**
-  - **serviços abaixo de 0,80**
-  - **serviços avaliados no trimestre**
+### A.3 Referência oficial do subsídio
 
-  **Onde ver:** Menu **Qualidade** → aba **Nota das linhas (IQT)** → topo da aba e seção
-  **Panorama no …** → ([abrir](http://localhost:4321/qualidade/#panorama))
-  - gráfico **IQT médio por trimestre**
-  - gráfico **As sete notas: … × …**
-  - gráfico **Quantos serviços em cada faixa de nota**
-  - gráfico **Serviços por faixa de nota**
-  - gráfico **Nota da linha × passageiros por dia** (passageiros vêm da fonte 1.1)
-- [ ] **Médias calculadas pelo painel:** a média simples, a média ponderada pela km e os trimestres
-  anteriores a 2026 **não vêm prontas no PDF**, saem das notas por linha. Avaliar se o texto de
-  cada gráfico deixa isso claro.
-  **Onde ver:** a descrição embaixo do título de cada gráfico do **Panorama**.
-- [ ] **Por consórcio e por empresa (2026):** estes números são os da SMTR. Comparar com as tabelas
-  agregadas dos PDFs de 1T e 2T/2026.
-  **Onde ver:** Menu **Qualidade** → aba **IQT por consórcio e empresa** →
-  - seção **Por consórcio** → gráficos **IQT por consórcio: … × …**, **Tamanho de cada consórcio
-    no …**, **O perfil das sete notas em cada consórcio** e a tabela **IQT por consórcio, do maior
-    para o menor…**;
-  - seção **Por empresa (sociedade consorciada)** → gráfico **IQT de cada empresa no …** e a
-    tabela **IQT por empresa, da maior para a menor…**.
-
-  ([abrir](http://localhost:4321/consorcios/#por-consorcio))
-- [ ] **Valores fora de 0 a 1** (ex.: IR = 1,01 no 3T/2025) foram mantidos como a SMTR publicou.
-  Conferir no PDF.
-  **Onde ver:** aba **Nota das linhas (IQT)** → tabela → ordene pela coluna **IR**.
-- [ ] **Rankings:** conferir no PDF as 3 piores e as 3 melhores linhas do último trimestre.
-  **Onde ver:** Menu **Qualidade** → aba **Rankings** → seção **Piores e melhores no …**. Os botões
-  **Índice** (IQT ou cada uma das sete notas), **Consórcio** e **Quantos** mudam as listas
-  **… piores** e **… melhores**. Clique num serviço para ver as sete notas dele e a evolução por
-  trimestre. ([abrir](http://localhost:4321/rankings/#ranking))
+[Painel de Subsídios da Prefeitura (Power BI)](https://app.powerbi.com/view?r=eyJrIjoiMGU4MGFkZDctMjljOC00YmNmLTgyY2MtOTFmZjMxZTBmODk3IiwidCI6IjkwNzI2YWVlLWQwMmMtNDlmZS05ODlmLTQ1ZGVmM2QwNjlkYyJ9).
 
 ---
 
-## 3. Como cada número é calculado, aba por aba
+## Apêndice B. Dias que ficaram fora do site
 
-### 3.0 O caminho de um número, da Prefeitura até a tela
+Situação do histórico em 26/11/2026. As consultas acima já excluem estes dias.
 
-1. **Consulta oficial.** Todo dia o robô roda, no data lake da Prefeitura, a consulta de cada
-   fonte. As consultas ficam na pasta `pipeline/src/painel/consultas/`, e as consultas da seção 1
-   são versões simplificadas delas. A consulta já chega somada: por exemplo, embarques por dia,
-   hora e linha. Nada individual, como passageiro, cartão ou placa, é baixado.
-2. **Histórico.** O resultado é guardado como um arquivo por dia em `dados/historico/<fonte>/`.
-   A cada execução o robô relê os últimos dias (10 a 90, conforme a fonte), porque a Prefeitura
-   corrige dados recentes.
-3. **Resumos.** O robô junta os dias em resumos para o site, no arquivo
-   `pipeline/src/painel/paineis.py`. Só soma e divide; nada é estimado. As contas usadas em todas
-   as abas são:
-   - **Por mês:** soma de todos os dias do mês. **O último mês costuma estar incompleto**: nov/26
-     vai só até o último dia com dado.
-   - **Período recente:** os 28 dias que terminam no último dia guardado da fonte. Hoje é de
-     28/10 a 24/11/2026 na maioria das fontes.
-   - **Média por dia:** soma do período ÷ número de dias **com dado** no período, normalmente 28.
-     Arredondada para número inteiro, ou para uma casa decimal no mapa e nas viagens.
-   - **Período anterior:** os 28 dias logo antes do período recente. Serve para a variação.
-4. **Site.** Ao montar as páginas, cada aba lê os resumos e faz só somas, divisões e percentuais
-   simples, descritos abaixo. Os cartões mostram o número arredondado (ex.: "1,2 mi"); o número
-   exato está no **Ver dados** e no **Baixar CSV**.
-5. **IQT.** O robô lê as tabelas de cada PDF da SMTR: trimestre, serviço, consórcio (desde 2026),
-   km planejada, as sete notas e o IQT, como publicados. Em cada PDF, ele confere três coisas:
-   - pelo menos 200 linhas lidas;
-   - nenhuma linha repetida com valores diferentes;
-   - IQT igual à média das sete notas, com tolerância de 0,011 pelo arredondamento.
+- **Embarques do Jaé** (Demanda, Gratuidade, BRT, Mapa de calor):
+  - **25/10/2026**, retido na conferência automática do robô.
+  - Outubro de 2026 aparece no site sem esse dia.
+- **Receita das passagens** (46 dias):
+  - **Quase todo julho e agosto de 2025.** Julho: 10 a 15, 17 a 22, 26 a 29 e 31. Agosto: 1º a
+    19, 21, 22 e 27.
+  - **Outros dias:** 15/11/2024, 03/09/2025, 26/12/2025, 07/03/2026, 06/09/2026, 05/10/2026 e
+    26/10/2026.
+  - Por isso **julho e agosto de 2025 aparecem bem menores** no gráfico de receita.
+- **Autuações** (71 dias):
+  - **41 dias sem arquivo no histórico:** 22/12/2024, 25/12/2024, 21/09/2025, 11/10/2025,
+    14/12/2025, 21/12/2025, 25/12/2025, 03/01/2026, 07/02/2026, 23/02/2026, 27/02/2026,
+    07/03/2026, 08/03/2026, 14/03/2026, 15/03/2026, 28/03/2026, 29/03/2026, 03/04/2026,
+    04/04/2026, 18/04/2026, 21/04/2026, 25/04/2026, 10/05/2026, 31/05/2026, 28/06/2026,
+    12/07/2026, 17/07/2026, 26/07/2026, 02/08/2026, 15/08/2026, 22/08/2026, 30/08/2026,
+    14/09/2026, 03/10/2026, 04/10/2026, 09/10/2026, 17/10/2026, 18/10/2026, 22/10/2026,
+    02/11/2026 e 18/11/2026.
+    - Podem ser dias sem nenhum auto na fonte ou dias retidos. A consulta abaixo mostra se a
+      fonte tem autos nesses dias.
+  - **30 dias gravados antes de existir a coluna "modo"**, que o site deixa de fora: 02/10/2024,
+    02/08/2025, 06/09/2025, 29/10/2025, 22/11/2025, 30/11/2025, 02/01/2026, 17/01/2026,
+    18/01/2026, 14/02/2026, 22/02/2026, 01/03/2026, 20/03/2026, 12/04/2026, 19/04/2026,
+    23/04/2026, 27/04/2026, 02/05/2026, 03/05/2026, 16/05/2026, 23/05/2026, 24/05/2026,
+    20/06/2026, 09/08/2026, 16/08/2026, 05/09/2026, 06/09/2026, 07/09/2026, 13/09/2026 e
+    11/10/2026.
+- **Subsídio (valor) e viagens:** 14, 15 e 16/11/2026, ainda não apurados quando o site foi
+  montado.
 
-**Termos usados em todas as abas:**
-- **Variação (%)** = (período recente − período anterior) ÷ período anterior × 100.
-- **Linha de picos e vales** (gráficos de barras verticais): uma linha liga o topo das barras.
-  - "Pico" é a barra mais alta; "vale", a mais baixa acima de zero.
-  - Com mais de 14 barras, o número aparece só no pico, no vale e na última barra; os outros
-    estão no **Ver dados**.
-- **Rosca:** com muitas categorias, as menores se juntam numa fatia cinza "Outros".
-- **Cores com alerta:** vermelho com ⚠ = IQT abaixo de 0,80. Variação ▲ azul = subiu,
-  ▼ vermelha = caiu.
+Quantos autos a fonte tem em cada um dos 41 dias sem arquivo:
 
-### 3.1 Menu Início → aba Visão geral
-
-**Seção "Nota das linhas no …"** (fonte: IQT, último trimestre)
-- **"serviços de ônibus avaliados pelo IQT":** quantos serviços aparecem na tabela do PDF do
-  último trimestre.
-- **"⚠ serviços com IQT abaixo de 0,80 (x% do total)":** quantos desses serviços têm IQT menor
-  que 0,80. O percentual é esse número ÷ total de serviços, arredondado.
-- **"maior nota entre os consórcios"** e **"menor nota entre os consórcios":** a maior e a menor
-  nota da tabela de IQT por consórcio do PDF. A SMTR só publica essa tabela desde o 1T/2026.
-
-**Seção "Situação dos dados":** para cada fonte, a primeira e a última data guardadas e quantos
-dias existem no histórico. Sai direto do histórico, sem conta.
-
-### 3.2 Menu Qualidade → aba Nota das linhas (IQT)
-
-**Cartões do topo** (último trimestre). O painel calcula as médias a partir das notas publicadas.
-- **"IQT médio (média simples)":** soma do IQT dos serviços ÷ número de serviços com nota, com
-  duas casas.
-  - Ao lado vem a diferença para a média simples do trimestre anterior.
-  - Serviços sem nota (N.A.) ficam fora da conta.
-- **"IQT médio ponderado pela km planejada":** soma de (IQT × km planejada) ÷ soma das km
-  planejadas. Uma linha que roda mais pesa mais. Só entram serviços com km informada.
-- **"⚠ serviços abaixo de 0,80":** contagem; o percentual é ÷ total de serviços avaliados.
-- **"serviços avaliados no trimestre":** número de linhas da tabela do PDF.
-
-**Seção "Panorama no …"**
-- **IQT médio por trimestre:** as duas médias acima (simples e ponderada), calculadas para cada
-  trimestre desde o 4T/2024.
-- **As sete notas: último × primeiro trimestre** (radar): média simples de cada um dos sete
-  indicadores entre todos os serviços, no último trimestre e no 4T/2024.
-- **Quantos serviços em cada faixa de nota** (barras): os serviços do último trimestre contados
-  em faixas de 0,05 de IQT.
-  - A primeira faixa começa na menor nota publicada.
-  - A última inclui o 1,00 e os raros valores acima de 1,00.
-  - Em vermelho, as faixas abaixo de 0,80.
-- **Serviços por faixa de nota** (rosca): contagem em três faixas, abaixo de 0,80, de 0,80 a 0,89
-  e 0,90 ou mais.
-- **Nota da linha × passageiros por dia:**
-  - Cada ponto é uma linha de ônibus. Na horizontal, o IQT do último trimestre; na vertical, a
-    média de embarques por dia no Jaé no período recente (fonte 1.1), da linha **de ônibus com o
-    mesmo código**.
-  - Linhas sem embarque com o mesmo código ficam de fora.
-  - Os períodos são diferentes: o trimestre do IQT e os últimos 28 dias.
-
-**Seção "Todas as linhas"** (tabela):
-- Km planejada, as sete notas e o IQT **como publicados no PDF**.
-- **Variação do IQT** = IQT do trimestre − IQT do mesmo serviço no trimestre anterior, com duas
-  casas. Fica vazia se o serviço não tinha nota antes.
-
-### 3.3 Menu Qualidade → aba IQT por consórcio e empresa
-
-**Seção "Por consórcio"**
-- **IQT por consórcio** (barras) e a tabela **IQT por consórcio, do maior para o menor…:** nota
-  publicada pela SMTR para cada consórcio. Nenhuma conta do painel; a SMTR pondera pela km
-  planejada.
-- **Tamanho de cada consórcio:** número de serviços e milhões de km planejados, como publicados.
-- **O perfil das sete notas em cada consórcio** (um radar por consórcio): **calculado pelo
-  painel**. É a média simples de cada nota entre os serviços daquele consórcio no último
-  trimestre (azul), contra a média simples de todos os serviços (cinza).
-
-**Seção "Por empresa (sociedade consorciada)"**
-- **IQT de cada empresa** (barras) e a tabela **IQT por empresa…:** notas publicadas pela SMTR,
-  sem conta. Em vermelho, abaixo de 0,80.
-
-### 3.4 Menu Qualidade → aba Rankings
-
-- Usa as notas do último trimestre, como publicadas.
-- **Ordem:**
-  - "Piores": da menor nota para a maior. "Melhores": da maior para a menor.
-  - Serviços sem nota (N.A.) ficam fora.
-- **Empate na nota:** passa na frente quem tem mais km planejada; depois, pelo código.
-  - Se todos os empatados na última posição couberem numa lista do dobro do tamanho (20 para
-    "10"), todos aparecem.
-  - Se não couberem, aparecem os de maior km planejada, e um aviso diz quantos empataram.
-- **Botões:**
-  - **Índice** troca a nota usada: o IQT ou uma das sete notas.
-  - **Consórcio** filtra os serviços. Só funciona onde o PDF traz o consórcio, ou seja, desde 2026.
-  - **Quantos** escolhe 10 ou 20.
-- **Barra de cada serviço:** o comprimento é a própria nota, de 0 a 1.
-- **Ao clicar num serviço:**
-  - Radar com as sete notas do serviço, contra a média simples de todos os serviços do trimestre.
-  - Linha com o IQT do serviço em cada trimestre; fica vazia onde ele não foi avaliado.
-
-### 3.5 Menu Uso → aba Mapa de calor
-
-Fonte 1.3. Cada hexágono mostra a **média de embarques por dia** no período recente: soma dos 28
-dias ÷ dias com dado, com uma casa.
-- A Prefeitura não entrega hexágono com menos de 10 embarques num dia. Nesses dias, ele conta
-  como zero na média.
-- O total do mapa fica, por isso, um pouco abaixo do total real.
-
-**Cartões do topo**
-- **"embarques por dia nos hexágonos do mapa":** soma das médias por dia de todos os hexágonos.
-- **"hexágonos com embarque":** quantos hexágonos tiveram pelo menos um dia acima do limite no
-  período.
-- **"dos embarques acontecem no pico da manhã (5h–8h)":** soma do pico da manhã de todos os
-  hexágonos ÷ soma do dia inteiro.
-- **"bairros no mapa":** quantos bairros há no cadastro oficial (fonte 1.11).
-
-**Seção "Mapa"**
-- **Cores:** cinco tons. Cada tom reúne cerca de 1/5 das áreas com embarque, das menores para as
-  maiores. A legenda mostra os limites de cada tom, que mudam quando se troca horário ou modo.
-- **Botão Horário:** troca a medida pela faixa do dia: madrugada 0h–4h, pico da manhã 5h–8h,
-  entrepico 9h–15h, pico da tarde 16h–19h, noite 20h–23h. A hora é a do embarque.
-- **Botão Modo:** troca para os embarques de ônibus, BRT, van ou outros.
-  - "Outros" é qualquer outro modo ou embarque sem modo.
-  - A divisão por modo só existe para o dia inteiro, por isso escolher um modo volta o horário
-    para "Dia inteiro".
-- **Botão Desenho:**
-  - **Hexágonos:** cada hexágono pintado.
-  - **Círculos:** a área do círculo é proporcional aos embarques.
-  - **Bairros:** soma dos hexágonos cujo **centro** fica dentro do bairro. Hexágonos com o centro
-    fora de todos os bairros (ex.: em cima da água) só aparecem nos desenhos de hexágono e
-    círculo.
-- **Ao clicar num hexágono ou bairro:**
-  - **Por horário do dia:** a média por dia em cada faixa de horário.
-  - **Por modo:** a média por dia de ônibus, BRT, van e outros.
-  - **As linhas com mais embarques aqui:** usa a fonte hexágono + linha (desde 25/10/2026).
-    - O robô guarda as **12 linhas com mais embarques de cada hexágono**, em média por dia.
-    - Combinações hexágono + linha com menos de 10 embarques no dia não chegam da Prefeitura.
-    - Num bairro, a lista soma as listas dos hexágonos do bairro. Uma linha que não está entre as
-      12 de nenhum hexágono não aparece, por isso, **para bairros, essa lista é aproximada**.
-  - A posição do bairro é a ordem dele entre todos os bairros, pela medida escolhida.
-- **Os 15 bairros com mais embarques:** os 15 maiores valores do desenho por bairros, na medida
-  escolhida.
-
-### 3.6 Menu Uso → aba Demanda e horários de pico
-
-Fonte 1.1.
-
-**Cartões do topo**
-- **"embarques em 28 dias, todos os modos":** soma dos embarques de todas as linhas e estações no
-  período recente.
-- **"embarques por dia, em média":** o número acima ÷ dias com dado.
-- **"em relação aos 28 dias anteriores":** variação (%) entre o total do período recente e o dos
-  28 dias anteriores.
-  - O total anterior soma **só as linhas que tiveram embarque no período recente**.
-  - Uma linha que deixou de existir não entra.
-- **"hora com mais embarques":** a hora com a maior média de embarques por dia, somando todos os
-  modos.
-
-**Seção "Embarques no tempo"**
-- **Botão Modo:** mostra só um modo. **Escolha uma ou mais linhas:** troca os gráficos pelas
-  linhas escolhidas, até 8.
-- **Embarques por mês · …:**
-  - Sem linha escolhida: soma de cada mês, em barras empilhadas por modo.
-  - Com uma linha: o total dela em cada mês, em barras. Com várias: uma linha do gráfico para cada.
-- **Embarques por hora do dia · …:** média de embarques por dia em cada hora: soma daquela hora
-  nos 28 dias ÷ dias com dado.
-- **Rosca de divisão.** O título muda com a escolha:
-  - **Embarques por modo** (sem escolha): total do período recente de cada modo.
-  - **As linhas com mais embarques** (com modo escolhido): as 6 de maior total.
-  - **Divisão entre as linhas escolhidas:** total de cada linha escolhida.
-- **Média por dia da semana · …:** usa as **últimas 12 semanas** (84 dias). É a soma de cada dia
-  da semana ÷ quantos daqueles dias tiveram dado. Feriados entram como dia normal.
-- **As 10 linhas com mais embarques · …:** as 10 maiores médias por dia no período recente.
-
-**Seção "Embarques por linha"** (tabela)
-- **Média por dia:** total ÷ dias com dado. **Total (28 dias):** soma do período recente.
-- **Variação:** total recente ÷ total dos 28 dias anteriores − 1. Fica vazia se a linha não teve
-  embarque antes.
-- **Hora de pico:** a hora com a maior média por dia daquela linha.
-- **"(não informado)":** embarques que o Jaé registrou sem linha ou sem modo.
-
-### 3.7 Menu Uso → aba Gratuidade e integração
-
-Fonte 1.2. "Gratuidade" e "Integração" são valores do campo **tipo de transação** do Jaé.
-"Estudante", "Idoso" etc. são do campo **tipo de usuário**.
-
-**Cartões do topo** (período recente)
-- **"dos embarques são gratuidade":** embarques com tipo de transação "Gratuidade" ÷ todos os
-  embarques.
-- **"dos embarques são integração":** a mesma conta com "Integração".
-- **"embarques de estudantes"** e **"embarques de idosos":** soma dos embarques com tipo de
-  usuário "Estudante" e "Idoso".
-
-**Seção "Como se embarca"**
-- **Embarques por tipo de transação, por mês · …:**
-  - Sem linha escolhida: soma de cada mês, empilhada por tipo de transação.
-  - Com uma linha: gratuidades, integrações e "demais embarques" (o total menos os dois).
-  - Com várias linhas o gráfico vira **Parte de gratuidades por mês**: gratuidades ÷ embarques de
-    cada linha, mês a mês.
-- **Quem embarca: tipo de usuário · …:** total do período recente por tipo de usuário. Com linhas
-  escolhidas, só as delas.
-- **Como se paga: meio de pagamento:** total do período recente por meio de pagamento, todas as
-  linhas.
-- **Meio de pagamento mês a mês:** em cada mês, embarques de cada meio ÷ total do mês. Cada barra
-  soma 100%.
-- **Tipo de transação em cada modo:** em cada modo, a parte de cada tipo de transação no período
-  recente. Cada barra soma 100%.
-- **Os 10 produtos mais usados:** os 10 pares produto + meio de pagamento com mais embarques no
-  período recente.
-
-**Seção "Por linha"** (tabela)
-- Embarques, gratuidades e integrações somados no período recente.
-- **% gratuidade** = gratuidades ÷ embarques; **% integração** = integrações ÷ embarques.
-
-### 3.8 Menu Uso → aba BRT
-
-Fontes 1.1, só o modo BRT, e 1.10 para as coordenadas.
-
-**Cartões do topo**
-- **"embarques por dia no BRT, em média":** soma do período recente de todas as estações e
-  serviços do BRT ÷ dias com dado.
-- **"em relação aos 28 dias anteriores":** variação (%). Tem o mesmo cuidado da Demanda: o
-  anterior soma só quem teve embarque no período recente.
-- **"estações e serviços com embarque":** quantos códigos do BRT tiveram embarque no período
-  recente.
-- **"dos embarques de pico são de manhã":** soma da média por dia das 5h às 8h ÷ (essa soma + a
-  das 16h às 19h), em todas as estações.
-
-**Seção "Onde se embarca no BRT"**
-- **Estações do BRT: tamanho e horário de cada uma** (mapa):
-  - A área de cada bolinha é proporcional à média de embarques por dia.
-  - A cor compara os dois picos. O saldo é (manhã − tarde) ÷ (manhã + tarde):
-    - azul: mais de manhã;
-    - laranja: mais à tarde;
-    - cinza: equilibrado, com saldo entre −0,15 e +0,15.
-  - Só aparecem as estações com coordenada no cadastro (152 de 167).
-- **Pico da manhã × pico da tarde nas 15 estações mais movimentadas:** as 15 maiores médias por
-  dia. Manhã = soma das médias por dia das 5h às 8h; tarde = das 16h às 19h.
-
-**Seções "Embarques no tempo" e "Embarques por estação":** as mesmas contas da Demanda (3.6),
-só com o BRT.
-
-### 3.9 Menu Dinheiro e fiscalização → aba Subsídio
-
-- **Mês de referência dos cartões e da tabela por linha:** o **penúltimo** mês com dado,
-  out/2026. O último mês costuma estar pela metade, porque a apuração é quinzenal.
-- **Período recente da receita:** 28/10 a 24/11/2026.
-
-**Cartões do topo**
-- **"subsídio apurado em … (antes das penalidades)":** soma, em todas as linhas e dias do mês,
-  de **distância planejada × subsídio por km** de cada viagem dentro do limite. É a regra da
-  SMTR, reconstruída pelo painel (fonte 1.5).
-- **"viagens remuneradas no mês":** quantas viagens ficaram dentro do limite.
-- **"glosado por tecnologia do ônibus no mês":** soma do valor glosado por tecnologia, como vem
-  na tabela da SMTR.
-- **"em passagens no Jaé …":** soma do valor bruto de todos os consórcios no período recente da
-  receita. Consórcios com valor até R$ 1 ficam fora. A data é a da ordem de pagamento (fonte 1.4).
-
-**Seção "Subsídio apurado"**
-- **Subsídio apurado por mês:** a soma do primeiro cartão, para cada mês.
-
-**Seção "Operação por consórcio"** (fonte 1.6, mês de referência)
-- **Km planejada × rodada:** soma da km planejada e da km apurada de todas as faixas horárias de
-  cada consórcio.
-- **Faixas horárias abaixo de 60%:** quantas faixas horárias de cada consórcio tiveram percentual
-  de operação **até 60%**. A consulta usa "menor ou igual a 60", então o título "abaixo de 60%"
-  inclui as faixas com exatamente 60%.
-- **Km rodada ÷ km planejada, mês a mês:** km apurada ÷ km planejada de cada consórcio em cada
-  mês. 100% = rodou tudo o que foi planejado.
-
-**Seção "Receita das passagens no Jaé"** (fonte 1.4)
-- **Valor bruto das passagens por mês:** soma do valor bruto das transações por mês da ordem de
-  pagamento.
-- **Valor bruto por consórcio** (rosca): soma do período recente por consórcio.
-- **Receita das passagens por linha** (tabela):
-  - Valor bruto, transações, gratuidades e integrações, somados no período recente.
-  - **Valor por transação** = valor bruto ÷ transações. As gratuidades estão nas transações,
-    por isso linhas com muita gratuidade têm valor por transação menor.
-
-**Seção "Viagens e velocidade"** (fonte 1.7, período de 25/10 a 21/11/2026, só **25 dias com
-dado** nesse intervalo)
-- **Velocidade média por consórcio e tipo de dia:**
-  - A conta é soma de (velocidade média do dia × viagens) ÷ soma das viagens: uma média que dá
-    mais peso a quem fez mais viagens.
-  - **Atenção:** o gráfico mostra só os três primeiros tipos de dia que aparecem nos dados (Dia
-    útil, Domingo e Ponto facultativo) e **deixa o Sábado de fora**. Precisa de correção.
-- **Viagens por linha** (tabela):
-  - **Viagens por dia** = viagens ÷ dias com dado.
-  - **Veículos por dia** = soma dos veículos diferentes de cada dia ÷ dias com dado.
-  - **Velocidade média:** a média ponderada pelas viagens, como acima.
-
-**Seção "Subsídio por linha em …"** (tabela, mês de referência)
-- Subsídio apurado, viagens remuneradas, km remunerada e glosa: somas do mês, fonte 1.5.
-- **Rodada / planejada** = km apurada nas faixas ÷ km planejada, fonte 1.6.
-- **Faixas abaixo de 60%:** "x de y" faixas do mês com operação até 60%.
-
-### 3.10 Menu Dinheiro e fiscalização → aba Fiscalização
-
-Fontes 1.8 e 1.9. **Um auto é "pago" quando tem data de pagamento**; a situação (status) vem como
-a SMTR publica.
-
-**Cartões do topo.** Os três primeiros usam os últimos 365 dias até o último dia guardado, de
-22/11/2025 a 21/11/2026.
-- **"autuações …":** total de autos.
-- **"valor das autuações no mesmo período":** soma do valor dos autos.
-- **"das autuações já foram pagas":** autos pagos ÷ total.
-- **"ônibus lacrados ainda sem data de liberação":** quantos **lacres** não têm data de fim.
-  Conta lacres, não ônibus: um ônibus com dois lacres abertos contaria duas vezes.
-
-**Seção "Autuações"**
-- **Autuações por mês, pela situação do auto:**
-  - Autos contados pelo mês da data do auto, desde out/2024.
-  - Empilhados pelas 4 situações mais comuns; o resto vai para "Outras".
-  - Meses recentes ainda mudam, por recurso e pagamento.
-- **Situação dos autos** (rosca): total de autos por situação, desde out/2024.
-- **As 12 infrações mais frequentes:** total por código de infração da SMTR, nos últimos 365 dias.
-
-**Seção "Por linha"**
-- **As 12 linhas com mais autuações:** os 12 maiores totais dos últimos 365 dias. Autos sem
-  linha ficam fora do gráfico.
-- **Autuações por linha** (tabela):
-  - Autuações, valor e pagas, somados nos últimos 365 dias.
-  - **% pagas** = pagas ÷ autuações.
-  - "(não informado)" = autos sem linha.
-
-**Seção "Ônibus lacrados"**
-- **Lacres por mês de início:** quantos lacres começaram em cada mês.
-- **Lacres por consórcio:** quantos lacres cada consórcio teve desde out/2024.
-
-### 3.11 Fontes e período de cada aba
-
-| Menu → Aba | Fontes | Período |
-|---|---|---|
-| Início → Visão geral | IQT + situação de todas as fontes | último trimestre |
-| Qualidade → Nota das linhas (IQT) | IQT + embarques (1.1) | trimestres; passageiros: 28 dias |
-| Qualidade → IQT por consórcio e empresa | IQT agregado (PDFs de 2026) | 1T e 2T/2026 |
-| Qualidade → Rankings | IQT | último trimestre |
-| Uso → Mapa de calor | 1.3 + 1.11 | 28/10 a 24/11/2026 |
-| Uso → Demanda e horários de pico | 1.1 | mensal desde out/2024; recente: 28/10 a 24/11/2026 |
-| Uso → Gratuidade e integração | 1.2 | mensal desde out/2024; recente: 28/10 a 24/11/2026 |
-| Uso → BRT | 1.1 + 1.10 + 1.11 | mensal desde out/2024; recente: 28/10 a 24/11/2026 |
-| Dinheiro e fiscalização → Subsídio | 1.4 + 1.5 + 1.6 + 1.7 | valor até 13/11; km até 16/11; viagens até 21/11/2026 |
-| Dinheiro e fiscalização → Fiscalização | 1.8 + 1.9 | autuações até 21/11/2026; lacres: retrato de 25/11/2026 |
-| Entenda os dados → Sobre os dados | descrição de todas as fontes | — |
-
-Em cada aba:
-- [ ] Os cartões do topo batem com o **Ver dados** dos gráficos da própria aba.
-- [ ] O período escrito no texto da aba é o mesmo da tabela acima.
-- [ ] O **Baixar CSV** de um gráfico abre no Excel com os mesmos números da tela.
-- [ ] Nenhum dado de táxi, frete ou escolar aparece nas tabelas.
-- [ ] **Situação dos dados:** a data da última atualização de cada fonte bate com as datas deste
-  documento.
-  **Onde ver:** Menu **Início** → aba **Visão geral** → seção **Situação dos dados**.
-  ([abrir](http://localhost:4321/#situacao-dados))
+```sql
+SELECT data, COUNT(DISTINCT id_auto_infracao) AS autos
+FROM `rj-smtr.monitoramento.autuacao_disciplinar_historico`
+WHERE data IN ('2024-12-22', '2024-12-25', '2025-09-21', '2025-10-11', '2025-12-14', '2025-12-21',
+  '2025-12-25', '2026-01-03', '2026-02-07', '2026-02-23', '2026-02-27', '2026-03-07', '2026-03-08',
+  '2026-03-14', '2026-03-15', '2026-03-28', '2026-03-29', '2026-04-03', '2026-04-04', '2026-04-18',
+  '2026-04-21', '2026-04-25', '2026-05-10', '2026-05-31', '2026-06-28', '2026-07-12', '2026-07-17',
+  '2026-07-26', '2026-08-02', '2026-08-15', '2026-08-22', '2026-08-30', '2026-09-14', '2026-10-03',
+  '2026-10-04', '2026-10-09', '2026-10-17', '2026-10-18', '2026-10-22', '2026-11-02', '2026-11-18')
+  AND UPPER(modo) IN ('ONIBUS', 'BRT', 'STPL', 'COMPLEMENTAR', 'ESPECIAL COMPLEMENTA')
+GROUP BY data
+ORDER BY data;
+```
 
 ---
 
-## 4. Privacidade
+## Privacidade
 
 - [ ] Nenhuma tabela do site mostra placa, CPF/CNPJ, cartão ou passageiro individual. A
-  verificação automática do robô (`test_nenhuma_consulta_traz_dados_pessoais`) barra essas consultas.
-- [ ] A aba **Frota (uso interno)** só tem conteúdo no computador do gabinete, no menu **Dinheiro
-  e fiscalização**. As consultas internas leem placa e permissão e gravam em `dados-sensiveis/`,
-  que nunca vai para o Git nem para o site. Fontes dessas consultas, só para conferência interna:
-  - [veiculo_licenciamento_dia](https://console.cloud.google.com/bigquery?p=rj-smtr&d=cadastro&t=veiculo_licenciamento_dia&page=table)
-  - [autuacao_disciplinar_historico](https://console.cloud.google.com/bigquery?p=rj-smtr&d=monitoramento&t=autuacao_disciplinar_historico&page=table)
-  - [veiculo_fiscalizacao_lacre](https://console.cloud.google.com/bigquery?p=rj-smtr&d=monitoramento&t=veiculo_fiscalizacao_lacre&page=table)
-  - [viagem_classificada](https://console.cloud.google.com/bigquery?p=rj-smtr&d=subsidio&t=viagem_classificada&page=table)
+  verificação automática do robô (`test_nenhuma_consulta_traz_dados_pessoais`) barra essas
+  consultas.
 - [ ] O mapa de calor não mostra hexágono com menos de 10 embarques no dia.
+- [ ] A aba Frota só tem conteúdo no computador do gabinete (item 11).
 
 ---
 
-## 5. Pendências já conhecidas (decisão do gabinete)
+## Pendências (decisão do gabinete)
 
-- [ ] **Dias retidos:** dias de dado retidos na conferência do robô, entre eles os embarques do
-  Jaé de 25/10/2026 e dias de julho de 2025 na receita.
+**Números que precisam de decisão**
+- [ ] **Autuações sem "modo":** 30 dias de autuações foram gravados antes de existir a coluna
+  "modo" e ficam fora do site (Apêndice B). O robô pode reler esses dias pelo fluxo "Atualizar
+  dados", com uma data de início.
+- [ ] **Lacres:** o site conta linhas da tabela (lacre + auto de infração), não lacres nem
+  ônibus: 2.297 linhas para 1.418 lacres. Decidir se os gráficos e o cartão passam a contar
+  lacres (ou ônibus) e corrigir o texto.
+- [ ] **Velocidade sem sábado:** o gráfico *Velocidade média por consórcio e tipo de dia* não
+  mostra o sábado. Precisa de correção no site.
+- [ ] **"Abaixo de 60%":** a conta das faixas horárias inclui as de exatamente 60%. Decidir se o
+  texto vira "até 60%" ou se a conta muda.
+- [ ] **Receita de julho e agosto de 2025:** 39 dias desses meses ficaram fora do site. Decidir se
+  o robô relê esses dias ou se o gráfico avisa.
 - [ ] **Autos sem linha:** 3.446 autos sem linha informada. São vans?
+
+**Outras pendências**
 - [ ] **Exceções do `CLAUDE.md`:** confirmar a camada interna da frota e o repositório privado.
 - [ ] **Coletor do IQT:** reinstalar no computador do gabinete.
 - [ ] **Textos:** revisar os textos do site; todos são rascunho.
-- [ ] **Velocidade sem sábado:** o gráfico *Velocidade média por consórcio e tipo de dia* não
-  mostra o sábado (ver 3.9). Precisa de correção no site.
-- [ ] **"Abaixo de 60%":** a conta das faixas horárias inclui as faixas com exatamente 60% (ver
-  3.9). Decidir se o texto vira "até 60%" ou se a conta muda para "menos de 60%".
-- [ ] **"Ônibus lacrados":** o cartão conta lacres, não ônibus (ver 3.10). Decidir se o texto
-  muda para "lacres" ou se a conta passa a contar ônibus.
-- [ ] **Publicação:** só com aprovação do gabinete.
+
