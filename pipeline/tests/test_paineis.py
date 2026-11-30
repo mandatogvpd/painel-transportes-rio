@@ -212,3 +212,36 @@ def test_mapa_media_por_dia_por_hexagono(tmp_path):
 
 def test_sem_dados_nao_gera_nada(tmp_path):
     assert paineis.preparar(tmp_path) == {}
+
+
+def test_demanda_une_os_nomes_de_uma_mesma_linha(tmp_path):
+    """A linha escrita de duas formas no cadastro vira uma linha só, com o nome mais recente."""
+    for d in _dias(40):
+        nome = (
+            "Pavuna - Engenho da Rainha"
+            if d > FIM - timedelta(days=5)
+            else "Pavuna - Engenho Da Rainha"
+        )
+        _gravar(
+            tmp_path,
+            "jae_linha_hora_dia",
+            d,
+            [
+                {
+                    "data": d,
+                    "hora": 7,
+                    "modo": "Ônibus",
+                    "consorcio": "Internorte",
+                    "servico_jae": "946",
+                    "descricao_servico_jae": nome,
+                    "embarques": 10,
+                }
+            ],
+            ("data", "hora", "servico_jae", "descricao_servico_jae"),
+        )
+    saida = paineis.demanda(tmp_path)["demanda/linhas.json"]
+    linhas = [dict(zip(saida["colunas"], linha, strict=True)) for linha in saida["linhas"]]
+    assert len(linhas) == 1
+    assert linhas[0]["descricao_servico_jae"] == "Pavuna - Engenho da Rainha"
+    assert linhas[0]["embarques"] == 10 * 28
+    assert linhas[0]["embarques_28_dias_antes"] == 10 * 12  # o período anterior também entra

@@ -14,6 +14,8 @@ export interface Servico {
   consorcio: string | null;
   /** Empresas que operam o serviço hoje (cadastro da SMTR), separadas por "; ". Não vem do IQT. */
   empresas: string | null;
+  /** De onde veio `empresas`: "cadastro" (operadoras da SMTR) ou "receita" (quem recebeu pelas passagens). */
+  empresasFonte: string | null;
   km: number | null;
   notas: Record<Chave, number | null>;
 }
@@ -29,6 +31,7 @@ export function paraServicos(bruto: Bruto): Servico[] {
   const iServ = col("servico");
   const iCons = col("consorcio"); // só existe de 2026 em diante
   const iEmp = col("empresas");
+  const iEmpFonte = col("empresas_fonte");
   const iKm = col("km_planejada");
   const iNotas = [...INDICADORES, "iqt" as const].map((c) => [c, col(c)] as const);
   return bruto.linhas.map((l) => {
@@ -39,6 +42,7 @@ export function paraServicos(bruto: Bruto): Servico[] {
       servico: String(l[iServ]),
       consorcio: iCons >= 0 && l[iCons] ? String(l[iCons]) : null,
       empresas: iEmp >= 0 && l[iEmp] ? String(l[iEmp]) : null,
+      empresasFonte: iEmpFonte >= 0 && l[iEmpFonte] ? String(l[iEmpFonte]) : null,
       km: l[iKm] === null || l[iKm] === undefined ? null : Number(l[iKm]),
       notas,
     };
@@ -199,13 +203,21 @@ export function celulaVariacao(v: number | null | undefined): string {
   return `<span class="variacao"><span aria-hidden="true">＝</span> ${numeroBR(0)}<span class="visualmente-oculto"> (igual)</span></span>`;
 }
 
+/** Empresa(s) do serviço. † marca as que vêm da receita (o cadastro não resolveu o serviço). */
+function celulaEmpresa(s: Servico): string {
+  if (!s.empresas) return '<span title="nem o cadastro da SMTR nem os pagamentos do Jaé informam a empresa deste serviço">—</span>';
+  if (s.empresasFonte === "receita")
+    return `${esc(s.empresas)} <span title="Sem vínculo ativo no cadastro da SMTR: empresa(s) que receberam pelas passagens deste serviço no trimestre do relatório"><span aria-hidden="true">†</span><span class="visualmente-oculto"> (pela receita, não pelo cadastro)</span></span>`;
+  return esc(s.empresas);
+}
+
 /** Uma linha <tr>. O mesmo texto serve ao build (sem JavaScript) e à página (com filtros). */
 export function linhaHtml(s: Servico, variacao: number | null | undefined): string {
   const notas = INDICADORES.map((c) => `<td class="num">${celulaNota(s.notas[c], false)}</td>`).join("");
   return (
     `<tr><th scope="row" class="sigla">${esc(s.servico)}</th>` +
     `<td>${s.consorcio ? esc(s.consorcio) : '<span title="o relatório deste trimestre não informa o consórcio">—</span>'}</td>` +
-    `<td>${s.empresas ? esc(s.empresas) : '<span title="o cadastro da SMTR não informa a empresa deste serviço">—</span>'}</td>` +
+    `<td>${celulaEmpresa(s)}</td>` +
     `<td class="num">${s.km === null ? "—" : numeroBR(s.km)}</td>` +
     notas +
     `<td class="num">${celulaNota(s.notas.iqt, true)}</td>` +
@@ -219,7 +231,7 @@ export function linhaHtml(s: Servico, variacao: number | null | undefined): stri
 export function csv(lista: Servico[], variacao: Map<string, number | null>): string {
   const campo = (v: string | number | null) => (v === null ? "" : String(v));
   const num = (v: number | null) => (v === null ? "N.A." : numeroBR(v).replace(".", ""));
-  const cab = ["trimestre", "servico", "consorcio", "empresas", "km_planejada", ...INDICADORES.map((i) => i.toUpperCase()), "IQT", "variacao_iqt"];
+  const cab = ["trimestre", "servico", "consorcio", "empresas", "empresas_fonte", "km_planejada", ...INDICADORES.map((i) => i.toUpperCase()), "IQT", "variacao_iqt"];
   const linhas = lista.map((s) => {
     const v = variacao.get(`${s.trimestre}|${s.servico}`);
     return [
@@ -227,6 +239,7 @@ export function csv(lista: Servico[], variacao: Map<string, number | null>): str
       s.servico,
       campo(s.consorcio),
       campo(s.empresas),
+      campo(s.empresasFonte),
       s.km === null ? "" : numeroBR(s.km).replace(/\./g, ""),
       ...INDICADORES.map((i) => num(s.notas[i])),
       num(s.notas.iqt),

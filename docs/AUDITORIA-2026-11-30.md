@@ -38,7 +38,8 @@ parece alto quando comparado com a semana anterior (e 09/11, com a semana do fer
 - Estatísticas do texto do relatório: máximo 0,98, mínimo 0,29, média 0,82. No histórico: 0,98,
   0,29 e 0,818.
 - O que o site carrega (`iqt/servicos.json`): 454 linhas do 2026T3, sem nenhuma diferença do
-  histórico. 17 serviços sem empresa no cadastro (os LECDs, linhas em teste, e o 856).
+  histórico. Na primeira conferência, 17 serviços estavam sem empresa (item 3 da seção 5); foi
+  corrigido no mesmo dia.
 - Trimestres anteriores: releitura dos PDFs deu "igual" ao que já estava gravado.
 
 ## 3. Site contra o histórico
@@ -47,7 +48,7 @@ parece alto quando comparado com a semana anterior (e 09/11, com a semana do fer
 |---|---|---|
 | `demanda/mensal` (mês × modo, 26 meses) | 120 | iguais |
 | `demanda/horas` (28 dias) | 118 | iguais |
-| `demanda/linhas` (28 dias) | 939 | iguais na soma (79.813.164); ver item 4 |
+| `demanda/linhas` (28 dias) | 939 | iguais (depois da correção do item 2; antes, 2 linhas duplicadas) |
 | `mapa/hexagonos` (28 dias) | 4.203 | iguais (tolerância do arredondamento a 1 casa) |
 | `gratuidade/recente_modo` | 34 | iguais |
 | `receita/mensal` | 26 | iguais |
@@ -72,10 +73,17 @@ vazio, exceto a coluna `modo` dos arquivos de autuação antigos (item 5).
 1. **Autuações: 30 dias ficam fora do site** porque o arquivo do dia não tem a coluna `modo`
    (92 autos de 21.074, 0,44%). 26 deles estão dentro da janela de 365 dias da Fiscalização.
    Para incluí-los é preciso reler esses dias na fonte.
-2. **Demanda por linha: duas linhas aparecem duas vezes** porque o cadastro escreve o nome de
-   formas diferentes: o 946 ("Engenho Da Rainha" e "Engenho da Rainha") e o LECD151 (com e sem
-   "(via Túnel Santa Bárbara)(Circular)"). As somas estão certas; só a tabela mostra duas linhas.
-3. **IQT: 17 serviços sem empresa** (LECDs e 856), porque não têm operadora no cadastro.
+2. **Demanda por linha: duas linhas apareciam duas vezes** (corrigido em 30/11/2026). O cadastro
+   escrevia o nome de formas diferentes: o 946 ("Engenho Da Rainha" e "Engenho da Rainha") e o
+   LECD151 (com e sem "(via Túnel Santa Bárbara)(Circular)"). O site passou a usar o nome mais
+   recente de cada serviço, nas tabelas de Demanda, Receita e nas linhas do mapa. Depois da
+   correção, a tabela da Demanda confere nas 939 linhas e a soma segue igual (79.813.164).
+3. **IQT: 17 serviços do 3T/2026 sem empresa** (corrigido em 30/11/2026). Doze não tinham registro
+   no cadastro de operadoras e cinco só apontavam para a "CBD Bilhete Digital", que não opera
+   ônibus. O site agora usa, nesses casos, a empresa que recebeu pelas passagens da linha no
+   trimestre (tabela de receita do Jaé, empresas com pelo menos 5% das transações), marcada com †.
+   No 3T/2026, os 454 serviços têm empresa: 437 pelo cadastro e 17 pela receita. Nos trimestres
+   anteriores ainda ficam sem empresa de 1 a 14 serviços por trimestre.
 4. Os 3 pontos já registrados em `CONFERENCIA.md` continuam valendo (lacres contados por linha de
    auto, "abaixo de 60%" como `<= 60`, autos sem linha).
 

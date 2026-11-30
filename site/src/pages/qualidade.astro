@@ -41,7 +41,7 @@ const nomes = dados?.nomes ?? {};
 const colunas = [
   { chave: "servico", rotulo: "Serviço", classe: "" },
   { chave: "consorcio", rotulo: "Consórcio", classe: "" },
-  { chave: "empresas", rotulo: "Empresa", classe: "", nome: "Empresas que operam o serviço hoje, segundo o cadastro da SMTR" },
+  { chave: "empresas", rotulo: "Empresa", classe: "", nome: "Empresas que operam o serviço hoje, segundo o cadastro da SMTR (†: pelos pagamentos do Jaé, quando o cadastro não resolve)" },
   { chave: "km", rotulo: "Km planejada", classe: "num" },
   ...INDICADORES.map((c) => ({ chave: c, rotulo: c.toUpperCase(), classe: "num", nome: nomes[c] })),
   { chave: "iqt", rotulo: "IQT", classe: "num", nome: "Índice de Qualidade de Transportes" },
@@ -315,7 +315,10 @@ const siglas = INDICADORES.map((c) => c.toUpperCase());
             operadoras da SMTR e mostra quem opera o serviço <em>hoje</em>, em todos os trimestres. Quando
             há mais de uma empresa, todas aparecem separadas por ponto e vírgula, e o filtro “Empresa” traz
             todo serviço em que ela aparece. Os nomes foram
-            abreviados (sem “Ltda.” e “S.A.”). “—” indica serviço sem empresa no cadastro.
+            abreviados (sem “Ltda.” e “S.A.”). Onde o cadastro não resolve o serviço (linhas em teste,
+            LECDs, ou cadastro só com a “CBD Bilhete Digital”, que não opera ônibus), aparece, marcada
+            com †, a empresa que recebeu pelas passagens da linha naquele trimestre, quando tem pelo
+            menos 5% das transações dela. “—” indica serviço sem empresa nas duas fontes.
           </p>
           <p class="nota-de-rodape">
             <strong>Fonte:</strong> relatórios trimestrais do IQT da SMTR, guardados sem alteração no

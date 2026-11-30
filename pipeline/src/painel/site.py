@@ -10,7 +10,7 @@ import json
 import os
 import re
 import shutil
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import pyarrow as pa
@@ -42,6 +42,7 @@ _PALAVRAS_MIUDAS = {"de", "da", "do", "das", "dos", "e"}
 _ACENTOS = {"viacao": "Viação", "gracas": "Graças", "maritimos": "Marítimos"}
 # Empresa de bilhetagem (Jaé): aparece em quase toda linha do cadastro, mas não opera ônibus.
 _NAO_OPERA = "BILHETE DIGITAL"
+_SEM_NOME = "(NÃO INFORMADO)"  # o que a consulta de receita grava quando a operadora vem vazia
 
 
 def nome_curto_empresa(nome: str) -> str:
@@ -82,6 +83,59 @@ def empresas_por_servico(base: Path) -> dict[str, str]:
             continue
         por_servico.setdefault(linha["servico_jae"], set()).add(nome_curto_empresa(empresa))
     return {s: "; ".join(sorted(e)) for s, e in por_servico.items()}
+
+
+# Corte para achar a empresa de um serviço pela receita (ver empresas_pela_receita).
+PARTE_MINIMA_EMPRESA = 0.05
+
+
+def _datas_do_trimestre(trimestre: str) -> tuple[date, date]:
+    """ "2026T3" -> (01/07/2026, 30/09/2026)."""
+    ano, tri = int(trimestre[:4]), int(trimestre[5])
+    inicio = date(ano, 3 * (tri - 1) + 1, 1)
+    proximo = date(ano + (tri == 4), 1 if tri == 4 else 3 * tri + 1, 1)
+    return inicio, proximo - timedelta(days=1)
+
+
+def empresas_pela_receita(base: Path, trimestres: list[str]) -> dict[tuple[str, str], str]:
+    """Empresas que receberam pelas passagens de cada serviço, em cada trimestre do IQT.
+
+    Serve de reserva para os serviços que o cadastro de operadoras não resolve (linhas em teste,
+    LECDs, serviços que já deixaram de operar, e serviços cujo único vínculo é a "CBD Bilhete
+    Digital", que não opera ônibus). Vem da tabela de pagamentos do Jaé (jae_receita_dia), que
+    traz a empresa de cada linha. Só entram empresas com pelo menos 5% das transações do serviço
+    no trimestre, para não listar quem aparece por engano. Ordem alfabética, separadas por "; ".
+    A chave é (trimestre, serviço).
+    """
+    resultado: dict[tuple[str, str], str] = {}
+    for trimestre in trimestres:
+        inicio, fim = _datas_do_trimestre(trimestre)
+        tabela = historico.ler_dias(
+            "jae_receita_dia", inicio, fim, ["servico_jae", "empresa", "transacoes"], base
+        )
+        if tabela is None:
+            continue
+        soma = tabela.group_by(["servico_jae", "empresa"]).aggregate([("transacoes", "sum")])
+        transacoes: dict[str, dict[str, int]] = {}
+        for linha in soma.to_pylist():
+            empresa, servico = linha["empresa"], linha["servico_jae"]
+            if not empresa or not servico or empresa.upper() == _SEM_NOME:
+                continue
+            if _NAO_OPERA in empresa.upper():
+                continue
+            transacoes.setdefault(servico, {})[empresa] = linha["transacoes_sum"] or 0
+        for servico, por_empresa in transacoes.items():
+            total = sum(por_empresa.values())
+            if total <= 0:
+                continue
+            escolhidas = {
+                nome_curto_empresa(e)
+                for e, n in por_empresa.items()
+                if n / total >= PARTE_MINIMA_EMPRESA
+            }
+            if escolhidas:
+                resultado[(trimestre, servico)] = "; ".join(sorted(escolhidas))
+    return resultado
 
 
 def _ultima_execucao(raiz: Path) -> dict | None:
@@ -161,10 +215,26 @@ def preparar(raiz: Path | None = None, destino: Path | None = None) -> list[str]
             colunas.append("consorcio")
         tabela = tabela.select([*colunas, "km_planejada", *INDICADORES, "iqt"])
         # Empresa de cada serviço (cadastro da SMTR, situação atual): não vem do relatório do IQT.
-        empresas = empresas_por_servico(raiz / "dados" / "historico")
+        # Quando o cadastro não resolve o serviço, vale a empresa que recebeu pelas passagens da
+        # linha naquele trimestre (`empresas_fonte` diz de onde veio cada uma).
+        cadastro = empresas_por_servico(raiz / "dados" / "historico")
+        servicos = tabela["servico"].to_pylist()
+        trimestres = tabela["trimestre"].to_pylist()
+        pela_receita = empresas_pela_receita(raiz / "dados" / "historico", sorted(set(trimestres)))
+        chaves = list(zip(trimestres, servicos, strict=True))
         tabela = tabela.append_column(
             "empresas",
-            pa.array([empresas.get(s) for s in tabela["servico"].to_pylist()], pa.string()),
+            pa.array([cadastro.get(s) or pela_receita.get((t, s)) for t, s in chaves], pa.string()),
+        )
+        tabela = tabela.append_column(
+            "empresas_fonte",
+            pa.array(
+                [
+                    "cadastro" if s in cadastro else "receita" if (t, s) in pela_receita else None
+                    for t, s in chaves
+                ],
+                pa.string(),
+            ),
         )
         _json(destino / "iqt" / "servicos.json", _colunar(tabela))
         _json(destino / "iqt" / "indicadores.json", NOME_INDICADORES)

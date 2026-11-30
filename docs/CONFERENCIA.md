@@ -247,7 +247,8 @@ ORDER BY embarques_por_dia DESC;
   - **Como reproduzir:** é a conferência do passo 2 do item 0.6.
 - [ ] **Coluna Empresa**
   - **Conta:** **não vem do relatório do IQT.** Sai do cadastro de operadoras da SMTR, na versão
-    mais recente que o robô guardou.
+    mais recente que o robô guardou. Onde o cadastro não resolve o serviço, o site usa a receita
+    (ver "Quando o cadastro não resolve", abaixo).
     - Entram só os vínculos vigentes, sem data de fim.
     - Fica de fora a empresa de bilhetagem ("Bilhete Digital"), que aparece em quase toda linha
       do cadastro mas não opera ônibus.
@@ -256,6 +257,13 @@ ORDER BY embarques_por_dia DESC;
       "AUTO VIACAO JABOUR LTDA." vira "Auto Viação Jabour".
     - É a situação **de hoje**: num trimestre antigo, a empresa mostrada pode não ser a que
       operava a linha na época.
+    - **Quando o cadastro não resolve** (linhas em teste, LECDs, serviços que já deixaram de
+      operar, ou só a "Bilhete Digital"), o site mostra, **marcada com †**, a empresa que recebeu
+      pelas passagens da linha **naquele trimestre**, se tiver pelo menos 5% das transações dela.
+      Essa é a regra do painel, não um dado da SMTR sobre quem opera a linha. Em 30/11/2026, no
+      3T/2026, 437 serviços vêm do cadastro e 17 da receita. Nos trimestres anteriores ainda ficam
+      sem empresa (—) alguns serviços que não têm cadastro nem receita no período.
+    - A coluna "empresas_fonte" do CSV diz de onde veio cada empresa ("cadastro" ou "receita").
   - **Como reproduzir:**
 
 ```sql
@@ -267,6 +275,25 @@ WHERE so.data_fim_validade IS NULL
   AND UPPER(o.operadora) NOT LIKE '%BILHETE DIGITAL%'
 GROUP BY servico
 ORDER BY servico;
+```
+
+  Para um serviço sem linha nessa consulta, a empresa pela receita do trimestre (troque as datas
+  pelas do trimestre: 3T = 01/07 a 30/09):
+
+```sql
+WITH por_empresa AS (
+  SELECT servico_jae, operadora AS empresa, SUM(quantidade_total_transacao) AS n
+  FROM `rj-smtr.financeiro.bilhetagem_servico_operador_dia`
+  WHERE data_ordem BETWEEN '2026-07-01' AND '2026-09-30'
+    AND operadora IS NOT NULL AND UPPER(operadora) NOT LIKE '%BILHETE DIGITAL%'
+  GROUP BY 1, 2
+)
+SELECT servico_jae, empresa, n,
+  ROUND(n / SUM(n) OVER (PARTITION BY servico_jae), 3) AS parte
+FROM por_empresa
+WHERE servico_jae IN ('LECD143', 'LECD138')   -- troque pelos serviços que quer ver
+ORDER BY servico_jae, n DESC;
+-- O site mostra as empresas com parte >= 0,05.
 ```
 
 - [ ] **Coluna Variação do IQT**
@@ -558,6 +585,11 @@ ORDER BY tile_id, embarques_por_dia DESC;
 **Base:** [rj-smtr.bilhetagem.passageiro_hora](https://console.cloud.google.com/bigquery?p=rj-smtr&d=bilhetagem&t=passageiro_hora&page=table),
 soma de `quantidade_passageiros`. **O dia 25/10/2026 ficou fora do site** (retido na conferência do
 robô): as consultas mês a mês o excluem.
+
+**Nome da linha:** o cadastro do Jaé às vezes escreve a mesma linha de duas formas (em 30/11/2026:
+o 946, "Engenho Da Rainha" e "Engenho da Rainha", e o LECD151, com e sem "(via Túnel Santa
+Bárbara)(Circular)"). O site usa o nome **mais recente** de cada serviço e mostra uma linha só. As
+consultas abaixo que agrupam por `descricao` devolvem essas linhas duas vezes: some as duas.
 
 ### 6.1 Cartões do topo
 

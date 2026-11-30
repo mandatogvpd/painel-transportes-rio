@@ -13,7 +13,7 @@ para listar.
 | `jae_mapa_resumo_dia` | `rj-smtr.bilhetagem.passageiro_tile_hora` | diária | 10 dias | Totais do mapa (inclui o que fica de fora) |
 | `jae_linha_hora_dia` | `rj-smtr.bilhetagem.passageiro_hora` | diária | 10 dias | Demanda, pico, BRT, série histórica |
 | `jae_linha_tipo_dia` | `rj-smtr.bilhetagem.passageiro_hora` | diária | 10 dias | Gratuidade, integração, meios de pagamento |
-| `jae_receita_dia` | `rj-smtr.financeiro.bilhetagem_servico_operador_dia` | diária | 30 dias | Receita das passagens |
+| `jae_receita_dia` | `rj-smtr.financeiro.bilhetagem_servico_operador_dia` | diária | 30 dias | Receita das passagens; empresa dos serviços do IQT que o cadastro não resolve |
 | `subsidio_operacao_servico_dia` | `rj-smtr.subsidio.percentual_operacao_faixa_horaria` | diária | 60 dias | Subsídio (quilometragem rodada) |
 | `subsidio_valor_servico_dia` | `rj-smtr.dashboard_subsidio_sppo.viagens_remuneradas` | diária | 60 dias | Subsídio (valor apurado e glosa) |
 | `autuacoes_servico_dia` | `rj-smtr.monitoramento.autuacao_disciplinar_historico` | diária | 90 dias | Fiscalização, rankings |

@@ -56,6 +56,38 @@ def _janela(tabela: pa.Table, fim: date, dias: int = DIAS_RECENTES) -> pa.Table:
     return tabela.filter((pc.field("data") >= inicio) & (pc.field("data") <= fim))
 
 
+def _nome_atual(tabela: pa.Table) -> dict[str, str]:
+    """Nome mais recente de cada serviço do Jaé.
+
+    O cadastro às vezes escreve a mesma linha de duas formas ("Da Rainha" e "da Rainha"; com e sem
+    "(via Túnel…)"). Como o nome entra na chave das tabelas, a linha aparecia duas vezes e a
+    comparação com o período anterior falhava. Vale o nome do dia mais recente.
+    """
+    melhor: dict[str, tuple] = {}
+    for r in (
+        tabela.group_by(["servico_jae", "descricao_servico_jae"]).aggregate([("data", "max")])
+    ).to_pylist():
+        servico, nome = r["servico_jae"], r["descricao_servico_jae"]
+        if servico is None or nome is None:
+            continue
+        candidato = (r["data_max"], nome)
+        if servico not in melhor or candidato > melhor[servico]:
+            melhor[servico] = candidato
+    return {servico: nome for servico, (_, nome) in melhor.items()}
+
+
+def _com_nome_atual(tabela: pa.Table, nomes: dict[str, str]) -> pa.Table:
+    """Troca `descricao_servico_jae` pelo nome atual do serviço (mantém o que não tem nome)."""
+    if not nomes or not tabela.num_rows:
+        return tabela
+    posicao = pc.index_in(tabela["servico_jae"], value_set=pa.array(list(nomes)))
+    novo = pc.coalesce(
+        pc.take(pa.array(list(nomes.values())), posicao), tabela["descricao_servico_jae"]
+    )
+    i = tabela.column_names.index("descricao_servico_jae")
+    return tabela.set_column(i, "descricao_servico_jae", novo)
+
+
 def _periodo(inicio: date, fim: date) -> dict:
     return {"inicio": inicio.isoformat(), "fim": fim.isoformat()}
 
@@ -79,6 +111,9 @@ def demanda(base: Path) -> dict[str, dict]:
     dias = len(set(recente["data"].to_pylist()))
     ini_rec = fim - timedelta(days=DIAS_RECENTES - 1)
     anterior = _janela(t, ini_rec - timedelta(days=1))
+    nomes_atuais = _nome_atual(t)
+    recente = _com_nome_atual(recente, nomes_atuais)
+    anterior = _com_nome_atual(anterior, nomes_atuais)
     chaves = ["modo", "consorcio", "servico_jae", "descricao_servico_jae"]
     atual = _soma(recente, chaves, ["embarques"])
     antes = {
@@ -323,7 +358,7 @@ def receita(base: Path) -> dict[str, dict]:
     )
     if t is None:
         return {}
-    recente = _janela(t, fim)
+    recente = _com_nome_atual(_janela(t, fim), _nome_atual(t))
     ini_rec = fim - timedelta(days=DIAS_RECENTES - 1)
     linhas = _soma(
         recente, ["consorcio", "servico_jae", "descricao_servico_jae"], CAMPOS_RECEITA
@@ -533,13 +568,7 @@ def _linhas_por_hexagono(base: Path) -> dict | None:
         "jae_linha_hora_dia", base, ["data", "servico_jae", "descricao_servico_jae"]
     )
     if desc is not None:
-        for r in (
-            _janela(desc, fim_d)
-            .group_by(["servico_jae", "descricao_servico_jae"])
-            .aggregate([])
-            .to_pylist()
-        ):
-            nomes.setdefault(r["servico_jae"], r["descricao_servico_jae"])
+        nomes = _nome_atual(_janela(desc, fim_d))
     soma = _soma(recente, ["tile_id", "modo", "servico_jae"], ["embarques"]).sort_by(
         [("tile_id", "ascending"), ("embarques", "descending")]
     )
