@@ -286,7 +286,7 @@ ORDER BY servico;
 
 - [ ] **Gráfico "IQT por consórcio: … × …" e tabela "IQT por consórcio, do maior para o menor…"**
   - **Conta:** nota publicada pela SMTR para cada consórcio. Nenhuma conta do painel.
-  - **Como reproduzir:** compare com a tabela de IQT por consórcio dos PDFs de 1T e 2T/2026.
+  - **Como reproduzir:** compare com a tabela de IQT por consórcio dos PDFs de 1T, 2T e 3T/2026.
 - [ ] **Gráfico "Tamanho de cada consórcio no …"**
   - **Conta:** número de serviços e milhões de km planejados, como publicados.
   - **Como reproduzir:** mesma tabela do PDF.
@@ -1503,6 +1503,7 @@ em `dados/fontes/iqt/`, com link, data e código de conferência (SHA-256) em
 | 4T/2025 | [Resultado 4T_2025 v0](https://transportes.prefeitura.rio/wp-content/uploads/sites/31/2026/03/SMTR-_-Resultado-do-Indice-de-Qualidade-de-Transportes-do-SPPO-4T_2025-v0-1.pdf) |
 | 1T/2026 | [Resultados Agregados 1T_2026](https://transportes.prefeitura.rio/wp-content/uploads/sites/31/2026/05/SMTR-_-Resultados-Agregados-do-Indice-de-Qualidade-de-Transportes-do-SPPO-1T_2026.pdf) |
 | 2T/2026 | [Resultados Agregados 2T_2026 (Apuração SMTR)](https://transportes.prefeitura.rio/wp-content/uploads/sites/31/2026/08/SMTR-_-Resultados-Agregados-do-Indice-de-Qualidade-de-Transportes-do-SPPO-2T_2026-Apuracao-SMTR.pdf) |
+| 3T/2026 | [Resultados Agregados 3T2026](https://transportes.prefeitura.rio/wp-content/uploads/sites/31/2026/11/SMTR-Resultados-Agregados-do-Indice-de-Qualidade-de-Transportes-do-SPPO-3T2026.pdf) |
 | Metodologia | [Nota Técnica 01/2025](https://transportes.prefeitura.rio/wp-content/uploads/sites/31/2025/09/Nota-Tecnica-01_2025-Calculo-e-Metodologia-do-Indice-de-Qualidade-de-Transportes-do-SPPO.pdf) e [tabela do índice](https://transportes.prefeitura.rio/wp-content/uploads/sites/31/2026/06/tabela_indice_qualidade_.pdf) |
 
 ### A.3 Referência oficial do subsídio

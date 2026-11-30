@@ -1,6 +1,12 @@
 {
-  "comentario": "Gerado pelo coletor do IQT. Origem, data e hash SHA-256 de cada PDF.",
+  "comentario": "Registro de origem dos PDFs do IQT (coletor do gabinete): de onde veio cada um, quando foi baixado e o hash SHA-256.",
   "arquivos": {
+    "SMTR-Resultados-Agregados-do-Indice-de-Qualidade-de-Transportes-do-SPPO-3T2026.pdf": {
+      "url": "https://transportes.prefeitura.rio/wp-content/uploads/sites/31/2026/11/SMTR-Resultados-Agregados-do-Indice-de-Qualidade-de-Transportes-do-SPPO-3T2026.pdf",
+      "baixado_em": "2026-11-30T14:19:34Z",
+      "sha256": "d5ad2dded153ff2fcf4a4279ce71e9a03ebac661ced1983676faeb934b573cb2",
+      "bytes": 1505924
+    },
     "SMTR-_-Resultado-do-Indice-de-Qualidade-de-Transportes-do-SPPO-1T_2025.pdf": {
       "url": "https://transportes.prefeitura.rio/wp-content/uploads/sites/31/2025/06/SMTR-_-Resultado-do-Indice-de-Qualidade-de-Transportes-do-SPPO-1T_2025.pdf",
       "baixado_em": "2026-11-25T15:29:05Z",
