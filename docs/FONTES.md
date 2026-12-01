@@ -103,6 +103,9 @@ export default {
 };
 ```
 
+Lista completa do que existe no data lake (211 tabelas, com colunas e se a conta do robô consegue
+ler): [INVENTARIO-BIGQUERY.md](INVENTARIO-BIGQUERY.md), retrato de 01/12/2026.
+
 ## Tabelas do data lake para a landing (inventário de 25/11/2026, ainda não usadas)
 
 Saem da auditoria do fluxo **Explorar data lake** (execução de 25/11/2026), que tenta abrir cada

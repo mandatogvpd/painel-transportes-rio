@@ -72,12 +72,14 @@ O repositório continua público (decisão do gabinete em 01/12/2026: "estamos u
 - **Exceção: camada de uso interno** (pedido do gabinete, nov/2026). As consultas de
   `pipeline/src/painel/consultas_internas/` leem placa e permissão dos veículos de transporte
   público para a fiscalização. Por decisão do gabinete (01/12/2026: "são dados de transporte
-  público"), os arquivos de `dados-sensiveis/frota/` ficam no repositório, que é público. O site
-  publicado continua **sem** essa camada: o build da publicação não copia `dados-sensiveis/`
-  (teste `test_site_so_copia_internos_fora_do_github`) e a aba `/frota/` só tem conteúdo no
-  computador do gabinete. O fluxo "Dados internos" só roda com o repositório privado; com ele
-  público, essa pasta não se atualiza sozinha. Nada de CPF, cartão, cliente ou outro dado de
-  pessoa, nem nesta camada.
+  público"), **a pasta `dados-sensiveis/` sobe normalmente para o GitHub, sem erros**: ela não está
+  no `.gitignore` e nenhum teste ou fluxo barra o envio (os arquivos são JSON; planilhas `.csv` e
+  `.xlsx` continuam ignoradas em todo o repositório). O repositório é público, então esses
+  arquivos também são. O site publicado continua **sem** essa camada: o build da publicação não
+  copia `dados-sensiveis/` (teste `test_site_so_copia_internos_fora_do_github`) e a aba `/frota/`
+  só tem conteúdo no computador do gabinete. O fluxo "Dados internos" só roda com o repositório
+  privado; com ele público, essa pasta não se atualiza sozinha. Nada de CPF, cartão, cliente ou
+  outro dado de pessoa, nem nesta camada.
 
 - **Só transporte público** (ônibus, BRT, vans, metrô, VLT). Dados de táxi, frete, escolar e
   outros serviços que não são transporte público ficam fora de consultas, gráficos e tabelas.
