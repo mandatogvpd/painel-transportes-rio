@@ -7,12 +7,20 @@ Serve para diagnosticar a causa do bloqueio e para saber quando ele for liberado
 
 from __future__ import annotations
 
+from datetime import UTC, datetime, timedelta
 from urllib.parse import urlparse
 
 from painel import config, iqt
 
 HOME = "https://transportes.prefeitura.rio/"
 API_MIDIA = "https://transportes.prefeitura.rio/wp-json/wp/v2/media?per_page=1"
+
+# API pública de GPS da Prefeitura (documentação em https://its.mobilidade.rio/docs).
+API_GPS = "https://its.mobilidade.rio/v1/geolocalizacao/veiculos"
+# Identificação genérica: a sonda só testa o acesso. Um endereço qualquer no Origin serve para
+# ver se a API libera a chamada direta do navegador (CORS).
+AGENTE_SONDA_GPS = "Mozilla/5.0 (compatible; sonda-gps/0.1)"
+ORIGEM_TESTE_CORS = "https://example.com"
 
 
 def _tentar(rotulo: str, url: str, cabecalhos: dict[str, str] | None = None) -> str:
@@ -53,4 +61,45 @@ def sondar(url_pdf: str) -> list[str]:
         _tentar("PDF direto", url_pdf),
         _tentar("PDF informando a página de origem", url_pdf, {"Referer": HOME}),
         _tentar("PDF no domínio prefeitura.rio", trocar_dominio(url_pdf, "prefeitura.rio")),
+    ]
+
+
+def sondar_gps(agora: datetime | None = None) -> list[str]:
+    """Testa a API de GPS a partir de onde a sonda roda (uma página do minuto anterior).
+
+    Não guarda nem mostra nenhuma posição: só relata se abriu, quanto demorou, quantas posições
+    vieram, a situação de cada fornecedor e se a API libera a chamada direta do navegador.
+    """
+    import requests
+
+    agora = agora or datetime.now(UTC)
+    minuto = (agora - timedelta(minutes=1)).strftime("%Y-%m-%dT%H:%M:00Z")
+    try:
+        resposta = requests.get(
+            API_GPS,
+            params={"minuto_utc": minuto, "limit": 500},
+            headers={"User-Agent": AGENTE_SONDA_GPS, "Origin": ORIGEM_TESTE_CORS},
+            timeout=60,
+        )
+    except Exception as erro:  # noqa: BLE001 - a sonda relata qualquer falha
+        return [f"- **API de GPS**: erro de conexão ({type(erro).__name__}: {str(erro)[:120]})"]
+    segundos = resposta.elapsed.total_seconds()
+    if resposta.status_code != 200:
+        return [f"- **API de GPS**: ❌ HTTP {resposta.status_code} em {segundos:.1f} s"]
+    try:
+        dados = resposta.json()
+    except ValueError:
+        tipo = resposta.headers.get("content-type", "?")
+        return [f"- **API de GPS**: ❌ resposta não é JSON ({tipo}, {len(resposta.content)} bytes)"]
+    posicoes = dados.get("data") or []
+    fornecedores = dados.get("providers_status") or {}
+    cors = resposta.headers.get("access-control-allow-origin")
+    return [
+        f"- **API de GPS** (minuto {dados.get('minuto_utc', minuto)}): ✅ {len(posicoes)} posições "
+        f"na 1ª página em {segundos:.1f} s; há mais páginas: "
+        f"{'sim' if dados.get('next_cursor') else 'não'}",
+        "- **Fornecedores do GPS**: "
+        + (", ".join(f"{k} = {v}" for k, v in sorted(fornecedores.items())) or "não informado"),
+        "- **Chamada direta do navegador (CORS)**: "
+        + (f"liberada ({cors})" if cors else "não liberada (sem Access-Control-Allow-Origin)"),
     ]

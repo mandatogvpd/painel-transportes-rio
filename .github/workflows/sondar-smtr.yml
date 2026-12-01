@@ -1,4 +1,5 @@
-# Testa se o site da SMTR aceita o robô (ele recusa downloads de servidores).
+# Testa se o site da SMTR aceita o robô (ele recusa downloads de servidores) e se a API de GPS
+# da Prefeitura (its.mobilidade.rio) responde a partir do GitHub.
 # Roda à mão, e também quando a sonda muda. O resultado aparece no topo da execução.
 name: Sondar site da SMTR
 

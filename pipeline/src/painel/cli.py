@@ -272,6 +272,7 @@ def cmd_sondar_smtr(args: argparse.Namespace) -> int:
         print("Sem endereços em dados/fontes/iqt/urls.txt para testar.")
         return 1
     texto = "## Sonda do site da SMTR\n\n" + "\n".join(sonda.sondar(urls[-1]))
+    texto += "\n\n## Sonda da API de GPS (its.mobilidade.rio)\n\n" + "\n".join(sonda.sondar_gps())
     _escrever_resumo(texto, args.resumo, "Sonda SMTR")
     return 0
 
