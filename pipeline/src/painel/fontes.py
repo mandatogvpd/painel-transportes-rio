@@ -192,6 +192,48 @@ FONTES: tuple[Fonte, ...] = (
         observacoes=("Tabela de monitoramento interno da SMTR; não serve para apurar subsídio.",),
     ),
     Fonte(
+        nome="regularidade_servico_dia",
+        descricao=(
+            "Partidas planejadas e registradas e intervalo entre elas, por linha, sentido, "
+            "faixa horária e dia (landing)"
+        ),
+        tipo="diaria",
+        tabelas_origem=(
+            "rj-smtr.planejamento.servico_planejado_faixa_horaria",
+            "rj-smtr.monitoramento.viagem_valida",
+        ),
+        chaves=("data", "servico", "sentido", "faixa_inicio"),
+        obrigatorias=("data", "servico", "sentido", "faixa_inicio", "partidas_planejadas"),
+        coluna_volume="partidas_planejadas",
+        # Só o necessário para a janela de 28 dias da landing, com folga.
+        inicio=date(2026, 9, 1),
+        janela_revisao_dias=15,
+        lote_dias=15,
+        observacoes=(
+            "Partidas registradas = viagens válidas do monitoramento da SMTR; viagem que o GPS "
+            "não reconheceu não aparece e aumenta o intervalo.",
+            "Horários das faixas em hora local, no texto 'AAAA-MM-DD HH:MM'.",
+        ),
+    ),
+    Fonte(
+        nome="viagens_tipo_servico_dia",
+        descricao=(
+            "Viagens apuradas por linha, dia e tipo (com ou sem ar-condicionado, entre outros), "
+            "pela classificação do subsídio (landing)"
+        ),
+        tipo="diaria",
+        tabelas_origem=("rj-smtr.dashboard_subsidio_sppo.viagens_remuneradas",),
+        chaves=("data", "servico", "tipo_viagem"),
+        obrigatorias=("data", "servico", "tipo_viagem", "viagens"),
+        coluna_volume="viagens",
+        inicio=date(2026, 9, 1),
+        janela_revisao_dias=60,
+        defasagem_dias=1,
+        lote_dias=31,
+        frequencia="quinzenal (apuração)",
+        observacoes=("A apuração é revista; os últimos 60 dias são relidos a cada execução.",),
+    ),
+    Fonte(
         nome="lacres",
         descricao="Veículos lacrados pela fiscalização",
         tipo="retrato",

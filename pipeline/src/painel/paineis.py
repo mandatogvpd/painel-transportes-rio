@@ -672,7 +672,10 @@ def _contornos(base: Path, simplificar: bool) -> dict | None:
 
 def preparar(base: Path) -> dict[str, dict]:
     """Todos os resumos, com o caminho relativo de cada arquivo JSON do site."""
+    from painel import landing
+
     saida: dict[str, dict] = {}
     for parte in (demanda, gratuidade, subsidio, receita, viagens, fiscalizacao, mapa):
         saida.update(parte(base))
+    saida.update(landing.preparar(base))
     return saida
