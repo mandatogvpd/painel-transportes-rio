@@ -57,6 +57,7 @@ Este arquivo é lido pelo Claude no início de cada sessão. Vale para todos os 
 **Painel de Transportes do Rio**, do Gabinete do Vereador Pedro Duarte. Site público com dados
 abertos da Prefeitura sobre ônibus, BRT e vans, alimentado por um robô que lê as fontes oficiais.
 Este projeto é público por definição: tudo aqui, inclusive o histórico, pode ser lido por qualquer pessoa.
+O repositório continua público (decisão do gabinete em 01/12/2026: "estamos utilizando dados públicos").
 
 ### Dados
 - **Nunca invente, estime ou digite números.** Todo número do site sai do histórico em
@@ -68,12 +69,15 @@ Este projeto é público por definição: tudo aqui, inclusive o histórico, pod
   linha em `docs/FONTES.md`. Toda consulta diária filtra por `@inicio` e `@fim` na coluna de partição.
 - **Privacidade:** nenhuma consulta pode ler placa, CPF/CNPJ, documento, cartão, cliente ou
   transação individual. Só agregados. O teste `test_nenhuma_consulta_traz_dados_pessoais` barra.
-- **Exceção: camada de uso interno** (pedido do gabinete, nov/2026, com o repositório privado).
-  As consultas de `pipeline/src/painel/consultas_internas/` leem placa e permissão dos veículos
-  para a fiscalização. O resultado **nunca** entra no Git nem no site publicado: vai para
-  `dados-sensiveis/` (ignorada pelo Git), chega pelo fluxo "Dados internos" como artefato
-  temporário e a aba `/frota/` só tem conteúdo no computador do gabinete. Nada de CPF, cartão
-  ou cliente, nem nesta camada. Se o repositório voltar a ser público, o fluxo não roda.
+- **Exceção: camada de uso interno** (pedido do gabinete, nov/2026). As consultas de
+  `pipeline/src/painel/consultas_internas/` leem placa e permissão dos veículos de transporte
+  público para a fiscalização. Por decisão do gabinete (01/12/2026: "são dados de transporte
+  público"), os arquivos de `dados-sensiveis/frota/` ficam no repositório, que é público. O site
+  publicado continua **sem** essa camada: o build da publicação não copia `dados-sensiveis/`
+  (teste `test_site_so_copia_internos_fora_do_github`) e a aba `/frota/` só tem conteúdo no
+  computador do gabinete. O fluxo "Dados internos" só roda com o repositório privado; com ele
+  público, essa pasta não se atualiza sozinha. Nada de CPF, cartão, cliente ou outro dado de
+  pessoa, nem nesta camada.
 
 - **Só transporte público** (ônibus, BRT, vans, metrô, VLT). Dados de táxi, frete, escolar e
   outros serviços que não são transporte público ficam fora de consultas, gráficos e tabelas.

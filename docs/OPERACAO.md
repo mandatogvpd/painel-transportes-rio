@@ -50,13 +50,7 @@ arquivo). Também há uma cópia completa mensal em **Releases**.
   máximo uma vez por execução, e só quando os dados mudam.
 - Cloudflare, funções (camada ao vivo da landing): no plano gratuito, 100 mil execuções por dia,
   somando Workers e Pages Functions; arquivos estáticos não contam.
-- GitHub Actions: gratuito em repositório público. Em repositório privado, o plano gratuito da
-  organização dá 2.000 minutos por mês (jobs em Windows contam em dobro; cada job é arredondado
-  para cima). Medido de 25/11 a 01/12/2026, semana de muito desenvolvimento: 415 minutos
-  equivalentes (Verificar 129 + 57 em Windows, robô de dados 68, publicação 50, outros 54). Num mês
-  normal, a estimativa fica entre 450 e 500 minutos (robô diário de 5 a 6 min, publicação com build
-  de cerca de 2 min por envio, Verificar de cerca de 4 min por envio). Um mês de desenvolvimento
-  intenso pode chegar perto dos 2.000.
+- GitHub Actions: gratuito, porque o repositório é público (decisão do gabinete em 01/12/2026).
 
 ## Camada ao vivo ("ônibus agora", landing)
 
