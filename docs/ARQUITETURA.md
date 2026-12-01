@@ -54,6 +54,48 @@ site/dist  → Cloudflare Pages
 
 Ver [FONTES.md](FONTES.md).
 
+## Landing com o Diário do Rio (em desenvolvimento, branch `landing-diario-do-rio`)
+
+Proposta da Fase 0 (01/12/2026), a aprovar. Métricas em [METODOLOGIA-LANDING.md](METODOLOGIA-LANDING.md).
+
+```
+Leitor (celular) ──► site estático (Cloudflare Pages)
+                       │  números do histórico: JSON gerado no build, como hoje
+                       └──► /api/agora?linha=X ──► camada de cache (função, 30 s por linha)
+                                                     └──► its.mobilidade.rio (uma chamada por linha a cada 30 s, no máximo)
+Formulário de avisos ──► /api/avisos ──► banco na Cloudflare (D1) ──► e-mail de confirmação
+```
+
+- **Por que a camada de cache:** a API de GPS não libera chamada direta do navegador (CORS), e não
+  podemos repassar cada leitor para a Prefeitura. A função consulta uma linha por vez (cerca de
+  3 KB por resposta), guarda a resposta por 30 s e devolve só o necessário: contagem por sentido e
+  horário do dado.
+- **Por que uma linha por vez:** um minuto inteiro da API tem 13,5 MB de JSON. No plano gratuito,
+  cada execução de função tem cerca de 10 ms de processamento, pouco para ler isso; uma linha cabe.
+- **Cota do plano gratuito:** 100 mil execuções de função por dia, somando Workers e Pages
+  Functions (arquivos estáticos não contam). Um pico vindo do jornal pode passar disso. Por isso o
+  "agora" atualiza a cada 60 s, só com a aba visível, e mostra "sem dado agora" se a função falhar.
+  O plano pago da Cloudflare (Workers Paid) resolve se o pico vier.
+- **Histórico e agregados:** no robô diário, como fontes novas. Posições de GPS **nunca** vão para
+  o Git, e não há commit a cada coleta (a Cloudflare aceita cerca de 500 publicações por mês).
+- **Avisos (leads):** nunca no Git, nos registros do robô nem nos artefatos do GitHub (Fase 3).
+- **Hospedagem:** as funções usam o formato padrão de servidor web (`fetch`), que também roda num
+  servidor próprio (VPS) se o gabinete migrar.
+
+## Onda futura (não implementada): mapa linha a linha
+
+- **Dados que a Fase 1 já prepara:** traçado de cada sentido (`gtfs.shapes_geom`), pontos em
+  ordem (`gtfs.stops` com `stop_times`), bairros por onde a linha passa
+  (`datario.dados_mestres.bairro`) e posição ao vivo, pela mesma camada de cache, devolvendo só os
+  veículos da linha.
+- **Mapa:** MapLibre com mapa base OpenFreeMap (sem chave e sem custo), traçado da linha, pontos
+  clicáveis e ônibus ao vivo atualizados a cada 30 a 60 s.
+- **Avisos:** o mesmo formulário da Fase 3, a partir da página da linha.
+- **O que falta:** (1) consulta de traçados e pontos por versão do GTFS, com o traçado
+  simplificado para o celular; (2) confirmar com a SMTR que as posições podem ser exibidas no mapa
+  (termos de uso da API); (3) decidir se haverá página por ponto; (4) uma lista dos pontos como
+  alternativa acessível ao mapa.
+
 ## O que vem nas próximas fases
 
 - **Fase 1:** abas Nota das linhas (IQT com consórcio e empresa), Mapa de calor com filtros de

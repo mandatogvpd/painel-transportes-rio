@@ -83,6 +83,7 @@ Para buscar dados no computador é preciso estar logado no Google Cloud
 
 - [Arquitetura e decisões](docs/ARQUITETURA.md)
 - [Fontes de dados](docs/FONTES.md)
+- [Metodologia da landing "Como está a sua linha?"](docs/METODOLOGIA-LANDING.md) (rascunho)
 - [Operação do dia a dia](docs/OPERACAO.md)
 - [Configurar o Google Cloud](docs/CONFIGURAR-GOOGLE-CLOUD.md)
 
@@ -95,3 +96,6 @@ Para buscar dados no computador é preciso estar logado no Google Cloud
 - **2026-11-25:** visual com a identidade do mandato (Poppins, azul-marinho e azul, ciano só em detalhes).
 - **2026-11-25:** dados em arquivos Parquet diários e determinísticos no próprio repositório,
   para que reprocessar o mesmo dado nunca gere diferença falsa e nada se perca.
+- **2026-12-01:** parceria com o Diário do Rio: landing "Como está a sua linha?" em
+  desenvolvimento na branch `landing-diario-do-rio`. Como cada envio para a `main` publica o site,
+  o merge só acontece com aprovação explícita do gabinete.

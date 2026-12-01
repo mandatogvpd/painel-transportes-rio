@@ -25,6 +25,85 @@ para listar.
 
 Todas as fontes diárias começam em 01/10/2024 (início do 4T/2024, linha de base do IQT).
 
+## GPS ao vivo: API its.mobilidade.rio (testada em 01/12/2026, ainda não usada no site)
+
+Levantamento da Fase 0 da landing com o Diário do Rio (branch `landing-diario-do-rio`). As medidas
+abaixo são de um teste, não números do painel.
+
+| Item | O que encontramos |
+|---|---|
+| Endereço | `GET https://its.mobilidade.rio/v1/geolocalizacao/veiculos` (único endpoint). Documentação em <https://its.mobilidade.rio/docs>; especificação em `/openapi.json` (título "its", versão 0.3.1b0) |
+| Autenticação | nenhuma: sem chave e sem cadastro |
+| Parâmetros | `minuto_utc` (opcional, sempre em UTC: a API devolve o minuto inteiro que contém o instante, filtrado pelo horário em que a posição chegou ao fornecedor); `sistema` (`sppo`, `rio`); `modo` (`onibus`, `brt`, `vlt`); `fornecedor`; `id_veiculo`; `servico`; `limit` (de 1 a 5.000; padrão 500); `cursor` |
+| Paginação | por cursor: cada página traz `next_cursor`; a lista acaba quando ele vem vazio |
+| Resposta | `minuto_utc`, `data` (as posições), `next_cursor` e `providers_status` (situação de cada fornecedor: conecta, conecta_sistema_rio, jae, maxtrack, sonda e zirix) |
+| Campos de cada posição | `id_veiculo`, `fornecedor`, `sistema`, `modo`, `servico`, `sentido` (`ida`, `volta`, `circular` ou vazio), `latitude` e `longitude` (graus decimais), `velocidade`, `direcao`, `route_id`, `trip_id` e `shape_id` (códigos do GTFS), `datetime` (quando o veículo registrou a posição), `datetime_servidor` (quando o fornecedor a recebeu) e campos técnicos do equipamento (satélites, precisão), que só parte dos fornecedores preenche |
+| Unidades | a especificação não diz a unidade de `velocidade` nem de `direcao`. No teste, os valores foram de 0 a 65 e de 0 a 359, o que indica km/h e graus. **Confirmar com a SMTR antes de mostrar velocidade** |
+| Fuso | todos os horários vêm em UTC (terminam em `Z`); o site converte para o horário de Brasília (UTC−3) |
+| Frequência | a maioria dos veículos manda cerca de 4 posições por minuto (uma a cada 15 s, mais ou menos). Atraso entre o registro e o fim do minuto: mediana de 16 s; 90% em até 31 s |
+| Volume medido | minuto das 19h37 UTC de 01/12/2026 (terça): 22.669 posições de 4.660 veículos (ônibus do SPPO, ônibus do sistema "rio", BRT e VLT). Com `limit=5000`, foram 5 páginas, 828 KB pela rede (gzip), 13,5 MB de JSON e 7,4 s. Uma linha só (`servico=247`): 91 posições de 16 veículos, 2,9 KB, 0,6 s |
+| Histórico | a API respondeu para 1 h, 6 h e 24 h atrás, mas avisa que alguns fornecedores só guardam a posição atual ou poucas horas. Para histórico, a própria documentação aponta o BigQuery (`rj-smtr.monitoramento`) |
+| Limites de uso | nenhum documentado e nenhum cabeçalho de limite na resposta. Mesmo assim, o leitor nunca chama a API direto (ver a camada de cache em [ARQUITETURA.md](ARQUITETURA.md)) |
+| CORS | **não liberado**: a resposta não traz `Access-Control-Allow-Origin` e o `OPTIONS` devolve 405. O navegador do leitor não consegue chamar a API direto |
+| Termos de uso | não encontrados: a raiz do site devolve 404 e não há `robots.txt` nem licença na especificação. **Pendente:** perguntar à SMTR se há termos e se as posições podem ser exibidas |
+| Cuidados | (1) há veículos com `datetime` de dias ou anos atrás: só vale posição com registro recente; (2) no minuto medido, 248 veículos vieram sem `servico` e 438 sem `sentido`; (3) GPS ligado não quer dizer ônibus em serviço com passageiros, e a API não informa isso; (4) o BRT (fornecedor sonda) vem sem `datetime_servidor` |
+
+**De onde foi testada**
+
+| Origem | Resultado |
+|---|---|
+| Computador do gabinete (01/12/2026) | ✅ 200, JSON, sem bloqueio |
+| GitHub Actions (servidor da Amazon nos EUA) | ✅ 500 posições na 1ª página em 0,8 s; todos os fornecedores "ok". Fluxo **Sondar site da SMTR**, execução 46729369230, rodado na branch `landing-diario-do-rio` |
+| Cloudflare (Worker ou Pages Function) | **não testado**: exige acesso à conta da Cloudflare, que o Claude não tem. Teste para o administrador logo abaixo |
+
+Teste para o administrador da Cloudflare: Workers & Pages → Create → Worker ("Hello World") →
+Edit code, colar o código abaixo, Deploy e abrir o endereço do Worker. Ele devolve só contagens,
+nenhuma posição. Depois do teste, o Worker pode ser apagado.
+
+```js
+export default {
+  async fetch() {
+    const minuto = new Date(Date.now() - 60_000).toISOString().slice(0, 16) + ":00Z";
+    const url =
+      "https://its.mobilidade.rio/v1/geolocalizacao/veiculos?limit=500&minuto_utc=" + minuto;
+    const inicio = Date.now();
+    try {
+      const resposta = await fetch(url);
+      const dados = await resposta.json();
+      return Response.json({
+        status: resposta.status,
+        milissegundos: Date.now() - inicio,
+        posicoes: dados.data?.length ?? 0,
+        fornecedores: dados.providers_status,
+      });
+    } catch (erro) {
+      return Response.json({ erro: String(erro) }, { status: 502 });
+    }
+  },
+};
+```
+
+## Tabelas do data lake para a landing (inventário de 25/11/2026, ainda não usadas)
+
+Saem da auditoria do fluxo **Explorar data lake** (execução de 25/11/2026), que tenta abrir cada
+tabela de `rj-smtr` e `datario` com a conta do robô. A escolha de cada uma está em
+[METODOLOGIA-LANDING.md](METODOLOGIA-LANDING.md).
+
+| Para quê | Tabela | Observação |
+|---|---|---|
+| Partidas e km planejados | `rj-smtr.planejamento.servico_planejado_faixa_horaria` | por dia, linha, sentido e faixa horária |
+| Cada partida planejada | `rj-smtr.planejamento.viagem_planejada_dia` | com o horário de saída |
+| Ordem de serviço | `rj-smtr.gtfs.ordem_servico` | início e fim da operação, partidas e extensão por sentido, por tipo de dia |
+| Intervalos planejados | `rj-smtr.gtfs.frequencies`, `trips`, `calendar`, `calendar_dates` | intervalo em segundos por faixa |
+| Pontos, itinerário e km | `rj-smtr.gtfs.stops`, `stop_times`, `shapes_geom`, `rj-smtr.planejamento.extensao_shape` | `stop_times` tem 19 GB sem filtro: filtrar sempre pela versão do GTFS (`feed_start_date`) |
+| Tarifa | `rj-smtr.planejamento.tarifa_publica`, `rj-smtr.gtfs.fare_attributes` | valor, vigência e legislação |
+| Viagens realizadas | `rj-smtr.projeto_subsidio_sppo.viagem_completa`, `rj-smtr.subsidio.viagem_classificada` | saída e chegada de cada viagem. `viagem_classificada` também tem a coluna `placa`, que **nunca** é selecionada |
+| Ar-condicionado por viagem | `rj-smtr.dashboard_subsidio_sppo.viagens_remuneradas` (coluna `tipo_viagem`) | já lida pelo robô; exemplo de valor: "Licenciado com ar e não autuado" |
+| Ar-condicionado por veículo | `rj-smtr.cadastro.veiculo_licenciamento_dia` (`indicador_ar_condicionado`) | tem placa: só em consulta que agregue por linha dentro do BigQuery |
+| Temperatura dentro do ônibus | `rj-smtr.subsidio.viagem_regularidade_temperatura`, `rj-smtr.monitoramento.veiculo_regularidade_temperatura_dia` | a coluna `indicadores` ainda não foi estudada |
+| GPS histórico | `rj-smtr.br_rj_riodejaneiro_veiculos.gps_sppo` (13,9 bilhões de linhas), `rj-smtr.monitoramento.gps_onibus_*` e `gps_15_minutos_*` | a simulação de leitura da tabela inteira foi recusada; falta simular com filtro por `data`. `view_gps_onibus` dá 403 |
+| Reclamações | `rj-smtr.monitoramento.sppo_reclamacao` | data, categoria e linha (o número do protocolo não seria lido) |
+
 ## Camada de uso interno (por veículo, fora do Git)
 
 Consultas em `pipeline/src/painel/consultas_internas/`. Leem placa e permissão, por isso o
