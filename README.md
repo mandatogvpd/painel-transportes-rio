@@ -62,15 +62,22 @@ Para buscar dados no computador é preciso estar logado no Google Cloud
 - **Acesso do robô:** feito por federação de identidade entre o GitHub e o Google Cloud, sem senha
   ou chave guardada. Só o fluxo deste repositório, na `main`, consegue entrar, e só com permissão
   de consulta. Passo a passo em [docs/CONFIGURAR-GOOGLE-CLOUD.md](docs/CONFIGURAR-GOOGLE-CLOUD.md).
-- **Privacidade:** só dados agregados. Nenhuma consulta lê placa, CPF, cartão ou viagem individual.
+- **Privacidade:** o site público usa só dados agregados; nenhuma consulta dele lê placa, CPF,
+  cartão ou viagem individual. A camada de uso interno (`consultas_internas/`, por veículo) é
+  separada e nunca entra no site publicado (ver `CLAUDE.md`).
 
 ## Publicação
 
 - **Build:** `bash scripts/construir-site.sh`
 - **Saída:** `site/dist`
-- **Endereço:** a definir na publicação (arquivo `publicar.json`, padrão do Mandato GVPD).
-- **Situação:** não publicado. O site só vai ao ar depois da conferência dos números e da
-  aprovação do gabinete. Até lá não existe `publicar.json`, e o fluxo de publicação não faz nada.
+- **Endereço:** <https://painel-transportes-rio.pages.dev> (arquivo `publicar.json`, padrão do
+  Mandato GVPD). Se o fluxo de publicação mostrar outro endereço, ele é o definitivo.
+- **Situação:** publicado em 01/12/2026, com aprovação do gabinete. Cada commit na `main`
+  (inclusive os do robô de dados) atualiza o site. Acompanhe em **Actions**, no fluxo
+  "Publicar na Cloudflare Pages".
+- **O que não vai ao ar:** a camada de uso interno (`dados-sensiveis/`, aba Frota) não entra no
+  site: o build do GitHub não a copia. Para parar de publicar, apague o `publicar.json`; o site
+  já publicado continua no ar até ser removido no painel da Cloudflare.
 
 ## Documentação
 

@@ -1,0 +1,5 @@
+{
+  "projeto": "painel-transportes-rio",
+  "build": "bash scripts/construir-site.sh",
+  "saida": "site/dist"
+}
