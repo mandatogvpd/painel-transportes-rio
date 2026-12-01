@@ -24,19 +24,23 @@ function posicao(id, sentido, segundosAtras, extra = {}) {
   };
 }
 
-/** fetch falso: devolve as páginas de cada minuto e guarda as URLs pedidas. */
+/**
+ * fetch falso: devolve as páginas de cada minuto e guarda as URLs pedidas. `fornecedores` é a
+ * situação dos fornecedores (objeto) ou uma função do minuto que devolve essa situação.
+ */
 function apiFalsa(paginasPorMinuto, fornecedores = { fornecedor_a: "ok" }) {
   const pedidas = [];
   const buscar = async (url) => {
     pedidas.push(new URL(url));
     const u = new URL(url);
-    const paginas = paginasPorMinuto[u.searchParams.get("minuto_utc")] ?? [[]];
+    const minuto = u.searchParams.get("minuto_utc");
+    const paginas = paginasPorMinuto[minuto] ?? [[]];
     const i = Number(u.searchParams.get("cursor") ?? 0);
     const corpo = {
-      minuto_utc: u.searchParams.get("minuto_utc"),
+      minuto_utc: minuto,
       data: paginas[i] ?? [],
       next_cursor: i + 1 < paginas.length ? String(i + 1) : null,
-      providers_status: fornecedores,
+      providers_status: typeof fornecedores === "function" ? fornecedores(minuto) : fornecedores,
     };
     return new Response(JSON.stringify(corpo), { status: 200 });
   };
@@ -122,6 +126,17 @@ test("sem ônibus: distingue linha parada de fornecedor fora do ar", async () =>
   const comFalha = apiFalsa({}, { fornecedor_a: "ok", fornecedor_b: "erro" });
   r = await consultarAgora({ linha: "100", agoraMs: AGORA, buscar: comFalha.buscar });
   assert.equal(r.corpo.situacao, "sem_dado");
+  assert.deepEqual(r.corpo.fornecedores_com_problema, ["fornecedor_b"]);
+});
+
+test("'pending' no minuto em carga não é problema; nunca 'ok' em 4 minutos é", async () => {
+  const situacao = (minuto) =>
+    minuto === "2026-01-10T12:00:00Z"
+      ? { fornecedor_a: "pending", fornecedor_b: "pending" }
+      : { fornecedor_a: "ok", fornecedor_b: "erro" };
+  const { buscar } = apiFalsa({ "2026-01-10T11:59:00Z": [[posicao("A", "ida", 40)]] }, situacao);
+  const r = await consultarAgora({ linha: "100", agoraMs: AGORA, buscar });
+  assert.equal(r.corpo.situacao, "ok");
   assert.deepEqual(r.corpo.fornecedores_com_problema, ["fornecedor_b"]);
 });
 

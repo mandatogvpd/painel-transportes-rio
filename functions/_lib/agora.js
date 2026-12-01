@@ -124,9 +124,16 @@ export async function consultarAgora({ linha, agoraMs, buscar }) {
     };
   }
   const posicoes = resultados.flatMap((r) => r.posicoes);
-  const fornecedores = Object.assign({}, ...resultados.map((r) => r.fornecedores));
-  const comProblema = Object.entries(fornecedores)
-    .filter(([, situacao]) => situacao !== "ok")
+  // No minuto que ainda está sendo carregado, a API marca os fornecedores como "pending". Um
+  // fornecedor só conta como problema se não vier "ok" em nenhum dos minutos consultados.
+  const situacoes = {};
+  for (const r of resultados) {
+    for (const [nome, situacao] of Object.entries(r.fornecedores)) {
+      (situacoes[nome] ??= []).push(situacao);
+    }
+  }
+  const comProblema = Object.entries(situacoes)
+    .filter(([, lista]) => !lista.includes("ok"))
     .map(([nome]) => nome)
     .sort();
   const { veiculos, total, maisRecente } = contarVeiculos(posicoes, agoraMs);

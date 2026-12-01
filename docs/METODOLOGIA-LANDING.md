@@ -40,7 +40,9 @@ consórcio vem das viagens, do subsídio ou do IQT.
   (15 s quando a API falha).
 - **Situações:** "ok"; "sem ônibus" (a API respondeu e nenhum veículo da linha mandou posição);
   "sem dado agora" (algum fornecedor fora do ar, ou só posições antigas); "fonte fora do ar" (a API
-  não respondeu em nenhum dos 4 minutos). A tela mostra sempre o horário do dado mais recente.
+  não respondeu em nenhum dos 4 minutos). Fornecedor "fora do ar" é o que não vem `ok` em nenhum
+  dos 4 minutos (o `pending` do minuto em carga não conta). A tela mostra sempre o horário do dado
+  mais recente.
 - **Amostra mínima:** não se aplica. Só linhas da lista do painel são consultadas.
 - **Comparação com o planejado:** partidas planejadas nesta hora e sentido
   (`planejamento.servico_planejado_faixa_horaria`). A frota planejada por linha não está em

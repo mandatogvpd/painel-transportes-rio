@@ -63,6 +63,9 @@ abaixo são de um teste, não números do painel.
   20h22 ainda vinha quase vazio (registro mais recente das 20h22min03s); meio minuto depois, cheio.
 - O mesmo minuto pode vir vazio numa chamada e cheio na seguinte (linha 249, minuto das 20h23: 26
   veículos, depois 0, depois 26). Por isso a camada ao vivo pede os últimos 4 minutos e junta.
+- No minuto que ainda está sendo carregado, `providers_status` marca fornecedores como `pending`.
+  Isso não é falha: a camada ao vivo só considera um fornecedor com problema quando ele não vem
+  `ok` em nenhum dos 4 minutos.
 - Códigos de linha: os mesmos do subsídio e do Jaé, com zeros à esquerda (`006`). O Sistema Rio vem
   sem o "R" que o Jaé usa (`804`). BRT e VLT também aparecem (`10`, `VLT-Linha 1`). Linhas especiais
   (`LECD126`, `SP324`, `SVB901`) não trouxeram nenhum veículo no teste; não deu para saber se não
