@@ -32,9 +32,16 @@ fontes da landing, que começam em 01/09/2026 (só precisam da janela de 28 dias
 `viagens_tipo_servico_dia` e a coluna `km_apurada_limitada`. A conta do robô só entra no Google
 Cloud a partir da `main`, e essas consultas estão na branch `landing-diario-do-rio`. A sintaxe e a
 privacidade são conferidas pelos testes; tipos de coluna (ex.: se `faixa_horaria_inicio` e
-`datetime_partida` são DATETIME), custo e valores reais só na primeira execução.
+`datetime_partida` são DATETIME), custo e valores reais só na primeira execução. Até lá, nas
+páginas da landing (Fase 2), a quilometragem, o intervalo, o ar-condicionado e os três rankings
+aparecem como "em construção".
 
-## GPS ao vivo: API its.mobilidade.rio (testada em 01/12/2026, ainda não usada no site)
+**Onde a landing mostra cada fonte (Fase 2):** a página de cada linha (`/linha/<código>/`) usa
+todas as fontes acima marcadas "Landing", mais `jae_linha_hora_dia` (movimento por horário) e o
+IQT (nota); o resumo da cidade e os rankings usam as mesmas, somadas. Toda página e toda imagem de
+compartilhamento trazem a data do dado.
+
+## GPS ao vivo: API its.mobilidade.rio (testada em 01/12/2026; usada no "ônibus agora" da landing)
 
 Levantamento da Fase 0 da landing com o Diário do Rio (branch `landing-diario-do-rio`). As medidas
 abaixo são de um teste, não números do painel.
