@@ -10,7 +10,8 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "conferir": "astro check"
+    "conferir": "astro check",
+    "testar": "node --test tests/"
   },
   "dependencies": {
     "@animate-ui/react": "2.4.6",

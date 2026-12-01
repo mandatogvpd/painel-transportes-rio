@@ -83,7 +83,9 @@ Para buscar dados no computador é preciso estar logado no Google Cloud
 
 - [Arquitetura e decisões](docs/ARQUITETURA.md)
 - [Fontes de dados](docs/FONTES.md)
-- [Metodologia da landing "Como está a sua linha?"](docs/METODOLOGIA-LANDING.md) (rascunho)
+- [Metodologia da landing "Como está a sua linha?"](docs/METODOLOGIA-LANDING.md) (rascunho).
+  Na branch `landing-diario-do-rio`: dados por linha em `pipeline/src/painel/landing.py` e a
+  camada ao vivo ("ônibus agora") em `functions/`, testada com `npm --prefix site run testar`.
 - [Operação do dia a dia](docs/OPERACAO.md)
 - [Configurar o Google Cloud](docs/CONFIGURAR-GOOGLE-CLOUD.md)
 

@@ -48,4 +48,28 @@ arquivo). Também há uma cópia completa mensal em **Releases**.
 - BigQuery: 1 TB de leitura grátis por mês. Cada execução mostra no resumo quantos GB leu.
 - Cloudflare Pages: cerca de 500 publicações por mês na conta da equipe. O robô publica no
   máximo uma vez por execução, e só quando os dados mudam.
-- GitHub Actions: gratuito em repositório público.
+- Cloudflare, funções (camada ao vivo da landing): no plano gratuito, 100 mil execuções por dia,
+  somando Workers e Pages Functions; arquivos estáticos não contam.
+- GitHub Actions: gratuito em repositório público. Em repositório privado, o plano gratuito da
+  organização dá 2.000 minutos por mês (jobs em Windows contam em dobro; cada job é arredondado
+  para cima). Medido de 25/11 a 01/12/2026, semana de muito desenvolvimento: 415 minutos
+  equivalentes (Verificar 129 + 57 em Windows, robô de dados 68, publicação 50, outros 54). Num mês
+  normal, a estimativa fica entre 450 e 500 minutos (robô diário de 5 a 6 min, publicação com build
+  de cerca de 2 min por envio, Verificar de cerca de 4 min por envio). Um mês de desenvolvimento
+  intenso pode chegar perto dos 2.000.
+
+## Camada ao vivo ("ônibus agora", landing)
+
+O que é: a função `/api/agora?linha=XXX` (pasta `functions/`), que consulta a API de GPS da
+Prefeitura e devolve quantos ônibus da linha mandaram posição nos últimos 5 minutos, por sentido.
+Vai ao ar junto com o site, pelo mesmo fluxo de publicação; não tem senha nem configuração.
+
+- **Conferir se está funcionando:** abrir `https://painel-transportes-rio.pages.dev/api/agora?linha=249`.
+  Deve vir `"situacao":"ok"` e um horário recente em `dado_mais_recente`. "fonte_fora_do_ar" quer
+  dizer que a API da Prefeitura não respondeu (a landing mostra "sem dado agora").
+- **Para o administrador da Cloudflare (opcional):** (1) em Settings → Functions do projeto,
+  escolher o que acontece quando a cota diária acaba; nos dois modos a landing mostra "sem dado
+  agora" e o resto do site segue normal; (2) na semana do lançamento com o Diário do Rio,
+  considerar o plano pago de Workers, que tira o limite diário de 100 mil execuções; (3) acompanhar
+  o número de execuções em Workers & Pages → projeto → Functions.
+- **Teste de acesso a partir da Cloudflare:** ver o código pronto em [FONTES.md](FONTES.md).

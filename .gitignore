@@ -46,3 +46,5 @@ Thumbs.db
 site/.astro/
 site/public/dados/
 *.parquet.tmp
+# Estado local do wrangler (teste das funções com "wrangler pages dev")
+.wrangler/

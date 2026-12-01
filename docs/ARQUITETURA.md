@@ -70,6 +70,21 @@ Formulário de avisos ──► /api/avisos ──► banco na Cloudflare (D1) �
   podemos repassar cada leitor para a Prefeitura. A função consulta uma linha por vez (cerca de
   3 KB por resposta), guarda a resposta por 30 s e devolve só o necessário: contagem por sentido e
   horário do dado.
+- **Arquivos:** `functions/api/agora.js` (a rota, no formato das Pages Functions) e
+  `functions/_lib/agora.js` (as regras). A pasta `functions/` fica na raiz porque o fluxo de
+  publicação roda o `wrangler pages deploy` dali; ela vai ao ar junto com o site, sem passo extra.
+  Testes em `site/tests/funcoes/` (`npm --prefix site run testar`, também no fluxo Verificar).
+- **Proteções:** só aceita códigos de linha da lista do painel (`/dados/landing/indice.json`, lido
+  do próprio site e guardado por 10 minutos); pede os 4 últimos minutos à API em paralelo, com
+  limite de 8 s por chamada; se só parte das chamadas falhar, usa as que responderam.
+- **Teste local, sem conta da Cloudflare:** `bash scripts/construir-site.sh` e depois, na raiz,
+  `npx wrangler@4.168.0 pages dev site/dist` (porta 8788). Em 01/12/2026 a contagem da função
+  bateu com a da API, pela mesma regra, em 3 rodadas (linha 249: 26 ônibus; 804: 10). Ao terminar,
+  feche também os processos `workerd` (no Windows eles continuam abertos). A pasta `.wrangler/`
+  que o teste cria fica fora do Git.
+- **Data de compatibilidade:** sem arquivo de configuração do wrangler, a Cloudflare usa a data
+  padrão. O código só usa recursos estáveis (`fetch`, Cache API, `AbortController`); o
+  administrador pode fixar uma data em Settings → Functions do projeto, se quiser.
 - **Por que uma linha por vez:** um minuto inteiro da API tem 13,5 MB de JSON. No plano gratuito,
   cada execução de função tem cerca de 10 ms de processamento, pouco para ler isso; uma linha cabe.
 - **Cota do plano gratuito:** 100 mil execuções de função por dia, somando Workers e Pages

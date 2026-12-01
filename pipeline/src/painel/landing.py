@@ -532,7 +532,7 @@ def preparar(base: Path) -> dict[str, dict]:
 
     cidade = {
         "periodos": periodos,
-        "linhas": len(linhas),
+        "total_de_linhas": len(linhas),
         "km_pct": km_cidade,
         "ar_pct_com_ar": ar_cidade,
         "embarques_por_dia_onibus": embarques_cidade or None,

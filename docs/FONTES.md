@@ -14,16 +14,25 @@ para listar.
 | `jae_linha_hora_dia` | `rj-smtr.bilhetagem.passageiro_hora` | diária | 10 dias | Demanda, pico, BRT, série histórica |
 | `jae_linha_tipo_dia` | `rj-smtr.bilhetagem.passageiro_hora` | diária | 10 dias | Gratuidade, integração, meios de pagamento |
 | `jae_receita_dia` | `rj-smtr.financeiro.bilhetagem_servico_operador_dia` | diária | 30 dias | Receita das passagens; empresa dos serviços do IQT que o cadastro não resolve |
-| `subsidio_operacao_servico_dia` | `rj-smtr.subsidio.percentual_operacao_faixa_horaria` | diária | 60 dias | Subsídio (quilometragem rodada) |
+| `subsidio_operacao_servico_dia` | `rj-smtr.subsidio.percentual_operacao_faixa_horaria` | diária | 60 dias | Subsídio (quilometragem rodada); landing (km com cada faixa limitada ao planejado, coluna `km_apurada_limitada`) |
 | `subsidio_valor_servico_dia` | `rj-smtr.dashboard_subsidio_sppo.viagens_remuneradas` | diária | 60 dias | Subsídio (valor apurado e glosa) |
 | `autuacoes_servico_dia` | `rj-smtr.monitoramento.autuacao_disciplinar_historico` | diária | 90 dias | Fiscalização, rankings |
 | `viagens_servico_dia` | `rj-smtr.monitoramento.viagem_valida` | diária | 15 dias | Fiscalização, Sistema Rio |
+| `regularidade_servico_dia` | `rj-smtr.planejamento.servico_planejado_faixa_horaria` + `rj-smtr.monitoramento.viagem_valida` | diária (desde 01/09/2026) | 15 dias | Landing: intervalo entre partidas registradas × planejado e partidas planejadas por faixa |
+| `viagens_tipo_servico_dia` | `rj-smtr.dashboard_subsidio_sppo.viagens_remuneradas` | diária (desde 01/09/2026) | 60 dias | Landing: viagens com ar-condicionado (tipo de viagem do subsídio) |
 | `lacres` | `rj-smtr.monitoramento.veiculo_fiscalizacao_lacre` | retrato | — | Fiscalização |
 | `cadastro_servico_operadora` | `rj-smtr.cadastro.servico_operadora` + `operadoras` | retrato | — | Consórcio e empresa de cada linha |
 | `cadastro_servicos` | `rj-smtr.cadastro.servicos` | retrato | — | Coordenadas das estações de BRT |
 | `bairros` | `datario.dados_mestres.bairro` | retrato | — | Filtros de bairro, AP e região |
 
-Todas as fontes diárias começam em 01/10/2024 (início do 4T/2024, linha de base do IQT).
+As fontes diárias começam em 01/10/2024 (início do 4T/2024, linha de base do IQT), exceto as
+fontes da landing, que começam em 01/09/2026 (só precisam da janela de 28 dias).
+
+**Ainda não simuladas no BigQuery (01/12/2026):** `regularidade_servico_dia`,
+`viagens_tipo_servico_dia` e a coluna `km_apurada_limitada`. A conta do robô só entra no Google
+Cloud a partir da `main`, e essas consultas estão na branch `landing-diario-do-rio`. A sintaxe e a
+privacidade são conferidas pelos testes; tipos de coluna (ex.: se `faixa_horaria_inicio` e
+`datetime_partida` são DATETIME), custo e valores reais só na primeira execução.
 
 ## GPS ao vivo: API its.mobilidade.rio (testada em 01/12/2026, ainda não usada no site)
 
@@ -47,6 +56,17 @@ abaixo são de um teste, não números do painel.
 | CORS | **não liberado**: a resposta não traz `Access-Control-Allow-Origin` e o `OPTIONS` devolve 405. O navegador do leitor não consegue chamar a API direto |
 | Termos de uso | não encontrados: a raiz do site devolve 404 e não há `robots.txt` nem licença na especificação. **Pendente:** perguntar à SMTR se há termos e se as posições podem ser exibidas |
 | Cuidados | (1) há veículos com `datetime` de dias ou anos atrás: só vale posição com registro recente; (2) no minuto medido, 248 veículos vieram sem `servico` e 438 sem `sentido`; (3) GPS ligado não quer dizer ônibus em serviço com passageiros, e a API não informa isso; (4) o BRT (fornecedor sonda) vem sem `datetime_servidor` |
+
+**Comportamento visto ao montar a camada ao vivo (01/12/2026, Fase 1)**
+
+- A API espelha os fornecedores com cerca de um minuto de atraso: às 20h23min19s UTC, o minuto das
+  20h22 ainda vinha quase vazio (registro mais recente das 20h22min03s); meio minuto depois, cheio.
+- O mesmo minuto pode vir vazio numa chamada e cheio na seguinte (linha 249, minuto das 20h23: 26
+  veículos, depois 0, depois 26). Por isso a camada ao vivo pede os últimos 4 minutos e junta.
+- Códigos de linha: os mesmos do subsídio e do Jaé, com zeros à esquerda (`006`). O Sistema Rio vem
+  sem o "R" que o Jaé usa (`804`). BRT e VLT também aparecem (`10`, `VLT-Linha 1`). Linhas especiais
+  (`LECD126`, `SP324`, `SVB901`) não trouxeram nenhum veículo no teste; não deu para saber se não
+  estavam rodando ou se usam outro código.
 
 **De onde foi testada**
 
