@@ -109,6 +109,20 @@ Este projeto é público por definição: tudo aqui, inclusive o histórico, pod
 - Cores com significado (ex.: vermelho abaixo de 0,80) sempre acompanhadas de ícone ou texto.
 - Contraste mínimo WCAG AA; o ciano `#00B0F0` só em detalhes, nunca em texto sobre branco.
 
+### Parceria com o Diário do Rio (landing "Como está a sua linha?")
+- Desenvolvimento na branch `landing-diario-do-rio`. Como cada envio para a `main` publica o site,
+  o merge na `main` só acontece com aprovação explícita do gabinete. Trazer a `main` para a branch
+  com frequência (o robô grava nela).
+- Trabalho por fases: ao fim de cada uma, resumir o que foi feito, conferido e não conferido, e
+  esperar aprovação. Métricas em `docs/METODOLOGIA-LANDING.md`.
+- Dados de avisos (leads: nome, telefone, e-mail, linhas, bairro) **nunca** entram no Git, nos
+  registros do robô, nos artefatos do GitHub nem em exemplos. Testes usam dados fictícios
+  (`@example.com`).
+- Posições de GPS não vão para o Git, e não há commit a cada coleta. O navegador do leitor nunca
+  chama a API da Prefeitura direto: passa pela camada de cache.
+- A landing é serviço de informação: nada de pedido de voto, menção a candidatura ou pesquisa
+  eleitoral. Textos e política de privacidade passam pela assessoria jurídica antes de publicar.
+
 ### Segurança e publicação
 - Nunca peça, grave ou cole senhas, tokens ou chaves. O acesso ao Google Cloud é por federação
   de identidade (variáveis `GCP_*` do repositório, que não são segredos).
