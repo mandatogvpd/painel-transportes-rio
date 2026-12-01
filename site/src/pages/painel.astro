@@ -1,0 +1,69 @@
+---
+import Base from "../layouts/Base.astro";
+import Chamada from "../components/Chamada.astro";
+import SituacaoDados from "../components/SituacaoDados.astro";
+import ResumoIQT from "../components/ResumoIQT.astro";
+import AbasInicio from "../components/ilhas/AbasInicio.jsx";
+import PixelCard from "../components/rb/PixelCard.jsx";
+import { grupos } from "../lib/navegacao";
+
+const abas = grupos
+  .filter((g) => g.titulo !== "Início")
+  .flatMap((g) => g.abas.map((a) => ({ href: a.href, rotulo: a.rotulo, resumo: a.resumo, grupo: g.titulo })));
+---
+
+<Base titulo="Painel de Transportes do Rio">
+  <div class="destaque-pixel">
+    <PixelCard
+      client:visible
+      theme="light"
+      colors={["#dbe7f3", "#7fd4f5", "#1b4f8a"]}
+      glowColor="#7fd4f5"
+      shape="square"
+      origin="pointer"
+      gap={6}
+      pixelSize={2}
+      speed={30}
+      spotlight={0.5}
+      glow={0.4}
+      opacity={0.55}
+      fade={0.75}
+      trigger="hover"
+      radius={24}
+      clickPulse={false}
+      intro
+      noFocus
+      className="destaque-pixel__cartao"
+    >
+      <div class="destaque-pixel__conteudo">
+        <span class="selo selo--escuro">Dados abertos · atualizados todos os dias</span>
+        <p class="destaque-pixel__texto">
+          Os dados abertos da Prefeitura do Rio sobre ônibus, BRT, vans, metrô e VLT, num só lugar e
+          explicados para qualquer pessoa: a nota de qualidade de cada linha, onde e quando as
+          pessoas embarcam, quanto dinheiro público vai para cada linha e o que a fiscalização
+          encontrou.
+        </p>
+        <p class="destaque-pixel__acoes">
+          <a class="botao" href="/qualidade/">Ver a nota das linhas</a>
+          <a class="botao botao--claro" href="/sobre-os-dados/">De onde vêm os dados</a>
+        </p>
+      </div>
+    </PixelCard>
+  </div>
+
+  <Chamada rotulo="Como funciona">
+    <p slot="resumo">Números das fontes oficiais da Prefeitura, atualizados automaticamente todo dia.</p>
+    <p>
+      Cada aba diz de quando a quando são os dados. Nada é digitado à mão: um programa (o “robô”) busca,
+      confere e guarda os dados. As siglas estão explicadas no <a href="/glossario/">Glossário</a> e as
+      fontes em <a href="/sobre-os-dados/">Sobre os dados</a>.
+    </p>
+  </Chamada>
+
+  <h2 id="abas">O que dá para ver</h2>
+  <AbasInicio client:visible abas={abas} />
+
+  <ResumoIQT />
+
+  <SituacaoDados />
+</Base>

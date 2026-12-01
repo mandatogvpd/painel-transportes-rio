@@ -1,0 +1,103 @@
+---
+// Moldura da landing "Como está a sua linha?" (parceria com o Diário do Rio): página de entrada
+// para quem não conhece o painel, pensada primeiro para o celular. Sem barra lateral: barra do topo
+// com a logo do Gabinete, o conteúdo em seções e o rodapé com a parceria.
+// Identidade: a logo segue o brandbook; o resto segue o painel (Poppins, marinho, azul, ciano só em
+// detalhes). Cada página tem título, descrição e imagem de compartilhamento com a data do dado.
+import "@fontsource/poppins/400.css";
+import "@fontsource/poppins/500.css";
+import "@fontsource/poppins/600.css";
+import "@fontsource/poppins/700.css";
+import "../styles/global.css";
+import "../styles/landing.css";
+import Logo from "../components/marca/Logo.astro";
+import BarraProgresso from "../components/ilhas/BarraProgresso.jsx";
+import Rodape from "../components/landing/Rodape.astro";
+
+interface Props {
+  /** Título completo da aba do navegador e do compartilhamento. */
+  titulo: string;
+  descricao: string;
+  /** Caminho da imagem de compartilhamento (PNG 1200×630), ex.: /linha/249.png */
+  imagem: string;
+  imagemAlt: string;
+}
+
+const { titulo, descricao, imagem, imagemAlt } = Astro.props;
+const canonico = new URL(Astro.url.pathname, Astro.site);
+const imagemAbsoluta = new URL(imagem, Astro.site);
+---
+
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{titulo}</title>
+    <meta name="description" content={descricao} />
+    <link rel="canonical" href={canonico} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="theme-color" content="#0E2C4F" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:site_name" content="Painel de Transportes do Rio" />
+    <meta property="og:title" content={titulo} />
+    <meta property="og:description" content={descricao} />
+    <meta property="og:url" content={canonico} />
+    <meta property="og:image" content={imagemAbsoluta} />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={imagemAlt} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script is:inline>
+      document.documentElement.classList.add("js");
+    </script>
+  </head>
+  <body class="lp">
+    <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+    <BarraProgresso client:idle />
+
+    <header class="lp-topo">
+      <div class="lp-topo__dentro">
+        <a class="lp-topo__inicio" href="/">
+          <Logo variante="azul" class="lp-topo__logo" />
+          <span class="lp-topo__divisor" aria-hidden="true"></span>
+          <span class="lp-topo__nome">Painel de Transportes do Rio</span>
+        </a>
+        <a class="lp-topo__painel" href="/painel/">Painel completo</a>
+      </div>
+    </header>
+
+    <main id="conteudo" class="lp-conteudo" tabindex="-1">
+      <slot />
+    </main>
+
+    <Rodape />
+
+    <script>
+      import { ligarDicas } from "../lib/dicas";
+      ligarDicas();
+
+      // Entrada suave dos blocos marcados com data-revelar: aparecem (e as barras crescem) quando
+      // chegam na tela, uma vez só. Sem JavaScript ou com "reduzir movimento", ficam como estão.
+      const blocos = document.querySelectorAll<HTMLElement>("[data-revelar]");
+      if (!("IntersectionObserver" in window)) {
+        blocos.forEach((b) => (b.dataset.visivel = ""));
+      } else {
+        const observador = new IntersectionObserver(
+          (entradas) => {
+            for (const e of entradas) {
+              if (!e.isIntersecting) continue;
+              (e.target as HTMLElement).dataset.visivel = "";
+              observador.unobserve(e.target);
+            }
+          },
+          { rootMargin: "0px 0px -12% 0px" },
+        );
+        blocos.forEach((b) => observador.observe(b));
+      }
+    </script>
+  </body>
+</html>

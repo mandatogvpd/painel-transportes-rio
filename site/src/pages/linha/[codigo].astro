@@ -1,0 +1,73 @@
+---
+// Página de cada linha (/linha/249/): a mesma narrativa da página inicial, com o cartão da linha no
+// topo. Cada página tem título, descrição e imagem de compartilhamento (/linha/249.png) com a data
+// do dado, para quem compartilhar o link no WhatsApp ou nas redes.
+import type { GetStaticPaths } from "astro";
+import Landing from "../../layouts/Landing.astro";
+import SplitText from "../../components/rb/SplitText.jsx";
+import BuscaLinha from "../../components/ilhas/BuscaLinha.jsx";
+import CartaoLinha from "../../components/landing/CartaoLinha.astro";
+import ResumoCidade from "../../components/landing/ResumoCidade.astro";
+import RankingsPassos from "../../components/landing/RankingsPassos.astro";
+import Convite from "../../components/landing/Convite.astro";
+import Fechamento from "../../components/landing/Fechamento.astro";
+import { lerLanding, linhasEmOrdem, metaDaLinha, nomeDoSistema, textoDataDoDado } from "../../lib/landing";
+import type { LinhaLanding } from "../../lib/landing";
+
+export const getStaticPaths = (() => {
+  const { dados } = lerLanding();
+  return linhasEmOrdem(dados).map((linha) => ({ params: { codigo: linha.codigo }, props: { linha } }));
+}) satisfies GetStaticPaths;
+
+const { linha } = Astro.props as { linha: LinhaLanding };
+const { dados, cidade, rankings } = lerLanding();
+const meta = metaDaLinha(linha, dados!.periodos);
+const sistema = nomeDoSistema(linha.sistema);
+---
+
+<Landing
+  titulo={`${meta.titulo} · Painel de Transportes do Rio`}
+  descricao={meta.descricao}
+  imagem={meta.imagem}
+  imagemAlt={`${meta.titulo} ${linha.nome ?? ""}. ${textoDataDoDado(linha, dados!.periodos)}.`}
+>
+  <section class="lp-linha" aria-labelledby="linha-titulo">
+    <nav class="lp-trilha" aria-label="Você está em">
+      <a href="/">Como está a sua linha?</a>
+      <span aria-hidden="true">›</span>
+      <span aria-current="page">Linha {linha.codigo}</span>
+    </nav>
+    <div class="lp-linha__cabeca">
+      <div id="linha-titulo">
+        <SplitText
+          client:load
+          tag="h1"
+          text={`Linha ${linha.codigo}`}
+          className="lp-linha__titulo"
+          effect="rise"
+          splitType="chars"
+          delay={30}
+          duration={0.8}
+          trigger="load"
+          textAlign="left"
+          mask
+        />
+      </div>
+      {linha.nome && <p class="lp-linha__nome">{linha.nome}</p>}
+      <p class="lp-linha__meta">
+        {linha.consorcio && <span class="selo">Consórcio {linha.consorcio}</span>}
+        {sistema && <span class="selo selo--contorno">{sistema}</span>}
+        <span class="lp-linha__data">{textoDataDoDado(linha, dados!.periodos)}</span>
+      </p>
+    </div>
+    <div class="lp-linha__outra">
+      <BuscaLinha client:idle rotulo="Ver outra linha" exemplo="Ver outra linha: número ou nome" />
+    </div>
+  </section>
+
+  <CartaoLinha linha={linha} dados={dados!} rankings={rankings} />
+  {cidade && <ResumoCidade cidade={cidade} />}
+  {rankings && <RankingsPassos rankings={rankings} criterios={dados!.criterios} linhaAtual={linha.codigo} />}
+  <Convite />
+  <Fechamento />
+</Landing>

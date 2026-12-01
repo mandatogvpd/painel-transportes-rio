@@ -1,0 +1,144 @@
+// Regras da landing "Como está a sua linha?" usadas no build, nas ilhas e nos testes
+// (site/tests/landing.test.mjs). Sem dependências. Regras em docs/METODOLOGIA-LANDING.md.
+
+export const FUSO = "America/Sao_Paulo"; // horário do Rio
+
+export const TIPOS_DIA = [
+  { chave: "dia_util", rotulo: "Dia útil" },
+  { chave: "sabado", rotulo: "Sábado" },
+  { chave: "domingo", rotulo: "Domingo" },
+];
+
+const nf = (casas) =>
+  new Intl.NumberFormat("pt-BR", { minimumFractionDigits: casas, maximumFractionDigits: casas });
+
+/** 0,912 → "91,2%". */
+export function pct(v, casas = 1) {
+  return typeof v === "number" ? `${nf(casas).format(v * 100)}%` : "—";
+}
+
+/** 12.5 → "12,5"; inteiros sem casas. */
+export function numero(v, casas = 0) {
+  return typeof v === "number" ? nf(casas).format(v) : "—";
+}
+
+/** "2026-11-23" → "23/11/2026"; com `curta`, "23/11". */
+export function dataBR(iso, curta = false) {
+  if (!iso) return "—";
+  const [a, m, d] = String(iso).slice(0, 10).split("-");
+  return curta ? `${d}/${m}` : `${d}/${m}/${a}`;
+}
+
+/** Período "de 27/10 a 23/11/2026" (o ano aparece uma vez quando é o mesmo). */
+export function periodoBR(p) {
+  if (!p) return "sem dado no período";
+  const mesmoAno = String(p.inicio).slice(0, 4) === String(p.fim).slice(0, 4);
+  return `de ${dataBR(p.inicio, mesmoAno)} a ${dataBR(p.fim)}`;
+}
+
+/** "2026T3" → "3º trimestre de 2026". */
+export function trimestreBR(codigo) {
+  if (!codigo) return "—";
+  const [ano, tri] = String(codigo).split("T");
+  return `${tri}º trimestre de ${ano}`;
+}
+
+/** Horário do Rio de um instante ISO: "14:32". */
+export function horaRio(iso) {
+  const ms = Date.parse(iso ?? "");
+  if (!Number.isFinite(ms)) return "—";
+  return new Intl.DateTimeFormat("pt-BR", { timeZone: FUSO, hour: "2-digit", minute: "2-digit" }).format(ms);
+}
+
+/** Minutos desde a meia-noite, no horário do Rio. */
+export function minutosRio(ms) {
+  const partes = new Intl.DateTimeFormat("en-GB", {
+    timeZone: FUSO,
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(ms);
+  const h = Number(partes.find((p) => p.type === "hour")?.value);
+  const m = Number(partes.find((p) => p.type === "minute")?.value);
+  return h * 60 + m;
+}
+
+/**
+ * Tipo de dia pelo dia da semana no Rio. Feriado não é detectado aqui (no calendário da SMTR, ele
+ * segue o quadro de domingo): por isso a tela sempre diz qual quadro está usando.
+ */
+export function tipoDeDiaRio(ms) {
+  const dia = new Intl.DateTimeFormat("en-US", { timeZone: FUSO, weekday: "short" }).format(ms);
+  if (dia === "Sat") return "sabado";
+  if (dia === "Sun") return "domingo";
+  return "dia_util";
+}
+
+const minutos = (hhmm) => {
+  const [h, m] = String(hhmm).split(":").map(Number);
+  return h * 60 + m;
+};
+
+/**
+ * Partidas planejadas na faixa horária que contém `agora` (minutos desde a meia-noite), por sentido.
+ * `planejado` = { tipo_de_dia: { sentido: [[inicio "HH:MM", fim "HH:MM", partidas], ...] } }.
+ * Devolve null quando não há quadro para esse tipo de dia.
+ */
+export function partidasPlanejadasAgora(planejado, tipo, agora) {
+  const quadro = planejado?.[tipo];
+  if (!quadro) return null;
+  const saida = {};
+  for (const [sentido, faixas] of Object.entries(quadro)) {
+    const faixa = faixas.find(([ini, fim]) => {
+      const a = minutos(ini);
+      const b = minutos(fim);
+      return a <= b ? agora >= a && agora <= b : agora >= a || agora <= b; // faixa que vira a meia-noite
+    });
+    if (faixa) saida[sentido] = { inicio: faixa[0], fim: faixa[1], partidas: faixa[2] };
+  }
+  return Object.keys(saida).length ? saida : null;
+}
+
+/** Quantas linhas do ranking têm este valor. */
+function empatadas(ordem, valor) {
+  return ordem.filter((l) => l[4] === valor).length;
+}
+
+/**
+ * Recorte do ranking: os `tamanho` melhores e os `tamanho` piores, sem repetir linha. Com até
+ * `tamanho` linhas, vai tudo numa lista só. Linhas de `ordem`: [posição, código, nome, consórcio,
+ * valor], da melhor para a pior. Se a borda de um recorte cai num empate, avisa quantas empatam.
+ */
+export function recortarRanking(ordem, tamanho) {
+  const n = ordem.length;
+  if (n <= tamanho) return { unica: true, melhores: ordem, piores: [], empateMelhores: null, empatePiores: null };
+  const melhores = ordem.slice(0, tamanho);
+  const quantosPiores = Math.min(tamanho, n - tamanho);
+  const inicioPiores = n - quantosPiores;
+  const piores = ordem.slice(inicioPiores).reverse();
+  // Só há aviso quando o empate esconde linhas (as do meio, que não aparecem em nenhuma lista).
+  const ocultas = inicioPiores > tamanho;
+  const bordaMelhores = ordem[tamanho - 1][4];
+  const empateMelhores =
+    ocultas && ordem[tamanho][4] === bordaMelhores
+      ? { valor: bordaMelhores, quantidade: empatadas(ordem, bordaMelhores) }
+      : null;
+  const bordaPiores = ordem[inicioPiores][4];
+  const empatePiores =
+    ocultas && ordem[inicioPiores - 1][4] === bordaPiores
+      ? { valor: bordaPiores, quantidade: empatadas(ordem, bordaPiores) }
+      : null;
+  return { unica: false, melhores, piores, empateMelhores, empatePiores };
+}
+
+/** Posição de uma linha no ranking, ou null se ela não entrou (sem dado ou sem amostra). */
+export function posicaoNoRanking(ordem, codigo) {
+  const linha = ordem.find((l) => l[1] === codigo);
+  return linha ? { posicao: linha[0], total: ordem.length, valor: linha[4] } : null;
+}
+
+/** Valor do ranking como aparece na tela: porcentagem ou "1,3×" (intervalo registrado ÷ planejado). */
+export function valorDoRanking(chave, valor) {
+  if (typeof valor !== "number") return "—";
+  return chave === "intervalo" ? `${nf(1).format(valor)}×` : pct(valor);
+}

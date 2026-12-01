@@ -1,10 +1,12 @@
 # Metodologia da landing "Como está a sua linha?" (rascunho)
 
-Padrões aprovados pelo gabinete na Fase 0 (01/12/2026) e implementados na Fase 1, na branch
-`landing-diario-do-rio`. Nada disto está no site ainda. Os limites marcados com *(proposta)* são
-escolhas, não dados, e os rankings ainda pedem aprovação final antes de publicar. Detalhes de cada
-fonte em [FONTES.md](FONTES.md); código em `pipeline/src/painel/landing.py` (indicadores do
-histórico) e `functions/_lib/agora.js` (ônibus agora).
+Padrões aprovados pelo gabinete na Fase 0 (01/12/2026), dados na Fase 1 e páginas na Fase 2, na
+branch `landing-diario-do-rio`. Nada disto está no site publicado ainda. Os limites marcados com
+*(proposta)* são escolhas, não dados, e os rankings ainda pedem aprovação final antes de publicar.
+Detalhes de cada fonte em [FONTES.md](FONTES.md); código em `pipeline/src/painel/landing.py`
+(indicadores do histórico), `functions/_lib/agora.js` (ônibus agora) e
+`site/src/lib/landing-comum.js` (regras de exibição). Para o público, a mesma explicação em
+linguagem simples fica na página `/como-calculamos/`.
 
 ## Regras gerais
 
@@ -47,6 +49,12 @@ consórcio vem das viagens, do subsídio ou do IQT.
 - **Comparação com o planejado:** partidas planejadas nesta hora e sentido
   (`planejamento.servico_planejado_faixa_horaria`). A frota planejada por linha não está em
   nenhuma tabela encontrada, por isso não comparamos com "ônibus que deveriam estar rodando".
+  Na tela (Fase 2), as saídas programadas da faixa horária de agora aparecem como informação ao
+  lado, nunca como conta: o tipo de dia vem do dia da semana no horário do Rio, e a frase avisa
+  que em feriado vale o quadro de domingo (o site não sabe quais dias são feriado).
+- **Atualização:** não há atualização automática (cada consulta conta na cota diária de funções
+  da Cloudflare). A consulta é feita ao abrir o cartão; o botão "Atualizar" libera a cada 30 s, o
+  tempo do cache.
 - **Cuidados:** GPS ligado não quer dizer ônibus em serviço; sentido vazio vira "sentido não
   informado"; posições com horário no futuro ou antigo são descartadas.
 
@@ -120,6 +128,9 @@ regularidade (item 3).
   último dia que tem Jaé e calendário.
 - **Fonte:** `jae_linha_hora_dia` (já no histórico).
 - **Amostra mínima:** 14 dias com embarque *(proposta)*.
+- **Na tela:** gráfico de barras por hora, com troca entre dia útil, sábado e domingo; a frase do
+  gráfico traz o total aproximado por dia (soma das médias de cada hora) e a hora com mais
+  embarques.
 - **Cuidados:** embarque não é ocupação. O GPS não mede lotação e o painel não estima passageiros
   dentro do ônibus. Gratuidade sem validação e evasão não aparecem. A palavra "lotação" não é usada.
 
@@ -138,13 +149,20 @@ Em `landing/cidade.json`, cada número com o período:
 - **Quilometragem cumprida e viagens com ar:** todas as linhas somadas (não a média das linhas).
 - **Nota média:** média das notas do último trimestre ponderada pela quilometragem planejada, a
   mesma regra que a SMTR usa para a nota dos consórcios.
-- **Ônibus com GPS agora:** virá da camada ao vivo (Fase 2).
+- **Ônibus com GPS agora (cidade inteira):** ficou de fora na Fase 2. Contar a frota toda exige
+  ler a API inteira (cerca de 13,5 MB por minuto), acima do que uma função do plano gratuito
+  processa. Pode voltar com o plano pago ou com um servidor próprio.
+- Número sem dado não aparece no resumo; a frase "em construção" diz qual falta.
 
 ## Arquivos e o que já tem dado
 
 Gerados no build em `site/public/dados/landing/`: `indice.json` (busca: código, nome, consórcio,
 sistema), `linhas.json` (todos os indicadores por linha, com períodos e critérios), `cidade.json` e
 `rankings.json` (ordem completa de cada ranking, para "Ver dados" e "Baixar CSV").
+
+Páginas geradas a partir deles (Fase 2): `/linha/<código>/` (uma por linha da lista), com título,
+descrição e imagem `/linha/<código>.png` que trazem a data do dado ("Dados até ...": a data mais
+recente entre os indicadores que a linha tem; sem indicador diário, o trimestre da nota).
 
 Em 01/12/2026, com o histórico local: nota (423 linhas), movimento por horário (426) e números da
 cidade já saem. Quilometragem limitada, ar-condicionado, intervalo e as partidas planejadas ficam
@@ -161,6 +179,19 @@ vazios ("em construção") até o robô rodar as consultas novas na `main`.
 Regras *(proposta)*: 10 melhores e 10 piores; critério e período sempre à vista; linha sem dado ou
 sem amostra não entra; empates aparecem como empate; consórcio ao lado do nome da linha; "Ver como
 calculamos", "Ver dados" e "Baixar CSV" no padrão do painel.
+
+Como a Fase 2 mostra (`recortarRanking` em `site/src/lib/landing-comum.js`):
+
+- Com até 10 linhas no ranking, vai tudo numa lista só; com até 20, os "piores" são só as que
+  sobram (nenhuma linha aparece nas duas listas).
+- Linhas empatadas têm a mesma posição (1º, 2º, 2º, 4º). Se o empate cai na borda de uma lista e
+  deixa linhas de fora, a página avisa quantas empatam e aponta o ranking completo.
+- "Ver dados" e "Baixar CSV" trazem as linhas mostradas; o ranking completo sai em
+  `/dados/landing/ranking-<critério>.csv`.
+- Na página de uma linha, cada passo diz a posição dela ("8º lugar entre 374") ou que ela não
+  entrou, e a linha aparece destacada se estiver numa das listas.
+- No ranking de intervalo, a barra é proporcional ao maior valor mostrado (menor é melhor); nos
+  outros, à porcentagem.
 
 ## Outras fontes encontradas (não pedidas no briefing)
 

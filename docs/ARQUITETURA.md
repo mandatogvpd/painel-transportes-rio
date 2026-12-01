@@ -56,15 +56,47 @@ Ver [FONTES.md](FONTES.md).
 
 ## Landing com o Diário do Rio (em desenvolvimento, branch `landing-diario-do-rio`)
 
-Proposta da Fase 0 (01/12/2026), a aprovar. Métricas em [METODOLOGIA-LANDING.md](METODOLOGIA-LANDING.md).
+Fases 0 e 1 aprovadas em 01/12/2026; Fase 2 (páginas) feita na branch, aguardando aprovação.
+Métricas em [METODOLOGIA-LANDING.md](METODOLOGIA-LANDING.md).
 
 ```
 Leitor (celular) ──► site estático (Cloudflare Pages)
-                       │  números do histórico: JSON gerado no build, como hoje
+                       │  /            pergunta, busca, cidade em um minuto, rankings em passos
+                       │  /linha/249/  cartão da linha + o mesmo roteiro (uma página por linha)
+                       │  números do histórico: JSON gerado no build, como no painel
                        └──► /api/agora?linha=X ──► camada de cache (função, 30 s por linha)
                                                      └──► its.mobilidade.rio (uma chamada por linha a cada 30 s, no máximo)
-Formulário de avisos ──► /api/avisos ──► banco na Cloudflare (D1) ──► e-mail de confirmação
+Formulário de contatos (Fase 3) ──► função ──► banco na Cloudflare (D1). Sem envio de e-mails.
 ```
+
+### Páginas (Fase 2)
+
+- **Endereços:** `/` é a landing e a visão geral do painel passou para `/painel/` (as outras abas
+  não mudaram). Cada linha tem `/linha/<código>/` e a imagem de compartilhamento
+  `/linha/<código>.png`; `/linhas/` lista todas (serve também a quem está sem JavaScript) e
+  `/como-calculamos/` explica as regras em linguagem simples.
+- **Tudo estático:** as 433 páginas de linha e as 433 imagens saem no build, a partir de
+  `site/public/dados/landing/*.json` (`src/lib/landing.ts`). Só o "ônibus agora" é consultado na
+  hora. Em 01/12/2026, no computador do gabinete, o build do Astro levou cerca de 40 s e as páginas
+  ficaram com 38 KB (inicial) e 59 KB (linha) de HTML, antes da compressão.
+- **Ilhas React reaproveitadas:** busca (`SeletorLinhas` dentro de `ilhas/BuscaLinha.jsx`, que baixa
+  `indice.json` quando o navegador está livre), gráfico de barras e "Ver dados / Baixar CSV"
+  (`graficos/`), números que contam (`Indicadores`), títulos animados (`rb/`). Novas:
+  `OnibusAgora.jsx`, `MovimentoLinha.jsx` e `Segmentos.jsx` (separado do ranking do painel). Os
+  rankings são HTML estático com as classes do ranking do painel; o recorte (melhores, piores,
+  empates) está em `src/lib/landing-comum.js`, testado em `site/tests/landing.test.mjs`.
+- **Rolagem em passos:** cada ranking é um passo ("Passo 01 de 03"); em tela larga, a lista fica
+  parada ao lado enquanto o texto rola. A entrada suave usa `data-revelar` (um observador no
+  `layouts/Landing.astro`) e respeita "reduzir movimento".
+- **Logo e imagens geradas no build:** `src/lib/marca.js` transforma a logo em curvas a partir da
+  fonte Comfortaa (`@fontsource/comfortaa`, licença OFL) e serve `/marca/*.svg`, `/favicon.svg` e
+  `/apple-touch-icon.png`. `src/lib/compartilhar.js` monta as imagens 1200×630 com o texto em
+  curvas (Poppins) e as converte para PNG com `@resvg/resvg-js`, sem carregar as fontes do sistema
+  (com elas, cada imagem levava cerca de 2 s; sem elas, cerca de 30 ms).
+- **Ranking completo em CSV:** `/dados/landing/ranking-<critério>.csv`, gerado no build (separador
+  `;`, como os outros CSV do painel).
+- **Logo do parceiro:** lugar reservado no rodapé; basta salvar o arquivo em
+  `site/public/parceiros/diario-do-rio.svg` (ou `.png`).
 
 - **Por que a camada de cache:** a API de GPS não libera chamada direta do navegador (CORS), e não
   podemos repassar cada leitor para a Prefeitura. A função consulta uma linha por vez (cerca de
@@ -89,11 +121,13 @@ Formulário de avisos ──► /api/avisos ──► banco na Cloudflare (D1) �
   cada execução de função tem cerca de 10 ms de processamento, pouco para ler isso; uma linha cabe.
 - **Cota do plano gratuito:** 100 mil execuções de função por dia, somando Workers e Pages
   Functions (arquivos estáticos não contam). Um pico vindo do jornal pode passar disso. Por isso o
-  "agora" atualiza a cada 60 s, só com a aba visível, e mostra "sem dado agora" se a função falhar.
-  O plano pago da Cloudflare (Workers Paid) resolve se o pico vier.
+  "agora" não se atualiza sozinho: consulta uma vez ao abrir o cartão e depois só quando a pessoa
+  clica em "Atualizar" (liberado a cada 30 s), e mostra uma mensagem clara se a função falhar. O
+  plano pago da Cloudflare (Workers Paid) resolve se o pico vier.
 - **Histórico e agregados:** no robô diário, como fontes novas. Posições de GPS **nunca** vão para
   o Git, e não há commit a cada coleta (a Cloudflare aceita cerca de 500 publicações por mês).
-- **Avisos (leads):** nunca no Git, nos registros do robô nem nos artefatos do GitHub (Fase 3).
+- **Contatos (leads):** nunca no Git, nos registros do robô nem nos artefatos do GitHub (Fase 3).
+  Decisão de 01/12/2026: só captação, sem envio de e-mails.
 - **Hospedagem:** as funções usam o formato padrão de servidor web (`fetch`), que também roda num
   servidor próprio (VPS) se o gabinete migrar.
 

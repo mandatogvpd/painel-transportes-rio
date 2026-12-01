@@ -1,0 +1,52 @@
+---
+// Rodapé da landing: a parceria com o Diário do Rio, a logo do Gabinete (versão branca, sobre o
+// marinho) e os caminhos para o painel. A logo do Diário do Rio ainda não existe no repositório:
+// quando o arquivo chegar, basta salvá-lo em site/public/parceiros/ com o nome diario-do-rio.svg
+// (ou .png) e ele entra no lugar reservado, sem mudar código.
+import fs from "node:fs";
+import path from "node:path";
+import Logo from "../marca/Logo.astro";
+
+const logoParceiro = ["svg", "png"]
+  .map((ext) => `parceiros/diario-do-rio.${ext}`)
+  .find((arquivo) => fs.existsSync(path.resolve(process.cwd(), "public", arquivo)));
+const ano = new Date().getFullYear();
+---
+
+<footer class="lp-rodape">
+  <div class="lp-rodape__dentro">
+    <div class="lp-rodape__parceria">
+      <p class="lp-rodape__rotulo">Em parceria com</p>
+      <div class="lp-rodape__parceiro">
+        {
+          logoParceiro ? (
+            <img src={`/${logoParceiro}`} alt="Diário do Rio" height="40" />
+          ) : (
+            <span class="lp-rodape__parceiro-nome">Diário do Rio</span>
+          )
+        }
+      </div>
+    </div>
+
+    <div class="lp-rodape__marca">
+      <Logo variante="branca" class="lp-rodape__logo" />
+      <p>
+        Uma iniciativa do Gabinete do Vereador Pedro Duarte (Câmara Municipal do Rio de Janeiro), com
+        os dados abertos da Prefeitura do Rio.
+      </p>
+    </div>
+
+    <nav class="lp-rodape__links" aria-label="Mais do painel">
+      <a href="/painel/">Painel completo</a>
+      <a href="/linhas/">Todas as linhas</a>
+      <a href="/como-calculamos/">Como calculamos</a>
+      <a href="/sobre-os-dados/">De onde vêm os dados</a>
+      <a href="https://github.com/mandatogvpd/painel-transportes-rio">Código e histórico</a>
+    </nav>
+
+    <p class="lp-rodape__nota">
+      Fontes: Secretaria Municipal de Transportes (SMTR), Escritório de Dados e GPS da Prefeitura do
+      Rio. Painel de Transportes do Rio, {ano}.
+    </p>
+  </div>
+</footer>

@@ -1,0 +1,67 @@
+---
+// "A cidade em um minuto": números de toda a cidade, em cartões que contam até o valor (Magic Bento
+// + Count Up, os mesmos do painel). Número sem dado não aparece; a lista "em construção" diz o que
+// ainda falta. Cada número traz o período.
+import Cartoes from "../Cartoes.astro";
+import { compacto, inteiro } from "../../lib/paineis";
+import { numero, pct, periodoBR, trimestreBR } from "../../lib/landing";
+import type { Cidade } from "../../lib/landing";
+
+interface Props {
+  cidade: Cidade;
+}
+const { cidade } = Astro.props;
+const p = cidade.periodos;
+const embarques = cidade.embarques_por_dia_onibus;
+
+const itens = [
+  { valor: inteiro(cidade.total_de_linhas), rotulo: "linhas de ônibus municipais acompanhadas neste painel" },
+  embarques?.dia_util != null && {
+    valor: compacto(embarques.dia_util),
+    rotulo: `embarques em ônibus num dia útil, em média (${periodoBR(p.movimento)})`,
+    dica: `${inteiro(embarques.dia_util)} embarques por dia útil`,
+  },
+  cidade.nota_media_ponderada_km != null && {
+    valor: numero(cidade.nota_media_ponderada_km, 2),
+    rotulo: `nota média das linhas, de 0 a 1 (${trimestreBR(p.nota)}), pesando mais as que rodam mais`,
+  },
+  cidade.km_pct != null && {
+    valor: pct(cidade.km_pct),
+    rotulo: `da quilometragem planejada foi rodada (${periodoBR(p.km)})`,
+  },
+  cidade.ar_pct_com_ar != null && {
+    valor: pct(cidade.ar_pct_com_ar),
+    rotulo: `das viagens foram feitas com ônibus com ar-condicionado (${periodoBR(p.ar)})`,
+  },
+].filter(Boolean) as { valor: string; rotulo: string; dica?: string }[];
+
+const emConstrucao = [
+  cidade.km_pct == null && "quilometragem rodada",
+  cidade.ar_pct_com_ar == null && "viagens com ar-condicionado",
+].filter(Boolean) as string[];
+const fimDeSemana = [
+  embarques?.sabado != null && `${compacto(embarques.sabado)} num sábado`,
+  embarques?.domingo != null && `${compacto(embarques.domingo)} num domingo ou feriado`,
+].filter(Boolean) as string[];
+---
+
+<section class="lp-secao" id="resumo" aria-labelledby="resumo-titulo">
+  <p class="lp-rotulo">A cidade em um minuto</p>
+  <h2 id="resumo-titulo" class="lp-secao__titulo">Como andam os ônibus do Rio</h2>
+  <Cartoes itens={itens} colunas={itens.length >= 4 ? 2 : itens.length} />
+  {
+    fimDeSemana.length > 0 && (
+      <p class="lp-secao__nota">
+        No fim de semana, a média de embarques cai para {fimDeSemana.join(" e ")}.
+      </p>
+    )
+  }
+  {
+    emConstrucao.length > 0 && (
+      <p class="lp-secao__nota">
+        <span class="selo">Em construção</span> {emConstrucao.join(" e ")}: aparecem quando o robô terminar de
+        buscar os dados novos.
+      </p>
+    )
+  }
+</section>

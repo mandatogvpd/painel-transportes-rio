@@ -67,3 +67,21 @@ Vai ao ar junto com o site, pelo mesmo fluxo de publicação; não tem senha nem
   considerar o plano pago de Workers, que tira o limite diário de 100 mil execuções; (3) acompanhar
   o número de execuções em Workers & Pages → projeto → Functions.
 - **Teste de acesso a partir da Cloudflare:** ver o código pronto em [FONTES.md](FONTES.md).
+- **Cota:** cada leitor gasta uma execução ao abrir o cartão de uma linha e mais uma a cada clique em
+  "Atualizar" (liberado a cada 30 s). Não há atualização automática.
+
+## Landing "Como está a sua linha?" (páginas)
+
+- **Onde fica:** `/` (busca), `/linha/<código>/` (cartão de cada linha), `/linhas/` (lista) e
+  `/como-calculamos/` (regras). O painel completo continua em `/painel/` e nas abas de sempre.
+- **Atualização:** as páginas e as imagens de compartilhamento são refeitas a cada publicação, com
+  os dados do robô. Uma linha nova na lista ganha página sozinha; uma linha que sai da lista deixa
+  de ter página (o link antigo cai na página "não encontrada").
+- **Logo do Diário do Rio:** salvar o arquivo em `site/public/parceiros/diario-do-rio.svg` (ou
+  `.png`) e publicar. Até lá, o rodapé mostra o nome do jornal num espaço reservado.
+- **"Em construção" nos cartões e nos rankings:** quilometragem, intervalo e ar-condicionado só
+  aparecem depois que o robô rodar as consultas novas na `main` (o acesso ao BigQuery só funciona
+  a partir dela).
+- **Conferir uma imagem de compartilhamento:** abrir `https://painel-transportes-rio.pages.dev/linha/249.png`.
+  As redes sociais guardam a imagem por um tempo; para forçar a atualização, use a ferramenta de
+  depuração de cada rede.

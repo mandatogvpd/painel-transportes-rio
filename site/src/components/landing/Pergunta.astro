@@ -1,0 +1,67 @@
+---
+// Abertura da landing: a pergunta do cidadão, a busca por número ou nome e os atalhos para o resumo
+// da cidade e para os rankings. Sem sigla nesta primeira dobra.
+import SplitText from "../rb/SplitText.jsx";
+import BlurText from "../rb/BlurText.jsx";
+import BuscaLinha from "../ilhas/BuscaLinha.jsx";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { ArrowDown01Icon, RankingIcon, Route01Icon } from "@hugeicons/core-free-icons";
+
+interface Props {
+  totalDeLinhas: number | null;
+}
+const { totalDeLinhas } = Astro.props;
+---
+
+<section class="lp-pergunta" aria-labelledby="pergunta-titulo">
+  <p class="lp-rotulo">Painel de Transportes do Rio</p>
+  <div id="pergunta-titulo">
+    <SplitText
+      client:load
+      tag="h1"
+      text="Como está a sua linha?"
+      className="lp-pergunta__titulo"
+      effect="rise"
+      splitType="chars"
+      delay={28}
+      duration={0.9}
+      trigger="load"
+      textAlign="center"
+      mask
+    />
+  </div>
+  <BlurText
+    client:load
+    text="Busque o número ou o nome da sua linha de ônibus e veja os dados oficiais da Prefeitura do Rio, atualizados todos os dias."
+    className="lp-pergunta__texto"
+    animateBy="words"
+    direction="top"
+    trigger="load"
+    delay={35}
+    stepDuration={0.3}
+    blur={8}
+    distance={10}
+  />
+  <div class="lp-pergunta__busca">
+    <BuscaLinha client:load />
+    <noscript>
+      <p class="lp-pergunta__sem-js">
+        A busca precisa de JavaScript. <a href="/linhas/">Veja a lista de todas as linhas</a>.
+      </p>
+    </noscript>
+  </div>
+  <nav class="lp-pergunta__atalhos" aria-label="Atalhos">
+    <a href="#resumo">
+      <HugeiconsIcon icon={ArrowDown01Icon} size={16} strokeWidth={2} aria-hidden="true" />
+      A cidade em um minuto
+    </a>
+    <a href="#rankings">
+      <HugeiconsIcon icon={RankingIcon} size={16} strokeWidth={1.8} aria-hidden="true" />
+      Melhores e piores linhas
+    </a>
+    <a href="/linhas/">
+      <HugeiconsIcon icon={Route01Icon} size={16} strokeWidth={1.8} aria-hidden="true" />
+      {totalDeLinhas ? `Todas as ${totalDeLinhas} linhas` : "Todas as linhas"}
+    </a>
+  </nav>
+</section>

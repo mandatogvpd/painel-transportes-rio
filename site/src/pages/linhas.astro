@@ -1,0 +1,51 @@
+---
+// Todas as linhas da landing, em ordem de código, cada uma com o link para o seu cartão. Serve a
+// quem prefere procurar numa lista e a quem está sem JavaScript (a busca precisa dele).
+import Landing from "../layouts/Landing.astro";
+import BuscaLinha from "../components/ilhas/BuscaLinha.jsx";
+import { lerLanding, linhasEmOrdem, textoDataDoDado } from "../lib/landing";
+import { numero } from "../lib/landing-comum.js";
+
+const { dados } = lerLanding();
+const linhas = linhasEmOrdem(dados);
+const data = textoDataDoDado(null, dados?.periodos ?? null);
+---
+
+<Landing
+  titulo="Todas as linhas · Como está a sua linha? · Painel de Transportes do Rio"
+  descricao={`As ${numero(linhas.length)} linhas de ônibus municipais do Rio acompanhadas pelo painel, com o cartão de cada uma. ${data}.`}
+  imagem="/compartilhar.png"
+  imagemAlt={`Como está a sua linha? Painel de Transportes do Rio. ${data}.`}
+>
+  <section class="lp-linha" aria-labelledby="linhas-titulo">
+    <nav class="lp-trilha" aria-label="Você está em">
+      <a href="/">Como está a sua linha?</a>
+      <span aria-hidden="true">›</span>
+      <span aria-current="page">Todas as linhas</span>
+    </nav>
+    <h1 id="linhas-titulo" class="lp-linha__titulo">Todas as linhas</h1>
+    <p class="lp-secao__intro">
+      {numero(linhas.length)} linhas de ônibus municipais que a Prefeitura acompanha, em ordem de número.
+      Fora desta lista: BRT, VLT, metrô, vans e as linhas que só aparecem no sistema de pagamento.
+    </p>
+    <div class="lp-linha__outra">
+      <BuscaLinha client:idle rotulo="Buscar linha" exemplo="Número ou nome da linha" />
+    </div>
+  </section>
+
+  <section class="lp-secao" aria-label="Lista de linhas">
+    <ul class="lista-linhas">
+      {
+        linhas.map((l) => (
+          <li>
+            <a href={`/linha/${l.codigo}/`}>
+              <strong>{l.codigo}</strong>
+              <span>{l.nome ?? "Nome não informado"}</span>
+              {l.consorcio && <small>{l.consorcio}</small>}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+</Landing>

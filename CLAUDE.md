@@ -72,7 +72,9 @@ O repositório continua público (decisão do gabinete em 01/12/2026: "estamos u
 - **Exceção: camada de uso interno** (pedido do gabinete, nov/2026). As consultas de
   `pipeline/src/painel/consultas_internas/` leem placa e permissão dos veículos de transporte
   público para a fiscalização. Por decisão do gabinete (01/12/2026: "são dados de transporte
-  público"), **a pasta `dados-sensiveis/` sobe normalmente para o GitHub, sem erros**: ela não está
+  público"; reforçada no mesmo dia: os dados internos ficam na pasta pública porque são necessários
+  para a fiscalização completa e já podem ser encontrados normalmente),
+  **a pasta `dados-sensiveis/` sobe normalmente para o GitHub, sem erros**: ela não está
   no `.gitignore` e nenhum teste ou fluxo barra o envio (os arquivos são JSON; planilhas `.csv` e
   `.xlsx` continuam ignoradas em todo o repositório). O repositório é público, então esses
   arquivos também são. O site publicado continua **sem** essa camada: o build da publicação não
@@ -108,7 +110,10 @@ O repositório continua público (decisão do gabinete em 01/12/2026: "estamos u
 
 ### Código
 - Antes de enviar: `uv run ruff check . && uv run ruff format --check . && uv run pytest`
-  (dentro de `pipeline/`) e `bash scripts/construir-site.sh && npm --prefix site run conferir`.
+  (dentro de `pipeline/`) e `bash scripts/construir-site.sh && npm --prefix site run conferir`
+  `&& npm --prefix site run testar`.
+- Arquivos lidos ou gravados em Python levam `encoding="utf-8"` (no Windows, o padrão é outro e os
+  acentos quebram).
 - O fluxo **Verificar** precisa ficar verde. O robô de dados também grava na `main` (só em `dados/`),
   por isso, antes de enviar, sempre `git pull`.
 - Textos do site são rascunho até alguém do gabinete revisar.
@@ -128,6 +133,16 @@ O repositório continua público (decisão do gabinete em 01/12/2026: "estamos u
   chama a API da Prefeitura direto: passa pela camada de cache.
 - A landing é serviço de informação: nada de pedido de voto, menção a candidatura ou pesquisa
   eleitoral. Textos e política de privacidade passam pela assessoria jurídica antes de publicar.
+- Endereços: `/` é a landing, `/painel/` é a visão geral do painel, `/linha/<código>/` é o cartão
+  de cada linha (com imagem de compartilhamento `/linha/<código>.png`, gerada no build com a data
+  do dado), `/linhas/` lista todas e `/como-calculamos/` explica as regras.
+- Logo do Gabinete: sempre pelo componente `site/src/components/marca/Logo.astro` (curvas geradas de
+  `src/lib/marca.js`, conforme o brandbook). Nunca separar "pedro" e "duarte" nem colorir "duarte"
+  de ciano. A logo do Diário do Rio entra em `site/public/parceiros/diario-do-rio.svg` (ou `.png`).
+- Formulário de contatos (Fase 3), decisões de 01/12/2026: **não haverá envio de e-mails**, só a
+  captação dos contatos (sem confirmação por e-mail); e-mail volta a ser opcional; o contato para
+  pedidos de acesso e exclusão de dados (LGPD) é `equipemob.pd2026@gmail.com`, a confirmar pela
+  assessoria jurídica.
 
 ### Segurança e publicação
 - Nunca peça, grave ou cole senhas, tokens ou chaves. O acesso ao Google Cloud é por federação

@@ -7,6 +7,7 @@ import {
   Building03Icon,
   Bus01Icon,
   Bus03Icon,
+  Calculator01Icon,
   DatabaseIcon,
   FireIcon,
   Home01Icon,
@@ -20,7 +21,7 @@ import {
 } from "@hugeicons/core-free-icons";
 
 export const ICONE_ABA: Record<string, unknown> = {
-  "/": Home01Icon,
+  "/painel/": Home01Icon,
   "/qualidade/": StarIcon,
   "/consorcios/": Building03Icon,
   "/rankings/": RankingIcon,
@@ -34,6 +35,7 @@ export const ICONE_ABA: Record<string, unknown> = {
   "/frota/": Bus01Icon,
   "/glossario/": BookOpen01Icon,
   "/sobre-os-dados/": DatabaseIcon,
+  "/como-calculamos/": Calculator01Icon,
 };
 
 export const ICONE_GRUPO: Record<string, unknown> = {

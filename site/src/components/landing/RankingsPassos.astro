@@ -1,0 +1,204 @@
+---
+// Rankings em passos ("Passo 01 de 03"): intervalo entre ônibus, quilometragem cumprida e
+// ar-condicionado. Em tela larga, a lista fica parada ao lado enquanto o texto do passo rola; no
+// celular, texto e lista vêm um embaixo do outro. Critério, período e amostra mínima sempre à vista;
+// linha sem dado ou sem amostra não entra; empates têm a mesma posição e, se um empate esconde
+// linhas na borda da lista, a página avisa. "Ver dados" e "Baixar CSV" no padrão do painel, e o
+// ranking completo em CSV. Critérios em docs/METODOLOGIA-LANDING.md (aprovar antes de publicar).
+import { HugeiconsIcon } from "@hugeicons/react";
+import { ArrowRight01Icon, Download04Icon } from "@hugeicons/core-free-icons";
+import PainelDados from "../graficos/PainelDados.jsx";
+import { periodoBR } from "../../lib/landing";
+import type { ChaveRanking, Criterios, Rankings } from "../../lib/landing";
+import { numero, posicaoNoRanking, recortarRanking, valorDoRanking } from "../../lib/landing-comum.js";
+import type { LinhaRanking } from "../../lib/landing-comum.js";
+
+interface Props {
+  rankings: Rankings;
+  criterios: Criterios;
+  /** Código da linha da página (destacada nas listas), ou nada na página inicial. */
+  linhaAtual?: string;
+}
+const { rankings, criterios, linhaAtual } = Astro.props;
+
+const pico = `${criterios.pico_manha[0]}h às ${criterios.pico_manha[1] - 1}h59`;
+const PASSOS: { chave: ChaveRanking; titulo: string; texto: string; melhorQuando: string }[] = [
+  {
+    chave: "intervalo",
+    titulo: "Intervalo entre ônibus no pico da manhã",
+    texto: `Nos dias úteis, das ${pico}, quanto o intervalo entre as saídas registradas ficou maior ou menor que o programado. 1,0× é igual ao programado; 2,0× é o dobro da espera.`,
+    melhorQuando: "Quanto menor, melhor",
+  },
+  {
+    chave: "cumprimento",
+    titulo: "Quilometragem cumprida",
+    texto:
+      "Quanto da quilometragem planejada a linha rodou. Cada faixa horária conta no máximo 100%, para que a sobra numa hora não esconda a falta em outra.",
+    melhorQuando: "Quanto maior, melhor",
+  },
+  {
+    chave: "ar",
+    titulo: "Viagens com ar-condicionado",
+    texto:
+      "Das viagens apuradas pela Prefeitura, quantas foram feitas com ônibus com ar-condicionado no cadastro e sem multa pelo ar.",
+    melhorQuando: "Quanto maior, melhor",
+  },
+];
+
+const passos = PASSOS.map((p, i) => {
+  const r = rankings[p.chave];
+  const recorte = recortarRanking(r.ordem, r.tamanho);
+  const mostradas = [...recorte.melhores, ...recorte.piores];
+  // Barras: porcentagem até 100%; no intervalo, proporcional ao maior valor mostrado.
+  const maior = Math.max(...mostradas.map((l) => l[4]), 1e-9);
+  const largura = (v: number) => (p.chave === "intervalo" ? v / maior : Math.min(1, v));
+  const sua = linhaAtual ? posicaoNoRanking(r.ordem, linhaAtual) : null;
+  return {
+    ...p,
+    r,
+    recorte,
+    largura,
+    sua,
+    numero: String(i + 1).padStart(2, "0"),
+    tabela: mostradas.map((l) => [`${l[0]}º`, l[1], l[2] ?? "—", l[3] ?? "—", valorDoRanking(p.chave, l[4])]),
+  };
+});
+const total = String(passos.length).padStart(2, "0");
+
+const nomeDaLinha = (l: LinhaRanking) => [l[2], l[3]].filter(Boolean).join(" · ");
+---
+
+<section class="lp-secao passos" id="rankings" aria-labelledby="rankings-titulo">
+  <p class="lp-rotulo">Rankings</p>
+  <h2 id="rankings-titulo" class="lp-secao__titulo">As melhores e as piores linhas</h2>
+  <p class="lp-secao__intro">
+    Três comparações, uma de cada vez. Toda lista mostra o critério, o período e a amostra mínima:
+    linha sem dado suficiente fica de fora. Escolha uma linha da lista para ver o cartão dela.
+  </p>
+
+  {
+    passos.map((p) => (
+      <article
+        class:list={["passo", { "passo--vazio": p.r.ordem.length === 0 }]}
+        id={`ranking-${p.chave}`}
+        aria-labelledby={`passo-${p.chave}`}
+        data-revelar
+      >
+        <div class="passo__texto">
+          <p class="passo__contador">
+            Passo {p.numero} <span>de {total}</span>
+          </p>
+          <h3 class="passo__titulo" id={`passo-${p.chave}`}>
+            {p.titulo}
+          </h3>
+          <p class="passo__explicacao">{p.texto}</p>
+          <dl class="passo__ficha">
+            <div>
+              <dt>Critério</dt>
+              <dd>{p.r.criterio}</dd>
+            </div>
+            <div>
+              <dt>Período</dt>
+              <dd>{p.r.periodo ? periodoBR(p.r.periodo) : "em construção"}</dd>
+            </div>
+            <div>
+              <dt>Amostra mínima</dt>
+              <dd>{p.r.amostra_minima}</dd>
+            </div>
+            {p.r.ordem.length > 0 && (
+              <div>
+                <dt>Linhas no ranking</dt>
+                <dd>{numero(p.r.linhas_ranqueadas)}</dd>
+              </div>
+            )}
+          </dl>
+          {p.sua && (
+            <p class="passo__sua">
+              A linha {linhaAtual} está em <strong>{p.sua.posicao}º lugar</strong> entre {numero(p.sua.total)}, com{" "}
+              {valorDoRanking(p.chave, p.sua.valor)}.
+            </p>
+          )}
+          {linhaAtual && !p.sua && p.r.ordem.length > 0 && (
+            <p class="passo__sua">A linha {linhaAtual} não entrou neste ranking (sem dado ou sem a amostra mínima).</p>
+          )}
+          <a class="bloco__link" href="/como-calculamos/#rankings">
+            Ver como calculamos
+            <HugeiconsIcon icon={ArrowRight01Icon} size={15} strokeWidth={2} aria-hidden="true" />
+          </a>
+        </div>
+
+        <div class="passo__visual">
+          {p.r.ordem.length === 0 ? (
+            <div class="passo__vazio">
+              <span class="selo">Em construção</span>
+              <p>
+                Este ranking aparece quando o robô terminar de buscar os dados novos da Prefeitura. Até lá,
+                nenhuma linha é ranqueada.
+              </p>
+            </div>
+          ) : (
+            <>
+              <p class="passo__melhor">{p.melhorQuando}</p>
+              <div class:list={["passo__listas", { "passo__listas--unica": p.recorte.unica }]}>
+                {[
+                  { titulo: p.recorte.unica ? `Todas as ${p.recorte.melhores.length} linhas` : `${p.recorte.melhores.length} melhores`, lista: p.recorte.melhores, lado: "melhores", empate: p.recorte.empateMelhores },
+                  { titulo: `${p.recorte.piores.length} piores`, lista: p.recorte.piores, lado: "piores", empate: p.recorte.empatePiores },
+                ]
+                  .filter((g) => g.lista.length > 0)
+                  .map((g) => (
+                    <section class="ranking__lista">
+                      <h4 class="ranking__titulo">
+                        <span class={`ranking__marca ranking__marca--${g.lado}`} aria-hidden="true" />
+                        {g.titulo}
+                      </h4>
+                      <ol class="ranking__itens">
+                        {g.lista.map((l) => (
+                          <li>
+                            <a
+                              class="ranking__item"
+                              href={`/linha/${l[1]}/`}
+                              aria-current={l[1] === linhaAtual ? "true" : undefined}
+                            >
+                              <span class="ranking__pos">{l[0]}º</span>
+                              <span class="ranking__nome">
+                                <strong>{l[1]}</strong>
+                                <span>{nomeDaLinha(l)}</span>
+                              </span>
+                              <span class="ranking__trilho" aria-hidden="true">
+                                <span
+                                  class:list={["ranking__barra", { "ranking__barra--alerta": g.lado === "piores" }]}
+                                  style={`--valor: ${p.largura(l[4])}`}
+                                />
+                              </span>
+                              <span class="ranking__valor">{valorDoRanking(p.chave, l[4])}</span>
+                            </a>
+                          </li>
+                        ))}
+                      </ol>
+                      {g.empate && (
+                        <p class="nota-de-rodape">
+                          {numero(g.empate.quantidade)} linhas empatam com {valorDoRanking(p.chave, g.empate.valor)}; nem
+                          todas cabem na lista. Veja todas no ranking completo.
+                        </p>
+                      )}
+                    </section>
+                  ))}
+              </div>
+              <PainelDados
+                client:visible
+                titulo={`Ranking: ${p.titulo.toLowerCase()} (${periodoBR(p.r.periodo)})`}
+                colunas={["Posição", "Linha", "Nome", "Consórcio", "Valor"]}
+                linhas={p.tabela}
+                alinhar={["esq", "esq", "esq", "esq", "dir"]}
+              />
+              <a class="passo__completo" href={`/dados/landing/ranking-${p.chave}.csv`} download>
+                <HugeiconsIcon icon={Download04Icon} size={15} strokeWidth={1.8} aria-hidden="true" />
+                Ranking completo ({numero(p.r.linhas_ranqueadas)} linhas, CSV)
+              </a>
+            </>
+          )}
+        </div>
+      </article>
+    ))
+  }
+</section>

@@ -1,0 +1,124 @@
+---
+// Como a landing "Como está a sua linha?" calcula cada número e os rankings, em linguagem simples.
+// Versão completa (com tabelas e colunas de cada fonte): docs/METODOLOGIA-LANDING.md. Os limites
+// (dias, amostras, horário de pico) vêm do arquivo gerado pelo robô, não são digitados aqui.
+import Base from "../layouts/Base.astro";
+import Chamada from "../components/Chamada.astro";
+import { lerLanding, periodoBR, trimestreBR } from "../lib/landing";
+import { CACHE_SEGUNDOS, JANELA_MINUTOS } from "../../../functions/_lib/agora.js";
+
+const { dados, rankings } = lerLanding();
+const c = dados?.criterios;
+const p = dados?.periodos;
+const pico = c ? `${c.pico_manha[0]}h às ${c.pico_manha[1] - 1}h59` : "pico da manhã";
+const dias = c?.dias ?? "—";
+const tamanho = rankings?.intervalo.tamanho ?? "—";
+---
+
+<Base titulo="Como calculamos">
+  <Chamada rotulo="Rascunho">
+    <p>
+      Estas regras valem para a página “Como está a sua linha?”. São um rascunho para revisão do
+      gabinete: os limites marcados como proposta podem mudar antes da publicação.
+    </p>
+  </Chamada>
+
+  <h2 id="regras-gerais">Regras gerais</h2>
+  <ul>
+    <li>Todo número sai dos dados abertos da Prefeitura do Rio, buscados todo dia por um programa (o “robô”), ou do GPS da Prefeitura, consultado na hora. Nada é estimado nem digitado.</li>
+    <li>Cada número mostra o período a que se refere. Sem dado, a página diz “em construção” ou “sem dado agora”.</li>
+    <li>Linha sem a amostra mínima mostra “dados insuficientes” e não entra nos rankings.</li>
+    <li>Entram as linhas de ônibus municipais que a Prefeitura acompanha nos últimos {dias} dias. BRT, VLT, metrô e vans ficam de fora desta página.</li>
+  </ul>
+
+  <h2 id="onibus-agora">Ônibus agora</h2>
+  <p>
+    Quantos ônibus diferentes mandaram sinal de GPS informando esta linha nos últimos
+    {JANELA_MINUTOS} minutos, separados pelo sentido da posição mais recente de cada um. O site
+    pergunta ao GPS da Prefeitura por meio de uma camada própria, que guarda a resposta por
+    {CACHE_SEGUNDOS} segundos e devolve só a contagem: nenhuma posição nem número de ônibus.
+  </p>
+  <p>
+    GPS ligado não quer dizer que o ônibus está levando passageiros. Quando parte do GPS está fora do
+    ar ou atrasada, a página diz “sem dado agora” em vez de mostrar uma contagem baixa. Quando houver,
+    a página mostra junto as saídas programadas para a faixa horária, que são outra medida.
+  </p>
+
+  <h2 id="como-e-como-deveria">Como é × como deveria</h2>
+  <h3 id="quilometragem">Quilometragem rodada</h3>
+  <p>
+    Quilometragem que a linha rodou dividida pela quilometragem planejada, somando todas as faixas
+    horárias e os dois sentidos, nos últimos {dias} dias com apuração. Cada faixa conta no máximo
+    100% (proposta): assim, ônibus a mais numa hora não escondem a falta em outra. Junto, quantas
+    faixas ficaram em 60% ou menos, a regra de penalidade da Prefeitura.
+  </p>
+  <p>
+    Fonte: apuração do subsídio da Prefeitura, que chega com cerca de uma semana de atraso e só cobre
+    as linhas do sistema atual. Amostra mínima: {c?.dias_minimos ?? "—"} dias com apuração (proposta).
+    {p?.km ? ` Período atual: ${periodoBR(p.km)}.` : " Em construção."}
+  </p>
+  <h3 id="intervalo">Intervalo entre ônibus</h3>
+  <p>
+    Tempo entre duas saídas seguidas no mesmo sentido, comparado com o intervalo programado, nos
+    dias úteis, nas faixas que começam das {pico} (proposta). O valor de cada sentido é a mediana
+    das medianas de cada dia. Só entram faixas com intervalo programado de até
+    {c?.intervalo_planejado_maximo_min ?? "—"} minutos, e cada sentido precisa de pelo menos
+    {c?.intervalos_minimos ?? "—"} intervalos no período (proposta).
+  </p>
+  <p>
+    É o intervalo entre saídas registradas pelo GPS, não o tempo de espera no ponto: viagem que o GPS
+    não reconheceu aumenta o intervalo. Por isso a página não fala em pontualidade: as linhas de
+    ônibus funcionam por intervalo, sem horário fixo em cada ponto.
+    {p?.intervalo ? ` Período atual: ${periodoBR(p.intervalo)}.` : " Em construção."}
+  </p>
+
+  <h2 id="ar-condicionado">Ar-condicionado</h2>
+  <p>
+    Das viagens apuradas da linha, a parte que a Prefeitura classificou como feita por ônibus
+    “licenciado com ar e não autuado”, nos últimos {dias} dias. As outras viagens aparecem em três
+    grupos: ar com problema (com multa pelo ar ou ar inoperante), sem ar e outras. A conta não usa
+    placa nem número de ônibus. Amostra mínima: {c?.viagens_minimas_ar ?? "—"} viagens (proposta).
+    {p?.ar ? ` Período atual: ${periodoBR(p.ar)}.` : " Em construção."}
+  </p>
+
+  <h2 id="movimento">Movimento por horário</h2>
+  <p>
+    Média de embarques registrados nos validadores (cartão ou celular) em cada hora, em cada tipo de
+    dia, nos últimos {dias} dias. O tipo de dia segue o calendário da Prefeitura: feriado conta como
+    domingo e ponto facultativo fica de fora. Amostra mínima: {c?.dias_minimos ?? "—"} dias com
+    embarque (proposta). {p?.movimento ? ` Período atual: ${periodoBR(p.movimento)}.` : ""}
+  </p>
+  <p>
+    Embarque não é lotação: o GPS não mede quantas pessoas estão no ônibus e o painel não estima
+    isso. Gratuidades sem validação também não aparecem.
+  </p>
+
+  <h2 id="nota">Nota da Prefeitura</h2>
+  <p>
+    A nota de qualidade que a Prefeitura dá a cada linha a cada trimestre, de 0 a 1 (o Índice de
+    Qualidade de Transportes, IQT, explicado no <a href="/glossario/">Glossário</a>). A página mostra a
+    do último trimestre publicado{p?.nota ? ` (${trimestreBR(p.nota)})` : ""}. A média da cidade pesa
+    mais as linhas que rodam mais, a mesma regra que a Prefeitura usa para os consórcios.
+  </p>
+
+  <h2 id="rankings">Rankings</h2>
+  <ul>
+    <li><strong>Intervalo:</strong> intervalo registrado ÷ programado no pico da manhã dos dias úteis, média dos sentidos. Quanto menor, melhor; abaixo de 1, saíram mais ônibus que o programado.</li>
+    <li><strong>Quilometragem cumprida:</strong> parte da quilometragem planejada que foi rodada, com cada faixa limitada a 100%. Quanto maior, melhor.</li>
+    <li><strong>Ar-condicionado:</strong> parte das viagens feitas com ônibus com ar e sem multa pelo ar. Quanto maior, melhor.</li>
+  </ul>
+  <p>
+    Cada ranking mostra as {tamanho} melhores e as {tamanho} piores linhas, com o critério, o período e a amostra
+    mínima à vista. Linha sem dado ou sem amostra não entra. Linhas com o mesmo valor ficam na mesma
+    posição (empate) e, se o empate esconde linhas na borda da lista, a página avisa. O ranking
+    completo pode ser baixado em CSV. Os critérios são uma proposta e precisam de aprovação do
+    gabinete antes da publicação.
+  </p>
+
+  <h2 id="limites">O que esta página não mede</h2>
+  <ul>
+    <li>Lotação: os dados abertos não dizem quantas pessoas estão dentro do ônibus.</li>
+    <li>Pontualidade: as linhas não têm horário fixo em cada ponto.</li>
+    <li>Ônibus que deveriam estar rodando agora: a frota programada por linha não está nos dados abertos.</li>
+  </ul>
+</Base>

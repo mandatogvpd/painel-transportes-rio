@@ -10,7 +10,8 @@ import "@fontsource/poppins/600.css";
 import "@fontsource/poppins/700.css";
 import "../styles/global.css";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { GithubIcon, Search01Icon, DatabaseIcon, SidebarLeftIcon } from "@hugeicons/core-free-icons";
+import { Bus01Icon, GithubIcon, Search01Icon, DatabaseIcon, SidebarLeftIcon } from "@hugeicons/core-free-icons";
+import Logo from "../components/marca/Logo.astro";
 import { grupos, abaAtual, todasAsAbas } from "../lib/navegacao";
 import { ICONE_ABA } from "../lib/icones";
 import MenuNavegacao from "../components/ilhas/MenuNavegacao.jsx";
@@ -28,7 +29,7 @@ const { titulo, descricao } = Astro.props;
 const atual = abaAtual(Astro.url.pathname);
 const grupoAtual = grupos.find((g) => g.abas.some((a) => a.href === atual?.href));
 const nomeSite = "Painel de Transportes do Rio";
-const ehInicio = atual?.href === "/";
+const ehInicio = atual?.href === "/painel/";
 const tituloCompleto = titulo === nomeSite ? nomeSite : `${titulo} · ${nomeSite}`;
 const resumo =
   descricao ??
@@ -56,6 +57,7 @@ const irmas = ehInicio
     <meta name="description" content={resumo} />
     <link rel="canonical" href={canonico} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="theme-color" content="#0E2C4F" />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="pt_BR" />
@@ -90,7 +92,7 @@ const irmas = ehInicio
         <HugeiconsIcon icon={SidebarLeftIcon} size={20} strokeWidth={1.8} />
       </button>
 
-      <a class="marca" href="/">
+      <a class="marca" href="/painel/">
         <span class="marca__gabinete">Gabinete do Vereador Pedro Duarte</span>
         <span class="marca__titulo">
           <GradientText client:idle colors={CORES_MARCA} animationSpeed={10} variant="flow" scale={2}>
@@ -143,6 +145,10 @@ const irmas = ehInicio
         }
 
         <div class="lateral__rodape">
+          <a class="lateral__link" href="/">
+            <HugeiconsIcon icon={Bus01Icon} size={16} strokeWidth={1.8} />
+            Como está a sua linha?
+          </a>
           <a class="lateral__link" href="/sobre-os-dados/">
             <HugeiconsIcon icon={DatabaseIcon} size={16} strokeWidth={1.8} />
             De onde vêm os dados
@@ -162,7 +168,7 @@ const irmas = ehInicio
               <nav class="trilha" aria-label="Você está em">
                 <ol>
                   <li>
-                    <a href="/">Painel</a>
+                    <a href="/painel/">Painel</a>
                   </li>
                   {grupoAtual && <li>{grupoAtual.titulo}</li>}
                   <li aria-current="page">{titulo}</li>
@@ -203,6 +209,7 @@ const irmas = ehInicio
         <slot />
 
         <footer class="rodape">
+          <Logo variante="azul" class="rodape__logo" />
           <p>
             <strong>Painel de Transportes do Rio</strong> · Gabinete do Vereador Pedro Duarte (Câmara
             Municipal do Rio de Janeiro)

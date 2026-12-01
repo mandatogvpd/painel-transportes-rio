@@ -1,0 +1,279 @@
+---
+// Cartão de uma linha: ônibus agora (ao vivo), nota da Prefeitura, como é × como deveria
+// (quilometragem e intervalo), ar-condicionado e movimento por horário. Cada bloco mostra a fonte e
+// o período. Sem dado: "em construção" (a fonte ainda não chegou ao robô) ou "dados insuficientes"
+// (a linha não tem a amostra mínima). Regras em docs/METODOLOGIA-LANDING.md.
+import { HugeiconsIcon } from "@hugeicons/react";
+import {
+  Alert02Icon,
+  ArrowRight01Icon,
+  Bus01Icon,
+  Clock01Icon,
+  Road01Icon,
+  SnowIcon,
+  StarIcon,
+  UserGroupIcon,
+} from "@hugeicons/core-free-icons";
+import OnibusAgora from "../ilhas/OnibusAgora.jsx";
+import MovimentoLinha from "../ilhas/MovimentoLinha.jsx";
+import { CORES, COR_OUTROS } from "../graficos/comum.jsx";
+import { NOTA_DE_ALERTA } from "../../lib/linhas";
+import { numero, pct, periodoBR, trimestreBR } from "../../lib/landing";
+import type { DadosLinhas, LinhaLanding, Rankings } from "../../lib/landing";
+import { posicaoNoRanking } from "../../lib/landing-comum.js";
+
+interface Props {
+  linha: LinhaLanding;
+  dados: DadosLinhas;
+  rankings: Rankings | null;
+}
+const { linha, dados, rankings } = Astro.props;
+const { periodos, criterios } = dados;
+
+type Estado = "ok" | "insuficiente" | "construcao";
+const estado = (periodo: unknown, valor: unknown): Estado =>
+  !periodo ? "construcao" : valor ? "ok" : "insuficiente";
+const estadoKm = estado(periodos.km, linha.km);
+const estadoIntervalo = estado(periodos.intervalo, linha.intervalo);
+const estadoAr = estado(periodos.ar, linha.ar);
+const sistemaRio = linha.sistema === "RIO";
+
+const minutos = (v: number) => `${numero(v, Number.isInteger(v) ? 0 : 1)} min`;
+const pico = `${criterios.pico_manha[0]}h às ${criterios.pico_manha[1] - 1}h59`;
+const posicao = (chave: keyof Rankings) =>
+  rankings ? posicaoNoRanking(rankings[chave].ordem, linha.codigo) : null;
+const posKm = posicao("cumprimento");
+const posAr = posicao("ar");
+const posIntervalo = posicao("intervalo");
+
+const SENTIDOS = [
+  ["ida", "Ida"],
+  ["volta", "Volta"],
+  ["circular", "Circular"],
+] as const;
+
+// Ar-condicionado: as quatro classes das viagens, em ordem fixa (cores da paleta validada do painel;
+// o nome de cada parte vem sempre escrito ao lado).
+const partesAr = linha.ar
+  ? [
+      { nome: "Com ar", valor: linha.ar.com_ar, cor: CORES[0] },
+      { nome: "Ar com problema", valor: linha.ar.ar_com_problema, cor: CORES[1] },
+      { nome: "Sem ar", valor: linha.ar.sem_ar, cor: CORES[2] },
+      { nome: "Outras", valor: linha.ar.outros, cor: COR_OUTROS },
+    ].map((p) => ({ ...p, fracao: linha.ar!.viagens ? p.valor / linha.ar!.viagens : 0 }))
+  : [];
+const notaBaixa = linha.nota !== null && linha.nota.nota < NOTA_DE_ALERTA;
+---
+
+<div class="cartao-linha">
+  <section class="bloco bloco--agora" aria-labelledby="bloco-agora" data-revelar>
+    <h2 class="bloco__titulo" id="bloco-agora">
+      <HugeiconsIcon icon={Bus01Icon} size={20} strokeWidth={1.8} aria-hidden="true" />
+      Ônibus agora
+    </h2>
+    <OnibusAgora client:visible linha={linha.codigo} planejado={linha.planejado} />
+  </section>
+
+  <section class="bloco bloco--nota" aria-labelledby="bloco-nota" data-revelar>
+    <h2 class="bloco__titulo" id="bloco-nota">
+      <HugeiconsIcon icon={StarIcon} size={20} strokeWidth={1.8} aria-hidden="true" />
+      Nota da Prefeitura
+    </h2>
+    {
+      linha.nota ? (
+        <>
+          <p class="medida">
+            <strong class:list={{ "nota--baixa": notaBaixa }}>
+              {notaBaixa && <span aria-hidden="true">⚠ </span>}
+              {numero(linha.nota.nota, 2)}
+            </strong>
+            <span>de 1, no {trimestreBR(linha.nota.trimestre)}</span>
+          </p>
+          {notaBaixa && (
+            <p class="bloco__alerta">
+              <HugeiconsIcon icon={Alert02Icon} size={16} strokeWidth={1.8} aria-hidden="true" />
+              Abaixo de 0,80: a linha pode perder a exclusividade na troca para o novo modelo de ônibus.
+            </p>
+          )}
+          <p class="bloco__texto">
+            A cada três meses, a Prefeitura dá uma nota de 0 a 1 para cada linha: junta se ela rodou o
+            que devia, a regularidade, a idade dos ônibus, o ar-condicionado, as multas e as
+            reclamações. Quanto mais perto de 1, melhor.
+          </p>
+          <a class="bloco__link" href="/qualidade/">
+            Ver as notas em detalhe
+            <HugeiconsIcon icon={ArrowRight01Icon} size={15} strokeWidth={2} aria-hidden="true" />
+          </a>
+        </>
+      ) : (
+        <p class="bloco__vazio">
+          {sistemaRio
+            ? "As linhas do Sistema Rio ganham outra nota, que ainda não está nos dados abertos."
+            : "Sem nota publicada para esta linha no último trimestre."}
+        </p>
+      )
+    }
+  </section>
+
+  <section class="bloco bloco--cumprimento" aria-labelledby="bloco-cumprimento" data-revelar>
+    <h2 class="bloco__titulo" id="bloco-cumprimento">
+      <HugeiconsIcon icon={Road01Icon} size={20} strokeWidth={1.8} aria-hidden="true" />
+      Como é × como deveria
+    </h2>
+
+    <h3 class="bloco__subtitulo">Quilometragem rodada</h3>
+    {estadoKm === "construcao" && (
+      <p class="bloco__vazio"><span class="selo">Em construção</span> Aparece quando o robô terminar de buscar a nova apuração da Prefeitura.</p>
+    )}
+    {estadoKm === "insuficiente" && (
+      <p class="bloco__vazio">
+        {sistemaRio
+          ? "Esta medida vem da apuração do subsídio, que só cobre as linhas do sistema atual. Esta linha já está no Sistema Rio."
+          : `Dados insuficientes no período: a linha precisa de pelo menos ${criterios.dias_minimos} dias com apuração.`}
+      </p>
+    )}
+    {
+      estadoKm === "ok" && linha.km && (
+        <>
+          <p class="medida">
+            <strong>{pct(linha.km.pct)}</strong>
+            <span>da quilometragem planejada foi rodada</span>
+          </p>
+          <div class="barra-medida" aria-hidden="true">
+            <span style={`--valor: ${Math.min(1, linha.km.pct ?? 0)}`} />
+          </div>
+          <p class="bloco__texto">
+            Em {numero(linha.km.faixas_ate_60)} de {numero(linha.km.faixas)} faixas horárias, a linha rodou
+            60% ou menos do planejado. {numero(linha.km.dias)} dias com apuração, {periodoBR(periodos.km)}.
+          </p>
+          {posKm && (
+            <p class="bloco__posicao">
+              <a href="#ranking-cumprimento">{posKm.posicao}º lugar</a> entre {posKm.total} linhas no ranking.
+            </p>
+          )}
+        </>
+      )
+    }
+
+    <h3 class="bloco__subtitulo">Intervalo entre ônibus no pico da manhã</h3>
+    {estadoIntervalo === "construcao" && (
+      <p class="bloco__vazio"><span class="selo">Em construção</span> Aparece quando o robô terminar de buscar as saídas registradas e as programadas.</p>
+    )}
+    {estadoIntervalo === "insuficiente" && (
+      <p class="bloco__vazio">
+        Dados insuficientes: menos de {criterios.intervalos_minimos} intervalos por sentido no pico da manhã,
+        ou ônibus programados com intervalo maior que {criterios.intervalo_planejado_maximo_min} minutos.
+      </p>
+    )}
+    {
+      estadoIntervalo === "ok" && linha.intervalo && (
+        <>
+          <ul class="intervalos">
+            {SENTIDOS.filter(([chave]) => linha.intervalo?.[chave]).map(([chave, rotulo]) => {
+              const s = linha.intervalo![chave]!;
+              return (
+                <li>
+                  <span class="intervalos__sentido">{rotulo}</span>
+                  <span>
+                    um ônibus a cada <strong>{minutos(s.registrado_min)}</strong>
+                    <span class="intervalos__plano">(programado: a cada {minutos(s.planejado_min)})</span>
+                  </span>
+                  <span class="intervalos__acima">{pct(s.pct_acima_do_dobro, 0)} dos intervalos passaram do dobro do programado</span>
+                </li>
+              );
+            })}
+          </ul>
+          <p class="bloco__texto">
+            Dias úteis, saídas das {pico}, {periodoBR(periodos.intervalo)}. É o tempo entre duas saídas
+            registradas pelo GPS, não o tempo de espera no ponto.
+          </p>
+          {posIntervalo && (
+            <p class="bloco__posicao">
+              <a href="#ranking-intervalo">{posIntervalo.posicao}º lugar</a> entre {posIntervalo.total} linhas no ranking.
+            </p>
+          )}
+        </>
+      )
+    }
+    <a class="bloco__link" href="/como-calculamos/#como-e-como-deveria">
+      Como calculamos
+      <HugeiconsIcon icon={ArrowRight01Icon} size={15} strokeWidth={2} aria-hidden="true" />
+    </a>
+  </section>
+
+  <section class="bloco bloco--ar" aria-labelledby="bloco-ar" data-revelar>
+    <h2 class="bloco__titulo" id="bloco-ar">
+      <HugeiconsIcon icon={SnowIcon} size={20} strokeWidth={1.8} aria-hidden="true" />
+      Ar-condicionado
+    </h2>
+    {estadoAr === "construcao" && (
+      <p class="bloco__vazio"><span class="selo">Em construção</span> Aparece quando o robô terminar de buscar a classificação das viagens feita pela Prefeitura.</p>
+    )}
+    {estadoAr === "insuficiente" && (
+      <p class="bloco__vazio">
+        {sistemaRio
+          ? "Esta medida vem da apuração do subsídio, que só cobre as linhas do sistema atual. Esta linha já está no Sistema Rio."
+          : `Dados insuficientes no período: a linha precisa de pelo menos ${criterios.viagens_minimas_ar} viagens apuradas.`}
+      </p>
+    )}
+    {
+      estadoAr === "ok" && linha.ar && (
+        <>
+          <p class="medida">
+            <strong>{pct(linha.ar.pct_com_ar)}</strong>
+            <span>das viagens foram feitas com ônibus com ar-condicionado</span>
+          </p>
+          <div class="barra-partes" aria-hidden="true">
+            {partesAr.filter((p) => p.fracao > 0).map((p) => (
+              <span style={`--parte: ${p.fracao}; --cor: ${p.cor}`} />
+            ))}
+          </div>
+          <ul class="legenda-partes">
+            {partesAr.map((p) => (
+              <li>
+                <i style={`background: ${p.cor}`} aria-hidden="true" />
+                {p.nome}: <strong>{pct(p.fracao)}</strong>
+              </li>
+            ))}
+          </ul>
+          <p class="bloco__texto">
+            {numero(linha.ar.viagens)} viagens apuradas pela Prefeitura, {periodoBR(periodos.ar)}. "Com ar"
+            é o ônibus com ar-condicionado no cadastro e sem multa pelo ar.
+          </p>
+          {posAr && (
+            <p class="bloco__posicao">
+              <a href="#ranking-ar">{posAr.posicao}º lugar</a> entre {posAr.total} linhas no ranking.
+            </p>
+          )}
+        </>
+      )
+    }
+    <a class="bloco__link" href="/como-calculamos/#ar-condicionado">
+      Como calculamos
+      <HugeiconsIcon icon={ArrowRight01Icon} size={15} strokeWidth={2} aria-hidden="true" />
+    </a>
+  </section>
+
+  <section class="bloco bloco--movimento" aria-labelledby="bloco-movimento" data-revelar>
+    <h2 class="bloco__titulo" id="bloco-movimento">
+      <HugeiconsIcon icon={UserGroupIcon} size={20} strokeWidth={1.8} aria-hidden="true" />
+      Movimento por horário
+    </h2>
+    {
+      !periodos.movimento ? (
+        <p class="bloco__vazio"><span class="selo">Em construção</span> Aparece quando o robô terminar de buscar os embarques.</p>
+      ) : linha.movimento ? (
+        <MovimentoLinha client:visible linha={linha.codigo} movimento={linha.movimento} periodo={periodos.movimento} />
+      ) : (
+        <p class="bloco__vazio">
+          Dados insuficientes no período: a linha precisa de pelo menos {criterios.dias_minimos} dias com
+          embarques registrados.
+        </p>
+      )
+    }
+    <p class="bloco__fonte">
+      <HugeiconsIcon icon={Clock01Icon} size={15} strokeWidth={1.8} aria-hidden="true" />
+      Embarques registrados nos validadores (cartão ou celular). Gratuidades sem validação não aparecem.
+    </p>
+  </section>
+</div>
