@@ -1,0 +1,60 @@
+---
+// Uma lista de ranking ("10 melhores" ou "10 piores") num cartão: posição, linha, barra e valor.
+// Cada linha leva ao cartão da linha; ao passar o mouse (ou focar), a linha ganha destaque, a barra
+// dela se acende e as outras recuam, e uma dica mostra o nome completo e o consórcio (src/lib/dicas.ts).
+// As barras crescem quando a lista chega na tela (data-barras, src/lib/landing-rankings.ts).
+// No celular, as duas listas de um ranking viram abas (RankingsPassos.astro): o id e o painel de aba
+// ficam aqui.
+import { valorDoRanking } from "../../lib/landing-comum.js";
+import type { ChaveRanking } from "../../lib/landing";
+import type { LinhaRanking } from "../../lib/landing-comum.js";
+
+interface Props {
+  chave: ChaveRanking;
+  lado: "melhores" | "piores";
+  titulo: string;
+  lista: LinhaRanking[];
+  /** Largura da barra (0 a 1) para o valor de uma linha. */
+  largura: (valor: number) => number;
+  /** Código da linha da página (destacada), ou nada. */
+  linhaAtual?: string;
+}
+const { chave, lado, titulo, lista, largura, linhaAtual } = Astro.props;
+
+const nomeDaLinha = (l: LinhaRanking) => [l[2], l[3]].filter(Boolean).join(" · ");
+---
+
+<section class={`ranking__lista ranking__lista--${lado}`} id={`lista-${chave}-${lado}`} data-barras="" data-lista={lado}>
+  <h4 class="ranking__titulo">
+    <span class={`ranking__marca ranking__marca--${lado}`} aria-hidden="true"></span>
+    {titulo}
+  </h4>
+  <ol class="ranking__itens">
+    {
+      lista.map((l, k) => (
+        <li style={`--i: ${k}`}>
+          <a
+            class="ranking__item"
+            href={`/linha/${l[1]}/`}
+            title={nomeDaLinha(l) ? `Linha ${l[1]} · ${nomeDaLinha(l)}` : undefined}
+            aria-current={l[1] === linhaAtual ? "true" : undefined}
+          >
+            <span class="ranking__pos">{l[0]}º</span>
+            <span class="ranking__nome">
+              <strong>{l[1]}</strong>
+              <span>{nomeDaLinha(l)}</span>
+            </span>
+            <span class="ranking__trilho" aria-hidden="true">
+              <span
+                class:list={["ranking__barra", { "ranking__barra--alerta": lado === "piores" }]}
+                style={`--valor: ${largura(l[4])}`}
+              />
+            </span>
+            <span class="ranking__valor">{valorDoRanking(chave, l[4])}</span>
+          </a>
+        </li>
+      ))
+    }
+  </ol>
+  <slot />
+</section>

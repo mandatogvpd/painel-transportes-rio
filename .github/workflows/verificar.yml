@@ -91,3 +91,5 @@ jobs:
         run: bash scripts/construir-site.sh
       - name: Conferir tipos e páginas
         run: npm --prefix site run conferir
+      - name: Testar a camada ao vivo (functions/)
+        run: npm --prefix site run testar

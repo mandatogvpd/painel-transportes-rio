@@ -165,7 +165,7 @@ def test_registro_e_relatorio():
     r = atualizar.Resultado("f", "diaria", novos=2, mensagens=["a|b"])
     arquivo = atualizar.registrar_execucao([r], 2 * 1024**3, datetime(2026, 11, 24, 6, 0))
     assert arquivo.parent == config.EXECUCOES / "2026"
-    registro = json.loads(arquivo.read_text())
+    registro = json.loads(arquivo.read_text(encoding="utf-8"))
     assert registro["gb_lidos"] == 2.0
     texto = atualizar.relatorio_markdown([r], 0)
     assert "`f`" in texto and "a\\|b" in texto

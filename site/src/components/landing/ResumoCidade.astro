@@ -1,0 +1,119 @@
+---
+// "Como andam os ônibus do Rio": números de toda a cidade, escritos do ponto de vista de quem pega
+// ônibus (o tempo entre um ônibus e outro, o serviço que faltou, o ar-condicionado), em linhas como um quadro de
+// horários (NumerosCidade.jsx; o número roda até o valor com o contador do painel). Depois, o
+// gráfico de embarques por hora da cidade (MovimentoLinha.jsx, o mesmo da página da linha).
+// Todos os números vêm de landing/cidade.json (landing.py), com o período de cada um. Número sem
+// dado não aparece; a lista "em construção" diz o que ainda falta.
+// É a primeira parada do trilho da página (Rota.astro): o título leva a .parada.
+import NumerosCidade from "../ilhas/NumerosCidade.jsx";
+import MovimentoLinha from "../ilhas/MovimentoLinha.jsx";
+import { compacto, inteiro } from "../../lib/paineis";
+import { numero, pct, periodoBR, trimestreBR } from "../../lib/landing";
+import type { Cidade } from "../../lib/landing";
+
+interface Props {
+  cidade: Cidade;
+  /** Página da linha: o gráfico por hora da cidade fica de fora (a página já tem o da linha). */
+  semGrafico?: boolean;
+}
+const { cidade, semGrafico = false } = Astro.props;
+const p = cidade.periodos;
+const embarques = cidade.embarques_por_dia_onibus;
+const espera = cidade.intervalo_pico;
+const faixas = cidade.km_faixas;
+const ar = cidade.ar_viagens;
+
+/** "1 em cada 11": arredonda o inverso da fração (só para frações pequenas, até 1 em 2). */
+function umEmCada(fracao: number | null | undefined) {
+  if (!fracao || fracao > 0.5) return null;
+  return Math.round(1 / fracao);
+}
+const esperaUm = umEmCada(espera?.pct_acima_do_dobro);
+const faixasUm = umEmCada(faixas?.pct_ate_60);
+const arProblema = ar && ar.viagens ? ar.ar_com_problema / ar.viagens : null;
+
+const itens = [
+  espera?.pct_acima_do_dobro != null && {
+    valor: pct(espera.pct_acima_do_dobro),
+    rotulo:
+      `das vezes, o tempo entre um ônibus e o seguinte passou do dobro do que a Prefeitura ` +
+      `programou${esperaUm ? ` (cerca de 1 em cada ${esperaUm})` : ""}. Dias úteis, das 6h às 9h ` +
+      `(${periodoBR(p.intervalo)})`,
+    dica: `${inteiro(espera.acima_do_dobro)} de ${inteiro(espera.intervalos)} intervalos entre ônibus`,
+  },
+  cidade.km_pct != null && {
+    valor: pct(cidade.km_pct),
+    rotulo: `do trajeto previsto foi rodado: de cada 10 km que os ônibus deviam fazer, fizeram ${numero(cidade.km_pct * 10, 0)} (${periodoBR(p.km)})`,
+  },
+  faixas?.pct_ate_60 != null && {
+    valor: pct(faixas.pct_ate_60),
+    rotulo:
+      `das horas de serviço tiveram 60% ou menos dos ônibus previstos` +
+      `${faixasUm ? ` (cerca de 1 em cada ${faixasUm})` : ""}: nessas horas, passou bem menos ônibus do que o previsto (${periodoBR(p.km)})`,
+    dica: `${inteiro(faixas.ate_60)} de ${inteiro(faixas.faixas)} faixas horárias, somando todas as linhas`,
+  },
+  cidade.ar_pct_com_ar != null && {
+    valor: pct(cidade.ar_pct_com_ar),
+    rotulo: `das viagens foram em ônibus com ar-condicionado e sem multa por ar quebrado (${periodoBR(p.ar)})`,
+  },
+  arProblema != null && {
+    valor: pct(arProblema),
+    rotulo: `das viagens foram em ônibus com o ar-condicionado quebrado ou multado pela Prefeitura (${periodoBR(p.ar)})`,
+    dica: `${inteiro(ar!.ar_com_problema)} de ${inteiro(ar!.viagens)} viagens`,
+  },
+  embarques?.dia_util != null && {
+    valor: compacto(embarques.dia_util),
+    rotulo: `embarques num dia útil: cada vez que alguém passa o cartão ou o celular na catraca (${periodoBR(p.movimento)})`,
+    dica: `${inteiro(embarques.dia_util)} embarques por dia útil, em média`,
+  },
+  cidade.nota_media_ponderada_km != null && {
+    valor: numero(cidade.nota_media_ponderada_km, 2),
+    rotulo: `é a nota média que a Prefeitura deu às linhas, numa escala de 0 a 1 (${trimestreBR(p.nota)}). Linhas que rodam mais pesam mais`,
+  },
+].filter(Boolean) as { valor: string; rotulo: string; dica?: string }[];
+
+const emConstrucao = [
+  cidade.km_pct == null && "quilometragem rodada",
+  cidade.ar_pct_com_ar == null && "viagens com ar-condicionado",
+  espera == null && "tempo entre ônibus",
+].filter(Boolean) as string[];
+const fimDeSemana = [
+  embarques?.sabado != null && `${compacto(embarques.sabado)} num sábado`,
+  embarques?.domingo != null && `${compacto(embarques.domingo)} num domingo ou feriado`,
+].filter(Boolean) as string[];
+const porHora = cidade.embarques_por_hora_onibus;
+---
+
+<section class="lp-secao" id="resumo" aria-labelledby="resumo-titulo">
+  <h2 id="resumo-titulo" class="lp-secao__titulo">
+    <span class="parada" data-parada aria-hidden="true"></span>Como andam os ônibus do Rio
+  </h2>
+  <p class="lp-secao__intro lp-secao__intro--uma-linha">
+    O que pesa no dia a dia de quem pega ônibus, somando as {inteiro(cidade.total_de_linhas)} linhas da
+    cidade.
+  </p>
+  <NumerosCidade client:idle itens={itens} />
+  {
+    fimDeSemana.length > 0 && (
+      <p class="lp-secao__nota">
+        No fim de semana, o movimento cai: em média, {fimDeSemana.join(" e ")}.
+      </p>
+    )
+  }
+  {
+    emConstrucao.length > 0 && (
+      <p class="lp-secao__nota">
+        <span class="selo">Em construção</span> {emConstrucao.join(", ")}: aparecem quando o robô terminar de
+        buscar os dados novos.
+      </p>
+    )
+  }
+  {
+    !semGrafico && porHora && (
+      <div class="lp-resumo__grafico">
+        <MovimentoLinha client:visible onde="nos ônibus da cidade" movimento={porHora} periodo={p.movimento} />
+      </div>
+    )
+  }
+</section>

@@ -1,0 +1,26 @@
+---
+// Cartão de dados no padrão do painel: o Spotlight Card (React Bits, COMPONENTES-REFERENCIAS.md),
+// com a mesma luz ciano suave que segue o cursor dos cartões de gráfico (CartaoGrafico.astro).
+// Recebe o conteúdo pronto no slot (pode ter outras ilhas dentro). Nos modos claro e escuro, a cor
+// do cartão vem das variáveis do tema (global.css e landing.css, .cartao-luz).
+import SpotlightCard from "./rb/SpotlightCard.jsx";
+
+interface Props {
+  class?: string;
+}
+const { class: classe } = Astro.props;
+---
+
+<SpotlightCard
+  client:visible
+  theme="light"
+  spotlightColor="rgba(0, 176, 240, 0.5)"
+  intensity={0.12}
+  spotlightSize={320}
+  borderGlow={0.7}
+  proximity={60}
+  flare={false}
+  className={`cartao-luz ${classe ?? ""}`}
+>
+  <slot />
+</SpotlightCard>

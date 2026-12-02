@@ -1,69 +1,65 @@
 ---
-import Base from "../layouts/Base.astro";
-import Chamada from "../components/Chamada.astro";
-import SituacaoDados from "../components/SituacaoDados.astro";
-import ResumoIQT from "../components/ResumoIQT.astro";
-import AbasInicio from "../components/ilhas/AbasInicio.jsx";
-import PixelCard from "../components/rb/PixelCard.jsx";
-import { grupos } from "../lib/navegacao";
+// Página inicial: a landing "Como está a sua linha?" (parceria com o Diário do Rio). O painel
+// completo fica em /painel/. Sequência: topo com o mapa do Rio na tela toda (a pergunta e a busca
+// paradas por cima; o mapa avança com a rolagem: HeroMapa.astro) → os números da cidade →
+// rankings em passos → convite para receber novidades (Fase 3) → painel completo → rodapé com a
+// parceria. Depois do mapa, a linha ciano do vídeo desce pela página e cada seção é uma parada
+// (Rota.astro); o ponto final é o convite para o painel completo.
+import Landing from "../layouts/Landing.astro";
+import HeroMapa from "../components/landing/HeroMapa.astro";
+import ResumoCidade from "../components/landing/ResumoCidade.astro";
+import RankingsPassos from "../components/landing/RankingsPassos.astro";
+import Convite from "../components/landing/Convite.astro";
+import Fechamento from "../components/landing/Fechamento.astro";
+import Rota from "../components/landing/Rota.astro";
+import { lerLanding, textoDataDoDado } from "../lib/landing";
+import { lerManifestoDosQuadros, quadrosIniciais } from "../lib/hero-mapa-manifesto";
 
-const abas = grupos
-  .filter((g) => g.titulo !== "Início")
-  .flatMap((g) => g.abas.map((a) => ({ href: a.href, rotulo: a.rotulo, resumo: a.resumo, grupo: g.titulo })));
+const { dados, cidade, rankings } = lerLanding();
+const data = textoDataDoDado(null, dados?.periodos ?? null);
+// 1º quadro do mapa do topo (a maior imagem da primeira dobra), pedido logo no <head>: um por
+// combinação de tema do aparelho e formato da tela, cada um com uma consulta de mídia exclusiva.
+const quadros = quadrosIniciais(lerManifestoDosQuadros());
 ---
 
-<Base titulo="Painel de Transportes do Rio">
-  <div class="destaque-pixel">
-    <PixelCard
-      client:visible
-      theme="light"
-      colors={["#dbe7f3", "#7fd4f5", "#1b4f8a"]}
-      glowColor="#7fd4f5"
-      shape="square"
-      origin="pointer"
-      gap={6}
-      pixelSize={2}
-      speed={30}
-      spotlight={0.5}
-      glow={0.4}
-      opacity={0.55}
-      fade={0.75}
-      trigger="hover"
-      radius={24}
-      clickPulse={false}
-      intro
-      noFocus
-      className="destaque-pixel__cartao"
-    >
-      <div class="destaque-pixel__conteudo">
-        <span class="selo selo--escuro">Dados abertos · atualizados todos os dias</span>
-        <p class="destaque-pixel__texto">
-          Os dados abertos da Prefeitura do Rio sobre ônibus, BRT, vans, metrô e VLT, num só lugar e
-          explicados para qualquer pessoa: a nota de qualidade de cada linha, onde e quando as
-          pessoas embarcam, quanto dinheiro público vai para cada linha e o que a fiscalização
-          encontrou.
-        </p>
-        <p class="destaque-pixel__acoes">
-          <a class="botao" href="/qualidade/">Ver a nota das linhas</a>
-          <a class="botao botao--claro" href="/sobre-os-dados/">De onde vêm os dados</a>
-        </p>
-      </div>
-    </PixelCard>
-  </div>
-
-  <Chamada rotulo="Como funciona">
-    <p slot="resumo">Números das fontes oficiais da Prefeitura, atualizados automaticamente todo dia.</p>
-    <p>
-      Cada aba diz de quando a quando são os dados. Nada é digitado à mão: um programa (o “robô”) busca,
-      confere e guarda os dados. As siglas estão explicadas no <a href="/glossario/">Glossário</a> e as
-      fontes em <a href="/sobre-os-dados/">Sobre os dados</a>.
-    </p>
-  </Chamada>
-
-  <h2 id="abas">O que dá para ver</h2>
-  <AbasInicio client:visible abas={abas} />
-
-  <ResumoIQT />
-
-  <SituacaoDados />
-</Base>
+<Landing
+  titulo="Como está a sua linha? · Painel de Transportes do Rio"
+  descricao={`Busque a sua linha de ônibus e veja quantos ônibus estão rodando agora, se a linha cumpre o planejado, se tem ar-condicionado e a que horas mais gente embarca. ${data}, com dados abertos da Prefeitura do Rio.`}
+  imagem="/compartilhar.png"
+  imagemAlt={`Como está a sua linha? Painel de Transportes do Rio. ${data}.`}
+>
+  {
+    quadros.map((q) => (
+      <link
+        slot="cabeca"
+        rel="preload"
+        as="image"
+        href={q.url}
+        type="image/webp"
+        fetchpriority="high"
+        media={q.midiaExclusiva || undefined}
+      />
+    ))
+  }
+  <HeroMapa slot="abertura" totalDeLinhas={cidade?.total_de_linhas ?? null} />
+  <Rota>
+    {
+      cidade ? (
+        <ResumoCidade cidade={cidade} />
+      ) : (
+        <section class="lp-secao" id="resumo">
+          <h2 class="lp-secao__titulo">
+            <span class="parada" data-parada aria-hidden="true" />Como andam os ônibus do Rio
+          </h2>
+          <p class="lp-secao__nota">
+            <span class="selo">Em construção</span> Os números da cidade aparecem quando o robô gerar os
+            arquivos da landing.
+          </p>
+        </section>
+      )
+    }
+    {rankings && dados && <RankingsPassos rankings={rankings} criterios={dados.criterios} />}
+    <Convite />
+    <Fechamento />
+  </Rota>
+</Landing>

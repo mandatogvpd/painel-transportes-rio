@@ -1,4 +1,6 @@
 // Menu do painel. Cada item é uma aba (página). `pronta: false` mostra o selo "em construção".
+// A página inicial do site ("/") é a landing "Como está a sua linha?", fora deste menu; a visão
+// geral do painel fica em /painel/.
 import fs from "node:fs";
 import path from "node:path";
 
@@ -20,7 +22,7 @@ export const grupos: Grupo[] = [
     abas: [
       {
         rotulo: "Visão geral",
-        href: "/",
+        href: "/painel/",
         resumo: "Os principais números e o que mudou no último período.",
         pronta: true,
       },
@@ -116,6 +118,12 @@ export const grupos: Grupo[] = [
         resumo: "De onde vêm os dados, quando são atualizados e seus limites.",
         pronta: true,
       },
+      {
+        rotulo: "Como calculamos",
+        href: "/como-calculamos/",
+        resumo: "Como a página “Como está a sua linha?” calcula cada número e os rankings.",
+        pronta: true,
+      },
     ],
   },
 ];
@@ -137,5 +145,5 @@ export const todasAsAbas: Aba[] = grupos.flatMap((g) => g.abas);
 
 export function abaAtual(caminho: string): Aba | undefined {
   const normalizado = caminho.endsWith("/") ? caminho : `${caminho}/`;
-  return todasAsAbas.find((a) => a.href === normalizado || (a.href === "/" && normalizado === "/"));
+  return todasAsAbas.find((a) => a.href === normalizado);
 }

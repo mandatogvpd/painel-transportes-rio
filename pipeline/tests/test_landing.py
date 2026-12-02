@@ -1,0 +1,333 @@
+"""Dados da landing com histórico fictício (nenhum número real)."""
+
+import json
+from datetime import date, timedelta
+
+import pyarrow as pa
+import pyarrow.parquet as pq
+
+from painel import historico, landing
+
+FIM = date(2026, 11, 22)  # domingo
+
+
+def _dias(n: int) -> list[date]:
+    return [FIM - timedelta(days=i) for i in range(n)]
+
+
+def _gravar(base, fonte, dia, linhas, chaves=("data",)):
+    historico.gravar_dia(fonte, dia, pa.Table.from_pylist(linhas), chaves, base)
+
+
+def _tipo(d: date) -> str:
+    return {5: "Sabado", 6: "Domingo"}.get(d.weekday(), "Dia Útil")
+
+
+def _viagens(base, dias, servicos=(("100", "SPPO"), ("804", "RIO")), tipo=_tipo):
+    for d in dias:
+        _gravar(
+            base,
+            "viagens_servico_dia",
+            d,
+            [
+                {
+                    "data": d,
+                    "sistema": sistema,
+                    "tipo_dia": tipo(d),
+                    "consorcio": "Consórcio A",
+                    "servico": servico,
+                    "viagens": 10,
+                }
+                for servico, sistema in servicos
+            ],
+        )
+
+
+def _cadastro(base):
+    tabela = pa.Table.from_pylist(
+        [
+            {
+                "servico": "100",
+                "servico_jae": "100",
+                "descricao_servico": "Bairro A - Centro",
+                "tabela_origem_gtfs": "routes",
+                "data_fim_vigencia": None,
+            },
+            {
+                "servico": "100",
+                "servico_jae": "100",
+                "descricao_servico": "Nome antigo",
+                "tabela_origem_gtfs": "routes",
+                "data_fim_vigencia": date(2025, 1, 1),
+            },
+        ]
+    )
+    historico.gravar_retrato("cadastro_servicos", FIM, tabela, ("servico",), base)
+
+
+def _jae(base, dias, linhas):
+    for d in dias:
+        _gravar(
+            base,
+            "jae_linha_hora_dia",
+            d,
+            [
+                {
+                    "data": d,
+                    "hora": hora,
+                    "modo": "Ônibus",
+                    "consorcio": "Consórcio A",
+                    "servico_jae": servico,
+                    "descricao_servico_jae": f"Nome Jaé {servico}",
+                    "embarques": embarques,
+                }
+                for servico, hora, embarques in linhas
+            ],
+        )
+
+
+def test_universo_so_linhas_oficiais_com_nome_e_codigo_do_jae(tmp_path):
+    _viagens(tmp_path, _dias(3))
+    _cadastro(tmp_path)
+    # 804 (Sistema Rio) aparece no Jaé como 804R; 2110 só existe no Jaé e fica de fora.
+    _jae(tmp_path, _dias(3), [("100", 7, 10), ("804R", 7, 5), ("2110", 7, 3)])
+    (tmp_path / "iqt").mkdir()
+    pq.write_table(
+        pa.table({"trimestre": ["2026T3"], "servico": ["999"], "consorcio": ["X"], "iqt": [0.5]}),
+        tmp_path / "iqt" / "2026T3.parquet",
+    )
+    linhas = landing.universo(tmp_path)
+    assert list(linhas) == ["100", "804"]
+    assert linhas["100"]["nome"] == "Bairro A - Centro"  # cadastro vigente, não o antigo
+    assert linhas["804"] == {
+        "codigo": "804",
+        "nome": "Nome Jaé 804R",
+        "consorcio": "Consórcio A",
+        "sistema": "RIO",
+        "codigo_jae": "804R",
+    }
+
+
+def test_quilometragem_limita_por_faixa_e_exige_14_dias(tmp_path):
+    for i, d in enumerate(_dias(20)):
+        linhas = [
+            {
+                "data": d,
+                "consorcio": "A",
+                "servico": "100",
+                "km_planejada": 100.0,
+                "km_apurada": 110.0,
+                "km_apurada_limitada": 90.0,
+                "faixas": 4,
+                "faixas_pof_ate_60": 1,
+            }
+        ]
+        if i < 10:  # a linha 200 só tem 10 dias: fica sem indicador, mas conta na cidade
+            linhas.append({**linhas[0], "servico": "200", "km_apurada_limitada": 50.0})
+        _gravar(tmp_path, "subsidio_operacao_servico_dia", d, linhas, ("data", "servico"))
+    por_linha, periodo, cidade, faixas = landing.quilometragem(tmp_path)
+    assert por_linha["100"]["pct"] == 0.9 and por_linha["100"]["dias"] == 20
+    assert por_linha["100"]["faixas_ate_60"] == 20
+    assert "200" not in por_linha
+    assert cidade == round((20 * 90 + 10 * 50) / (30 * 100), 4)
+    # faixas da cidade: as duas linhas, inclusive a que não tem amostra para o indicador
+    assert faixas == {"faixas": 4 * 30, "ate_60": 30, "pct_ate_60": 0.25}
+    assert periodo["fim"] == FIM.isoformat()
+
+
+def test_quilometragem_sem_a_coluna_nova_fica_em_construcao(tmp_path):
+    for d in _dias(20):
+        _gravar(
+            tmp_path,
+            "subsidio_operacao_servico_dia",
+            d,
+            [{"data": d, "servico": "100", "km_planejada": 1.0, "km_apurada": 1.0}],
+        )
+    assert landing.quilometragem(tmp_path) == ({}, None, None, None)
+
+
+def test_categoria_ar():
+    assert landing.categoria_ar("Licenciado com ar e não autuado") == "com_ar"
+    assert landing.categoria_ar("Licenciado com ar e autuado (023.II)") == "ar_com_problema"
+    assert landing.categoria_ar("Registrado com ar inoperante") == "ar_com_problema"
+    assert landing.categoria_ar("Licenciado sem ar e não autuado") == "sem_ar"
+    assert landing.categoria_ar("Não licenciado") == "outros"
+    assert landing.categoria_ar(None) == "outros"
+
+
+def test_ar_condicionado_por_linha_com_amostra_minima(tmp_path):
+    for d in _dias(10):
+        _gravar(
+            tmp_path,
+            "viagens_tipo_servico_dia",
+            d,
+            [
+                {
+                    "data": d,
+                    "servico": "100",
+                    "tipo_viagem": "Licenciado com ar e não autuado",
+                    "viagens": 9,
+                },
+                {
+                    "data": d,
+                    "servico": "100",
+                    "tipo_viagem": "Licenciado sem ar e não autuado",
+                    "viagens": 1,
+                },
+                {
+                    "data": d,
+                    "servico": "200",
+                    "tipo_viagem": "Licenciado com ar e não autuado",
+                    "viagens": 5,
+                },
+            ],
+            ("data", "servico", "tipo_viagem"),
+        )
+    por_linha, _, tipos, cidade, categorias = landing.ar_condicionado(tmp_path)
+    assert por_linha["100"]["pct_com_ar"] == 0.9 and por_linha["100"]["viagens"] == 100
+    assert "200" not in por_linha  # 50 viagens: abaixo do mínimo
+    assert tipos["Licenciado sem ar e não autuado"] == {"viagens": 10, "categoria": "sem_ar"}
+    assert cidade == round(140 / 150, 4)
+    assert categorias == {
+        "viagens": 150,
+        "com_ar": 140,
+        "ar_com_problema": 0,
+        "sem_ar": 10,
+        "outros": 0,
+    }
+
+
+def _faixa(d, hora, servico="100", sentido="I", **extra):
+    return {
+        "data": d,
+        "tipo_dia": _tipo(d),
+        "servico": servico,
+        "sentido": sentido,
+        "faixa_inicio": f"{d.isoformat()} {hora:02d}:00",
+        "faixa_fim": f"{d.isoformat()} {hora + 1:02d}:00",
+        "partidas_planejadas": 6,
+        "intervalo_planejado_min": 10.0,
+        "partidas_registradas": 5,
+        "intervalos": 4,
+        "intervalo_mediano_min": 12.0,
+        "intervalos_acima_do_dobro": 1,
+        **extra,
+    }
+
+
+def test_intervalos_no_pico_dos_dias_uteis(tmp_path):
+    for d in _dias(28):
+        linhas = [
+            _faixa(d, 7),
+            _faixa(d, 8, sentido="V", intervalo_mediano_min=15.0),
+            _faixa(d, 12, intervalo_mediano_min=99.0),  # fora do pico: não entra
+            _faixa(d, 7, servico="300", intervalo_planejado_min=40.0),  # menos de 2 por hora
+        ]
+        _gravar(tmp_path, "regularidade_servico_dia", d, linhas, ("data", "servico", "sentido"))
+    _viagens(tmp_path, _dias(28))  # dias aceitos pelo robô nas viagens válidas
+    por_linha, planejadas, periodo, cidade = landing.intervalos(tmp_path)
+    ida = por_linha["100"]["ida"]
+    assert ida["registrado_min"] == 12.0 and ida["planejado_min"] == 10.0
+    assert ida["intervalos"] == 4 * 20  # 20 dias úteis em 28 dias
+    assert ida["pct_acima_do_dobro"] == 0.25
+    assert por_linha["100"]["razao"] == round((1.2 + 1.5) / 2, 4)
+    # cidade: só as faixas que entram no cálculo (pico, dia útil, até 30 min planejados)
+    assert cidade == {
+        "intervalos": 2 * 4 * 20,
+        "acima_do_dobro": 2 * 20,
+        "pct_acima_do_dobro": 0.25,
+    }
+    assert "300" not in por_linha
+    # partidas planejadas do dia mais recente de cada tipo, por sentido
+    assert planejadas["100"]["domingo"]["ida"][0] == ["07:00", "08:00", 6]
+    assert periodo["dias_de_referencia"]["domingo"] == FIM.isoformat()
+
+
+def test_intervalos_so_usam_dias_aceitos_pelo_robo(tmp_path):
+    dias = _dias(31)
+    recentes = set(dias[:3])  # 20 a 22/11: registro ainda incompleto, não aceitos
+    retido = date(2026, 11, 11)  # quarta-feira retida pela trava de volume
+    for d in dias:
+        incompleto = d in recentes or d == retido
+        extra = {"intervalo_mediano_min": 99.0, "intervalos": 1} if incompleto else {}
+        if d == FIM:
+            extra["partidas_planejadas"] = 3
+        linhas = [_faixa(d, 7, **extra)]
+        _gravar(tmp_path, "regularidade_servico_dia", d, linhas, ("data", "servico", "sentido"))
+    _viagens(tmp_path, [d for d in dias if d not in recentes and d != retido])
+    por_linha, planejadas, periodo, cidade = landing.intervalos(tmp_path)
+    assert periodo["inicio"] == "2026-10-23" and periodo["fim"] == "2026-11-19"
+    ida = por_linha["100"]["ida"]
+    assert ida["registrado_min"] == 12.0  # os 99 minutos dos dias incompletos não entram
+    assert ida["intervalos"] == 4 * 19  # 20 dias úteis na janela, menos o dia retido
+    # as partidas planejadas não dependem do GPS: seguem o dia mais recente
+    assert periodo["dias_de_referencia"]["domingo"] == FIM.isoformat()
+    assert planejadas["100"]["domingo"]["ida"][0] == ["07:00", "08:00", 3]
+
+
+def test_intervalos_sem_dia_aceito_ficam_em_construcao(tmp_path):
+    for d in _dias(28):
+        _gravar(tmp_path, "regularidade_servico_dia", d, [_faixa(d, 7)], ("data", "servico"))
+    por_linha, planejadas, periodo, cidade = landing.intervalos(tmp_path)
+    assert por_linha == {} and periodo is None and cidade is None
+    assert planejadas["100"]["domingo"]["ida"][0] == ["07:00", "08:00", 6]
+
+
+def test_movimento_usa_o_calendario_da_smtr(tmp_path):
+    feriado = date(2026, 11, 20)  # sexta-feira com quadro de domingo
+
+    def tipo(d):
+        if d == feriado:
+            return "Domingo"
+        if d == date(2026, 11, 19):
+            return "Ponto Facultativo"
+        return _tipo(d)
+
+    dias = _dias(28)
+    _viagens(tmp_path, dias, tipo=tipo)
+    _jae(tmp_path, dias, [("100", 7, 10), ("100", 8, 20), ("200", 7, 1)])
+    _jae(tmp_path, [date(2026, 11, 30)], [("100", 7, 999)])  # depois do calendário: fica de fora
+    por_linha, periodo, cidade, horas = landing.movimento(tmp_path, landing.calendario(tmp_path))
+    assert periodo["fim"] == FIM.isoformat()
+    assert periodo["dias"] == {"dia_util": 18, "domingo": 5, "sabado": 4}
+    assert por_linha["100"]["dia_util"][7] == 10.0 and por_linha["100"]["dia_util"][8] == 20.0
+    assert por_linha["100"]["domingo"][7] == 10.0
+    assert por_linha["100"]["dias_com_embarque"] == 28
+    assert cidade["dia_util"] == 31  # 10 + 20 + 1 por dia útil, todas as linhas
+    assert horas["dia_util"][7] == 11 and horas["dia_util"][8] == 20
+    assert horas["dia_util"][0] == 0 and len(horas["dia_util"]) == 24
+
+
+def test_rankings_empates_e_ordem():
+    linhas = {
+        c: {"codigo": c, "nome": f"L{c}", "consorcio": "A", "km": km, "ar": None, "intervalo": iv}
+        for c, km, iv in (
+            ("1", {"pct": 0.9}, {"razao": 1.5}),
+            ("2", {"pct": 0.95}, {"razao": 1.0}),
+            ("3", {"pct": 0.9}, None),
+            ("4", None, {"razao": 2.0}),
+        )
+    }
+    saida = landing.rankings(linhas, {"km": {"inicio": "a", "fim": "b"}})
+    assert [r[:2] for r in saida["cumprimento"]["ordem"]] == [[1, "2"], [2, "1"], [2, "3"]]
+    assert [r[1] for r in saida["intervalo"]["ordem"]] == ["2", "1", "4"]  # menor é melhor
+    assert saida["ar"]["linhas_ranqueadas"] == 0
+    assert saida["cumprimento"]["periodo"] == {"inicio": "a", "fim": "b"}
+
+
+def test_preparar_sem_dados_e_com_dados(tmp_path):
+    assert landing.preparar(tmp_path) == {}
+    _viagens(tmp_path, _dias(28))
+    _jae(tmp_path, _dias(28), [("100", 7, 10), ("804R", 7, 5)])
+    saida = landing.preparar(tmp_path)
+    assert set(saida) == {
+        "landing/indice.json",
+        "landing/linhas.json",
+        "landing/cidade.json",
+        "landing/rankings.json",
+    }
+    assert saida["landing/indice.json"]["linhas"][0][0] == "100"
+    linha = saida["landing/linhas.json"]["linhas"]["100"]
+    assert linha["km"] is None and linha["ar"] is None and linha["intervalo"] is None
+    assert linha["movimento"]["dia_util"][7] == 10.0
+    json.dumps(saida, ensure_ascii=False)  # tudo serializável, sem datas soltas

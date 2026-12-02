@@ -1,22 +1,47 @@
 // Escolha de uma ou mais linhas: campo de busca que abre a lista (opções entram em cascata, o fundo
 // desliza até a opção sob o cursor) e as escolhidas viram pílulas removíveis. Vazio = todas.
+// A busca põe primeiro o código exato, depois os códigos que começam com o texto e então o resto.
+// `vazio` (opcional) troca a frase da lista sem resultado (ex.: enquanto a lista carrega).
 import { AnimatePresence, motion } from 'motion/react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Cancel01Icon, Search01Icon, Tick02Icon } from '@hugeicons/core-free-icons';
 
 const semAcento = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
-export default function SeletorLinhas({ opcoes, escolhidas, aoMudar, rotulo = 'Linhas', maximo = 8, exemplo = 'Buscar linha (ex.: 371, Madureira)' }) {
+function relevancia(o, q) {
+  const codigo = semAcento(o.rotulo);
+  if (codigo === q) return 0;
+  if (codigo.startsWith(q)) return 1;
+  return 2;
+}
+
+export default function SeletorLinhas({
+  opcoes,
+  escolhidas,
+  aoMudar,
+  rotulo = 'Linhas',
+  maximo = 8,
+  exemplo = 'Buscar linha (ex.: 371, Madureira)',
+  vazio = 'Nenhuma linha com esse nome.'
+}) {
   const [texto, setTexto] = useState('');
   const [aberto, setAberto] = useState(false);
   const [destaque, setDestaque] = useState(0);
   const caixa = useRef(null);
+  const id = useId();
   const filtradas = useMemo(() => {
     const q = semAcento(texto.trim());
-    const lista = q ? opcoes.filter(o => semAcento(`${o.rotulo} ${o.detalhe ?? ''}`).includes(q)) : opcoes;
-    return lista.slice(0, 40);
+    if (!q) return opcoes.slice(0, 40);
+    const achadas = opcoes.filter(o => semAcento(`${o.rotulo} ${o.detalhe ?? ''}`).includes(q));
+    // Ordenação estável: a ordem original vale dentro de cada grupo.
+    return achadas
+      .map((o, i) => [relevancia(o, q), i, o])
+      .sort((a, b) => a[0] - b[0] || a[1] - b[1])
+      .slice(0, 40)
+      .map(([, , o]) => o);
   }, [texto, opcoes]);
+  const idOpcao = i => `${id}-opcao-${i}`;
   useEffect(() => {
     const fora = e => {
       if (!caixa.current?.contains(e.target)) setAberto(false);
@@ -58,6 +83,8 @@ export default function SeletorLinhas({ opcoes, escolhidas, aoMudar, rotulo = 'L
           placeholder={escolhidas.length ? 'Adicionar outra…' : exemplo}
           aria-label={rotulo}
           aria-expanded={aberto}
+          aria-controls={`${id}-lista`}
+          aria-activedescendant={aberto && filtradas[destaque] ? idOpcao(destaque) : undefined}
           role="combobox"
           aria-autocomplete="list"
           onFocus={() => setAberto(true)}
@@ -87,20 +114,23 @@ export default function SeletorLinhas({ opcoes, escolhidas, aoMudar, rotulo = 'L
       <AnimatePresence>
         {aberto && (
           <motion.ul
+            id={`${id}-lista`}
             className="seletor__lista seletor-linhas__lista"
             role="listbox"
-            aria-multiselectable="true"
+            aria-label={rotulo}
+            aria-multiselectable={maximo > 1 ? 'true' : undefined}
             initial={{ opacity: 0, scale: 0.97, y: -4 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.97, y: -4 }}
             transition={{ duration: 0.16 }}
           >
-            {filtradas.length === 0 && <li className="seletor-linhas__vazio">Nenhuma linha com esse nome.</li>}
+            {filtradas.length === 0 && <li className="seletor-linhas__vazio">{vazio}</li>}
             {filtradas.map((o, i) => {
               const marcada = escolhidas.includes(o.valor);
               return (
                 <motion.li
                   key={o.valor}
+                  id={idOpcao(i)}
                   role="option"
                   aria-selected={marcada}
                   className="seletor__opcao"

@@ -1,0 +1,148 @@
+---
+// Moldura da landing "Como está a sua linha?" (parceria com o Diário do Rio): página de entrada
+// para quem não conhece o painel, pensada primeiro para o celular. Sem barra lateral: barra do topo
+// com a logo do Gabinete, o conteúdo em seções e o rodapé com a parceria.
+// Identidade: a logo segue o brandbook; o resto segue o painel (Poppins, marinho, azul, ciano só em
+// detalhes). Cada página tem título, descrição e imagem de compartilhamento com a data do dado.
+// Tema claro ou escuro: segue o aparelho até a pessoa escolher no botão da barra do topo (a escolha
+// fica guardada neste navegador). O tema é decidido no <head>, antes da primeira pintura.
+// Na página com o mapa (HeroMapa.astro), a barra do topo aparece só no começo e no fim da página
+// (landing-moldura.ts) e as peças das seções entram suavemente ao chegar na tela (landing-entrada.ts).
+// Atrás das seções (depois do mapa, com mouse), a grade do Cursor Grid acende de leve perto do cursor
+// (GradeCursor.jsx, .lp-grade).
+import "@fontsource/poppins/400.css";
+import "@fontsource/poppins/500.css";
+import "@fontsource/poppins/600.css";
+import "@fontsource/poppins/700.css";
+import "../styles/global.css";
+import "../styles/landing.css";
+import Logo from "../components/marca/Logo.astro";
+import BarraProgresso from "../components/ilhas/BarraProgresso.jsx";
+import GradeCursor from "../components/ilhas/GradeCursor.jsx";
+import Rodape from "../components/landing/Rodape.astro";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { Moon02Icon, Sun03Icon } from "@hugeicons/core-free-icons";
+
+interface Props {
+  /** Título completo da aba do navegador e do compartilhamento. */
+  titulo: string;
+  descricao: string;
+  /** Caminho da imagem de compartilhamento (PNG 1200×630), ex.: /linha/249.png */
+  imagem: string;
+  imagemAlt: string;
+}
+
+const { titulo, descricao, imagem, imagemAlt } = Astro.props;
+const canonico = new URL(Astro.url.pathname, Astro.site);
+const imagemAbsoluta = new URL(imagem, Astro.site);
+---
+
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{titulo}</title>
+    <meta name="description" content={descricao} />
+    <link rel="canonical" href={canonico} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="theme-color" content="#0E2C4F" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:site_name" content="Painel de Transportes do Rio" />
+    <meta property="og:title" content={titulo} />
+    <meta property="og:description" content={descricao} />
+    <meta property="og:url" content={canonico} />
+    <meta property="og:image" content={imagemAbsoluta} />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={imagemAlt} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <slot name="cabeca" />
+    <script is:inline>
+      (function () {
+        var raiz = document.documentElement;
+        raiz.classList.add("js");
+        var tema = null;
+        try {
+          tema = localStorage.getItem("painel-tema");
+        } catch (e) {}
+        if (tema !== "dark" && tema !== "light") {
+          tema = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        }
+        raiz.dataset.theme = tema;
+      })();
+    </script>
+  </head>
+  <body class="lp">
+    <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+    <BarraProgresso client:idle />
+
+    <header class="lp-topo">
+      <div class="lp-topo__dentro">
+        <a class="lp-topo__inicio" href="/">
+          <Logo variante="azul" class="lp-topo__logo lp-topo__logo--claro" />
+          <Logo variante="branca" class="lp-topo__logo lp-topo__logo--escuro" />
+          <span class="lp-topo__divisor" aria-hidden="true"></span>
+          <span class="lp-topo__nome">Painel de Transportes do Rio</span>
+        </a>
+        <div class="lp-topo__acoes">
+          <button type="button" class="lp-topo__tema" data-alternar-tema aria-pressed="false">
+            <HugeiconsIcon icon={Moon02Icon} size={18} strokeWidth={1.8} aria-hidden="true" className="lp-topo__lua" />
+            <HugeiconsIcon icon={Sun03Icon} size={18} strokeWidth={1.8} aria-hidden="true" className="lp-topo__sol" />
+            <span class="visualmente-oculto">Modo escuro</span>
+          </button>
+          <a class="lp-topo__painel" href="/painel/">Painel<span class="lp-topo__painel-mais">&nbsp;completo</span></a>
+        </div>
+      </div>
+    </header>
+
+    <!-- "abertura" ocupa a largura toda (o topo com o mapa); o resto fica na coluna de conteúdo.
+         .lp-sequencia é a camada das seções: na página com o mapa, ela sobe por cima dele (cortina). -->
+    <main id="conteudo" class="lp-principal" tabindex="-1">
+      <slot name="abertura" />
+      <div class="lp-sequencia">
+        <div class="lp-grade" aria-hidden="true"><GradeCursor client:idle /></div>
+        <div class="lp-conteudo">
+          <slot />
+        </div>
+      </div>
+    </main>
+
+    <Rodape />
+
+    <script>
+      import { ligarDicas } from "../lib/dicas";
+      import { ligarFundoDasSecoes, ligarTema, ligarTopoRecolhivel } from "../lib/landing-moldura";
+      import { ligarEntrada } from "../lib/landing-entrada";
+      import { ligarCartoes } from "../lib/cartoes";
+      ligarDicas();
+      ligarTema();
+      ligarTopoRecolhivel();
+      ligarFundoDasSecoes();
+      ligarEntrada();
+      ligarCartoes(".cartao-luz, .numeros, .ranking__lista, .passo__ficha-cartao, .lp-destaque, .tabela-rolagem");
+
+      // Entrada suave dos blocos marcados com data-revelar: aparecem (e as barras crescem) quando
+      // chegam na tela, uma vez só. Sem JavaScript ou com "reduzir movimento", ficam como estão.
+      const blocos = document.querySelectorAll<HTMLElement>("[data-revelar]");
+      if (!("IntersectionObserver" in window)) {
+        blocos.forEach((b) => (b.dataset.visivel = ""));
+      } else {
+        const observador = new IntersectionObserver(
+          (entradas) => {
+            for (const e of entradas) {
+              if (!e.isIntersecting) continue;
+              (e.target as HTMLElement).dataset.visivel = "";
+              observador.unobserve(e.target);
+            }
+          },
+          { rootMargin: "0px 0px -12% 0px" },
+        );
+        blocos.forEach((b) => observador.observe(b));
+      }
+    </script>
+  </body>
+</html>

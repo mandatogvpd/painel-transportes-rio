@@ -1,8 +1,6 @@
 import json
 import re
-import subprocess
 from datetime import date
-from pathlib import Path
 
 import pyarrow as pa
 import pytest
@@ -42,15 +40,8 @@ def test_coletar_grava_json_e_registra_falhas(tmp_path):
     assert (tmp_path / "coleta.json").exists()
 
 
-def test_pasta_interna_esta_fora_do_git():
-    raiz = Path(interno.__file__).resolve().parents[3]
-    caminho = "dados-sensiveis/frota/teste.json"
-    r = subprocess.run(["git", "check-ignore", "-q", caminho], cwd=raiz, check=False)
-    if r.returncode == 128:
-        pytest.skip("fora de um repositório git")
-    assert r.returncode == 0, "dados-sensiveis/ precisa estar no .gitignore"
-
-
+# Por decisão do gabinete (01/12/2026), `dados-sensiveis/frota/` fica no repositório público
+# (ver CLAUDE.md). O que continua obrigatório é o site publicado não levar essa camada:
 def test_site_so_copia_internos_fora_do_github(tmp_path, monkeypatch):
     pasta = tmp_path / "dados-sensiveis" / "frota"
     pasta.mkdir(parents=True)

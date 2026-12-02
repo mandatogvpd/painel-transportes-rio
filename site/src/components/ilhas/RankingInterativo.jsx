@@ -8,33 +8,10 @@ import { ranking } from '../../lib/linhas';
 import Radar from '../graficos/Radar';
 import Linhas from '../graficos/Linhas';
 import { formatar } from '../graficos/comum';
+import Segmentos from './Segmentos';
 
 const ALERTA = 0.8;
 const MOLA = { type: 'spring', stiffness: 380, damping: 34 };
-
-function Segmentos({ opcoes, valor, aoMudar, nome, rotulo }) {
-  return (
-    <div className="segmentos" role="radiogroup" aria-label={rotulo}>
-      {opcoes.map(o => {
-        const ativo = o.valor === valor;
-        return (
-          <button
-            key={o.valor}
-            type="button"
-            role="radio"
-            aria-checked={ativo}
-            className="segmentos__opcao"
-            onClick={() => aoMudar(o.valor)}
-            title={o.dica}
-          >
-            {ativo && <motion.span layoutId={`segmento-${nome}`} className="segmentos__fundo" transition={MOLA} />}
-            <span className="segmentos__texto">{o.rotulo}</span>
-          </button>
-        );
-      })}
-    </div>
-  );
-}
 
 function Lista({ titulo, resultado, chave, selecionado, aoEscolher, lado, cascata }) {
   const { itens, empate } = resultado;

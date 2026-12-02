@@ -158,10 +158,10 @@ def test_preparar_site_gera_meta_e_iqt():
     )
     feitos = site.preparar()
     assert "meta.json" in feitos
-    meta = json.loads((config.SITE_DADOS / "meta.json").read_text())
+    meta = json.loads((config.SITE_DADOS / "meta.json").read_text(encoding="utf-8"))
     resumo = next(f for f in meta["fontes"] if f["nome"] == "jae_mapa_resumo_dia")
     assert resumo["ultima_data"] == "2026-11-01" and resumo["dias"] == 1
     assert meta["iqt"]["ultimo"] == "2026T2"
-    servicos = json.loads((config.SITE_DADOS / "iqt" / "servicos.json").read_text())
+    servicos = json.loads((config.SITE_DADOS / "iqt" / "servicos.json").read_text(encoding="utf-8"))
     assert servicos["colunas"][:2] == ["trimestre", "servico"]
     assert servicos["linhas"][0][1] == "100"

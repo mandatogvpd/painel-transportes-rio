@@ -24,7 +24,8 @@ Relatórios do IQT da SMTR (PDF) ────┼─ confere formato e volume  �
 |---|---|
 | `pipeline/` | O robô de dados (Python): consultas, conferências, leitura dos PDFs do IQT |
 | `dados/` | O histórico de dados (gerado pelo robô; não editar à mão) |
-| `site/` | O site (Astro) |
+| `site/` | O site (Astro): a página inicial "Como está a sua linha?" e o painel completo em `/painel/` |
+| `functions/` | A camada ao vivo do site ("ônibus agora"), que consulta o GPS da Prefeitura com cache |
 | `.github/workflows/` | As rotinas automáticas: verificação, atualização diária, IQT, arquivo mensal |
 | `infra/` | Configuração do acesso ao Google Cloud e o coletor do IQT (computador do gabinete) |
 | `docs/` | Documentação: arquitetura, fontes, operação |
@@ -49,7 +50,10 @@ Precisa de [uv](https://docs.astral.sh/uv/) e Node 22.
 uv sync --project pipeline                 # instala o robô
 uv run --project pipeline pytest            # testes (rodar de dentro de pipeline/)
 bash scripts/construir-site.sh             # gera o site em site/dist
-npm --prefix site run dev                  # site em http://localhost:4321
+npm --prefix site run testar               # testes da landing e da camada ao vivo
+npm --prefix site run dev                  # site em http://localhost:4321 (sem o "ônibus agora")
+npx --yes wrangler@4.168.0 pages dev site/dist --port 8788 --ip 127.0.0.1
+                                           # site pronto + "ônibus agora" em http://localhost:8788
 ```
 
 Para buscar dados no computador é preciso estar logado no Google Cloud
@@ -83,6 +87,12 @@ Para buscar dados no computador é preciso estar logado no Google Cloud
 
 - [Arquitetura e decisões](docs/ARQUITETURA.md)
 - [Fontes de dados](docs/FONTES.md)
+- [Inventário do data lake no BigQuery](docs/INVENTARIO-BIGQUERY.md) (todas as tabelas, 01/12/2026)
+- [Metodologia da landing "Como está a sua linha?"](docs/METODOLOGIA-LANDING.md) (rascunho).
+  Na branch `landing-diario-do-rio`: dados por linha em `pipeline/src/painel/landing.py`, a
+  camada ao vivo ("ônibus agora") em `functions/` e as páginas em `site/src/pages/index.astro`,
+  `site/src/pages/linha/` e `site/src/components/landing/`. No site, a explicação para o público
+  fica em `/como-calculamos/`.
 - [Operação do dia a dia](docs/OPERACAO.md)
 - [Configurar o Google Cloud](docs/CONFIGURAR-GOOGLE-CLOUD.md)
 
@@ -95,3 +105,15 @@ Para buscar dados no computador é preciso estar logado no Google Cloud
 - **2026-11-25:** visual com a identidade do mandato (Poppins, azul-marinho e azul, ciano só em detalhes).
 - **2026-11-25:** dados em arquivos Parquet diários e determinísticos no próprio repositório,
   para que reprocessar o mesmo dado nunca gere diferença falsa e nada se perca.
+- **2026-12-01:** o repositório continua público ("estamos utilizando dados públicos"). Os
+  arquivos da camada interna (`dados-sensiveis/frota/`) ficam no repositório, mas não no site.
+- **2026-12-01:** parceria com o Diário do Rio: landing "Como está a sua linha?" em
+  desenvolvimento na branch `landing-diario-do-rio`. Como cada envio para a `main` publica o site,
+  o merge só acontece com aprovação explícita do gabinete.
+- **2026-12-01:** a landing assume o endereço principal (`/`) e a visão geral do painel passa para
+  `/painel/` (as demais abas mantêm o endereço). Cada linha ganha página própria
+  (`/linha/<código>/`) com imagem de compartilhamento. A logo do Gabinete segue o brandbook; o
+  resto do site mantém a identidade do painel.
+- **2026-12-01:** formulário de contatos (Fase 3): só captação, sem envio de e-mails; e-mail
+  opcional; contato para pedidos sobre os dados (LGPD): `equipemob.pd2026@gmail.com`, a confirmar
+  pela assessoria jurídica.

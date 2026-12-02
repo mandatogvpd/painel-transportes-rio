@@ -1,0 +1,2507 @@
+/* Landing "Como está a sua linha?" (parceria com o Diário do Rio).
+   Celular primeiro: tudo em uma coluna e, a partir de 760px, os blocos se dividem em duas.
+   Usa os tokens do painel (global.css): marinho, azul, ciano só em detalhes, Poppins, cartões
+   brancos com raio de 24px e pílulas de 18px. Contraste mínimo WCAG AA em todo texto.
+   Modo escuro: os mesmos tokens com outros valores (bloco "modo escuro", no fim do arquivo). Cor nova
+   entra como token, nunca fixa no componente, para valer nos dois modos. */
+
+.lp {
+  /* Altura da barra do topo (60px + linha de 1px). */
+  --lp-topo-altura: 61px;
+  --lp-topo-fundo: rgb(255 255 255 / 74%);
+  /* Fundo de destaque suave (a linha da página num ranking, por exemplo). */
+  --lp-realce: #eaf2fb;
+  /* Marinho da marca como fundo (rodapé): o mesmo nos dois modos. */
+  --lp-marca-fundo: #0e2c4f;
+  background: var(--tela);
+  caret-color: var(--azul);
+  accent-color: var(--azul);
+}
+
+/* Partes que o navegador desenha (seleção de texto, barra de rolagem) também com as cores da marca. */
+.lp ::selection {
+  color: var(--marinho);
+  background: color-mix(in srgb, var(--ciano) 28%, transparent);
+}
+
+:root:has(> body.lp) {
+  scrollbar-color: var(--borda-forte) var(--tela);
+}
+
+/* ------------------------------------------------------------------ barra do topo */
+
+.lp-topo {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: var(--lp-topo-fundo);
+  border-bottom: 1px solid color-mix(in srgb, var(--borda) 70%, transparent);
+  backdrop-filter: saturate(1.4) blur(12px);
+}
+
+/* Página com o mapa (HeroMapa.astro): a barra fica por cima do mapa e aparece só no começo da
+   página e na última seção ("Quer ver mais?" e o rodapé); durante a leitura dos dados e dos
+   rankings ela some (data-oculto, src/lib/landing-moldura.ts), subindo e esmaecendo. Com o foco do
+   teclado dentro dela, aparece de qualquer jeito. Sem JavaScript, fica como nas outras páginas. */
+html.js .lp:has([data-fim-da-abertura]) .lp-topo {
+  position: fixed;
+  inset: 0 0 auto;
+  transition:
+    transform 0.55s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.35s ease;
+}
+
+html.js .lp:has([data-fim-da-abertura]) .lp-topo[data-oculto]:not(:focus-within) {
+  opacity: 0;
+  transform: translateY(-100%);
+  pointer-events: none;
+}
+
+/* Barra fina de progresso da leitura (BarraProgresso, no topo da tela). Na página com o mapa, só no
+   celular estreito, enquanto a barra do topo está escondida: ali ela faz o papel do trilho da margem
+   (que some para não tirar largura dos dados). No computador, quem mostra o progresso é o trilho. */
+.lp .barra-progresso {
+  transition: opacity 0.3s;
+}
+
+html.js .lp:has([data-fim-da-abertura]) .barra-progresso {
+  height: 2px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--ciano) 45%, transparent), var(--ciano));
+  box-shadow: 0 0 10px color-mix(in srgb, var(--ciano) 55%, transparent);
+  opacity: 0;
+}
+
+@media (max-width: 639px) {
+  html.js .lp:has([data-fim-da-abertura]):has(.lp-topo[data-oculto]:not(:focus-within)) .barra-progresso {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.js .lp:has([data-fim-da-abertura]) .lp-topo {
+    transition: none;
+  }
+}
+
+.lp-topo__dentro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  max-width: 1120px;
+  min-height: 60px;
+  margin: 0 auto;
+  padding: 8px 16px;
+}
+
+.lp-topo__inicio {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  color: var(--marinho);
+  text-decoration: none;
+}
+
+.lp-topo__logo {
+  display: block;
+  flex-shrink: 0;
+  width: auto;
+  height: 34px;
+}
+
+/* Logo azul no modo claro e branca no escuro (as duas vêm no HTML; só uma aparece). */
+.lp-topo__logo--escuro,
+:root[data-theme="dark"] .lp-topo__logo--claro {
+  display: none;
+}
+
+:root[data-theme="dark"] .lp-topo__logo--escuro {
+  display: block;
+}
+
+.lp-topo__divisor {
+  width: 1px;
+  height: 28px;
+  background: var(--borda-forte);
+}
+
+.lp-topo__nome {
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.lp-topo__acoes {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+}
+
+.lp-topo__painel {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  height: 36px;
+  padding: 0 14px;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--marinho);
+  text-decoration: none;
+  background: var(--papel);
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--raio-pilula);
+  transition: border-color 0.15s, color 0.15s;
+}
+
+.lp-topo__painel:hover {
+  color: var(--azul);
+  border-color: var(--azul);
+}
+
+/* Botão do modo escuro: lua no claro, sol no escuro. Sem JavaScript ele não funciona e some. */
+.lp-topo__tema {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  color: var(--marinho);
+  cursor: pointer;
+  background: var(--papel);
+  border: 1px solid var(--borda-forte);
+  border-radius: 50%;
+  transition: border-color 0.15s, color 0.15s;
+}
+
+.lp-topo__tema:hover {
+  color: var(--azul);
+  border-color: var(--azul);
+}
+
+.lp-topo__tema svg {
+  grid-area: 1 / 1;
+}
+
+.lp-topo__sol,
+:root[data-theme="dark"] .lp-topo__lua,
+html:not(.js) .lp-topo__tema {
+  display: none;
+}
+
+:root[data-theme="dark"] .lp-topo__sol {
+  display: block;
+}
+
+@media (max-width: 599px) {
+  .lp-topo__divisor {
+    display: none;
+  }
+
+  /* Some da tela, mas continua no nome do link (leitores de tela). */
+  .lp-topo__nome {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .lp-topo__logo {
+    height: 30px;
+  }
+}
+
+/* Celular estreito (320 a 399 px): a logo encolhe um pouco e o botão vira só "Painel", para o botão
+   de tema nunca cobrir a logo. O nome inteiro continua para leitores de tela. */
+@media (max-width: 399px) {
+  .lp-topo__dentro {
+    gap: 8px;
+    padding-inline: 12px;
+  }
+
+  .lp-topo__acoes {
+    gap: 6px;
+  }
+
+  .lp-topo__logo {
+    height: 26px;
+  }
+
+  .lp-topo__painel {
+    padding: 0 12px;
+  }
+
+  .lp-topo__painel-mais {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+
+/* ------------------------------------------------------------------ conteúdo e seções */
+
+.lp-conteudo {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 16px 56px;
+}
+
+.lp-principal:focus {
+  outline: none;
+}
+
+.lp-secao {
+  margin-top: 64px;
+}
+
+.lp-secao__titulo {
+  margin: 0 0 0.75rem;
+  font-size: clamp(1.75rem, 1.2rem + 2.2vw, 2.75rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.lp-secao__intro {
+  max-width: 62ch;
+  margin: 0 0 1.5rem;
+  font-size: 1rem;
+  color: var(--cinza);
+}
+
+.lp-secao__nota {
+  max-width: none;
+  margin: 0.9rem 0 0;
+  font-size: 0.85rem;
+  color: var(--cinza);
+}
+
+.lp-secao__nota .selo,
+.bloco__vazio .selo {
+  margin-right: 0.35rem;
+  vertical-align: 1px;
+}
+
+/* ------------------------------------------------------------------ abertura (pergunta e busca) */
+
+.lp-pergunta {
+  display: grid;
+  justify-items: start;
+  padding: 40px 0 8px;
+}
+
+.lp-pergunta__titulo {
+  margin: 0 0 1rem;
+  font-size: clamp(2.85rem, 1.1rem + 5.4vw, 5.25rem);
+  font-weight: 700;
+  line-height: 0.98;
+  letter-spacing: -0.04em;
+  color: var(--hm-texto, var(--marinho));
+  text-wrap: balance;
+}
+
+/* Frase que troca sozinha (TextoRotativo.jsx): linha própria, com a largura da frase mais longa
+   reservada (o texto em volta não pula). */
+.texto-rotativo {
+  display: block;
+}
+
+/* Frase que troca, abaixo do título: uma pílula com fundo azul bem leve e linha fina, separada do
+   resto do texto (TextoRotativo.jsx). */
+.lp-pergunta__destaque {
+  margin: 0 0 1.4rem;
+}
+
+.lp-pergunta__rotativo {
+  display: inline-block;
+  max-width: 100%;
+  padding: 0.35rem 0.95rem;
+  font-size: 1.02rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--hm-texto, var(--marinho));
+  background: color-mix(in srgb, var(--azul) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--azul) 28%, transparent);
+  border-radius: var(--raio-pilula, 999px);
+}
+
+:root[data-theme="dark"] .lp-pergunta__rotativo {
+  background: color-mix(in srgb, #8dbdf2 12%, transparent);
+  border-color: color-mix(in srgb, #8dbdf2 32%, transparent);
+}
+
+/* O rótulo do campo de busca é a instrução da abertura: um pouco maior. */
+.lp-pergunta .busca-linha .seletor__rotulo {
+  font-size: 0.9rem;
+  color: var(--hm-texto-2, var(--cinza));
+}
+
+.lp-pergunta__busca {
+  width: 100%;
+  max-width: 480px;
+}
+
+.lp-pergunta__sem-js {
+  margin: 0.75rem 0 0;
+}
+
+.lp-pergunta__lista {
+  margin: 0.9rem 0 0 1rem;
+  font-size: 0.9rem;
+}
+
+.lp-pergunta__lista a {
+  font-weight: 500;
+  color: var(--hm-texto, var(--marinho));
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-underline-offset: 4px;
+  transition: color 0.15s, text-decoration-color 0.15s;
+}
+
+.lp-pergunta__lista a:hover {
+  color: var(--azul);
+  text-decoration-color: currentColor;
+}
+
+/* ------------------------------------------------------------------ topo com o mapa (HeroMapa.astro)
+   O mapa ocupa a tela toda e a pergunta com a busca fica parada por cima. Com JavaScript e sem
+   "reduzir movimento", a seção é alta e o palco fica fixo: o motor (src/lib/hero-mapa-motor.ts)
+   troca o quadro conforme a rolagem. Duas composições, pela proporção da tela (a mesma regra que
+   escolhe os quadros: HERO_MAPA.limiteRetrato = 0,8):
+   - tela deitada (computador, tablet deitado): texto à esquerda e o mapa encostado à direita, com
+     um véu da cor do fundo atrás do texto;
+   - tela em pé (celular): o mapa ocupa a tela inteira, atrás do texto, e um véu em degradê de cima
+     para baixo garante a leitura (o mapa nunca vai para baixo do texto).
+   Camadas, sempre: mapa (z 0), véu (z 10), texto e busca (z 20). O véu é da cor do fundo de cada
+   tema: claro no modo claro (o texto é marinho), azul-noite no escuro (o texto é claro).
+   O fundo é a cor da borda dos quadros: branco no modo claro, o azul-noite do vídeo no escuro. */
+
+.hm {
+  --hm-fundo: var(--hm-fundo-claro, var(--papel));
+  --hm-texto: var(--marinho);
+  --hm-texto-2: color-mix(in srgb, var(--cinza) 70%, var(--tinta));
+  position: relative;
+}
+
+:root[data-theme="dark"] .hm {
+  --hm-fundo: var(--hm-fundo-escuro, var(--tela));
+}
+
+/* Sem quadros gerados: só a pergunta, na coluna de conteúdo. */
+.hm__palco {
+  position: relative;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
+.hm__tela,
+.hm__veu {
+  display: none;
+}
+
+.hm__conteudo {
+  position: relative;
+  z-index: 20;
+}
+
+.hm:has(.hm__quadro) {
+  background: var(--hm-fundo);
+}
+
+.hm:has(.hm__quadro) .hm__palco {
+  display: grid;
+  max-width: none;
+  height: calc(100vh - var(--lp-topo-altura));
+  height: calc(100svh - var(--lp-topo-altura));
+  min-height: 520px;
+  padding: 0;
+  container-type: size; /* sem overflow: hidden, senão a lista da busca seria cortada */
+}
+
+/* Com JavaScript, a barra do topo sai do fluxo (fica recolhida): o palco é a tela inteira. 100lvh:
+   a altura não muda quando a barra do navegador do celular aparece e some. */
+html.js .hm[data-hero-mapa] .hm__palco {
+  height: 100vh;
+  height: 100lvh;
+}
+
+/* Cena: o mapa (1º quadro e canvas) num quadro que corta o que passa da borda, para a câmera poder
+   avançar na saída sem vazar para os lados. O ::after é o véu que faz o mapa recuar na cortina. */
+.hm__cena {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.hm__cena::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  background: var(--hm-fundo);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* 1º quadro: a imagem que aparece antes do canvas (e no lugar dele, sem JavaScript). */
+.hm__quadro {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: min(100%, 100cqh * var(--hm-proporcao, 2));
+  height: 100%;
+}
+
+.hm__quadro img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: right center;
+  background: var(--hm-fundo);
+}
+
+html.js .hm[data-hero-mapa] .hm__tela {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Com o 1º quadro já no canvas, a imagem sai de cena (o canvas é opaco). */
+html.js .hm[data-hero-mapa].hm--desenhando .hm__tela {
+  opacity: 1;
+}
+
+html.js .hm[data-hero-mapa].hm--desenhando .hm__quadro {
+  visibility: hidden;
+}
+
+/* Véu da cor do fundo atrás do texto: legível mesmo quando o mapa chega à esquerda (fim do vídeo e
+   telas menos largas), e sem emenda em telas ultrawide. */
+.hm .hm__veu {
+  --hm-coluna: max(16px, 50% - 544px);
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: block;
+  background: linear-gradient(
+    90deg,
+    var(--hm-fundo) 0,
+    var(--hm-fundo) calc(var(--hm-coluna) + 460px),
+    color-mix(in srgb, var(--hm-fundo) 70%, transparent) calc(var(--hm-coluna) + 620px),
+    transparent calc(var(--hm-coluna) + 840px)
+  );
+  pointer-events: none;
+}
+
+.hm:has(.hm__quadro) .hm__conteudo {
+  display: grid;
+  align-content: center;
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 24px 16px 10vh; /* um pouco acima do centro: sobra espaço para a lista da busca */
+}
+
+.hm:has(.hm__quadro) .lp-pergunta {
+  max-width: 680px;
+  padding: 0;
+}
+
+/* A lista de resultados cabe na tela abaixo do campo; rolar dentro dela não rola a página. */
+.hm:has(.hm__quadro) .busca-linha .seletor-linhas__lista {
+  max-height: min(30vh, 340px);
+  overscroll-behavior: contain;
+}
+
+/* Fim da seção sem animação: a borda de baixo do mapa se funde com o fundo das seções seguintes.
+   Com animação, quem faz a passagem é a cortina (bloco "animação com a rolagem", abaixo). */
+.hm:has(.hm__quadro) .hm__palco::after {
+  position: absolute;
+  inset: auto 0 0;
+  height: 30%;
+  content: "";
+  background: linear-gradient(to bottom, transparent, var(--tela));
+  opacity: var(--hm-saida, 1);
+  pointer-events: none;
+}
+
+/* Marcador do fim da seção: diz ao layout que esta é a página com o mapa (barra do topo, landing-moldura.ts). */
+.hm__fim {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+
+/* Com JavaScript, a barra do topo fica por cima do palco no começo da página: o texto começa abaixo
+   dela. */
+html.js .hm[data-hero-mapa] .hm__conteudo {
+  padding-top: calc(var(--lp-topo-altura) + 16px);
+}
+
+/* Tela em pé (celular): o mapa (quadros em retrato) na tela inteira, atrás do texto. O véu desce de
+   cima: quase opaco atrás do título e da busca (o mapa aparece de leve) e some na metade de baixo,
+   onde o mapa fica inteiro. */
+@media (max-aspect-ratio: 4/5) {
+  .hm__quadro {
+    width: 100%;
+  }
+
+  .hm__quadro img {
+    object-position: 66% center;
+  }
+
+  .hm .hm__veu {
+    background: linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--hm-fundo) 90%, transparent) 0,
+      color-mix(in srgb, var(--hm-fundo) 82%, transparent) 40%,
+      color-mix(in srgb, var(--hm-fundo) 45%, transparent) 56%,
+      color-mix(in srgb, var(--hm-fundo) 0%, transparent) 74%
+    );
+  }
+
+  .hm:has(.hm__quadro) .hm__conteudo {
+    align-self: start;
+    align-content: start;
+    padding: 28px 20px 8px;
+  }
+
+  html.js .hm[data-hero-mapa] .hm__conteudo {
+    padding-top: calc(var(--lp-topo-altura) + 20px);
+  }
+
+  .hm:has(.hm__quadro) .busca-linha .seletor-linhas__lista {
+    max-height: min(40vh, 340px);
+  }
+}
+
+/* Tela baixa e deitada (celular deitado, janela baixa no computador): o palco tem a altura exata da
+   tela, senão a busca ficaria escondida embaixo durante a animação; título e texto encolhem. */
+@media (max-height: 560px) and (min-aspect-ratio: 81/100) {
+  html.js .hm[data-hero-mapa] .hm__palco {
+    min-height: 0;
+  }
+
+  .hm:has(.hm__quadro) .hm__conteudo {
+    padding: 12px 16px 8vh;
+  }
+
+  html.js .hm[data-hero-mapa] .hm__conteudo {
+    padding-top: calc(var(--lp-topo-altura) + 8px);
+  }
+
+  .hm:has(.hm__quadro) .lp-pergunta {
+    padding: 0;
+  }
+
+  .hm .lp-pergunta__titulo {
+    margin-bottom: 0.4rem;
+    font-size: clamp(1.9rem, 11vh, 2.9rem);
+  }
+
+  .hm .lp-pergunta__destaque {
+    margin-bottom: 0.8rem;
+  }
+
+  .hm .lp-pergunta__rotativo {
+    font-size: 0.92rem;
+  }
+
+  .hm .busca-linha .seletor-linhas__campo {
+    min-height: 48px;
+  }
+
+  .hm .lp-pergunta__lista {
+    margin-top: 0.5rem;
+  }
+}
+
+/* Animação com a rolagem: só com JavaScript, sem "reduzir movimento" e sem economia de dados (essa
+   o CSS não enxerga: o motor põe .hm--estatico). Sem animação, a seção tem a altura da tela.
+   Passagem para as seções: a seção tem uma tela a mais (--hm-cortina, gravada pelo motor) e as
+   seções de baixo (.lp-sequencia) sobem essa mesma altura por cima do mapa parado. Elas não têm
+   borda: chegam precedidas de um degradê alto que dissolve o mapa na cor de fundo delas, sem linha
+   de corte. Enquanto isso (--hm-saida de 0 a 1), a câmera avança 7% e o mapa recua para a cor do
+   fundo; a pergunta sai antes, no primeiro terço. */
+@media (prefers-reduced-motion: no-preference) {
+  html.js .hm[data-hero-mapa]:not(.hm--estatico) {
+    height: calc(var(--hm-altura, 300vh) + var(--hm-cortina, 0px));
+  }
+
+  html.js .hm[data-hero-mapa]:not(.hm--estatico) .hm__palco {
+    position: sticky;
+    top: 0;
+  }
+
+  html.js .hm[data-hero-mapa]:not(.hm--estatico) .hm__palco::after {
+    display: none;
+  }
+
+  html.js .hm[data-hero-mapa]:not(.hm--estatico) .hm__cena > * {
+    transform: scale(calc(1 + 0.07 * var(--hm-saida, 0)));
+    transform-origin: 66% 58%;
+  }
+
+  html.js .hm[data-hero-mapa]:not(.hm--estatico) .hm__cena::after {
+    opacity: calc(var(--hm-saida, 0) * 0.6);
+  }
+
+  /* A pergunta sai no primeiro terço da cortina (some até 35% e sobe 40px até a metade), antes de a
+     borda das seções chegar nela: nem as letras nem o campo de busca ficam cortados pela borda.
+     Sumida, não recebe mais cliques. */
+  html.js .hm[data-hero-mapa]:not(.hm--estatico) .hm__conteudo {
+    opacity: calc(1 - min(1, var(--hm-saida, 0) * 2.85));
+    translate: 0 calc(-80px * min(0.5, var(--hm-saida, 0)));
+  }
+
+  html.js .hm[data-hero-mapa].hm--coberta .hm__conteudo {
+    pointer-events: none;
+  }
+
+  html.js .lp-principal:has(> .hm[data-hero-mapa]:not(.hm--estatico)) > .lp-sequencia {
+    margin-top: calc(-1 * var(--hm-cortina, 0px));
+  }
+
+  /* O degradê que vem na frente das seções: começa transparente e termina exatamente na cor de fundo
+     delas, para o fim do vídeo se fundir nelas. */
+  html.js .lp-principal:has(> .hm[data-hero-mapa]:not(.hm--estatico)) > .lp-sequencia::before {
+    position: absolute;
+    inset: auto 0 100%;
+    height: min(46vh, 420px);
+    content: "";
+    background: linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--tela) 0%, transparent) 0,
+      color-mix(in srgb, var(--tela) 30%, transparent) 30%,
+      color-mix(in srgb, var(--tela) 78%, transparent) 68%,
+      var(--tela) 100%
+    );
+    pointer-events: none;
+  }
+}
+
+/* Busca grande (o mesmo componente de busca de linhas do painel, ampliado). */
+.busca-linha .seletor__rotulo {
+  margin: 0 0 0.35rem 1rem;
+  font-size: 0.8rem;
+}
+
+.busca-linha .seletor-linhas__campo {
+  min-height: 52px;
+  padding: 0.3rem 0.55rem 0.3rem 1.05rem;
+  border-color: var(--borda-forte);
+  border-radius: 26px;
+  box-shadow: var(--sombra-flutuante);
+}
+
+.busca-linha .seletor-linhas__campo input {
+  height: 36px;
+  font-size: 1rem; /* 16px ou mais: o celular não dá zoom ao tocar */
+}
+
+.busca-linha .seletor-linhas__lista {
+  max-height: min(58vh, 420px);
+}
+
+.busca-linha .seletor__opcao {
+  min-height: 48px;
+}
+
+.busca-linha .seletor-linhas__texto strong {
+  font-size: 0.95rem;
+}
+
+.busca-linha .seletor-linhas__texto span {
+  font-size: 0.8rem;
+}
+
+/* ------------------------------------------------------------------ cabeçalho da página da linha */
+
+.lp-linha {
+  display: grid;
+  gap: 1rem;
+  padding: 28px 0 20px;
+}
+
+.lp-trilha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.82rem;
+  color: var(--cinza);
+}
+
+.lp-trilha a {
+  color: var(--azul);
+}
+
+.lp-linha__titulo {
+  margin: 0;
+  font-size: clamp(2.3rem, 1.6rem + 3.5vw, 3.6rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.045em;
+}
+
+.lp-linha__nome {
+  max-width: none;
+  margin: 0.4rem 0 0;
+  font-size: clamp(1.1rem, 0.95rem + 0.8vw, 1.45rem);
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--marinho);
+}
+
+.lp-linha__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.6rem;
+  max-width: none;
+  margin: 0.75rem 0 0;
+  font-size: 0.85rem;
+  color: var(--cinza);
+}
+
+.lp-linha__meta .selo {
+  font-size: 0.78rem;
+}
+
+.lp-linha__outra {
+  max-width: 520px;
+}
+
+.lp-linha__outra .seletor-linhas__campo {
+  min-height: 48px;
+  box-shadow: var(--sombra);
+}
+
+@media (min-width: 960px) {
+  .lp-linha:has(.lp-linha__cabeca) {
+    grid-template-columns: minmax(0, 1fr) 380px;
+    align-items: end;
+  }
+
+  .lp-linha:has(.lp-linha__cabeca) .lp-trilha {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ------------------------------------------------------------------ cartão da linha */
+
+.cartao-linha {
+  display: grid;
+  gap: 14px;
+}
+
+@media (min-width: 760px) {
+  .cartao-linha {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .bloco--movimento {
+    grid-column: 1 / -1;
+  }
+}
+
+.bloco {
+  min-width: 0;
+  padding: 20px;
+  background: var(--papel);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-cartao);
+  box-shadow: var(--sombra);
+}
+
+/* Blocos do cartão da linha dentro do Spotlight Card (CartaoLuz.astro): o cartão é o Spotlight; o
+   bloco perde a moldura própria. */
+.spotlight-card.bloco-luz {
+  min-width: 0;
+  margin: 0;
+  padding: 20px;
+}
+
+/* O cartão do ar-condicionado é mais curto que o vizinho: fica com a própria altura, sem um vão. */
+.spotlight-card.bloco-luz--ar {
+  align-self: start;
+}
+
+.bloco-luz .bloco {
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+
+/* O gráfico de movimento já vem no cartão do painel (com "Ver dados"): aqui só o título. */
+.bloco--movimento {
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+
+.bloco--movimento .bloco__titulo {
+  margin-left: 4px;
+}
+
+.bloco__titulo {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0.9rem;
+  font-size: 1.08rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.bloco__titulo svg {
+  flex-shrink: 0;
+  color: var(--azul);
+}
+
+.bloco__subtitulo {
+  margin: 1.1rem 0 0.4rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--azul);
+}
+
+.bloco__subtitulo:first-of-type {
+  margin-top: 0;
+}
+
+.medida {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.6rem;
+  max-width: none;
+  margin: 0 0 0.6rem;
+  color: var(--cinza);
+}
+
+.medida strong {
+  font-size: clamp(2rem, 1.6rem + 1.4vw, 2.6rem);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--marinho);
+}
+
+.medida strong.nota--baixa {
+  color: var(--alerta);
+}
+
+.medida span {
+  font-size: 0.92rem;
+  line-height: 1.35;
+}
+
+.bloco__texto,
+.bloco__vazio,
+.bloco__posicao {
+  max-width: none;
+  margin: 0.5rem 0 0;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: var(--cinza);
+}
+
+.bloco__vazio {
+  padding: 0.75rem 0.9rem;
+  background: var(--campo);
+  border-radius: 14px;
+}
+
+.bloco__alerta {
+  display: flex;
+  gap: 0.45rem;
+  align-items: flex-start;
+  max-width: none;
+  margin: 0.4rem 0 0;
+  padding: 0.6rem 0.8rem;
+  font-size: 0.86rem;
+  line-height: 1.45;
+  color: var(--alerta);
+  background: var(--alerta-fundo);
+  border-radius: 14px;
+}
+
+.bloco__alerta svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.bloco__posicao a {
+  font-weight: 600;
+  color: var(--azul);
+}
+
+.bloco__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-top: 0.85rem;
+  font-size: 0.86rem;
+  font-weight: 500;
+  color: var(--azul);
+  text-decoration: none;
+}
+
+.bloco__link:hover {
+  color: var(--marinho);
+  text-decoration: underline;
+}
+
+.bloco__fonte {
+  display: flex;
+  gap: 0.4rem;
+  align-items: flex-start;
+  max-width: none;
+  margin: 0.6rem 4px 0;
+  font-size: 0.8rem;
+  color: var(--cinza);
+}
+
+.bloco__fonte svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+
+/* Barra de uma medida (0 a 100%) e barra em partes (ar-condicionado). */
+.barra-medida {
+  height: 10px;
+  overflow: hidden;
+  background: var(--campo);
+  border-radius: 999px;
+}
+
+.barra-medida span {
+  display: block;
+  width: calc(var(--valor) * 100%);
+  height: 100%;
+  background: var(--azul);
+  border-radius: 999px;
+  transform-origin: left center;
+}
+
+.barra-partes {
+  display: flex;
+  gap: 2px;
+  height: 12px;
+  overflow: hidden;
+  border-radius: 999px;
+}
+
+.barra-partes span {
+  flex: var(--parte) 1 0;
+  min-width: 3px;
+  background: var(--cor);
+  transform-origin: left center;
+}
+
+.legenda-partes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+  max-width: none;
+  margin: 0.7rem 0 0;
+  padding: 0;
+  font-size: 0.82rem;
+  color: var(--tinta);
+  list-style: none;
+}
+
+.legenda-partes li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.legenda-partes i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.intervalos {
+  display: grid;
+  gap: 0.6rem;
+  max-width: none;
+  margin: 0.2rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.intervalos li {
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.7rem 0.9rem;
+  font-size: 0.92rem;
+  background: var(--campo);
+  border-radius: 14px;
+}
+
+.intervalos strong {
+  font-size: 1.15rem;
+  color: var(--marinho);
+}
+
+.intervalos__sentido {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--azul);
+}
+
+.intervalos__plano {
+  margin-left: 0.4rem;
+  font-size: 0.82rem;
+  color: var(--cinza);
+}
+
+.intervalos__acima {
+  font-size: 0.8rem;
+  color: var(--cinza);
+}
+
+/* "Ônibus agora" */
+.agora {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.agora p {
+  max-width: none;
+  margin: 0;
+}
+
+.agora__carregando {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 64px;
+  color: var(--cinza);
+}
+
+.agora__pulso {
+  width: 12px;
+  height: 12px;
+  background: var(--ciano);
+  border-radius: 50%;
+  animation: lp-pulso 1.2s ease-in-out infinite;
+}
+
+@keyframes lp-pulso {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.8);
+  }
+
+  50% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+
+.agora__total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.6rem;
+  color: var(--cinza);
+}
+
+.agora__total strong {
+  font-size: clamp(2.6rem, 2rem + 2vw, 3.3rem);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  color: var(--marinho);
+}
+
+.agora__total span {
+  max-width: 26ch;
+  font-size: 0.95rem;
+  line-height: 1.35;
+}
+
+.agora__sentidos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.agora__sentidos li {
+  padding: 0.3rem 0.75rem;
+  font-size: 0.86rem;
+  color: var(--marinho);
+  background: var(--campo);
+  border-radius: var(--raio-pilula);
+}
+
+.agora__aviso {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+  padding: 0.75rem 0.9rem;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: var(--aviso-tinta);
+  background: var(--aviso-fundo);
+  border-radius: 14px;
+}
+
+.agora__aviso svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.agora__fonte,
+.agora__programado {
+  display: flex;
+  gap: 0.4rem;
+  align-items: flex-start;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--cinza);
+}
+
+.agora__fonte svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.agora__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.8rem;
+  margin-top: 0.2rem;
+}
+
+.agora__acoes .dados__botao:disabled {
+  cursor: default;
+  opacity: 0.75;
+}
+
+.agora__nota {
+  font-size: 0.78rem;
+  color: var(--cinza);
+}
+
+/* ------------------------------------------------------------------ rankings em passos */
+
+.passo {
+  display: grid;
+  gap: 18px;
+  margin-top: 28px;
+  padding-top: 28px;
+  border-top: 1px solid var(--borda);
+}
+
+.passo:first-of-type {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.passo__titulo {
+  margin: 0 0 0.5rem;
+  font-size: clamp(1.25rem, 1.05rem + 0.9vw, 1.6rem);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.passo__explicacao {
+  max-width: 52ch;
+  margin: 0 0 1rem;
+  font-size: 0.98rem;
+  color: var(--tinta);
+}
+
+/* Ficha do ranking: cartão editorial de vidro fosco, com o ícone de informação no alto. */
+.passo__ficha-cartao {
+  position: relative;
+  display: grid;
+  gap: 0.7rem;
+  padding: 1rem 1.1rem 1.05rem;
+  background: color-mix(in srgb, var(--papel) 68%, transparent);
+  border: 1px solid color-mix(in srgb, var(--marinho) 9%, transparent);
+  border-radius: 20px;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--papel) 85%, transparent);
+  backdrop-filter: blur(12px) saturate(1.2);
+}
+
+:root[data-theme="dark"] .passo__ficha-cartao {
+  border-color: rgb(255 255 255 / 8%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 5%);
+}
+
+.passo__ficha-cabeca {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--marinho);
+}
+
+.passo__ficha-cabeca svg {
+  flex-shrink: 0;
+  color: var(--azul);
+}
+
+.passo__ficha {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0;
+  font-size: 0.84rem;
+}
+
+/* "Mais sobre o ranking" (só no celular, src/lib/landing-rankings.ts). */
+.passo__mais {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 0.35rem;
+  min-height: 36px;
+  padding: 0 0.9rem;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--azul);
+  cursor: pointer;
+  background: var(--campo);
+  border: 0;
+  border-radius: var(--raio-pilula);
+  transition: background-color 0.2s;
+}
+
+.passo__mais:hover {
+  background: color-mix(in srgb, var(--azul) 12%, var(--campo));
+}
+
+.passo__mais svg {
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.passo__mais[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+/* A parte que recolhe: a altura vai a zero (grade de 0fr a 1fr) e o conteúdo some junto. */
+.passo__detalhes {
+  display: grid;
+  grid-template-rows: 1fr;
+}
+
+.passo__detalhes-dentro {
+  display: grid;
+  gap: 0.7rem;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.passo__metodo {
+  justify-self: start;
+}
+
+@media (max-width: 759px) {
+  .passo__detalhes {
+    transition: grid-template-rows 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .passo__detalhes-dentro {
+    transition:
+      opacity 0.3s,
+      visibility 0s;
+  }
+
+  [data-ficha][data-recolhido] .passo__detalhes {
+    grid-template-rows: 0fr;
+  }
+
+  [data-ficha][data-recolhido] .passo__detalhes-dentro {
+    visibility: hidden;
+    opacity: 0;
+    transition:
+      opacity 0.2s,
+      visibility 0s 0.4s;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .passo__detalhes,
+  .passo__detalhes-dentro,
+  .passo__mais svg {
+    transition: none !important;
+  }
+}
+
+.passo__ficha div {
+  display: grid;
+  gap: 0.05rem;
+}
+
+.passo__ficha dt {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--azul);
+}
+
+.passo__ficha dd {
+  margin: 0;
+  color: var(--tinta);
+}
+
+.passo__sua {
+  max-width: none;
+  margin: 0.9rem 0 0;
+  padding: 0.7rem 0.9rem;
+  font-size: 0.88rem;
+  color: var(--marinho);
+  background: var(--lp-realce);
+  border-radius: 14px;
+}
+
+.passo__visual {
+  min-width: 0;
+}
+
+.passo__melhor {
+  margin: 0 0 0.5rem 0.25rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--cinza);
+}
+
+.passo__listas {
+  display: grid;
+  gap: 12px;
+}
+
+.passo__vazio {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+  padding: 20px;
+  background: var(--papel);
+  border: 1px dashed var(--borda-forte);
+  border-radius: var(--raio-cartao);
+}
+
+.passo__vazio p {
+  max-width: none;
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--cinza);
+}
+
+.passo .ranking__lista {
+  padding: 14px 12px 10px;
+}
+
+.passo .ranking__item {
+  grid-template-columns: 38px minmax(0, 2fr) minmax(36px, 0.9fr) 54px;
+  min-height: 44px;
+  text-decoration: none;
+}
+
+.passo .ranking__item[aria-current="true"] {
+  background: var(--lp-realce);
+  box-shadow: inset 0 0 0 1.5px var(--azul);
+}
+
+.passo .ranking__barra {
+  width: calc(var(--valor) * 100%);
+  transform-origin: left center;
+}
+
+/* Ao passar o mouse ou focar uma linha: a linha ganha fundo, a barra dela se acende e as das outras
+   recuam (foco no que a pessoa está lendo). O valor continua escrito ao lado: nada depende só da cor. */
+.passo .ranking__item {
+  transition: background-color 0.2s;
+}
+
+.passo .ranking__barra {
+  transition: opacity 0.25s;
+}
+
+.passo .ranking__itens:has(.ranking__item:is(:hover, :focus-visible)) .ranking__item:not(:hover, :focus-visible) .ranking__barra {
+  opacity: 0.35;
+}
+
+.passo .ranking__item:is(:hover, :focus-visible) .ranking__barra {
+  filter: saturate(1.25) brightness(1.06);
+}
+
+.passo .ranking__item:is(:hover, :focus-visible) .ranking__valor {
+  color: var(--marinho);
+}
+
+/* Abas "melhores" / "piores" (só no celular, src/lib/landing-rankings.ts): o fundo branco desliza
+   até a aba escolhida. */
+.passo__abas {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: 100%;
+  margin: 0 0 12px;
+}
+
+.passo__abas[hidden] {
+  display: none;
+}
+
+.passo__abas .segmentos__opcao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  height: 38px;
+}
+
+.passo__abas .ranking__marca {
+  position: relative;
+  width: 6px;
+  height: 14px;
+}
+
+.passo__abas-fundo {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc(50% - 5px);
+  background: var(--papel);
+  border-radius: 14px;
+  box-shadow: var(--sombra);
+  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.passo__abas[data-aba="piores"] .passo__abas-fundo {
+  transform: translateX(calc(100% + 2px));
+}
+
+.passo__abas .segmentos__opcao[aria-selected="true"] {
+  font-weight: 600;
+  color: var(--marinho);
+}
+
+/* No escuro, o papel fica mais escuro que o trilho das abas: a pílula ganha um toque de azul e uma
+   linha fina para a aba escolhida continuar à vista. */
+:root[data-theme="dark"] .passo__abas-fundo {
+  background: color-mix(in srgb, var(--azul) 18%, var(--papel));
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--azul) 34%, transparent),
+    0 4px 14px rgb(0 0 0 / 35%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ranking__lista--entra {
+    animation: lp-lista-entra 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .passo__abas-fundo {
+    transition: none;
+  }
+}
+
+@keyframes lp-lista-entra {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.passo .dados {
+  margin-top: 12px;
+}
+
+.passo__completo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.6rem;
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: var(--azul);
+  text-underline-offset: 4px;
+  transition: color 0.2s;
+}
+
+/* Botões e links de ação: o ícone reage de leve ao passar o mouse e ao foco do teclado (a seta
+   avança, o download desce). */
+.passo__completo svg,
+.passo .bloco__link svg,
+.fechamento .botao svg:last-child {
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.passo__completo:is(:hover, :focus-visible) svg {
+  transform: translateY(2px);
+}
+
+.passo .bloco__link:is(:hover, :focus-visible) svg,
+.fechamento .botao:is(:hover, :focus-visible) svg:last-child {
+  transform: translateX(3px);
+}
+
+.fechamento .botao {
+  transition:
+    background-color 0.2s,
+    box-shadow 0.25s,
+    transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.fechamento .botao:hover {
+  box-shadow: 0 10px 24px -14px color-mix(in srgb, var(--marinho) 60%, transparent);
+  transform: translateY(-1px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .passo__completo svg,
+  .passo .bloco__link svg,
+  .fechamento .botao,
+  .fechamento .botao svg:last-child {
+    transition: none;
+  }
+}
+
+@media (min-width: 760px) {
+  .passo__listas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .passo__listas--unica {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Tela larga: o texto do passo rola e a lista fica parada ao lado até o próximo passo. */
+@media (min-width: 1024px) {
+  .passo {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr);
+    gap: 40px;
+    min-height: 92vh;
+    align-items: start;
+  }
+
+  /* Ranking ainda sem dado: nada para deixar parado ao lado, então sem a altura extra. */
+  .passo--vazio {
+    min-height: 0;
+  }
+
+  .passo__visual {
+    position: sticky;
+    top: 84px;
+  }
+}
+
+/* ------------------------------------------------------------------ convite e encerramento
+   As duas últimas seções são cartões de destaque (.lp-destaque): superfície translúcida, fio de 1px
+   quase apagado, um brilho de luz por trás (radial, bem suave) e um reflexo fino na borda de cima.
+   É o fecho visual antes do rodapé; o encerramento tem o brilho um pouco mais forte. O marco do
+   trilho continua na margem, fora do cartão (--parada-recuo desconta o espaço interno). */
+
+.lp-destaque {
+  --destaque-recuo: clamp(22px, 4vw, 44px);
+  --parada-recuo: calc(var(--destaque-recuo) + 1px);
+  --destaque-luz: color-mix(in srgb, var(--ciano) 9%, transparent);
+  --destaque-luz-2: color-mix(in srgb, var(--azul) 7%, transparent);
+  position: relative;
+  padding: var(--destaque-recuo);
+  background:
+    radial-gradient(110% 90% at 0% 0%, var(--destaque-luz), transparent 62%),
+    radial-gradient(80% 80% at 100% 100%, var(--destaque-luz-2), transparent 70%),
+    color-mix(in srgb, var(--papel) 72%, transparent);
+  border: 1px solid color-mix(in srgb, var(--marinho) 9%, transparent);
+  border-radius: 28px;
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--papel) 80%, transparent),
+    0 24px 48px -32px color-mix(in srgb, var(--marinho) 22%, transparent);
+}
+
+.lp-destaque.fechamento {
+  --destaque-luz: color-mix(in srgb, var(--ciano) 13%, transparent);
+  --destaque-luz-2: color-mix(in srgb, var(--azul) 10%, transparent);
+}
+
+:root[data-theme="dark"] .lp-destaque {
+  border-color: rgb(255 255 255 / 8%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 6%),
+    0 24px 48px -28px rgb(0 0 0 / 60%);
+}
+
+/* Lugar reservado do formulário (Fase 3): o quadro tracejado é onde ele vai ficar. */
+.convite__lugar {
+  max-width: 640px;
+  padding: 20px 22px;
+  border: 1.5px dashed var(--borda-forte);
+  border-radius: var(--raio-cartao);
+}
+
+.convite__lugar p {
+  max-width: 60ch;
+  margin: 0;
+  color: var(--cinza);
+  text-wrap: pretty;
+}
+
+.fechamento p {
+  max-width: 56ch;
+  margin: 0;
+  color: var(--cinza);
+  text-wrap: pretty;
+}
+
+.fechamento__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 1.25rem !important;
+}
+
+.fechamento .botao {
+  height: 46px;
+  padding: 0 1.3rem;
+  font-size: 0.95rem;
+  text-decoration: none;
+}
+
+.fechamento .botao--claro {
+  color: var(--marinho);
+  background: var(--campo);
+}
+
+/* ------------------------------------------------------------------ lista de todas as linhas */
+
+.lista-linhas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 8px;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lista-linhas a {
+  display: grid;
+  grid-template-columns: 4.2rem minmax(0, 1fr);
+  gap: 0 0.6rem;
+  align-items: baseline;
+  min-height: 56px;
+  padding: 0.6rem 0.9rem;
+  color: var(--tinta);
+  text-decoration: none;
+  background: var(--papel);
+  border: 1px solid var(--borda);
+  border-radius: 16px;
+  transition: border-color 0.15s;
+}
+
+.lista-linhas a:hover {
+  border-color: var(--azul);
+}
+
+.lista-linhas strong {
+  grid-row: span 2;
+  font-size: 1.05rem;
+  color: var(--marinho);
+}
+
+.lista-linhas span {
+  font-size: 0.88rem;
+  line-height: 1.35;
+}
+
+.lista-linhas small {
+  font-size: 0.76rem;
+  color: var(--cinza);
+}
+
+/* ------------------------------------------------------------------ rodapé com a parceria
+   Na mesma largura das seções (1120px). Celular: tudo empilhado. Computador: grade de 12 colunas,
+   marca e descrição em 7 e, em 5, a parceria e os links lado a lado. Embaixo, separada por um fio
+   na largura toda, a faixa das fontes. */
+
+.lp-rodape {
+  color: #c9d6e5;
+  background: var(--lp-marca-fundo);
+  border-top: 4px solid #08e0e9; /* ciano da marca, como no cabeçalho do brandbook */
+}
+
+.lp-rodape__dentro {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 44px 16px 28px;
+}
+
+.lp-rodape p {
+  max-width: none;
+  margin: 0;
+}
+
+.lp-rodape__corpo {
+  display: grid;
+  gap: 36px;
+}
+
+.lp-rodape__rotulo {
+  margin-bottom: 0.75rem !important;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #9fb4cc;
+}
+
+.lp-rodape__marca {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+}
+
+.lp-rodape__logo {
+  display: block;
+  width: auto;
+  height: 46px;
+}
+
+.lp-rodape__marca p {
+  max-width: 54ch;
+  font-size: 0.98rem;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+.lp-rodape__lado {
+  display: grid;
+  gap: 32px;
+}
+
+/* Lugar reservado para a logo do Diário do Rio (ver Rodape.astro). */
+.lp-rodape__parceiro {
+  display: inline-flex;
+  align-items: center;
+  min-width: 180px;
+  min-height: 56px;
+  padding: 8px 18px;
+  border: 1px dashed rgb(255 255 255 / 35%);
+  border-radius: 14px;
+}
+
+.lp-rodape__parceiro img {
+  display: block;
+  width: auto;
+  height: 40px;
+}
+
+.lp-rodape__parceiro-nome {
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--branco);
+}
+
+.lp-rodape__links ul {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lp-rodape__links a {
+  font-size: 0.9rem;
+  color: var(--ciano-claro);
+  text-underline-offset: 4px;
+  transition: color 0.2s;
+}
+
+.lp-rodape__links a:hover {
+  color: var(--branco);
+}
+
+.lp-rodape__nota {
+  margin-top: 36px !important;
+  padding-top: 18px;
+  font-size: 0.78rem;
+  border-top: 1px solid rgb(255 255 255 / 14%);
+}
+
+@media (min-width: 640px) {
+  .lp-rodape__lado {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 900px) {
+  .lp-rodape__dentro {
+    padding-top: 56px;
+  }
+
+  .lp-rodape__corpo {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: 32px;
+  }
+
+  .lp-rodape__marca {
+    grid-column: 1 / span 7;
+  }
+
+  .lp-rodape__lado {
+    grid-column: 8 / span 5;
+  }
+}
+
+/* ------------------------------------------------------------------ camada das seções
+   Tudo o que vem depois do topo. Na página com o mapa, é a cortina que sobe por cima dele (bloco
+   "animação com a rolagem", no topo com o mapa): precisa de fundo próprio e ficar por cima. */
+
+.lp-sequencia {
+  position: relative;
+  z-index: 1;
+  overflow-x: clip; /* as luzes de fundo das seções passam da coluna; clip não atrapalha o sticky */
+  background: var(--tela);
+}
+
+/* Grade do Cursor Grid atrás das seções (GradeCursor.jsx). Presa na tela (sticky) dentro da camada
+   das seções: acompanha a leitura, mas termina com elas e nunca passa por cima do rodapé. A margem
+   negativa devolve a altura, então nada se desloca. Não recebe clique (o componente lê o ponteiro
+   na janela) e aparece devagar só depois do mapa (data-pos-abertura). */
+.lp-grade {
+  position: sticky;
+  top: 0;
+  z-index: 0;
+  height: 100vh;
+  height: 100lvh;
+  margin-bottom: -100vh;
+  margin-bottom: -100lvh;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+  /* Antes do rodapé, a grade some aos poucos (--grade-corte vem de GradeCursor.jsx: quanto do rodapé
+     já está na tela). Ela nunca passa por cima dele. */
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    #000 0,
+    #000 calc(100% - var(--grade-corte, 0px) - 160px),
+    transparent calc(100% - var(--grade-corte, 0px))
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    #000 0,
+    #000 calc(100% - var(--grade-corte, 0px) - 160px),
+    transparent calc(100% - var(--grade-corte, 0px))
+  );
+}
+
+html[data-pos-abertura] .lp-grade {
+  opacity: 1;
+}
+
+/* A grade é uma célula (60 px) mais alta que a tela e sobe de 0 a 60 px com a rolagem. */
+.lp-grade__trilho {
+  height: calc(100% + 60px);
+  will-change: transform;
+}
+
+.lp-sequencia > .lp-conteudo {
+  position: relative;
+  z-index: 1;
+}
+
+/* Luz ambiente atrás dos grandes blocos de dados (números da cidade e listas dos rankings): manchas
+   radiais em azul e ciano, bem fracas (6% e 5%), só para o fundo não ficar chapado. Decoração. */
+.lp-atmosfera {
+  position: relative;
+}
+
+.lp-atmosfera::before {
+  position: absolute;
+  inset: -96px -14% -64px;
+  z-index: -1;
+  content: "";
+  background:
+    radial-gradient(52% 48% at 22% 38%, color-mix(in srgb, var(--azul) 6%, transparent), transparent 72%),
+    radial-gradient(42% 46% at 82% 64%, color-mix(in srgb, var(--ciano) 5%, transparent), transparent 72%);
+  pointer-events: none;
+}
+
+/* ------------------------------------------------------------------ trilho de progresso
+   (Rota.astro, src/lib/landing-rota.ts) Telemetria discreta na margem esquerda das seções: um fio
+   de base quase apagado e, por cima, a linha ciano luminosa que o preenche com a rolagem (a mesma luz
+   das rotas do mapa do topo). A ponta do preenchimento é um ponto de luz que pulsa de leve; fica
+   presa a 58% da altura da tela (o mesmo número de LINHA_DA_PONTA no script) e a página passa por
+   ela. Cada título de seção tem um marco (.parada), que acende com cor e brilho quando a ponta passa
+   (data-chegou); as comparações do ranking têm marcos menores. Começo e fim do trilho somem num
+   degradê (máscara): nada fica cortado nem encosta no rodapé. Fora da página inicial não há
+   trilho: .parada some. No celular estreito, o trilho dá lugar à barra fina no topo da tela. */
+
+.parada {
+  display: none;
+}
+
+.lp-rota {
+  /* Espaço à esquerda das seções e centro do trilho, contado da borda esquerda da coluna. */
+  --rota-recuo: 36px;
+  --rota-x: 10px;
+  --rota-base: rgb(14 44 79 / 11%);
+  --rota-marco: rgb(14 44 79 / 24%);
+  --rota-luz: var(--ciano);
+  --rota-brilho: color-mix(in srgb, var(--ciano) 42%, transparent);
+  /* Degradê do começo (o trilho nasce de dentro da passagem do mapa) e do fim (some antes do rodapé). */
+  --rota-mascara: linear-gradient(to bottom, transparent 0, #000 120px, #000 calc(100% - 220px), transparent 100%);
+  position: relative;
+  padding: 96px 0 0 var(--rota-recuo);
+}
+
+@media (min-width: 760px) {
+  .lp-rota {
+    --rota-recuo: 76px;
+    --rota-x: 16px;
+  }
+}
+
+.lp-rota > .lp-secao {
+  margin-top: clamp(96px, 14vh, 152px);
+}
+
+.lp-rota > .lp-secao:first-of-type {
+  margin-top: 0;
+}
+
+/* Fio de base: o caminho inteiro, quase apagado. */
+.lp-rota::before {
+  position: absolute;
+  inset: 0 auto 0 calc(var(--rota-x) - 1px);
+  width: 2px;
+  content: "";
+  background: var(--rota-base);
+  mask-image: var(--rota-mascara);
+  pointer-events: none;
+}
+
+/* Preenchimento e ponta andam juntos, presos a 58% da tela. O percurso corta o que passa do começo
+   do trilho e leva a mesma máscara do fio de base; por ser uma camada própria (a máscara cria uma),
+   fica embaixo dos marcos, que vêm depois no HTML. */
+.lp-rota__percurso {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--rota-recuo);
+  padding-top: 40px; /* a ponta parte um pouco abaixo do começo do trilho */
+  overflow: visible clip;
+  mask-image: var(--rota-mascara);
+  pointer-events: none;
+}
+
+.lp-rota__trilho,
+.lp-rota__ponta {
+  position: sticky;
+  top: 58vh;
+  height: 0;
+}
+
+/* Linha percorrida: da ponta para cima, mais forte perto da ponta, como um rastro de luz. */
+.lp-rota__trilho::before {
+  position: absolute;
+  bottom: 0;
+  left: calc(var(--rota-x) - 1px);
+  width: 2px;
+  height: 100lvh;
+  content: "";
+  background: linear-gradient(
+    to top,
+    var(--rota-luz) 0,
+    color-mix(in srgb, var(--rota-luz) 75%, transparent) 22%,
+    color-mix(in srgb, var(--rota-luz) 38%, transparent) 100%
+  );
+  border-radius: 2px;
+  box-shadow: 0 0 8px color-mix(in srgb, var(--ciano) 26%, transparent);
+}
+
+/* Ponto de luz na ponta e o pulso em volta dele (o pulso só com movimento). */
+.lp-rota__ponta::before,
+.lp-rota__ponta::after {
+  position: absolute;
+  border-radius: 50%;
+  content: "";
+}
+
+.lp-rota__ponta::before {
+  top: -4px;
+  left: calc(var(--rota-x) - 4px);
+  width: 8px;
+  height: 8px;
+  background: var(--rota-luz);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--ciano) 18%, transparent),
+    0 0 14px 2px var(--rota-brilho);
+}
+
+.lp-rota__ponta::after {
+  top: -11px;
+  left: calc(var(--rota-x) - 11px);
+  width: 22px;
+  height: 22px;
+  background: radial-gradient(closest-side, var(--rota-brilho), transparent);
+  opacity: 0.5;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lp-rota__ponta::after {
+    animation: lp-ponta-pulso 2.6s ease-in-out infinite;
+  }
+}
+
+@keyframes lp-ponta-pulso {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.8);
+  }
+
+  50% {
+    opacity: 0.85;
+    transform: scale(1.5);
+  }
+}
+
+/* Marcos: o ponto fica no trilho, à altura do meio da 1ª linha do título. --parada-recuo: espaço a
+   mais entre o título e a borda do bloco, quando o título está dentro de um cartão. */
+.lp-rota .lp-secao__titulo,
+.lp-rota .passo__titulo {
+  position: relative;
+}
+
+.lp-rota .parada {
+  --no: 9px;
+  position: absolute;
+  top: calc(0.56em - var(--no) / 2);
+  left: calc(var(--rota-x) - var(--rota-recuo) - var(--parada-recuo, 0px) - var(--no) / 2);
+  display: block;
+  width: var(--no);
+  height: var(--no);
+  background: var(--tela);
+  border: 1.5px solid var(--rota-marco);
+  border-radius: 50%;
+  transition:
+    background-color 0.5s,
+    border-color 0.5s,
+    box-shadow 0.5s;
+}
+
+.lp-rota .parada--menor {
+  --no: 7px;
+  top: calc(0.6em - var(--no) / 2);
+}
+
+.lp-rota .parada[data-chegou],
+html:not(.js) .lp-rota .parada {
+  background: var(--rota-luz);
+  border-color: var(--rota-luz);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--ciano) 14%, transparent),
+    0 0 12px var(--rota-brilho);
+}
+
+/* Celular estreito: sem trilho na margem (a barra fina no topo da tela faz esse papel) e sem o
+   recuo, para os dados terem a largura toda. */
+@media (max-width: 639px) {
+  .lp-rota {
+    --rota-recuo: 0px;
+  }
+
+  .lp-rota::before,
+  .lp-rota__percurso,
+  .lp-rota .parada {
+    display: none;
+  }
+}
+
+:root[data-theme="dark"] .lp-rota {
+  --rota-base: rgb(255 255 255 / 8%);
+  --rota-marco: rgb(255 255 255 / 22%);
+}
+
+/* ------------------------------------------------------------------ números da cidade
+   (NumerosCidade.jsx) Linhas como um quadro de horários: número grande à esquerda, o que ele quer
+   dizer à direita, separadas por fios. No celular, o texto vem embaixo do número. Números com
+   largura fixa por algarismo (a contagem não balança a linha). As porcentagens ganham uma barra fina
+   de 0 a 100% embaixo do número, que corre junto com a contagem. */
+
+.numeros {
+  display: grid;
+  max-width: none;
+  margin: 1.5rem 0 0;
+  padding: 0.25rem clamp(16px, 3vw, 32px);
+  list-style: none;
+  /* Superfície própria (como os cartões dos rankings): a grade do fundo não passa por baixo dos
+     números nem confunde os fios entre eles. */
+  background: color-mix(in srgb, var(--papel) 94%, transparent);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-cartao);
+  box-shadow: var(--sombra);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+.numeros__item:last-child {
+  border-bottom: 0;
+}
+
+.numeros__item {
+  position: relative;
+  display: grid;
+  gap: 0.2rem;
+  padding: 1.15rem 0 1.2rem;
+  border-bottom: 1px solid var(--borda);
+  transition: border-color 0.25s;
+}
+
+/* Realce ao passar o mouse: um fundo suave que passa um pouco da linha, sem mexer no layout. */
+.numeros__item::before {
+  position: absolute;
+  inset: 4px -14px;
+  z-index: -1;
+  content: "";
+  background: color-mix(in srgb, var(--azul) 6%, transparent);
+  border-radius: 14px;
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+
+@media (hover: hover) {
+  .numeros__item:hover {
+    border-bottom-color: color-mix(in srgb, var(--azul) 35%, var(--borda));
+  }
+
+  .numeros__item:hover::before {
+    opacity: 1;
+  }
+}
+
+.numeros__valor {
+  display: grid;
+  gap: 0.55rem;
+  align-content: center;
+}
+
+.numeros .indicador__valor {
+  font-size: clamp(2.5rem, 1.75rem + 2.4vw, 3.6rem);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.05;
+  letter-spacing: -0.04em;
+}
+
+/* Barra de 0 a 100% das porcentagens (decoração: o valor está no texto ao lado). */
+.numeros__medida {
+  position: relative;
+  display: block;
+  width: min(100%, 10.5rem);
+  height: 4px;
+  overflow: hidden;
+  background: var(--borda);
+  border-radius: 2px;
+}
+
+.numeros__medida span {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, var(--azul), color-mix(in srgb, var(--azul) 55%, var(--ciano)));
+  border-radius: 2px;
+  transform: scaleX(var(--fracao));
+  transform-origin: left center;
+}
+
+.numeros__rotulo {
+  max-width: 64ch;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--cinza);
+  text-wrap: pretty;
+}
+
+@media (min-width: 640px) {
+  .numeros__item {
+    grid-template-columns: 12.5rem minmax(0, 1fr);
+    gap: 1.5rem;
+    align-items: center;
+  }
+}
+
+@media (min-width: 1024px) {
+  .numeros__item {
+    grid-template-columns: 14rem minmax(0, 1fr);
+  }
+}
+
+/* Contagem (só com movimento): a barra parte do zero e corre no mesmo tempo e curva do número. */
+@media (prefers-reduced-motion: no-preference) {
+  .numeros__medida--espera span {
+    transform: scaleX(0);
+  }
+
+  .numeros__medida--corre span {
+    transition: transform 1.4s cubic-bezier(0.33, 1, 0.68, 1) var(--atraso, 0s);
+  }
+}
+
+/* ------------------------------------------------------------------ entrada suave
+   Só com movimento. Duas formas, uma vez cada:
+   - [data-revelar]: os blocos das páginas das linhas aparecem e sobem um pouco ao chegar na tela;
+   - [data-entra]: na página inicial, títulos, textos e cartões das seções (src/lib/landing-entrada.ts
+     marca só o que ainda está abaixo da tela; o que já está à vista nunca some). */
+
+@media (prefers-reduced-motion: no-preference) {
+  .js [data-revelar] {
+    transition:
+      opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+      transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .js [data-revelar]:not([data-visivel]) {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+
+  .js [data-revelar] .barra-medida span,
+  .js [data-revelar] .barra-partes span {
+    transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.25s;
+  }
+
+  .js [data-revelar]:not([data-visivel]) .barra-medida span,
+  .js [data-revelar]:not([data-visivel]) .barra-partes span {
+    transform: scaleX(0);
+  }
+
+  /* Na página inicial, quem entra são as peças de cada seção ([data-entra]), não o bloco inteiro. */
+  .js .lp-rota [data-revelar]:not([data-visivel]) {
+    opacity: 1;
+    transform: none;
+  }
+
+  [data-entra] {
+    transition:
+      opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1) var(--entra-atraso, 0ms),
+      transform 0.9s cubic-bezier(0.16, 1, 0.3, 1) var(--entra-atraso, 0ms);
+  }
+
+  [data-entra=""] {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+
+  /* Barras do ranking (data-barras, src/lib/landing-rankings.ts): cada lista corre sozinha quando
+     chega na tela, uma barra depois da outra, de cima para baixo (--i é a posição na lista). Lado a
+     lado, a lista das piores sai um instante depois. Esperando, nem o trilho da barra aparece (um
+     trilho vazio ao lado do valor parece barra zerada): ele surge junto com a barra. */
+  .js [data-barras=""] .ranking__trilho {
+    opacity: 0;
+  }
+
+  .js [data-barras=""] .ranking__barra {
+    transform: scaleX(0);
+  }
+
+  .js [data-barras="correr"] .ranking__trilho {
+    --atraso: calc(var(--i, 0) * 35ms);
+    transition: opacity 0.15s var(--atraso);
+  }
+
+  .js [data-barras="correr"] .ranking__barra {
+    transition:
+      transform 0.7s cubic-bezier(0.16, 1, 0.3, 1) var(--atraso),
+      opacity 0.25s;
+  }
+
+  @media (min-width: 760px) {
+    .js .ranking__lista--piores[data-barras="correr"] .ranking__trilho {
+      --atraso: calc(120ms + var(--i, 0) * 35ms);
+    }
+  }
+}
+
+/* ------------------------------------------------------------------ modo escuro
+   Os mesmos tokens do painel com valores para fundo escuro (o azul-noite do vídeo do mapa). Marinho
+   e azul viram tons claros, porque na landing eles são quase sempre cor de texto; as poucas peças
+   que usam essas cores como fundo ganham ajuste próprio logo abaixo. Contraste conferido: texto
+   comum 4,5:1 ou mais sobre a tela, os cartões e os campos. Só vale nas páginas da landing (o
+   painel não põe data-theme no <html>). */
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --marinho: #e6edf6;
+  --azul: #8dbdf2;
+  --tela: #0a111c;
+  --lateral: #0d1520;
+  --papel: #111b29;
+  --campo: #192638;
+  --tinta: #d5dee9;
+  --cinza: #9badc1;
+  --borda: #213046;
+  --borda-forte: #30445f;
+  --alerta: #ff9b8f;
+  --alerta-fundo: #3a1616;
+  --aviso-fundo: #2f2410;
+  --aviso-borda: #d29a35;
+  --aviso-tinta: #f2c97d;
+  --sombra: 0 0 0 1px rgb(0 0 0 / 30%), 0 1px 3px rgb(0 0 0 / 45%);
+  --sombra-flutuante: 0 0 0 1px rgb(255 255 255 / 6%), 0 18px 40px -16px rgb(0 0 0 / 70%);
+  --gradiente-marca: linear-gradient(90deg, var(--ciano-claro), var(--ciano) 45%, var(--azul));
+}
+
+:root[data-theme="dark"] .lp {
+  --lp-topo-fundo: rgb(10 17 28 / 72%);
+  --lp-realce: #15283f;
+}
+
+/* Peças com fundo marinho ou azul: no escuro, fundo claro e texto escuro. */
+:root[data-theme="dark"] .botao,
+:root[data-theme="dark"] .selo--escuro {
+  color: var(--tela);
+  background: var(--marinho);
+}
+
+:root[data-theme="dark"] .botao:hover {
+  color: var(--tela);
+  background: var(--azul);
+}
+
+:root[data-theme="dark"] .fechamento .botao--claro {
+  color: var(--marinho);
+  background: var(--campo);
+}
+
+:root[data-theme="dark"] .pilula-escolha,
+:root[data-theme="dark"] .pilula-escolha:hover {
+  color: var(--tela);
+}
+
+/* Cores fixas do painel que a landing também usa. */
+:root[data-theme="dark"] .dica {
+  background: rgb(17 27 41 / 96%);
+}
+
+:root[data-theme="dark"] .ranking__item[aria-pressed="true"] {
+  background: var(--lp-realce);
+}
+
+:root[data-theme="dark"] .tabela-dados tbody tr:hover,
+:root[data-theme="dark"] .tabela-rolagem:not([data-realce]) tbody tr:hover {
+  background: var(--campo);
+}
+
+:root[data-theme="dark"] .grafico__guia-pico,
+:root[data-theme="dark"] .grafico__guia-vale {
+  stroke: var(--papel);
+}
+
+/* Cartões do resumo (Magic Bento): o componente grava as cores no próprio elemento (style), então o
+   modo escuro precisa de !important para trocar essas variáveis pelos tokens. */
+:root[data-theme="dark"] .magic-bento.indicadores {
+  --mb-surface: var(--papel) !important;
+  --mb-ink: var(--tinta) !important;
+  --mb-shadow: var(--sombra) !important;
+  --mb-line: var(--borda) !important;
+  --mb-well: rgb(255 255 255 / 3%) !important;
+  --mb-secondary: var(--cinza) !important;
+  --mb-focus: rgb(255 255 255 / 50%) !important;
+}
+
+/* Cartões de gráfico (Spotlight Card): mesmo caso, o componente grava a superfície no elemento. */
+/* Faixa de luz da entrada dos cartões (global.css): mais discreta no escuro. */
+:root[data-theme="dark"] {
+  --cartao-brilho: rgb(141 189 242 / 9%);
+}
+
+:root[data-theme="dark"] .spotlight-card.cartao-luz {
+  --spotlight-card-surface: var(--papel) !important;
+  --spotlight-card-border: var(--borda) !important;
+  --spotlight-card-shadow: var(--sombra) !important;
+}
+
+/* Gráfico de embarques por hora da cidade, abaixo dos números (ResumoCidade.astro). */
+.lp-resumo__grafico {
+  margin-top: 24px;
+}
+
+/* Quebra de linha: parágrafos sem uma palavra sozinha na última linha; títulos com linhas parecidas. */
+.lp-conteudo p,
+.lp-conteudo li {
+  text-wrap: pretty;
+}
+
+.lp-conteudo h2,
+.lp-conteudo h3 {
+  text-wrap: balance;
+}
+
+/* Intro da seção "Como andam os ônibus do Rio": numa linha só no computador; quebra só em telas
+   menores. */
+@media (min-width: 1024px) {
+  .lp-secao__intro--uma-linha {
+    max-width: none;
+    white-space: nowrap;
+  }
+}
+
+/* Texto do cartão de embarques por hora: ocupa a largura toda do cartão. */
+.lp-resumo__grafico .grafico__descricao,
+.bloco--movimento .grafico__descricao {
+  max-width: none;
+}
+
+/* Celular estreito: a frase da pílula não quebra (o componente reserva a largura da mais longa), então
+   letra e respiro encolhem para caber em 320 px sem rolar para o lado. */
+@media (max-width: 399px) {
+  .lp-pergunta__rotativo,
+  .hm .lp-pergunta__rotativo {
+    padding: 0.3rem 0.7rem;
+    font-size: 0.86rem;
+  }
+}
+
+@media (max-width: 340px) {
+  .lp-pergunta__rotativo,
+  .hm .lp-pergunta__rotativo {
+    padding: 0.28rem 0.6rem;
+    font-size: 0.8rem;
+  }
+}

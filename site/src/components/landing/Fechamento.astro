@@ -1,0 +1,29 @@
+---
+// Encerramento: o caminho para o painel completo e para a explicação de cada número, num cartão de
+// destaque (o fecho da página antes do rodapé). Na página inicial, o título é o último marco do
+// trilho de progresso (Rota.astro), e é a partir daqui que a barra do topo volta a aparecer
+// (data-fim-da-leitura, src/lib/landing-moldura.ts).
+import { HugeiconsIcon } from "@hugeicons/react";
+import { ArrowRight01Icon, Calculator01Icon, DashboardSquare01Icon } from "@hugeicons/core-free-icons";
+---
+
+<section class="lp-secao lp-destaque fechamento" aria-labelledby="fechamento-titulo" data-fim-da-leitura>
+  <h2 id="fechamento-titulo" class="lp-secao__titulo">
+    <span class="parada" data-parada aria-hidden="true"></span>Quer ver mais?
+  </h2>
+  <p>
+    O painel completo mostra a nota de cada linha em detalhe, o mapa de onde as pessoas embarcam, o
+    BRT, quanto a Prefeitura calcula pagar às empresas por cada linha e as multas da fiscalização.
+  </p>
+  <p class="fechamento__acoes">
+    <a class="botao fechamento__principal" href="/painel/">
+      <HugeiconsIcon icon={DashboardSquare01Icon} size={18} strokeWidth={1.8} aria-hidden="true" />
+      Ver o painel completo
+      <HugeiconsIcon icon={ArrowRight01Icon} size={16} strokeWidth={2} aria-hidden="true" />
+    </a>
+    <a class="botao botao--claro" href="/como-calculamos/">
+      <HugeiconsIcon icon={Calculator01Icon} size={18} strokeWidth={1.8} aria-hidden="true" />
+      Como calculamos
+    </a>
+  </p>
+</section>

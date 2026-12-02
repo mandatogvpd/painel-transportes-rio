@@ -1,0 +1,92 @@
+---
+// Topo da landing: o mapa 3D do Rio na tela toda, avançando com a rolagem (scrollytelling), com a
+// pergunta e a busca paradas por cima o tempo todo (Pergunta.astro). A seção é alta
+// (HERO_MAPA.alturaVh), o palco fica fixo na tela e o canvas desenha o quadro do vídeo que
+// corresponde à rolagem. Os números da cidade e os rankings vêm nas seções de baixo.
+// Camadas: mapa (.hm__cena, z 0), véu na cor do fundo do tema (.hm__veu, z 10) e texto (z 20), no
+// computador e no celular. A barra do topo da página fica por cima no começo e some quando a pessoa
+// rola (o marcador .hm__fim diz ao layout que esta é a página com o mapa; ver Landing.astro).
+// Saída (HERO_MAPA.cortina): quando o vídeo acaba, o mapa fica parado mais uma tela de rolagem
+// enquanto as seções seguintes sobem por cima dele, precedidas de um degradê que dissolve o mapa na
+// cor de fundo delas; a câmera avança um pouco sobre o mapa (.hm__cena, que corta o que passa da
+// borda) e ele recua. Logo abaixo nasce o trilho de progresso da página (Rota.astro).
+// Celular em pé: quadros em retrato (mais leves). "Reduzir movimento" ou economia de dados: só o
+// 1º quadro, parado. Sem JavaScript: a <picture> com o 1º quadro. Sem quadros gerados (npm --prefix
+// site run frames): só a pergunta e a busca, como antes.
+import Pergunta from "./Pergunta.astro";
+import { HERO_MAPA } from "../../lib/hero-mapa.js";
+import { lerManifestoDosQuadros, quadrosIniciais } from "../../lib/hero-mapa-manifesto";
+
+interface Props {
+  totalDeLinhas: number | null;
+}
+const { totalDeLinhas } = Astro.props;
+
+const manifesto = lerManifestoDosQuadros();
+const iniciais = quadrosIniciais(manifesto);
+const padrao = iniciais.at(-1);
+const sequencia = manifesto
+  ? Object.fromEntries(
+      Object.entries(manifesto.temas).map(([tema, d]) => [
+        tema,
+        {
+          quadros: d.quadros,
+          largura: d.largura,
+          altura: d.altura,
+          fundo: d.fundo,
+          versao: d.versao,
+          retrato: d.retrato && {
+            quadros: d.retrato.quadros,
+            largura: d.retrato.largura,
+            altura: d.retrato.altura,
+            versao: d.retrato.versao,
+          },
+        },
+      ]),
+    )
+  : null;
+
+const estilo = [
+  `--hm-altura: ${HERO_MAPA.alturaVh}vh`,
+  `--hm-proporcao: ${HERO_MAPA.proporcaoMaxima}`,
+  manifesto?.temas.light && `--hm-fundo-claro: ${manifesto.temas.light.fundo}`,
+  manifesto?.temas.dark && `--hm-fundo-escuro: ${manifesto.temas.dark.fundo}`,
+]
+  .filter(Boolean)
+  .join("; ");
+---
+
+<section
+  class="hm"
+  aria-labelledby="pergunta-titulo"
+  data-hero-mapa={sequencia ? "" : undefined}
+  data-sequencia={sequencia ? JSON.stringify(sequencia) : undefined}
+  style={estilo}
+>
+  <div class="hm__palco">
+    {
+      padrao && (
+        <div class="hm__cena">
+          <picture class="hm__quadro">
+            {iniciais.slice(0, -1).map((q) => (
+              <source media={q.midia} srcset={q.url} width={q.largura} height={q.altura} type="image/webp" />
+            ))}
+            <img src={padrao.url} width={padrao.largura} height={padrao.altura} alt="" fetchpriority="high" />
+          </picture>
+          {sequencia && <canvas class="hm__tela" aria-hidden="true" />}
+        </div>
+      )
+    }
+    {padrao && <div class="hm__veu" aria-hidden="true" />}
+    <div class="hm__conteudo">
+      <Pergunta totalDeLinhas={totalDeLinhas} />
+    </div>
+  </div>
+  {sequencia && <div class="hm__fim" data-fim-da-abertura aria-hidden="true" />}
+</section>
+
+<script>
+  import { ligarHeroMapa } from "../../lib/hero-mapa-motor";
+
+  document.querySelectorAll<HTMLElement>("[data-hero-mapa]").forEach(ligarHeroMapa);
+</script>

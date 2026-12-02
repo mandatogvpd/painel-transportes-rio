@@ -1,0 +1,5 @@
+# Cabeçalhos da Cloudflare Pages (https://developers.cloudflare.com/pages/configuration/headers/).
+# Quadros do mapa do topo da landing: guardados por um ano no navegador. O nome dos arquivos não
+# muda ao reprocessar os vídeos, por isso o site sempre pede os quadros com ?v=<versão do manifesto>.
+/frames/*
+  Cache-Control: public, max-age=31536000, immutable

@@ -136,7 +136,7 @@ def test_processar_pasta_usa_a_versao_mais_nova(monkeypatch):
 def test_descobrir_urls_le_a_lista_sem_repetir():
     config.FONTES_IQT.mkdir(parents=True)
     (config.FONTES_IQT / "urls.txt").write_text(
-        "# comentário\nhttps://a/x.pdf\n\nhttps://a/x.pdf\nhttps://a/y.pdf\n"
+        "# comentário\nhttps://a/x.pdf\n\nhttps://a/x.pdf\nhttps://a/y.pdf\n", encoding="utf-8"
     )
     assert iqt.descobrir_urls(buscar_no_site=False) == ["https://a/x.pdf", "https://a/y.pdf"]
 

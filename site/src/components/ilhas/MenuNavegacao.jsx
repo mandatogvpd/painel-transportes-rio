@@ -16,7 +16,7 @@ export default function MenuNavegacao({ grupos, atual }) {
       <NavigationMenu.List className="nav__lista">
         {inicio && (
           <NavigationMenu.Item>
-            <NavigationMenu.Link className="nav__gatilho" href="/" active={atual === '/'}>
+            <NavigationMenu.Link className="nav__gatilho" href={inicio.abas[0].href} active={atual === inicio.abas[0].href}>
               Início
             </NavigationMenu.Link>
           </NavigationMenu.Item>

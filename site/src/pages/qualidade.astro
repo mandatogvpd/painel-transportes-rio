@@ -130,8 +130,8 @@ const siglas = INDICADORES.map((c) => c.toUpperCase());
 
         <div class="grade-graficos">
           <CartaoGrafico
-            titulo="IQT médio por trimestre"
-            descricao="Média das notas dos serviços: simples e ponderada pela km planejada. A linha tracejada marca 0,80."
+            titulo="Nota média das linhas a cada trimestre"
+            descricao="Duas médias: a simples, em que cada linha conta igual, e a que dá mais peso às linhas que rodam mais quilômetros. Quanto mais perto de 1, melhor; a linha tracejada marca 0,80."
             tabela={{
               colunas: ["Trimestre", "Média simples", "Ponderada pela km", "Abaixo de 0,80", "Serviços"],
               linhas: resumos.map((r) => [trimestreCurto(r.trimestre), numeroBR(r.mediaSimples ?? 0), numeroBR(r.mediaPonderada ?? 0), r.abaixo, r.servicos]),
@@ -153,7 +153,7 @@ const siglas = INDICADORES.map((c) => c.toUpperCase());
 
           <CartaoGrafico
             titulo={`As sete notas: ${trimestreCurto(ultimo)} × ${trimestreCurto(trimestres[0])}`}
-            descricao="Média simples de cada indicador entre os serviços. Passe o mouse num eixo para ver o nome e os valores."
+            descricao="A nota junta sete partes (cumprir o trajeto, regularidade, idade dos ônibus, ar-condicionado e outras). Aqui, a média de cada parte entre as linhas. Passe o mouse num eixo para ver o nome e os valores."
             tabela={{
               colunas: ["Indicador", trimestreCurto(ultimo), trimestreCurto(trimestres[0])],
               linhas: INDICADORES.map((c) => [`${c.toUpperCase()} · ${nomes[c] ?? ""}`, numeroBR(atualR?.indicadores[c] ?? 0), numeroBR(baseR?.indicadores[c] ?? 0)]),
@@ -173,8 +173,8 @@ const siglas = INDICADORES.map((c) => c.toUpperCase());
 
         <div class="grade-graficos">
           <CartaoGrafico
-            titulo="Quantos serviços em cada faixa de nota"
-            descricao={`IQT de cada serviço no ${trimestreCurto(ultimo)}, em faixas de 0,05. Em vermelho, as faixas abaixo de 0,80.`}
+            titulo="Quantas linhas tiraram cada nota"
+            descricao={`Nota de cada linha no ${trimestreCurto(ultimo)}, em faixas de 0,05. Em vermelho, as faixas abaixo de 0,80.`}
             tabela={{ colunas: ["Faixa de IQT", "Serviços"], linhas: faixasHist.map((f) => [`${numeroBR(f.inicio)} a ${f.fim >= 1 ? "1,00" : numeroBR(f.fim - 0.01)}`, f.quantidade]) }}
           >
             <Barras
@@ -186,8 +186,8 @@ const siglas = INDICADORES.map((c) => c.toUpperCase());
           </CartaoGrafico>
 
           <CartaoGrafico
-            titulo="Serviços por faixa de nota"
-            descricao={`Parte dos ${inteiro(doUltimo.length)} serviços avaliados no ${trimestreCurto(ultimo)}.`}
+            titulo="Linhas em cada faixa de nota"
+            descricao={`Parte das ${inteiro(doUltimo.length)} linhas (e variações de linha) avaliadas no ${trimestreCurto(ultimo)}.`}
             tabela={{ colunas: ["Faixa", "Serviços"], linhas: faixasNota.map((f) => [f.rotulo, f.valor]) }}
           >
             <Rosca
@@ -202,7 +202,7 @@ const siglas = INDICADORES.map((c) => c.toUpperCase());
         {
           pontosDispersao.length > 0 && (
             <CartaoGrafico
-              titulo="Nota da linha × passageiros por dia"
+              titulo="A nota da linha e quantos passageiros ela leva"
               descricao={`Cada ponto é uma linha de ônibus: a nota no ${trimestreCurto(ultimo)} e a média de embarques por dia no Jaé ${periodoBR(periodoDemanda)}. Os períodos são diferentes. Escala dos passageiros em potências de 10. ${pontosDispersao.length} linhas com o mesmo código nas duas fontes.`}
               tabela={{
                 colunas: ["Linha", "IQT", "Embarques por dia"],

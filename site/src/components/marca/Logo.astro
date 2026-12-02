@@ -1,0 +1,25 @@
+---
+// Logo do Gabinete (brandbook): "pedro" regular + "duarte" bold e "VEREADOR DO RIO" espaçado, em
+// curvas (src/lib/marca.js, servida em /marca/*.svg e guardada pelo navegador entre as páginas).
+// `azul` vai sobre fundo claro; `branca`, sobre fundo azul. A altura vem do CSS da classe; largura e
+// altura no HTML guardam a proporção (nunca distorcer) e evitam que a página "pule" ao carregar.
+import { desenhoMarca } from "../../lib/marca.js";
+
+interface Props {
+  variante?: "azul" | "branca";
+  alinhar?: "esquerda" | "centro";
+  class?: string;
+}
+const { variante = "azul", alinhar = "esquerda", class: classe = "" } = Astro.props;
+const { caixa } = desenhoMarca(alinhar);
+const arquivo = `/marca/pedroduarte-${variante}${alinhar === "centro" ? "-centro" : ""}.svg`;
+---
+
+<img
+  class:list={["logo", classe]}
+  src={arquivo}
+  alt="pedro duarte, vereador do Rio"
+  width={caixa.largura}
+  height={caixa.altura}
+  decoding="async"
+/>

@@ -95,8 +95,8 @@ const topLinhas = servicos.filter((s) => s.servico && s.servico !== "(não infor
         <h2 id="autuacoes">Autuações</h2>
         {codMeses.length > 0 && (
           <CartaoGrafico
-            titulo="Autuações por mês, pela situação do auto"
-            descricao="Autos dos meses recentes ainda mudam de situação (recursos, pagamento). A linha marca os picos e os vales."
+            titulo="Multas aplicadas por mês, pela situação de cada uma"
+            descricao="As multas dos meses mais recentes ainda mudam de situação (recurso, pagamento). A linha liga os meses e marca o mais alto (pico) e o mais baixo (vale)."
             tabela={{ colunas: ["Mês", ...porSituacao.map((s) => s.nome)], linhas: codMeses.map((m, i) => [mesCurto(m), ...porSituacao.map((s) => inteiro(s.valores[i]))]) }}
           >
             <Barras client:visible rotulos={codMeses.map(mesCurto)} series={porSituacao} empilhado formato="inteiro" rotulosTopo linhaGuia altura={300} />
@@ -105,7 +105,7 @@ const topLinhas = servicos.filter((s) => s.servico && s.servico !== "(não infor
 
         <div class="grade-graficos">
           <CartaoGrafico
-            titulo="Situação dos autos"
+            titulo="Em que pé estão as multas"
             descricao={`Todo o período: ${periodoBR(mensal?.periodo)}.`}
             tabela={{ colunas: ["Situação", "Autuações"], linhas: situacoes.map((s) => [s.chave, inteiro(s.valor)]) }}
           >
@@ -126,8 +126,8 @@ const topLinhas = servicos.filter((s) => s.servico && s.servico !== "(não infor
 
         <h2 id="linhas">Por linha</h2>
         <CartaoGrafico
-          titulo="As 12 linhas com mais autuações"
-          descricao={`${periodoBR(porServico?.periodo)}. Autos sem linha ficam fora deste gráfico (estão na tabela).`}
+          titulo="As 12 linhas com mais multas"
+          descricao={`${periodoBR(porServico?.periodo)}. Multas sem linha informada ficam fora deste gráfico (estão na tabela).`}
         >
           <Barras client:visible horizontal rotulos={topLinhas.map((s) => s.servico ?? "—")} series={[{ nome: "Autuações", valores: topLinhas.map((s) => s.autuacoes) }]} formato="inteiro" />
         </CartaoGrafico>

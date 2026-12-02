@@ -69,6 +69,8 @@ export default function Indicadores({ itens, colunas }) {
       glowColor="27, 79, 138"
       columns={cols}
       rowHeight={128}
+      // Altura mínima, não fixa: rótulo longo (com período) cresce o cartão em vez de ser cortado.
+      style={{ gridAutoRows: "minmax(128px, auto)" }}
       gap={12}
       radius={24}
       spotlightRadius={260}
