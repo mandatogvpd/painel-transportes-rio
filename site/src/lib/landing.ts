@@ -99,6 +99,20 @@ export interface Cidade {
   ar_pct_com_ar: number | null;
   embarques_por_dia_onibus: Record<string, number> | null;
   nota_media_ponderada_km: number | null;
+  /** Faixas horárias (todas as linhas) e quantas rodaram 60% ou menos do km planejado. */
+  km_faixas?: { faixas: number; ate_60: number; pct_ate_60: number | null } | null;
+  /** Viagens apuradas da cidade em cada categoria de ar-condicionado. */
+  ar_viagens?: {
+    viagens: number;
+    com_ar: number;
+    ar_com_problema: number;
+    sem_ar: number;
+    outros: number;
+  } | null;
+  /** Intervalos do pico da manhã (dias úteis) e quantos passaram do dobro do planejado. */
+  intervalo_pico?: { intervalos: number; acima_do_dobro: number; pct_acima_do_dobro: number | null } | null;
+  /** Média de embarques em ônibus em cada hora (0 a 23), por tipo de dia. */
+  embarques_por_hora_onibus?: Record<string, number[]> | null;
 }
 
 export type ChaveRanking = "intervalo" | "cumprimento" | "ar";

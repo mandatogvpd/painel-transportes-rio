@@ -1,9 +1,19 @@
 ---
 // Abertura da landing: a pergunta, a busca por número ou nome e o caminho para a lista de todas as
 // linhas. Sem sigla nesta primeira dobra. Fica parada por cima do mapa (HeroMapa.astro), que usa o
-// id do título (aria-labelledby="pergunta-titulo"). Sem animação no texto: o movimento da página é
-// o do mapa.
+// id do título (aria-labelledby="pergunta-titulo"). Abaixo do título, uma pílula com uma frase que
+// troca sozinha, de cima para baixo, mostrando o que a pessoa encontra no cartão da linha
+// (TextoRotativo.jsx: troca sem parar e espera com o mouse em cima; leitores de tela ouvem todas as
+// frases). A instrução da busca é o rótulo do próprio campo.
 import BuscaLinha from "../ilhas/BuscaLinha.jsx";
+import TextoRotativo from "../ilhas/TextoRotativo.jsx";
+
+const FRASES = [
+  "Quantos ônibus estão rodando agora",
+  "Se ela roda o que a Prefeitura previu",
+  "Se os ônibus têm ar-condicionado",
+  "A que horas mais gente embarca",
+];
 
 interface Props {
   totalDeLinhas: number | null;
@@ -13,12 +23,15 @@ const { totalDeLinhas } = Astro.props;
 
 <div class="lp-pergunta">
   <h1 id="pergunta-titulo" class="lp-pergunta__titulo">Como está a sua linha?</h1>
-  <p class="lp-pergunta__texto">
-    Digite o número ou o nome da linha de ônibus. Veja quantos ônibus rodam agora, se a linha cumpre o
-    planejado e se tem ar-condicionado.
-  </p>
+  <div class="lp-pergunta__destaque">
+    <TextoRotativo client:visible frases={FRASES} className="lp-pergunta__rotativo" />
+  </div>
   <div class="lp-pergunta__busca">
-    <BuscaLinha client:load exemplo="Buscar linha" />
+    <BuscaLinha
+      client:load
+      rotulo="Digite o número ou o nome da sua linha de ônibus e veja"
+      exemplo="Buscar linha"
+    />
     <noscript>
       <p class="lp-pergunta__sem-js">
         A busca precisa de JavaScript. <a href="/linhas/">Veja a lista de todas as linhas</a>.

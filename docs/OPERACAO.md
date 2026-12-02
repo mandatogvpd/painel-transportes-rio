@@ -208,6 +208,45 @@ rodapé.
   cheias; as abas trocam sem deslizar. Sem JavaScript, os marcadores ficam acesos e as duas listas
   aparecem. As páginas `/linha/` e `/linhas/` usam o mesmo estilo de seção, mas sem o trilho.
 
+## Animações dos cartões, fundo em grade e texto que troca (dez/2026)
+
+- **Cartões e tabelas: mesma luz e entrada dos rankings** (`src/lib/cartoes.ts`; CSS em
+  `global.css`, blocos "cartões que entram" e "luz leve de cartões e tabelas"): todos os cartões e
+  tabelas (listas "10 melhores" e "10 piores", números da cidade, Spotlight Cards, ficha do ranking,
+  cartões de destaque, tabelas do painel e quadros de indicadores) têm a mesma superfície com linha
+  fina e sombra e, ao passar o mouse, a borda ganha um toque de azul e um halo fraco. Os que estão
+  abaixo da tela sobem um pouco e aparecem quando chegam nela, uma vez só, com uma faixa de luz que
+  atravessa o fundo do cartão (sem sair dele). O que já está à vista nunca some. Com "reduzir
+  movimento" ou sem JavaScript, nada anima. No escuro, a faixa usa `--cartao-brilho` (landing.css).
+- **Blocos da página da linha:** "Ônibus agora", "Nota da Prefeitura", "Rodou o que devia?" e
+  "Ar-condicionado" ficam dentro do Spotlight Card (`CartaoLuz.astro`), o mesmo padrão dos cartões
+  de gráfico.
+- **Números da cidade** ("Como andam os ônibus do Rio"): ficam num cartão de superfície própria,
+  da largura toda, para a grade do fundo não se misturar com os fios e os números. A frase de
+  abertura da seção fica numa linha só no computador.
+- **Fundo em grade** (Cursor Grid do React Bits, `components/rb/CursorGrid.jsx`, ligado por
+  `ilhas/GradeCursor.jsx`), com a intensidade do preset "Minimal" da página do componente (linha
+  de 0,5 px, grade a 3%, brilho máximo de 10%): fica atrás das seções depois da abertura da página
+  inicial, aparece quando a abertura sai de cena (`ligarFundoDasSecoes`, `landing-moldura.ts`) e
+  desliza junto com a rolagem. Some aos poucos antes do rodapé (máscara com `--grade-corte`) e
+  nunca passa por cima dele. Não recebe cliques e só roda em computador com mouse. Com "reduzir
+  movimento", não desliza nem tem abertura ou pulso: as células só acendem onde o cursor passa.
+- **Texto que troca** (Rotating Text do Animate UI, `ilhas/TextoRotativo.jsx`): abaixo do título
+  "Como está a sua linha?", uma pílula com uma frase que troca de cima para baixo sem parar (pedido
+  do gabinete), a cada 2,4 s. Todas as frases começam com maiúscula. Com o mouse em cima ou o foco
+  do teclado dentro, a troca espera (a WCAG 2.2.2 pede um jeito de pausar movimento que dura mais de
+  5 s). Com "reduzir movimento", fica a primeira frase, parada. A instrução "Digite o número ou o
+  nome da sua linha de ônibus e veja" é o rótulo do campo de busca.
+- **Gráficos de barras** (`graficos/Barras.jsx`): por padrão, uma linha liga o topo das barras e
+  marca o pico (maior valor) e o vale (menor valor acima de zero), com o número. Fica de fora nos
+  gráficos em porcentagem e com duas barras ou menos. As barras crescem a partir da base.
+- **O que entra nos números da cidade** (`ResumoCidade.astro`): tempo entre ônibus acima do dobro do programado,
+  trajeto rodado, horários com 60% ou menos do previsto, ar-condicionado e embarques, com o gráfico
+  de embarques por hora da cidade. Regras em `docs/METODOLOGIA-LANDING.md`.
+- **Barra do topo no celular:** abaixo de 400 px, o botão diz só "Painel" e os espaços encolhem para
+  o botão de tema não encostar na logo (conferido de 320 a 768 px). No painel, o menu de abas rola
+  para o lado e some aos poucos antes do botão de busca.
+
 ## Modo escuro da landing
 
 - Vale para `/`, `/linha/<código>/` e `/linhas/`. O painel completo (`/painel/` e abas) continua só

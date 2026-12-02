@@ -61,7 +61,7 @@ export default function NumerosCidade({ itens }) {
   }, []);
 
   return (
-    <ul className="numeros lp-atmosfera" ref={lista}>
+    <ul className="numeros" ref={lista}>
       {itens.map((i, k) => {
         const f = fracao(i.valor);
         const chegou = k in atrasos;

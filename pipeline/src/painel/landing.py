@@ -180,14 +180,17 @@ def _razao(parte: float, total: float) -> float | None:
     return round(parte / total, 4) if total else None
 
 
-def quilometragem(base: Path) -> tuple[dict[str, dict], dict | None, float | None]:
+def quilometragem(
+    base: Path,
+) -> tuple[dict[str, dict], dict | None, float | None, dict | None]:
     """Quilometragem rodada (cada faixa limitada ao planejado) ÷ planejada, nos últimos 28 dias.
 
-    Devolve o resultado por linha, o período e o resultado da cidade (todas as linhas somadas).
+    Devolve o resultado por linha, o período, o resultado da cidade (todas as linhas somadas) e,
+    para a cidade, quantas faixas horárias rodaram 60% ou menos do planejado.
     """
     tabela, inicio, fim = _janela("subsidio_operacao_servico_dia", base)
     if tabela is None or "km_apurada_limitada" not in tabela.column_names:
-        return {}, None, None
+        return {}, None, None, None
     soma: dict[str, dict] = defaultdict(
         lambda: {"dias": set(), "planejada": 0.0, "limitada": 0.0, "faixas": 0, "ate_60": 0}
     )
@@ -215,7 +218,14 @@ def quilometragem(base: Path) -> tuple[dict[str, dict], dict | None, float | Non
     cidade = _razao(
         sum(d["limitada"] for d in soma.values()), sum(d["planejada"] for d in soma.values())
     )
-    return saida, _periodo(inicio, fim), cidade
+    faixas = sum(d["faixas"] for d in soma.values())
+    ate_60 = sum(d["ate_60"] for d in soma.values())
+    faixas_cidade = (
+        {"faixas": faixas, "ate_60": ate_60, "pct_ate_60": _razao(ate_60, faixas)}
+        if faixas
+        else None
+    )
+    return saida, _periodo(inicio, fim), cidade, faixas_cidade
 
 
 def categoria_ar(tipo_viagem: str | None) -> str:
@@ -230,15 +240,17 @@ def categoria_ar(tipo_viagem: str | None) -> str:
     return "outros"
 
 
-def ar_condicionado(base: Path) -> tuple[dict[str, dict], dict | None, dict, float | None]:
+def ar_condicionado(
+    base: Path,
+) -> tuple[dict[str, dict], dict | None, dict, float | None, dict | None]:
     """Parte das viagens apuradas feitas com ônibus com ar (e sem autuação pelo ar), em 28 dias.
 
     Devolve o resultado por linha, o período, os tipos de viagem encontrados (com a categoria de
-    cada um, para conferência) e o resultado da cidade.
+    cada um, para conferência), o resultado da cidade e as viagens da cidade em cada categoria.
     """
     tabela, inicio, fim = _janela("viagens_tipo_servico_dia", base)
     if tabela is None:
-        return {}, None, {}, None
+        return {}, None, {}, None, None
     por_linha: dict[str, Counter] = defaultdict(Counter)
     tipos: Counter = Counter()
     for r in tabela.to_pylist():
@@ -257,16 +269,32 @@ def ar_condicionado(base: Path) -> tuple[dict[str, dict], dict | None, dict, flo
         }
     vistos = {t: {"viagens": n, "categoria": categoria_ar(t)} for t, n in sorted(tipos.items())}
     com_ar = sum(c["com_ar"] for c in por_linha.values())
-    cidade = _razao(com_ar, sum(sum(c.values()) for c in por_linha.values()))
-    return saida, _periodo(inicio, fim), vistos, cidade
+    total = sum(sum(c.values()) for c in por_linha.values())
+    cidade = _razao(com_ar, total)
+    categorias = (
+        {
+            "viagens": total,
+            **{
+                k: sum(c[k] for c in por_linha.values())
+                for k in ("com_ar", "ar_com_problema", "sem_ar", "outros")
+            },
+        }
+        if total
+        else None
+    )
+    return saida, _periodo(inicio, fim), vistos, cidade, categorias
 
 
 def _hhmm(texto: str) -> str:
     return texto[11:16]
 
 
-def intervalos(base: Path) -> tuple[dict[str, dict], dict[str, dict], dict | None]:
-    """Intervalo registrado x planejado no pico da manhã dos dias úteis, e as partidas planejadas.
+def intervalos(
+    base: Path,
+) -> tuple[dict[str, dict], dict[str, dict], dict | None, dict | None]:
+    """Intervalo registrado x planejado no pico da manhã dos dias úteis, as partidas planejadas e,
+    para a cidade, quantos intervalos do pico passaram do dobro do planejado (as mesmas faixas que
+    entram no cálculo das linhas, de todas as linhas).
 
     O valor típico de cada sentido é a mediana, entre as faixas de pico dos dias úteis do período,
     da mediana diária dos intervalos. Só entram faixas com pelo menos 2 partidas planejadas por
@@ -279,7 +307,7 @@ def intervalos(base: Path) -> tuple[dict[str, dict], dict[str, dict], dict | Non
     """
     recente, _, _ = _janela("regularidade_servico_dia", base)
     if recente is None:
-        return {}, {}, None
+        return {}, {}, None, None
     ultimo_dia: dict[str, date] = {}
     linhas = recente.to_pylist()
     for r in linhas:
@@ -367,19 +395,27 @@ def intervalos(base: Path) -> tuple[dict[str, dict], dict[str, dict], dict | Non
         periodo = _periodo(inicio, fim) | {
             "dias_de_referencia": {t: d.isoformat() for t, d in sorted(ultimo_dia.items())}
         }
-    return dict(saida), planejadas_final, periodo
+    total = sum(d["intervalos"] for d in pico.values())
+    acima = sum(d["acima"] for d in pico.values())
+    cidade = (
+        {"intervalos": total, "acima_do_dobro": acima, "pct_acima_do_dobro": _razao(acima, total)}
+        if total
+        else None
+    )
+    return dict(saida), planejadas_final, periodo, cidade
 
 
-def movimento(base: Path, cal: dict[date, str]) -> tuple[dict[str, dict], dict | None, dict]:
+def movimento(base: Path, cal: dict[date, str]) -> tuple[dict[str, dict], dict | None, dict, dict]:
     """Média de embarques do Jaé por hora e tipo de dia, nos 28 dias até a última data que tem
     também o calendário da SMTR (para separar feriados). Embarque não é ocupação.
 
     Devolve o resultado por linha, o período (com quantos dias de cada tipo) e, para a cidade, a
-    média de embarques por dia em ônibus em cada tipo de dia (todas as linhas).
+    média de embarques por dia em ônibus em cada tipo de dia e a média de cada hora em cada tipo
+    de dia (todas as linhas).
     """
     dias = [d for d in historico.dias_existentes("jae_linha_hora_dia", base) if d in cal]
     if not dias:
-        return {}, None, {}
+        return {}, None, {}, {}
     fim = dias[-1]
     inicio = fim - timedelta(days=DIAS - 1)
     datas = [d for d in dias if d >= inicio]
@@ -404,9 +440,12 @@ def movimento(base: Path, cal: dict[date, str]) -> tuple[dict[str, dict], dict |
             horas[r["servico_jae"]][tipo][int(r["hora"])] += r["embarques_sum"] or 0
     saida = {}
     cidade: dict[str, float] = defaultdict(float)
+    cidade_horas: dict[str, list[float]] = defaultdict(lambda: [0.0] * 24)
     for servico, por_tipo in horas.items():
         for tipo, valores in por_tipo.items():
             cidade[tipo] += sum(valores)
+            for h, v in enumerate(valores):
+                cidade_horas[tipo][h] += v
         if len(dias_da_linha[servico]) < DIAS_MINIMOS:
             continue
         saida[servico] = {
@@ -422,8 +461,13 @@ def movimento(base: Path, cal: dict[date, str]) -> tuple[dict[str, dict], dict |
         for tipo, total in sorted(cidade.items())
         if dias_por_tipo[tipo]
     }
+    horas_cidade = {
+        tipo: [round(v / dias_por_tipo[tipo]) for v in valores]
+        for tipo, valores in sorted(cidade_horas.items())
+        if dias_por_tipo[tipo]
+    }
     periodo = _periodo(inicio, fim) | {"dias": dict(sorted(dias_por_tipo.items()))}
-    return saida, periodo, media_cidade
+    return saida, periodo, media_cidade, horas_cidade
 
 
 def nota(base: Path) -> tuple[dict[str, dict], str | None, float | None]:
@@ -449,37 +493,39 @@ def nota(base: Path) -> tuple[dict[str, dict], str | None, float | None]:
 
 RANKINGS = {
     "cumprimento": {
-        "titulo": "Quilometragem planejada cumprida",
+        "titulo": "Linhas que rodam o que deviam",
         "indicador": "km",
         "campo": "pct",
         "maior_e_melhor": True,
         "criterio": (
-            "Quilometragem rodada ÷ planejada nos últimos 28 dias com dado, cada faixa horária "
-            "limitada a 100%."
+            "Quilômetros rodados ÷ quilômetros previstos, nos últimos 28 dias com dado. Em cada "
+            "faixa horária, o que passa de 100% não conta."
         ),
         "amostra_minima": f"{DIAS_MINIMOS} dias com dado",
     },
     "ar": {
-        "titulo": "Viagens com ar-condicionado",
+        "titulo": "Ar-condicionado funcionando",
         "indicador": "ar",
         "campo": "pct_com_ar",
         "maior_e_melhor": True,
         "criterio": (
-            "Viagens classificadas pela SMTR como 'Licenciado com ar e não autuado' ÷ todas as "
-            "viagens apuradas, nos últimos 28 dias com dado."
+            "Viagens em ônibus com ar no cadastro e sem multa pelo ar ('Licenciado com ar e não "
+            "autuado', na classificação da Prefeitura) ÷ todas as viagens contadas, nos últimos 28 "
+            "dias com dado."
         ),
         "amostra_minima": f"{VIAGENS_MINIMAS_AR} viagens apuradas",
     },
     "intervalo": {
-        "titulo": "Intervalo entre ônibus no pico da manhã",
+        "titulo": "Tempo entre um ônibus e outro, de manhã",
         "indicador": "intervalo",
         "campo": "razao",
         "maior_e_melhor": False,
         "criterio": (
-            "Intervalo registrado ÷ planejado nas faixas que começam das 6h às 8h59 dos dias "
-            "úteis (média dos sentidos); mais perto de 1 ou abaixo é melhor."
+            "Tempo registrado entre um ônibus e o seguinte, comparado ao tempo programado, nos "
+            "dias úteis, das 6h às 8h59 (média da ida e da volta). 0% é igual ao programado; "
+            "quanto mais acima de zero, mais os ônibus demoraram."
         ),
-        "amostra_minima": f"{INTERVALOS_MINIMOS} intervalos por sentido",
+        "amostra_minima": f"{INTERVALOS_MINIMOS} intervalos em cada sentido",
     },
 }
 
@@ -521,10 +567,10 @@ def preparar(base: Path) -> dict[str, dict]:
     if not linhas:
         return {}
     cal = calendario(base)
-    km, periodo_km, km_cidade = quilometragem(base)
-    ar, periodo_ar, tipos_viagem, ar_cidade = ar_condicionado(base)
-    intervalo, planejadas, periodo_intervalo = intervalos(base)
-    mov, periodo_mov, embarques_cidade = movimento(base, cal)
+    km, periodo_km, km_cidade, faixas_cidade = quilometragem(base)
+    ar, periodo_ar, tipos_viagem, ar_cidade, ar_viagens_cidade = ar_condicionado(base)
+    intervalo, planejadas, periodo_intervalo, intervalo_cidade = intervalos(base)
+    mov, periodo_mov, embarques_cidade, horas_cidade = movimento(base, cal)
     notas, trimestre, nota_cidade = nota(base)
 
     for codigo, linha in linhas.items():
@@ -558,6 +604,11 @@ def preparar(base: Path) -> dict[str, dict]:
         "ar_pct_com_ar": ar_cidade,
         "embarques_por_dia_onibus": embarques_cidade or None,
         "nota_media_ponderada_km": nota_cidade,
+        # Recortes do dia a dia do passageiro (mesmas janelas e filtros dos indicadores acima).
+        "km_faixas": faixas_cidade,
+        "ar_viagens": ar_viagens_cidade,
+        "intervalo_pico": intervalo_cidade,
+        "embarques_por_hora_onibus": horas_cidade or None,
     }
     indice = {
         "colunas": ["codigo", "nome", "consorcio", "sistema"],

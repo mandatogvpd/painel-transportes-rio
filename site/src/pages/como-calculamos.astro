@@ -44,8 +44,8 @@ const tamanho = rankings?.intervalo.tamanho ?? "—";
     a página mostra junto as saídas programadas para a faixa horária, que são outra medida.
   </p>
 
-  <h2 id="como-e-como-deveria">Como é × como deveria</h2>
-  <h3 id="quilometragem">Quilometragem rodada</h3>
+  <h2 id="como-e-como-deveria">Rodou o que devia?</h2>
+  <h3 id="quilometragem">Trajeto rodado (quilometragem)</h3>
   <p>
     Quilometragem que a linha rodou dividida pela quilometragem planejada, somando todas as faixas
     horárias e os dois sentidos, nos últimos {dias} dias com apuração. Cada faixa conta no máximo
@@ -81,7 +81,7 @@ const tamanho = rankings?.intervalo.tamanho ?? "—";
     {p?.ar ? ` Período atual: ${periodoBR(p.ar)}.` : " Em construção."}
   </p>
 
-  <h2 id="movimento">Movimento por horário</h2>
+  <h2 id="movimento">Horários de mais movimento</h2>
   <p>
     Média de embarques registrados nos validadores (cartão ou celular) em cada hora, em cada tipo de
     dia, nos últimos {dias} dias. O tipo de dia segue o calendário da Prefeitura: feriado conta como
@@ -101,9 +101,19 @@ const tamanho = rankings?.intervalo.tamanho ?? "—";
     mais as linhas que rodam mais, a mesma regra que a Prefeitura usa para os consórcios.
   </p>
 
+  <h2 id="cidade">Números da cidade</h2>
+  <p>
+    A página inicial soma todas as linhas, com as mesmas janelas e regras dos números de cada linha:
+  </p>
+  <ul>
+    <li><strong>Tempo entre ônibus acima do dobro:</strong> dos intervalos de todas as linhas no pico da manhã dos dias úteis (as mesmas faixas usadas no intervalo de cada linha), a parte que passou do dobro do programado.</li>
+    <li><strong>Horas com pouco serviço:</strong> das faixas horárias de todas as linhas na apuração do subsídio, a parte que rodou 60% ou menos da quilometragem planejada.</li>
+    <li><strong>Ar quebrado ou multado:</strong> das viagens apuradas de todas as linhas, a parte do grupo “ar com problema”.</li>
+    <li><strong>A que horas mais gente embarca:</strong> soma dos embarques de todas as linhas de ônibus em cada hora, dividida pelo número de dias de cada tipo.</li>
+  </ul>
   <h2 id="rankings">Rankings</h2>
   <ul>
-    <li><strong>Intervalo:</strong> intervalo registrado ÷ programado no pico da manhã dos dias úteis, média dos sentidos. Quanto menor, melhor; abaixo de 1, saíram mais ônibus que o programado.</li>
+    <li><strong>Tempo entre um ônibus e outro:</strong> intervalo registrado ÷ programado no pico da manhã dos dias úteis, média dos sentidos, mostrado como diferença: 0% é igual ao programado, “+” quer dizer que os ônibus demoraram mais e “−” que passaram mais seguido. Quanto menor, melhor.</li>
     <li><strong>Quilometragem cumprida:</strong> parte da quilometragem planejada que foi rodada, com cada faixa limitada a 100%. Quanto maior, melhor.</li>
     <li><strong>Ar-condicionado:</strong> parte das viagens feitas com ônibus com ar e sem multa pelo ar. Quanto maior, melhor.</li>
   </ul>

@@ -37,3 +37,4 @@ export declare function posicaoNoRanking(
   codigo: string,
 ): { posicao: number; total: number; valor: number } | null;
 export declare function valorDoRanking(chave: string, valor: unknown): string;
+export declare function esperaComparada(razao: unknown): string;

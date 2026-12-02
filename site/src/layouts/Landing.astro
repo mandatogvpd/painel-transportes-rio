@@ -8,6 +8,8 @@
 // fica guardada neste navegador). O tema é decidido no <head>, antes da primeira pintura.
 // Na página com o mapa (HeroMapa.astro), a barra do topo aparece só no começo e no fim da página
 // (landing-moldura.ts) e as peças das seções entram suavemente ao chegar na tela (landing-entrada.ts).
+// Atrás das seções (depois do mapa, com mouse), a grade do Cursor Grid acende de leve perto do cursor
+// (GradeCursor.jsx, .lp-grade).
 import "@fontsource/poppins/400.css";
 import "@fontsource/poppins/500.css";
 import "@fontsource/poppins/600.css";
@@ -16,6 +18,7 @@ import "../styles/global.css";
 import "../styles/landing.css";
 import Logo from "../components/marca/Logo.astro";
 import BarraProgresso from "../components/ilhas/BarraProgresso.jsx";
+import GradeCursor from "../components/ilhas/GradeCursor.jsx";
 import Rodape from "../components/landing/Rodape.astro";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Moon02Icon, Sun03Icon } from "@hugeicons/core-free-icons";
@@ -91,7 +94,7 @@ const imagemAbsoluta = new URL(imagem, Astro.site);
             <HugeiconsIcon icon={Sun03Icon} size={18} strokeWidth={1.8} aria-hidden="true" className="lp-topo__sol" />
             <span class="visualmente-oculto">Modo escuro</span>
           </button>
-          <a class="lp-topo__painel" href="/painel/">Painel completo</a>
+          <a class="lp-topo__painel" href="/painel/">Painel<span class="lp-topo__painel-mais">&nbsp;completo</span></a>
         </div>
       </div>
     </header>
@@ -101,6 +104,7 @@ const imagemAbsoluta = new URL(imagem, Astro.site);
     <main id="conteudo" class="lp-principal" tabindex="-1">
       <slot name="abertura" />
       <div class="lp-sequencia">
+        <div class="lp-grade" aria-hidden="true"><GradeCursor client:idle /></div>
         <div class="lp-conteudo">
           <slot />
         </div>
@@ -111,12 +115,15 @@ const imagemAbsoluta = new URL(imagem, Astro.site);
 
     <script>
       import { ligarDicas } from "../lib/dicas";
-      import { ligarTema, ligarTopoRecolhivel } from "../lib/landing-moldura";
+      import { ligarFundoDasSecoes, ligarTema, ligarTopoRecolhivel } from "../lib/landing-moldura";
       import { ligarEntrada } from "../lib/landing-entrada";
+      import { ligarCartoes } from "../lib/cartoes";
       ligarDicas();
       ligarTema();
       ligarTopoRecolhivel();
+      ligarFundoDasSecoes();
       ligarEntrada();
+      ligarCartoes(".cartao-luz, .numeros, .ranking__lista, .passo__ficha-cartao, .lp-destaque, .tabela-rolagem");
 
       // Entrada suave dos blocos marcados com data-revelar: aparecem (e as barras crescem) quando
       // chegam na tela, uma vez só. Sem JavaScript ou com "reduzir movimento", ficam como estão.

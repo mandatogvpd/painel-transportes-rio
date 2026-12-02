@@ -32,22 +32,22 @@ const pico = `${criterios.pico_manha[0]}h às ${criterios.pico_manha[1] - 1}h59`
 const PASSOS: { chave: ChaveRanking; titulo: string; texto: string; melhorQuando: string }[] = [
   {
     chave: "intervalo",
-    titulo: "Intervalo entre ônibus no pico da manhã",
-    texto: `Nos dias úteis, das ${pico}, quanto o intervalo entre as saídas registradas ficou maior ou menor que o programado. 1,0× é igual ao programado; 2,0× é o dobro da espera.`,
+    titulo: "Tempo entre um ônibus e outro, de manhã",
+    texto: `Compara o tempo entre um ônibus e o seguinte com o que a Prefeitura programou, nos dias úteis, das ${pico}. Com sinal de mais, os ônibus demoraram mais que o programado; com sinal de menos, passaram mais seguido.`,
     melhorQuando: "Quanto menor, melhor",
   },
   {
     chave: "cumprimento",
-    titulo: "Quilometragem cumprida",
+    titulo: "Linhas que rodam o que deviam",
     texto:
-      "Quanto da quilometragem planejada a linha rodou. Cada faixa horária conta no máximo 100%, para que a sobra numa hora não esconda a falta em outra.",
+      "Quanto do trajeto previsto a linha realmente fez. Uma hora com ônibus de sobra não compensa outra em que faltou ônibus.",
     melhorQuando: "Quanto maior, melhor",
   },
   {
     chave: "ar",
-    titulo: "Viagens com ar-condicionado",
+    titulo: "Ar-condicionado funcionando",
     texto:
-      "Das viagens apuradas pela Prefeitura, quantas foram feitas com ônibus com ar-condicionado no cadastro e sem multa pelo ar.",
+      "De todas as viagens que a Prefeitura contou, quantas foram em ônibus com ar-condicionado e sem multa por ar quebrado.",
     melhorQuando: "Quanto maior, melhor",
   },
 ];
@@ -77,9 +77,9 @@ const passos = PASSOS.map((p) => {
     <span class="parada" data-parada aria-hidden="true"></span>As melhores e as piores linhas
   </h2>
   <p class="lp-secao__intro">
-    Comparamos as linhas em três pontos: intervalo entre ônibus, quilometragem cumprida e
-    ar-condicionado. Cada lista mostra o critério, o período e a amostra mínima; linha sem dado
-    suficiente fica de fora. Escolha uma linha para ver o cartão dela.
+    Três comparações entre as linhas: o tempo entre um ônibus e outro, o trajeto rodado e o
+    ar-condicionado. Só
+    entram as linhas com dados suficientes. Toque numa linha para ver tudo sobre ela.
   </p>
 
   {

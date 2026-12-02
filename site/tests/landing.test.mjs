@@ -76,7 +76,9 @@ test("posição da linha no ranking", () => {
 test("valores do ranking: porcentagem ou vezes o programado", () => {
   assert.equal(valorDoRanking("cumprimento", 0.912), "91,2%");
   assert.equal(valorDoRanking("ar", 1), "100,0%");
-  assert.equal(valorDoRanking("intervalo", 1.25), "1,3×");
+  assert.equal(valorDoRanking("intervalo", 1.25), "+25%");
+  assert.equal(valorDoRanking("intervalo", 0.5), "−50%");
+  assert.equal(valorDoRanking("intervalo", 1.004), "0%");
   assert.equal(valorDoRanking("intervalo", null), "—");
 });
 

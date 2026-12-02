@@ -137,8 +137,17 @@ export function posicaoNoRanking(ordem, codigo) {
   return linha ? { posicao: linha[0], total: ordem.length, valor: linha[4] } : null;
 }
 
-/** Valor do ranking como aparece na tela: porcentagem ou "1,3×" (intervalo registrado ÷ planejado). */
+/** Valor do ranking como aparece na tela: porcentagem ou "+30%" (intervalo registrado comparado ao programado). */
 export function valorDoRanking(chave, valor) {
   if (typeof valor !== "number") return "—";
-  return chave === "intervalo" ? `${nf(1).format(valor)}×` : pct(valor);
+  return chave === "intervalo" ? esperaComparada(valor) : pct(valor);
+}
+
+/** Intervalo registrado ÷ programado, dito como diferença na espera: 1,6 → "+60%" (60% mais tempo
+ *  entre um ônibus e outro), 0,5 → "−50%", 1,0 → "0%" (igual ao programado). */
+export function esperaComparada(razao) {
+  if (typeof razao !== "number") return "—";
+  const dif = Math.round((razao - 1) * 100);
+  if (dif === 0) return "0%";
+  return `${dif > 0 ? "+" : "−"}${Math.abs(dif)}%`;
 }

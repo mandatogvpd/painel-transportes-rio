@@ -87,8 +87,8 @@ const vel = (c: string, t: string) => tipoDia.find((x) => x.consorcio === c && x
 
         <h2 id="subsidio">Subsídio apurado</h2>
         <CartaoGrafico
-          titulo="Subsídio apurado por mês (antes das penalidades)"
-          descricao="O mês mais recente pode estar incompleto: a apuração é quinzenal e revista. A linha marca os picos e os vales."
+          titulo="Quanto a Prefeitura calculou pagar às empresas por mês (antes dos descontos)"
+          descricao="O mês mais recente pode estar incompleto: a conta é feita a cada 15 dias e revista depois. A linha liga os meses e marca o mais alto (pico) e o mais baixo (vale)."
           tabela={{ colunas: ["Mês", "Subsídio apurado", "Viagens remuneradas", "Km remunerada", "Glosa por tecnologia"], linhas: valores.map((v) => [mesCurto(v.mes), reais(v.valor_apurado), inteiro(v.viagens_remuneradas), inteiro(v.km_remunerada), reais(v.valor_glosado_tecnologia)]) }}
         >
           <Barras client:visible rotulos={valores.map((v) => mesCurto(v.mes))} series={[{ nome: "Subsídio apurado", valores: valores.map((v) => v.valor_apurado) }]} formato="reais_compacto" rotulosTopo linhaGuia altura={300} />
@@ -99,23 +99,23 @@ const vel = (c: string, t: string) => tipoDia.find((x) => x.consorcio === c && x
             <h2 id="consorcios">Operação por consórcio</h2>
             <div class="grade-graficos">
               <CartaoGrafico
-                titulo={`Km planejada × rodada em ${mesCurto(mesRef)}`}
-                descricao="Quilometragem de cada consórcio nas faixas horárias da apuração."
+                titulo={`Quilômetros previstos e rodados em ${mesCurto(mesRef)}`}
+                descricao="Por consórcio: quanto a Prefeitura previu que os ônibus rodassem e quanto rodaram de fato, nas faixas de horário usadas na conta do subsídio."
                 tabela={{ colunas: ["Consórcio", "Km planejada", "Km rodada", "Rodada / planejada", "Faixas abaixo de 60%"], linhas: consorciosMes.map((c) => [c.consorcio, inteiro(c.km_planejada), inteiro(c.km_apurada), percentual(c.km_apurada, c.km_planejada), `${inteiro(c.faixas_pof_ate_60)} de ${inteiro(c.faixas)}`]) }}
               >
                 <Barras client:visible horizontal rotulos={consorciosMes.map((c) => c.consorcio)} series={[{ nome: "Km planejada", valores: consorciosMes.map((c) => c.km_planejada) }, { nome: "Km rodada", valores: consorciosMes.map((c) => c.km_apurada) }]} formato="compacto" rotuloValor={false} />
               </CartaoGrafico>
               <CartaoGrafico
-                titulo={`Faixas horárias abaixo de 60% em ${mesCurto(mesRef)}`}
-                descricao="Faixas em que o consórcio rodou menos de 60% do planejado (sujeitas a penalidade)."
+                titulo={`Horários em que se rodou bem menos que o previsto, em ${mesCurto(mesRef)}`}
+                descricao="Faixas de horário em que o consórcio rodou menos de 60% do previsto: nessas horas, passou bem menos ônibus. A regra do subsídio prevê penalidade nesses casos."
                 tabela={{ colunas: ["Consórcio", "Faixas abaixo de 60%", "Faixas no mês"], linhas: consorciosMes.map((c) => [c.consorcio, inteiro(c.faixas_pof_ate_60), inteiro(c.faixas)]) }}
               >
                 <Rosca client:visible dados={consorciosMes.map((c) => ({ rotulo: c.consorcio, valor: c.faixas_pof_ate_60 }))} rotuloTotal="faixas abaixo de 60%" />
               </CartaoGrafico>
             </div>
             <CartaoGrafico
-              titulo="Km rodada ÷ km planejada, mês a mês"
-              descricao="Por consórcio. 100% = rodou tudo o que foi planejado. O mês mais recente pode estar incompleto."
+              titulo="Quanto do trajeto previsto foi rodado, mês a mês"
+              descricao="Por consórcio. 100% quer dizer que rodou tudo o que a Prefeitura previu. O mês mais recente pode estar incompleto."
               tabela={{ colunas: ["Mês", ...consorciosOper], linhas: mesesOper.map((m) => [mesCurto(m), ...consorciosOper.map((c) => { const r = razao(c, m); return r === null ? "—" : `${decimal(r * 100)}%`; })]) }}
             >
               <Linhas client:visible rotulos={mesesOper.map(mesCurto)} series={consorciosOper.slice(0, 7).map((c) => ({ nome: c, valores: mesesOper.map((m) => razao(c, m)) }))} formato="percentual" referencia={{ valor: 1, rotulo: "100%" }} />
@@ -128,14 +128,14 @@ const vel = (c: string, t: string) => tipoDia.find((x) => x.consorcio === c && x
             <h2 id="receita">Receita das passagens no Jaé</h2>
             <div class="grade-graficos">
               <CartaoGrafico
-                titulo="Valor bruto das passagens por mês"
-                descricao="Soma do valor das transações pagas no Jaé (todos os modos). A data é a da ordem de pagamento; meses com dias retidos na conferência do robô ficam menores."
+                titulo="Quanto se pagou em passagens por mês"
+                descricao="Soma das passagens pagas no Jaé, em todos os meios de transporte, antes de qualquer desconto. Conta pela data do pagamento; meses com dias que o robô ainda está conferindo ficam menores."
                 tabela={{ colunas: ["Mês", "Valor bruto", "Transações", "Gratuidades", "Integrações"], linhas: receitaMensal.map((r) => [mesCurto(r.mes), reais(r.valor_bruto), inteiro(r.transacoes), inteiro(r.gratuidades), inteiro(r.integracoes)]) }}
               >
                 <Barras client:visible rotulos={receitaMensal.map((r) => mesCurto(r.mes))} series={[{ nome: "Valor bruto", valores: receitaMensal.map((r) => r.valor_bruto) }]} formato="reais_compacto" rotulosTopo linhaGuia />
               </CartaoGrafico>
               <CartaoGrafico
-                titulo="Valor bruto por consórcio"
+                titulo="Passagens pagas em cada consórcio"
                 descricao={`${periodoBR(resumoReceita?.periodo)}.`}
                 tabela={{ colunas: ["Consórcio", "Valor bruto", "Transações"], linhas: receitaConsorcio.sort((a, b) => b.valor_bruto - a.valor_bruto).map((r) => [r.consorcio, reais(r.valor_bruto), inteiro(r.transacoes)]) }}
               >

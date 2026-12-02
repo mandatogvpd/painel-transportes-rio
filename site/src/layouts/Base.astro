@@ -10,7 +10,7 @@ import "@fontsource/poppins/600.css";
 import "@fontsource/poppins/700.css";
 import "../styles/global.css";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Bus01Icon, GithubIcon, Search01Icon, DatabaseIcon, SidebarLeftIcon } from "@hugeicons/core-free-icons";
+import { Bus01Icon, Search01Icon, DatabaseIcon, SidebarLeftIcon } from "@hugeicons/core-free-icons";
 import Logo from "../components/marca/Logo.astro";
 import { grupos, abaAtual, todasAsAbas } from "../lib/navegacao";
 import { ICONE_ABA } from "../lib/icones";
@@ -153,10 +153,6 @@ const irmas = ehInicio
             <HugeiconsIcon icon={DatabaseIcon} size={16} strokeWidth={1.8} />
             De onde vêm os dados
           </a>
-          <a class="lateral__link" href="https://github.com/mandatogvpd/painel-transportes-rio">
-            <HugeiconsIcon icon={GithubIcon} size={16} strokeWidth={1.8} />
-            Código e histórico
-          </a>
         </div>
       </aside>
       <div class="lateral-fundo" data-fechar-lateral aria-hidden="true"></div>
@@ -259,7 +255,9 @@ const irmas = ehInicio
     <script>
       import { ligarRealces } from "../lib/realce";
       import { ligarDicas } from "../lib/dicas";
+      import { ligarCartoes } from "../lib/cartoes";
       ligarDicas();
+      ligarCartoes(".cartao-luz, .indicadores > li, .tabela-rolagem, .tabela-interativa, .ranking__lista");
 
       // ---------------------------------------------------------------- barra lateral recolhível
       // Na tela larga, o botão recolhe a lateral e o conteúdo cresce (a escolha fica guardada neste

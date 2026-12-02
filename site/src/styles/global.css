@@ -1790,6 +1790,106 @@ details.bloco > .corpo {
   box-shadow: var(--sombra);
 }
 
+/* Cartões que entram (src/lib/cartoes.ts): aparecem e sobem 14px ao chegar na tela, e uma faixa de
+   luz bem fraca atravessa o cartão uma vez. Com mouse, o cartão sobe 2px ao passar o cursor (a luz
+   que segue o cursor é do próprio Spotlight Card). Só com movimento. */
+@media (prefers-reduced-motion: no-preference) {
+  .js [data-cartao] {
+    transition:
+      opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1) var(--cartao-atraso, 0ms),
+      transform 0.8s cubic-bezier(0.16, 1, 0.3, 1) var(--cartao-atraso, 0ms),
+      box-shadow 0.35s ease;
+  }
+
+  .js [data-cartao=""] {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+
+  .js [data-cartao] {
+    position: relative;
+  }
+
+  /* A faixa de luz anda pelo fundo (background-position), não pelo elemento: nunca sai do cartão,
+     mesmo nos que não cortam o que passa da borda (tabelas, números da cidade). */
+  .js [data-cartao="visivel"]::after {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    content: "";
+    background: linear-gradient(105deg, transparent 42%, var(--cartao-brilho, rgb(255 255 255 / 55%)) 50%, transparent 58%)
+      no-repeat;
+    background-size: 300% 100%;
+    border-radius: inherit;
+    animation: cartao-brilho 1.3s cubic-bezier(0.33, 1, 0.68, 1) calc(var(--cartao-atraso, 0ms) + 0.25s) 1 both;
+  }
+
+  @media (hover: hover) {
+    .js [data-cartao="visivel"]:hover {
+      transform: translateY(-2px);
+    }
+  }
+
+  .js [data-cartao] .barra-medida span,
+  .js [data-cartao] .barra-partes span {
+    transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--cartao-atraso, 0ms) + 0.25s);
+  }
+
+  .js [data-cartao=""] .barra-medida span,
+  .js [data-cartao=""] .barra-partes span {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes cartao-brilho {
+  from {
+    background-position: 100% 0;
+    opacity: 1;
+  }
+
+  to {
+    background-position: 0% 0;
+    opacity: 0;
+  }
+}
+
+/* ---- Luz leve de cartões e tabelas: a mesma dos rankings ("10 melhores" e "10 piores"): superfície
+   com linha fina e sombra; ao passar o mouse, a borda ganha um toque de azul e um halo bem fraco. */
+.ranking__lista,
+.ranking__detalhe,
+.numeros,
+.spotlight-card.cartao-luz,
+.passo__ficha-cartao,
+.lp-destaque,
+.tabela-rolagem,
+.tabela-interativa,
+.indicadores > li {
+  transition:
+    border-color 0.3s ease,
+    box-shadow 0.35s ease,
+    opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1) var(--cartao-atraso, 0ms),
+    transform 0.8s cubic-bezier(0.16, 1, 0.3, 1) var(--cartao-atraso, 0ms);
+}
+
+@media (hover: hover) {
+  .ranking__lista:hover,
+  .ranking__detalhe:hover,
+  .numeros:hover,
+  .spotlight-card.cartao-luz:hover,
+  .passo__ficha-cartao:hover,
+  .lp-destaque:hover,
+  .tabela-rolagem:hover,
+  .tabela-interativa:hover,
+  .indicadores > li:hover {
+    border-color: color-mix(in srgb, var(--azul) 30%, var(--borda));
+    box-shadow:
+      var(--sombra),
+      0 0 0 1px color-mix(in srgb, var(--azul) 10%, transparent),
+      0 16px 38px -22px color-mix(in srgb, var(--azul) 55%, transparent);
+  }
+}
+
 /* O Astro põe o conteúdo da ilha dentro de <astro-slot>: por isso o seletor de descendente. */
 .cartao-luz .grafico {
   margin: 0;
@@ -1900,6 +2000,12 @@ details.bloco > .corpo {
 
 .grafico__topo--pico {
   font-size: 11.5px;
+}
+
+/* Vale da trajetória: mesmo peso, cor mais calma (o texto "vale" já diz o que é). */
+.grafico__topo--vale {
+  font-weight: 700;
+  fill: var(--cinza);
 }
 
 .grafico__regua {
@@ -3045,7 +3151,7 @@ abbr[data-dica] {
 
 .ranking__item[aria-pressed="true"] {
   background: #eaf2fb;
-  box-shadow: inset 3px 0 0 var(--azul);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--azul) 45%, transparent);
 }
 
 .ranking__pos {
@@ -3449,10 +3555,15 @@ abbr[data-dica] {
     display: none;
   }
 
+  /* A faixa do menu rola para o lado; a borda direita some aos poucos (indica que há mais abas) e
+     deixa um respiro antes do botão de busca, sem cortar uma palavra encostada nele. */
   .barra-topo .nav {
     min-width: 0;
+    margin-right: 0.5rem;
     overflow-x: auto;
     scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
   }
 
   .nav__gatilho {

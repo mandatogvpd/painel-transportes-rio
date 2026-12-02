@@ -88,3 +88,22 @@ export function ligarTopoRecolhivel() {
   );
   fins.forEach((f) => observarFim.observe(f));
 }
+
+/**
+ * Fundo de grade das seções (GradeCursor.jsx): só aparece depois do mapa do topo. Marca o <html> com
+ * data-pos-abertura enquanto a camada das seções (.lp-sequencia) ocupa pelo menos a metade de baixo
+ * da tela; o CSS de .lp-grade faz a grade surgir devagar. Nas páginas sem o mapa, a marca já começa
+ * ligada. Um IntersectionObserver, sem conta a cada rolagem.
+ */
+export function ligarFundoDasSecoes() {
+  const raiz = document.documentElement;
+  const secoes = document.querySelector<HTMLElement>(".lp-sequencia");
+  if (!secoes) return;
+  if (!document.querySelector("[data-fim-da-abertura]") || !("IntersectionObserver" in window)) {
+    raiz.dataset.posAbertura = "";
+    return;
+  }
+  new IntersectionObserver(([e]) => raiz.toggleAttribute("data-pos-abertura", e.isIntersecting), {
+    rootMargin: "0px 0px -50% 0px",
+  }).observe(secoes);
+}

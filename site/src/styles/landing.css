@@ -214,6 +214,36 @@ html:not(.js) .lp-topo__tema {
   }
 }
 
+/* Celular estreito (320 a 399 px): a logo encolhe um pouco e o botão vira só "Painel", para o botão
+   de tema nunca cobrir a logo. O nome inteiro continua para leitores de tela. */
+@media (max-width: 399px) {
+  .lp-topo__dentro {
+    gap: 8px;
+    padding-inline: 12px;
+  }
+
+  .lp-topo__acoes {
+    gap: 6px;
+  }
+
+  .lp-topo__logo {
+    height: 26px;
+  }
+
+  .lp-topo__painel {
+    padding: 0 12px;
+  }
+
+  .lp-topo__painel-mais {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+
 /* ------------------------------------------------------------------ conteúdo e seções */
 
 .lp-conteudo {
@@ -277,13 +307,40 @@ html:not(.js) .lp-topo__tema {
   text-wrap: balance;
 }
 
-.lp-pergunta__texto {
-  max-width: 40ch;
-  margin: 0 0 1.6rem;
-  font-size: 1.05rem;
-  line-height: 1.55;
+/* Frase que troca sozinha (TextoRotativo.jsx): linha própria, com a largura da frase mais longa
+   reservada (o texto em volta não pula). */
+.texto-rotativo {
+  display: block;
+}
+
+/* Frase que troca, abaixo do título: uma pílula com fundo azul bem leve e linha fina, separada do
+   resto do texto (TextoRotativo.jsx). */
+.lp-pergunta__destaque {
+  margin: 0 0 1.4rem;
+}
+
+.lp-pergunta__rotativo {
+  display: inline-block;
+  max-width: 100%;
+  padding: 0.35rem 0.95rem;
+  font-size: 1.02rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--hm-texto, var(--marinho));
+  background: color-mix(in srgb, var(--azul) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--azul) 28%, transparent);
+  border-radius: var(--raio-pilula, 999px);
+}
+
+:root[data-theme="dark"] .lp-pergunta__rotativo {
+  background: color-mix(in srgb, #8dbdf2 12%, transparent);
+  border-color: color-mix(in srgb, #8dbdf2 32%, transparent);
+}
+
+/* O rótulo do campo de busca é a instrução da abertura: um pouco maior. */
+.lp-pergunta .busca-linha .seletor__rotulo {
+  font-size: 0.9rem;
   color: var(--hm-texto-2, var(--cinza));
-  text-wrap: pretty;
 }
 
 .lp-pergunta__busca {
@@ -557,11 +614,12 @@ html.js .hm[data-hero-mapa] .hm__conteudo {
     font-size: clamp(1.9rem, 11vh, 2.9rem);
   }
 
-  .hm .lp-pergunta__texto {
-    max-width: 52ch;
+  .hm .lp-pergunta__destaque {
     margin-bottom: 0.8rem;
+  }
+
+  .hm .lp-pergunta__rotativo {
     font-size: 0.92rem;
-    line-height: 1.45;
   }
 
   .hm .busca-linha .seletor-linhas__campo {
@@ -769,6 +827,26 @@ html.js .hm[data-hero-mapa] .hm__conteudo {
   border: 1px solid var(--borda);
   border-radius: var(--raio-cartao);
   box-shadow: var(--sombra);
+}
+
+/* Blocos do cartão da linha dentro do Spotlight Card (CartaoLuz.astro): o cartão é o Spotlight; o
+   bloco perde a moldura própria. */
+.spotlight-card.bloco-luz {
+  min-width: 0;
+  margin: 0;
+  padding: 20px;
+}
+
+/* O cartão do ar-condicionado é mais curto que o vizinho: fica com a própria altura, sem um vão. */
+.spotlight-card.bloco-luz--ar {
+  align-self: start;
+}
+
+.bloco-luz .bloco {
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
 }
 
 /* O gráfico de movimento já vem no cartão do painel (com "Ver dados"): aqui só o título. */
@@ -1821,6 +1899,53 @@ html.js .hm[data-hero-mapa] .hm__conteudo {
   background: var(--tela);
 }
 
+/* Grade do Cursor Grid atrás das seções (GradeCursor.jsx). Presa na tela (sticky) dentro da camada
+   das seções: acompanha a leitura, mas termina com elas e nunca passa por cima do rodapé. A margem
+   negativa devolve a altura, então nada se desloca. Não recebe clique (o componente lê o ponteiro
+   na janela) e aparece devagar só depois do mapa (data-pos-abertura). */
+.lp-grade {
+  position: sticky;
+  top: 0;
+  z-index: 0;
+  height: 100vh;
+  height: 100lvh;
+  margin-bottom: -100vh;
+  margin-bottom: -100lvh;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+  /* Antes do rodapé, a grade some aos poucos (--grade-corte vem de GradeCursor.jsx: quanto do rodapé
+     já está na tela). Ela nunca passa por cima dele. */
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    #000 0,
+    #000 calc(100% - var(--grade-corte, 0px) - 160px),
+    transparent calc(100% - var(--grade-corte, 0px))
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    #000 0,
+    #000 calc(100% - var(--grade-corte, 0px) - 160px),
+    transparent calc(100% - var(--grade-corte, 0px))
+  );
+}
+
+html[data-pos-abertura] .lp-grade {
+  opacity: 1;
+}
+
+/* A grade é uma célula (60 px) mais alta que a tela e sobe de 0 a 60 px com a rolagem. */
+.lp-grade__trilho {
+  height: calc(100% + 60px);
+  will-change: transform;
+}
+
+.lp-sequencia > .lp-conteudo {
+  position: relative;
+  z-index: 1;
+}
+
 /* Luz ambiente atrás dos grandes blocos de dados (números da cidade e listas dos rankings): manchas
    radiais em azul e ciano, bem fracas (6% e 5%), só para o fundo não ficar chapado. Decoração. */
 .lp-atmosfera {
@@ -2042,11 +2167,22 @@ html:not(.js) .lp-rota .parada {
 
 .numeros {
   display: grid;
-  max-width: 880px;
+  max-width: none;
   margin: 1.5rem 0 0;
-  padding: 0;
+  padding: 0.25rem clamp(16px, 3vw, 32px);
   list-style: none;
-  border-top: 1px solid var(--borda-forte);
+  /* Superfície própria (como os cartões dos rankings): a grade do fundo não passa por baixo dos
+     números nem confunde os fios entre eles. */
+  background: color-mix(in srgb, var(--papel) 94%, transparent);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-cartao);
+  box-shadow: var(--sombra);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+.numeros__item:last-child {
+  border-bottom: 0;
 }
 
 .numeros__item {
@@ -2061,7 +2197,7 @@ html:not(.js) .lp-rota .parada {
 /* Realce ao passar o mouse: um fundo suave que passa um pouco da linha, sem mexer no layout. */
 .numeros__item::before {
   position: absolute;
-  inset: 0 -14px;
+  inset: 4px -14px;
   z-index: -1;
   content: "";
   background: color-mix(in srgb, var(--azul) 6%, transparent);
@@ -2115,7 +2251,7 @@ html:not(.js) .lp-rota .parada {
 }
 
 .numeros__rotulo {
-  max-width: 48ch;
+  max-width: 64ch;
   font-size: 1rem;
   line-height: 1.5;
   color: var(--cinza);
@@ -2310,8 +2446,62 @@ html:not(.js) .lp-rota .parada {
 }
 
 /* Cartões de gráfico (Spotlight Card): mesmo caso, o componente grava a superfície no elemento. */
+/* Faixa de luz da entrada dos cartões (global.css): mais discreta no escuro. */
+:root[data-theme="dark"] {
+  --cartao-brilho: rgb(141 189 242 / 9%);
+}
+
 :root[data-theme="dark"] .spotlight-card.cartao-luz {
   --spotlight-card-surface: var(--papel) !important;
   --spotlight-card-border: var(--borda) !important;
   --spotlight-card-shadow: var(--sombra) !important;
+}
+
+/* Gráfico de embarques por hora da cidade, abaixo dos números (ResumoCidade.astro). */
+.lp-resumo__grafico {
+  margin-top: 24px;
+}
+
+/* Quebra de linha: parágrafos sem uma palavra sozinha na última linha; títulos com linhas parecidas. */
+.lp-conteudo p,
+.lp-conteudo li {
+  text-wrap: pretty;
+}
+
+.lp-conteudo h2,
+.lp-conteudo h3 {
+  text-wrap: balance;
+}
+
+/* Intro da seção "Como andam os ônibus do Rio": numa linha só no computador; quebra só em telas
+   menores. */
+@media (min-width: 1024px) {
+  .lp-secao__intro--uma-linha {
+    max-width: none;
+    white-space: nowrap;
+  }
+}
+
+/* Texto do cartão de embarques por hora: ocupa a largura toda do cartão. */
+.lp-resumo__grafico .grafico__descricao,
+.bloco--movimento .grafico__descricao {
+  max-width: none;
+}
+
+/* Celular estreito: a frase da pílula não quebra (o componente reserva a largura da mais longa), então
+   letra e respiro encolhem para caber em 320 px sem rolar para o lado. */
+@media (max-width: 399px) {
+  .lp-pergunta__rotativo,
+  .hm .lp-pergunta__rotativo {
+    padding: 0.3rem 0.7rem;
+    font-size: 0.86rem;
+  }
+}
+
+@media (max-width: 340px) {
+  .lp-pergunta__rotativo,
+  .hm .lp-pergunta__rotativo {
+    padding: 0.28rem 0.6rem;
+    font-size: 0.8rem;
+  }
 }

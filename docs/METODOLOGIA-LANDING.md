@@ -180,7 +180,7 @@ do subsídio; as partidas registradas de um dia completo batem com as viagens v�
 
 | Ranking | Critério | Período | Amostra mínima *(proposta)* |
 |---|---|---|---|
-| Intervalo | intervalo registrado ÷ planejado no pico da manhã de dia útil, média dos sentidos (menor é melhor; abaixo de 1, os ônibus saíram mais vezes que o planejado) | 28 dias | 20 intervalos por sentido |
+| Intervalo | intervalo registrado ÷ planejado no pico da manhã de dia útil, média dos sentidos (menor é melhor; abaixo de 1, os ônibus saíram mais vezes que o planejado). No site, aparece como diferença: 1,6 vira "+60%", 0,5 vira "−50%" (`esperaComparada` em `landing-comum.js`) | 28 dias | 20 intervalos por sentido |
 | Cumprimento | porcentagem da quilometragem planejada cumprida (cada faixa limitada a 100%) | 28 dias com dado | 14 dias |
 | Ar-condicionado | porcentagem das viagens com ar | 28 dias | 100 viagens |
 
@@ -216,3 +216,21 @@ Como a Fase 2 mostra (`recortarRanking` em `site/src/lib/landing-comum.js`):
   sentido e o tipo de dia; se não for como esperado, ajustar o pico e a leitura do calendário.
 - Valores de `tipo_viagem` e o grupo de cada um.
 - Unidade de velocidade e direção na API de GPS (perguntar à SMTR; o painel ainda não mostra).
+
+## Números da cidade na página inicial (dez/2026)
+
+Somas de todas as linhas, com as mesmas janelas e filtros dos indicadores por linha
+(`landing.py`, gravados em `landing/cidade.json`):
+
+- `intervalo_pico`: intervalos do pico da manhã de dia útil (mesmas faixas do indicador 3) e quantos
+  passaram do dobro do planejado. Na página: "das vezes, o tempo entre um ônibus e o seguinte passou
+  do dobro do que a Prefeitura programou", com "cerca de 1 em cada N" (N = 1 ÷ fração, arredondado).
+  O texto fala em tempo entre ônibus, não em espera no ponto (ver os cuidados do indicador 3).
+- `km_faixas`: faixas horárias da apuração do subsídio e quantas rodaram 60% ou menos do planejado.
+- `ar_viagens`: viagens apuradas em cada grupo de ar-condicionado (com ar, ar com problema, sem ar,
+  outras).
+- `embarques_por_hora_onibus`: média de embarques em ônibus em cada hora, por tipo de dia (gráfico
+  "A que horas mais gente embarca nos ônibus da cidade").
+
+Não entram: ônibus rodando agora na cidade inteira (o GPS da cidade toda não é guardado) e
+quilometragem que faltou em cada hora do dia (a apuração não traz a quilometragem por faixa).

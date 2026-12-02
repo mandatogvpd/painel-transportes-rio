@@ -56,8 +56,8 @@ const empresasUlt = (empresas?.linhas ?? []).filter((l) => l.porTrimestre[ultimo
         <h2 id="por-consorcio">Por consórcio</h2>
         <div class="grade-graficos">
           <CartaoGrafico
-            titulo={`IQT por consórcio: ${trimestres.map(trimestreCurto).join(" × ")}`}
-            descricao="Nota publicada pela SMTR para cada consórcio. A linha tracejada marca 0,80."
+            titulo={`Nota de qualidade de cada consórcio: ${trimestres.map(trimestreCurto).join(" e ")}`}
+            descricao="Nota de 0 a 1 que a Prefeitura (SMTR) publica para cada consórcio de ônibus. Quanto mais perto de 1, melhor; a linha tracejada marca 0,80."
             tabela={{
               colunas: ["Consórcio", ...trimestres.map(trimestreCurto)],
               linhas: consorcios.linhas.map((l) => [l.nome, ...trimestres.map((t) => (l.porTrimestre[t] ? numeroBR(l.porTrimestre[t].iqt) : "—"))]),
@@ -75,7 +75,7 @@ const empresasUlt = (empresas?.linhas ?? []).filter((l) => l.porTrimestre[ultimo
 
           <CartaoGrafico
             titulo={`Tamanho de cada consórcio no ${trimestreCurto(ultimo)}`}
-            descricao="Serviços avaliados e milhões de km planejados no trimestre, como publicados."
+            descricao="Quantas linhas (e variações de linha) cada consórcio opera e quantos milhões de quilômetros a Prefeitura previu que os ônibus rodassem no trimestre."
             tabela={{
               colunas: ["Consórcio", "Serviços", "Km planejada (milhões)"],
               linhas: consorcios.linhas.map((l) => [l.nome, l.porTrimestre[ultimo]?.servicos ?? "—", l.porTrimestre[ultimo] ? numeroBR(l.porTrimestre[ultimo].km) : "—"]),
@@ -134,7 +134,7 @@ const empresasUlt = (empresas?.linhas ?? []).filter((l) => l.porTrimestre[ultimo
 
         <h2 id="por-empresa">Por empresa (sociedade consorciada)</h2>
         <CartaoGrafico
-          titulo={`IQT de cada empresa no ${trimestreCurto(ultimo)}`}
+          titulo={`Nota de qualidade de cada empresa no ${trimestreCurto(ultimo)}`}
           descricao={`Da maior para a menor nota, como publicada pela SMTR. Em vermelho, abaixo de ${numeroBR(NOTA_DE_ALERTA)}. O trimestre anterior está na tabela abaixo.`}
         >
           <Barras

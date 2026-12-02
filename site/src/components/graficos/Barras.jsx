@@ -1,6 +1,10 @@
 // Barras: verticais (no tempo, categorias) ou horizontais (listas e rankings), com uma ou várias
 // séries, lado a lado ou empilhadas (opção "percentual": cada barra soma 100%).
-// As barras crescem a partir da base ao aparecer; ao passar o mouse, a dica traz os valores.
+// As barras crescem a partir da base ao aparecer (cada coluna cresce inteira, presa ao eixo); ao
+// passar o mouse, a dica traz os valores.
+// Verticais: uma linha de trajetória liga o topo das barras e marca o pico (maior valor) e o vale
+// (menor valor acima de zero), com o número escrito ao lado. Fica ligada por padrão
+// (linhaGuia={false} desliga); no modo "percentual" (todas as barras somam 100%) não aparece.
 // Barras com `destaque` (índices) ficam em vermelho de alerta, sempre com o texto explicando.
 import { motion } from 'motion/react';
 import { ConteudoDica, COR_ALERTA, Dica, Legenda, cor, escala, formatar, useDica, useEntrada, useLargura } from './comum';
@@ -32,7 +36,7 @@ export default function Barras({
   fracaoNomes = 0.4,
   // Verticais: números no topo das barras e linha-guia ligando os topos (picos e vales).
   rotulosTopo = false,
-  linhaGuia = false
+  linhaGuia = true
 }) {
   const [ref, visto] = useEntrada();
   const { caixa, dica, mostrar, esconder } = useDica();
@@ -89,6 +93,12 @@ export default function Barras({
                 <text x={m.esq - 10} y={yb + alt / 2 + 4} textAnchor="end" className="grafico__eixo grafico__eixo--nome">
                   {curto(r)}
                 </text>
+                <motion.g
+                  initial={{ scaleX: 0 }}
+                  animate={visto ? { scaleX: 1 } : {}}
+                  style={{ transformBox: 'fill-box', originX: 0, originY: 0.5 }}
+                  transition={{ duration: 0.8, delay: Math.min(0.03 * i, 0.6), ease: [0.22, 1, 0.36, 1] }}
+                >
                 {series.map((s, k) => {
                   const v = val(k, i);
                   const larg = xs(v);
@@ -98,19 +108,16 @@ export default function Barras({
                   acum += v;
                   const ultima = !empilhado || k === ns - 1;
                   return (
-                    <motion.path
+                    <path
                       key={k}
                       d={ultima ? pontaDireita(x0, yy, Math.max(larg, 0.5), hh, 4) : `M${x0},${yy}h${larg}v${hh}h${-larg}Z`}
                       fill={corSerie(k, i)}
                       stroke="#fff"
                       strokeWidth={empilhado ? 1 : 0}
-                      initial={{ scaleX: 0 }}
-                      animate={visto ? { scaleX: 1 } : {}}
-                      style={{ transformOrigin: `${m.esq}px 0px`, transformBox: 'view-box' }}
-                      transition={{ duration: 0.8, delay: Math.min(0.03 * i, 0.6), ease: [0.22, 1, 0.36, 1] }}
                     />
                   );
                 })}
+                </motion.g>
                 {rotuloValor && (
                   <motion.text
                     x={m.esq + xs(empilhado ? series.reduce((s, _, k) => s + val(k, i), 0) : Math.max(...series.map((_, k) => val(k, i)))) + 8}
@@ -134,7 +141,7 @@ export default function Barras({
 
   const A = altura ?? 260;
   const larguraRotulo = Math.max(...ticks.map(t => formatar(t, fmt).length)) * 7 + 14;
-  const m = { topo: rotulosTopo ? 30 : 14, dir: 8, base: 28, esq: Math.max(40, larguraRotulo) };
+  const m = { topo: rotulosTopo || (linhaGuia && !percentual) ? 30 : 14, dir: 8, base: 28, esq: Math.max(40, larguraRotulo) };
   const w = L - m.esq - m.dir;
   const h = A - m.topo - m.base;
   const banda = w / Math.max(n, 1);
@@ -152,7 +159,10 @@ export default function Barras({
   const iVale = topos.indexOf(Math.min(...positivos));
   // Com muitas barras, número só no pico, no vale e na última (o resto fica na dica e na tabela).
   const comNumero = i => n <= 14 || i === iPico || i === iVale || i === n - 1;
+  // Sem os números no topo, a trajetória ainda escreve o valor do pico e do vale.
+  const nomeExtremo = i => (i === iPico ? 'pico' : i === iVale ? 'vale' : '');
   const cx = i => m.esq + i * banda + banda / 2;
+  const comGuia = linhaGuia && !percentual && n > 2 && positivos.length > 1;
   const guia = topos
     .map((v, i) => `${i === 0 ? 'M' : 'L'}${cx(i).toFixed(1)},${(y(v) - 6).toFixed(1)}`)
     .join('');
@@ -183,6 +193,12 @@ export default function Barras({
           return (
             <g key={i} className="grafico__ponto" onPointerMove={e => dicaDe(e, i)}>
               <rect x={m.esq + i * banda} y={m.topo} width={banda} height={h} className="grafico__alvo" />
+              <motion.g
+                initial={{ scaleY: 0 }}
+                animate={visto ? { scaleY: 1 } : {}}
+                style={{ transformBox: 'fill-box', originX: 0.5, originY: 1 }}
+                transition={{ duration: 0.8, delay: Math.min(0.025 * i, 0.6), ease: [0.22, 1, 0.36, 1] }}
+              >
               {series.map((s, k) => {
                 const v = val(k, i);
                 const alt = Math.max(0, base - y(v));
@@ -192,23 +208,20 @@ export default function Barras({
                 const topo = !empilhado || k === ns - 1;
                 if (alt <= 0) return null;
                 return (
-                  <motion.path
+                  <path
                     key={k}
                     d={topo ? topoArredondado(xx, yb, larg - (ns > 1 && !empilhado ? 1 : 0), alt, 4) : `M${xx},${yb}h${larg}v${-alt}h${-larg}Z`}
                     fill={corSerie(k, i)}
                     stroke="#fff"
                     strokeWidth={empilhado ? 1 : 0}
-                    initial={{ scaleY: 0 }}
-                    animate={visto ? { scaleY: 1 } : {}}
-                    style={{ transformOrigin: `0px ${base}px`, transformBox: 'view-box' }}
-                    transition={{ duration: 0.8, delay: Math.min(0.025 * i, 0.6), ease: [0.22, 1, 0.36, 1] }}
                   />
                 );
               })}
+              </motion.g>
             </g>
           );
         })}
-        {linhaGuia && n > 1 && (
+        {comGuia && (
           <g className="grafico__guia" aria-hidden="true">
             <motion.path
               d={guia}
@@ -234,6 +247,21 @@ export default function Barras({
             )}
           </g>
         )}
+        {comGuia && !rotulosTopo &&
+          [iPico, iVale].map(i => (
+            <motion.text
+              key={`e${i}`}
+              x={Math.min(Math.max(cx(i), m.esq + 24), L - m.dir - 24)}
+              y={y(topos[i]) - 14}
+              textAnchor="middle"
+              className={`grafico__eixo grafico__topo${i === iPico ? ' grafico__topo--pico' : ' grafico__topo--vale'}`}
+              initial={{ opacity: 0 }}
+              animate={visto ? { opacity: 1 } : {}}
+              transition={{ delay: 1.6 }}
+            >
+              {nomeExtremo(i)} {formatar(topos[i], fmt === 'inteiro' ? 'compacto' : fmt)}
+            </motion.text>
+          ))}
         {rotulosTopo &&
           topos.map((v, i) =>
             v > 0 && comNumero(i) ? (
@@ -242,12 +270,12 @@ export default function Barras({
                 x={cx(i)}
                 y={y(v) - (linhaGuia ? 14 : 6)}
                 textAnchor="middle"
-                className={`grafico__eixo grafico__topo${i === iPico ? ' grafico__topo--pico' : ''}`}
+                className={`grafico__eixo grafico__topo${comGuia && i === iPico ? ' grafico__topo--pico' : comGuia && i === iVale ? ' grafico__topo--vale' : ''}`}
                 initial={{ opacity: 0 }}
                 animate={visto ? { opacity: 1 } : {}}
                 transition={{ delay: 0.8 + Math.min(0.025 * i, 0.6) }}
               >
-                {n > 14 && i === iPico ? 'pico ' : n > 14 && i === iVale ? 'vale ' : ''}
+                {comGuia && (i === iPico || i === iVale) ? `${nomeExtremo(i)} ` : ''}
                 {formatar(v, fmt === 'inteiro' ? 'compacto' : fmt)}
               </motion.text>
             ) : null
