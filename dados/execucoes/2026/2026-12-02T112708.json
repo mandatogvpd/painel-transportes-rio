@@ -1,0 +1,67 @@
+{
+  "inicio": "2026-12-02T11:27:08-03:00",
+  "fim": "2026-12-02T11:29:46-03:00",
+  "gb_lidos": 0.318,
+  "fontes": [
+    {
+      "fonte": "regularidade_servico_dia",
+      "tipo": "diaria",
+      "situacao": "ok",
+      "periodo": "2026-09-01 a 2026-12-01",
+      "novos": 92,
+      "alterados": 0,
+      "iguais": 0,
+      "sem_dados": [],
+      "retidos": [],
+      "mensagens": [],
+      "linhas": 653647
+    },
+    {
+      "fonte": "viagens_tipo_servico_dia",
+      "tipo": "diaria",
+      "situacao": "ok",
+      "periodo": "2026-09-01 a 2026-12-01",
+      "novos": 82,
+      "alterados": 0,
+      "iguais": 0,
+      "sem_dados": [
+        "2026-11-16",
+        "2026-11-23",
+        "2026-11-24",
+        "2026-11-25",
+        "2026-11-26",
+        "2026-11-27",
+        "2026-11-28",
+        "2026-11-29",
+        "2026-11-30",
+        "2026-12-01"
+      ],
+      "retidos": [],
+      "mensagens": [],
+      "linhas": 50879
+    },
+    {
+      "fonte": "subsidio_operacao_servico_dia",
+      "tipo": "diaria",
+      "situacao": "ok",
+      "periodo": "2026-09-24 a 2026-12-01",
+      "novos": 0,
+      "alterados": 60,
+      "iguais": 0,
+      "sem_dados": [
+        "2026-11-23",
+        "2026-11-24",
+        "2026-11-25",
+        "2026-11-26",
+        "2026-11-27",
+        "2026-11-28",
+        "2026-11-29",
+        "2026-11-30",
+        "2026-12-01"
+      ],
+      "retidos": [],
+      "mensagens": [],
+      "linhas": 23247
+    }
+  ]
+}
