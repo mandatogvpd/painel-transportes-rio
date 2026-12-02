@@ -1,0 +1,35 @@
+{
+  "fps": 24,
+  "temas": {
+    "light": {
+      "quadros": 190,
+      "largura": 1920,
+      "altura": 1080,
+      "versao": "a63eeb1928",
+      "peso_bytes": 20549694,
+      "fundo": "#fcfcf9",
+      "retrato": {
+        "quadros": 95,
+        "largura": 638,
+        "altura": 1080,
+        "versao": "603c488ddb",
+        "peso_bytes": 5833418
+      }
+    },
+    "dark": {
+      "quadros": 190,
+      "largura": 1920,
+      "altura": 1080,
+      "versao": "179d091a86",
+      "peso_bytes": 28128690,
+      "fundo": "#08101b",
+      "retrato": {
+        "quadros": 95,
+        "largura": 638,
+        "altura": 1080,
+        "versao": "d7e9400f24",
+        "peso_bytes": 8575560
+      }
+    }
+  }
+}

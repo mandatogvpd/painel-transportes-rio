@@ -90,3 +90,138 @@ Vai ao ar junto com o site, pelo mesmo fluxo de publicação; não tem senha nem
 - **Conferir uma imagem de compartilhamento:** abrir `https://painel-transportes-rio.pages.dev/linha/249.png`.
   As redes sociais guardam a imagem por um tempo; para forçar a atualização, use a ferramenta de
   depuração de cada rede.
+
+## Topo da landing com o mapa do Rio (vídeo que avança com a rolagem)
+
+O mapa 3D do Rio ocupa a tela inteira no topo de `/` e avança e volta conforme a pessoa rola a
+página, no computador e no celular. Por cima dele ficam parados a pergunta "Como está a sua
+linha?", a busca e o link para a lista de linhas (`site/src/components/landing/Pergunta.astro`). O
+resto das informações vem nas seções de baixo.
+
+- **Camadas:** o mapa fica sempre atrás do texto, no computador e no celular: mapa (`.hm__cena`,
+  z 0), véu na cor do fundo do tema (`.hm__veu`, z 10) e texto (`.hm__conteudo`, z 20). No celular
+  em pé, o véu é um degradê de cima para baixo, mais forte atrás do texto (o texto passa no
+  contraste AA nos dois temas).
+- **Barra do topo** (logo, botão de tema e "Painel completo"): aparece no começo da página, por cima
+  do mapa, com fundo translúcido desfocado. Quando a pessoa começa a rolar (40 px), ela sobe e some;
+  fica escondida durante os números e os rankings e volta quando "Quer ver mais?" (ou o rodapé)
+  entra na tela. Quem controla é `ligarTopoRecolhivel` em `site/src/lib/landing-moldura.ts`, com
+  IntersectionObserver (nada é calculado a cada rolagem, então não treme). Quem navega pelo teclado
+  a vê ao chegar nela com o Tab. No celular, enquanto ela está escondida, uma barra fina de
+  progresso aparece no alto da tela.
+
+O vídeo não toca como vídeo: ele vira uma sequência de imagens (quadros WebP) desenhada num
+`<canvas>`, o que funciona igual nos dois sentidos e no Safari. Com "reduzir movimento", com
+economia de dados ou sem JavaScript, o topo fica parado com o 1º quadro, e só esse quadro é baixado.
+
+- **Dois formatos de quadro:** telas largas usam os quadros "paisagem" (`frames/<tema>/`, 24 por
+  segundo, até 1920 px de largura). Telas em pé (celular e tablet em pé) usam os quadros "retrato"
+  (`frames/<tema>-retrato/`): um recorte em pé do mesmo vídeo, centrado na zona sul, com 12 quadros
+  por segundo para pesar menos no celular. Cada aparelho baixa só os quadros do seu formato e tema.
+- **Pesos atuais** (para conferir depois de reprocessar; o `peso_bytes` de cada formato fica no
+  `manifest.json`): paisagem claro 19,6 MB e escuro 26,8 MB; retrato claro 5,6 MB e escuro 8,2 MB.
+- **Tema claro sem estourar:** o vídeo claro sai do gerador com fundo creme. O script mede a cor do
+  fundo (mediana da borda esquerda em três quadros) e aplica uma correção canal a canal: tudo até a
+  cor do fundo clareia na mesma proporção, até o fundo ficar quase branco (`CHAO_CLARO`, 251), e o
+  que é mais claro que o fundo (prédios, reflexos) entra num "ombro" suave que encosta no branco sem
+  achatar. Assim o mapa continua com relevo e detalhe, sem a aparência estourada. O fundo do site
+  acompanha a cor que sobra (`fundo` no manifesto). O vídeo escuro não passa por essa correção.
+- **Qualidade das imagens:** o ffmpeg só recorta e corrige a cor; quem grava o WebP é o `sharp`
+  (qualidade 80, esforço 5, cor "sharp YUV", que mantém nítidas as linhas ciano finas). No tema
+  claro entra também uma nitidez leve (`NITIDEZ`). Esses valores ficam no começo de
+  `site/scripts/extrair-frames-mapa.mjs`; mudar qualquer um deles muda a versão dos quadros.
+- **Vídeos novos (ex.: gerados de novo no Flow):** salvar como `site/src/raw-assets/map-light.mp4`
+  e `site/src/raw-assets/map-dark.mp4` (essa pasta fica fora do Git) e, na raiz do repositório, rodar:
+
+  ```bash
+  npm --prefix site run frames          # os dois temas
+  npm --prefix site run frames -- dark  # só um tema
+  ```
+
+  O script recria as quatro pastas de quadros e o `site/public/frames/manifest.json`, com a
+  contagem de quadros, a cor do fundo e a versão de cada formato. Os quadros e o manifesto entram no
+  Git (o build da publicação não tem os vídeos). Precisa do ffmpeg: no Windows,
+  `winget install --id Gyan.FFmpeg -e` (o script também acha o ffmpeg do winget antes de reabrir o
+  VS Code).
+- **Cache:** `site/public/_headers` guarda os quadros por um ano no navegador. O site pede cada
+  quadro com `?v=<versão>`; ao reprocessar, a versão muda e todos baixam os quadros novos.
+- **Onde ajustar** (tudo em `site/src/lib/hero-mapa.js`, objeto `HERO_MAPA`):
+  - `alturaVh`: altura da seção (padrão 300). Mais alto = a animação dura mais rolagem.
+  - `lerp`: suavidade (padrão 0,12). Menor = mais macio e mais lento para alcançar a rolagem.
+  - `limiteRetrato` (0,8): telas com largura ÷ altura abaixo disso usam os quadros retrato.
+  - `cortina` (1): depois do último quadro, o mapa fica parado por mais esta fração da tela enquanto
+    as seções de baixo sobem por cima dele. Não há borda nem linha de corte: um degradê alto
+    (`.lp-sequencia::before`) dissolve o mapa na cor de fundo das seções. Nesse trecho o mapa avança
+    um pouco (até 7%). A pergunta sai antes, no primeiro terço da cortina (some e sobe um pouco),
+    para nunca ficar cortada. 0 desliga a cortina.
+  - `dprMaximo` (2) e `proporcaoMaxima` (2,1: em telas mais largas o mapa para de crescer e encosta
+    à direita).
+  Os textos do topo ficam em `Pergunta.astro`. Depois de mudar, rodar `npm --prefix site run testar`.
+
+## Trilho de progresso e seções da landing (`/`)
+
+Abaixo do mapa, uma linha bem fina e quase transparente desce pela margem esquerda das seções.
+Conforme a pessoa rola, um traço ciano a preenche em tempo real até 58% da altura da tela, com um
+ponto luminoso que pulsa devagar na ponta. Cada seção tem um marcador pequeno ao lado do título, que
+acende (ciano, com brilho) quando a ponta chega nele; os passos do ranking têm marcadores menores.
+No começo e no fim, a linha e a ponta esmaecem (máscara), então nada fica cortado nem invade o
+rodapé.
+
+- **Onde fica:** `site/src/components/landing/Rota.astro` (a linha e a ponta) e
+  `site/src/lib/landing-rota.ts` (acende os marcadores com IntersectionObserver). O preenchimento é
+  só CSS: a ponta fica presa por `position: sticky`, sem cálculo a cada rolagem. Os marcadores são
+  `<span class="parada" data-parada>` dentro dos títulos. Estilos no bloco "trilho de progresso" de
+  `site/src/styles/landing.css`.
+- **Altura da ponta:** `LINHA_DA_PONTA` (0,58) em `landing-rota.ts` precisa ser igual ao `top: 58vh`
+  de `.lp-rota__trilho` e `.lp-rota__ponta` no CSS; se um mudar, mudar os outros.
+- **Celular estreito (até 639 px):** a linha lateral e os marcadores somem; no lugar, fica a barra
+  fina de progresso no alto da tela.
+- **Entrada das peças:** títulos, textos, números, cartões e listas aparecem e sobem 16 px quando
+  chegam na tela, uma vez só, com um pequeno intervalo entre as que chegam juntas
+  (`site/src/lib/landing-entrada.ts`; CSS no bloco "entrada suave"). O que já está na tela quando a
+  página abre nunca some. Atrás dos blocos grandes de dados há um brilho radial bem fraco
+  (`.lp-atmosfera`).
+- **Números da cidade:** linhas de um quadro de horários (`ilhas/NumerosCidade.jsx`; a contagem fica
+  em `ilhas/NumeroAnimado.jsx`). Cada número conta de 0 até o valor, uma vez, em 1,4 s, quando a
+  linha dele chega na tela; as que chegam juntas saem com 0,09 s de intervalo. As porcentagens
+  (quilometragem e ar-condicionado) ganham uma barra fina de 0 a 100% que corre junto. Leitores de
+  tela ouvem só o valor final. Se a página abrir já com a lista na tela ou depois dela, os números
+  aparecem prontos, sem contar.
+- **Rankings** (`RankingsPassos.astro`, `ListaRanking.astro` e `site/src/lib/landing-rankings.ts`):
+  - cada lista corre sozinha quando entra na tela, uma barra depois da outra (lado a lado, a das
+    piores sai um instante depois). Quem chega rolando para cima vê as barras já cheias;
+  - ao passar o mouse numa linha, ela ganha fundo, a barra dela se destaca, as outras esmaecem e a
+    dica mostra o nome completo da linha;
+  - "Como este ranking é feito" é um cartão translúcido com ícone de informação. No celular (até
+    759 px), critério e período ficam sempre à vista e o resto (amostra mínima, linhas no ranking e
+    o link) abre no botão "Mais sobre o ranking";
+  - no celular, "10 melhores" e "10 piores" viram abas (as setas do teclado também trocam); no
+    computador, ficam lado a lado.
+- **Fechamento:** "Receba mais sobre a sua linha" e "Quer ver mais?" são cartões translúcidos com
+  linha fina e um brilho suave (`.lp-destaque`); o segundo brilha um pouco mais, como fecho antes
+  do rodapé.
+- **Rodapé** (`Rodape.astro`): mesma largura do conteúdo. No computador, marca e descrição à
+  esquerda (7 de 12 colunas), parceria e links à direita (5 colunas); no celular, um embaixo do
+  outro. Uma linha fina separa a faixa das fontes.
+- **Movimento reduzido:** com "reduzir movimento", a ponta continua presa à rolagem (ela não se mexe
+  sozinha) e não pulsa; nada entra com animação; os números aparecem prontos e as barras, já
+  cheias; as abas trocam sem deslizar. Sem JavaScript, os marcadores ficam acesos e as duas listas
+  aparecem. As páginas `/linha/` e `/linhas/` usam o mesmo estilo de seção, mas sem o trilho.
+
+## Modo escuro da landing
+
+- Vale para `/`, `/linha/<código>/` e `/linhas/`. O painel completo (`/painel/` e abas) continua só
+  no modo claro.
+- Na primeira visita, a página segue o modo do aparelho. O botão com a lua/sol na barra do topo
+  troca o modo, e o navegador guarda a escolha (chave `painel-tema`); sem escolha guardada, a página
+  acompanha o aparelho se ele mudar de modo. O mapa do topo percebe a troca, baixa os quadros do
+  outro tema e redesenha no mesmo ponto da rolagem.
+- As cores do modo escuro são variáveis no fim de `site/src/styles/landing.css`
+  (`:root[data-theme="dark"]`). Cor nova entra como variável ali, nunca solta num componente. Todos
+  os pares de texto passam do contraste mínimo WCAG AA (o menor é o cinza sobre o fundo dos campos,
+  6,5:1).
+- Os cartões de React Bits (Magic Bento e Spotlight Card) gravam a cor de fundo no próprio
+  elemento; por isso o modo escuro troca essas cores com `!important` no mesmo arquivo.
+- A paleta dos gráficos (`comum.jsx`) não muda no escuro. As três primeiras cores e o cinza "Outros",
+  que são as usadas nas páginas da landing, passam no validador de paleta sobre o fundo escuro. A
+  4ª cor (amarelo) fica clara demais no escuro: se um dia entrar num gráfico da landing, rever.

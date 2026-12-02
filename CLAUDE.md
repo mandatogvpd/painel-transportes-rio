@@ -119,6 +119,9 @@ O repositório continua público (decisão do gabinete em 01/12/2026: "estamos u
 - Textos do site são rascunho até alguém do gabinete revisar.
 - Cores com significado (ex.: vermelho abaixo de 0,80) sempre acompanhadas de ícone ou texto.
 - Contraste mínimo WCAG AA; o ciano `#00B0F0` só em detalhes, nunca em texto sobre branco.
+- A landing (`/`, `/linha/`, `/linhas/`) tem modo escuro: cor nova entra como variável em
+  `site/src/styles/landing.css`, com valor próprio no bloco `:root[data-theme="dark"]`, e precisa
+  passar no contraste AA nos dois modos (detalhes em `docs/OPERACAO.md`).
 
 ### Parceria com o Diário do Rio (landing "Como está a sua linha?")
 - Desenvolvimento na branch `landing-diario-do-rio`. Como cada envio para a `main` publica o site,

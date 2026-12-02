@@ -1,23 +1,19 @@
 ---
 // Convite para receber novidades da linha. O formulário entra na Fase 3 (captação de contatos de
 // acordo com a LGPD: consentimento separado, política de privacidade revisada pela assessoria
-// jurídica). Até lá, o bloco só reserva o lugar e não coleta nada.
-import { HugeiconsIcon } from "@hugeicons/react";
-import { Notification01Icon } from "@hugeicons/core-free-icons";
+// jurídica). Até lá, o bloco só reserva o lugar (o quadro tracejado é onde o formulário vai ficar)
+// e não coleta nada. Fica num cartão de destaque; o título é um marco do trilho de progresso
+// (Rota.astro).
 ---
 
-<section class="lp-secao convite" id="novidades" aria-labelledby="convite-titulo" data-revelar>
-  <div class="convite__cartao">
-    <span class="convite__icone" aria-hidden="true">
-      <HugeiconsIcon icon={Notification01Icon} size={22} strokeWidth={1.8} />
-    </span>
-    <div>
-      <p class="lp-rotulo">Em breve</p>
-      <h2 id="convite-titulo" class="lp-secao__titulo">Receba mais sobre a sua linha</h2>
-      <p>
-        Em breve você vai poder deixar seu contato aqui para receber informações sobre a sua linha. Seus
-        dados só serão usados com a sua autorização, de acordo com a Lei Geral de Proteção de Dados.
-      </p>
-    </div>
+<section class="lp-secao lp-destaque convite" id="novidades" aria-labelledby="convite-titulo">
+  <h2 id="convite-titulo" class="lp-secao__titulo">
+    <span class="parada" data-parada aria-hidden="true"></span>Receba mais sobre a sua linha
+  </h2>
+  <div class="convite__lugar">
+    <p>
+      Em breve você vai poder deixar seu contato aqui para receber informações sobre a sua linha. Seus
+      dados só serão usados com a sua autorização, de acordo com a Lei Geral de Proteção de Dados.
+    </p>
   </div>
 </section>

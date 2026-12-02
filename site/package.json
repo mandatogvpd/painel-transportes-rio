@@ -11,7 +11,8 @@
     "build": "astro build",
     "preview": "astro preview",
     "conferir": "astro check",
-    "testar": "node --test \"tests/**/*.test.mjs\""
+    "testar": "node --test \"tests/**/*.test.mjs\"",
+    "frames": "node scripts/extrair-frames-mapa.mjs"
   },
   "dependencies": {
     "@animate-ui/react": "2.4.6",

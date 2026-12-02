@@ -1,0 +1,25 @@
+---
+// Trilho de progresso da landing (telemetria): um fio fino desce pela margem esquerda das seções e
+// uma linha ciano luminosa (a mesma luz das rotas do mapa do topo) o preenche conforme a rolagem.
+// Na ponta do preenchimento, um ponto de luz que pulsa de leve. Cada seção tem um marco discreto ao
+// lado do título (<span class="parada">), que acende quando a ponta passa por ele. No começo e no
+// fim, o trilho some num degradê: nada fica cortado nem invade o rodapé.
+// O preenchimento e a ponta ficam presos a 58% da altura da tela (CSS sticky) e a página passa por
+// eles: não há conta na rolagem. Celular estreito: o trilho dá lugar à barra fina no topo da tela
+// (BarraProgresso, em Landing.astro), para não tirar largura dos dados.
+// Tudo é decoração (aria-hidden). Sem JavaScript, os marcos ficam acesos. Script: landing-rota.ts.
+---
+
+<div class="lp-rota" data-rota>
+  <div class="lp-rota__percurso" aria-hidden="true">
+    <div class="lp-rota__trilho"></div>
+    <div class="lp-rota__ponta"></div>
+  </div>
+  <slot />
+</div>
+
+<script>
+  import { ligarRota } from "../../lib/landing-rota";
+
+  document.querySelectorAll<HTMLElement>("[data-rota]").forEach(ligarRota);
+</script>

@@ -1,8 +1,9 @@
 ---
-// "A cidade em um minuto": números de toda a cidade, em cartões que contam até o valor (Magic Bento
-// + Count Up, os mesmos do painel). Número sem dado não aparece; a lista "em construção" diz o que
-// ainda falta. Cada número traz o período.
-import Cartoes from "../Cartoes.astro";
+// "Como andam os ônibus do Rio": números de toda a cidade, em linhas como um quadro de horários
+// (NumerosCidade.jsx; o número roda até o valor com o contador do painel). Número sem dado não
+// aparece; a lista "em construção" diz o que ainda falta. Cada número traz o período.
+// É a primeira parada da linha que percorre a landing (Rota.astro): o título leva a .parada.
+import NumerosCidade from "../ilhas/NumerosCidade.jsx";
 import { compacto, inteiro } from "../../lib/paineis";
 import { numero, pct, periodoBR, trimestreBR } from "../../lib/landing";
 import type { Cidade } from "../../lib/landing";
@@ -46,9 +47,10 @@ const fimDeSemana = [
 ---
 
 <section class="lp-secao" id="resumo" aria-labelledby="resumo-titulo">
-  <p class="lp-rotulo">A cidade em um minuto</p>
-  <h2 id="resumo-titulo" class="lp-secao__titulo">Como andam os ônibus do Rio</h2>
-  <Cartoes itens={itens} colunas={itens.length >= 4 ? 2 : itens.length} />
+  <h2 id="resumo-titulo" class="lp-secao__titulo">
+    <span class="parada" data-parada aria-hidden="true"></span>Como andam os ônibus do Rio
+  </h2>
+  <NumerosCidade client:idle itens={itens} />
   {
     fimDeSemana.length > 0 && (
       <p class="lp-secao__nota">

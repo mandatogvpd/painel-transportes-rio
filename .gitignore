@@ -48,3 +48,9 @@ site/public/dados/
 *.parquet.tmp
 # Estado local do wrangler (teste das funções com "wrangler pages dev")
 .wrangler/
+
+# Vídeos brutos do mapa do topo da landing (pesados; os quadros WebP gerados é que entram no Git)
+site/src/raw-assets/
+
+# Capturas de tela e de movimento das revisões do impeccable (geradas na hora, pesadas)
+.impeccable/review/

@@ -1,17 +1,24 @@
 ---
-// Rankings em passos ("Passo 01 de 03"): intervalo entre ônibus, quilometragem cumprida e
+// Rankings em passos, um de cada vez: intervalo entre ônibus, quilometragem cumprida e
 // ar-condicionado. Em tela larga, a lista fica parada ao lado enquanto o texto do passo rola; no
 // celular, texto e lista vêm um embaixo do outro. Critério, período e amostra mínima sempre à vista;
 // linha sem dado ou sem amostra não entra; empates têm a mesma posição e, se um empate esconde
 // linhas na borda da lista, a página avisa. "Ver dados" e "Baixar CSV" no padrão do painel, e o
 // ranking completo em CSV. Critérios em docs/METODOLOGIA-LANDING.md (aprovar antes de publicar).
+// Na página inicial, a seção é um marco do trilho de progresso (Rota.astro) e cada comparação, um
+// marco menor; nas páginas das linhas não há trilho (o CSS esconde as .parada).
+// Ficha de cada ranking: um cartão com critério e período sempre à vista (METODOLOGIA-LANDING.md);
+// no celular, amostra mínima, linhas no ranking e o link da metodologia ficam em "Mais sobre o
+// ranking", para a página não ficar longa demais. Também no celular, as duas listas viram abas
+// ("10 melhores" / "10 piores"); no computador ficam lado a lado. Sem JavaScript, tudo aberto.
+// As barras de cada lista crescem quando ela chega na tela. Script: src/lib/landing-rankings.ts.
 import { HugeiconsIcon } from "@hugeicons/react";
-import { ArrowRight01Icon, Download04Icon } from "@hugeicons/core-free-icons";
+import { ArrowDown01Icon, ArrowRight01Icon, Download04Icon, InformationCircleIcon } from "@hugeicons/core-free-icons";
 import PainelDados from "../graficos/PainelDados.jsx";
+import ListaRanking from "./ListaRanking.astro";
 import { periodoBR } from "../../lib/landing";
 import type { ChaveRanking, Criterios, Rankings } from "../../lib/landing";
 import { numero, posicaoNoRanking, recortarRanking, valorDoRanking } from "../../lib/landing-comum.js";
-import type { LinhaRanking } from "../../lib/landing-comum.js";
 
 interface Props {
   rankings: Rankings;
@@ -45,7 +52,7 @@ const PASSOS: { chave: ChaveRanking; titulo: string; texto: string; melhorQuando
   },
 ];
 
-const passos = PASSOS.map((p, i) => {
+const passos = PASSOS.map((p) => {
   const r = rankings[p.chave];
   const recorte = recortarRanking(r.ordem, r.tamanho);
   const mostradas = [...recorte.melhores, ...recorte.piores];
@@ -59,146 +66,179 @@ const passos = PASSOS.map((p, i) => {
     recorte,
     largura,
     sua,
-    numero: String(i + 1).padStart(2, "0"),
     tabela: mostradas.map((l) => [`${l[0]}º`, l[1], l[2] ?? "—", l[3] ?? "—", valorDoRanking(p.chave, l[4])]),
   };
 });
-const total = String(passos.length).padStart(2, "0");
 
-const nomeDaLinha = (l: LinhaRanking) => [l[2], l[3]].filter(Boolean).join(" · ");
 ---
 
 <section class="lp-secao passos" id="rankings" aria-labelledby="rankings-titulo">
-  <p class="lp-rotulo">Rankings</p>
-  <h2 id="rankings-titulo" class="lp-secao__titulo">As melhores e as piores linhas</h2>
+  <h2 id="rankings-titulo" class="lp-secao__titulo">
+    <span class="parada" data-parada aria-hidden="true"></span>As melhores e as piores linhas
+  </h2>
   <p class="lp-secao__intro">
-    Três comparações, uma de cada vez. Toda lista mostra o critério, o período e a amostra mínima:
-    linha sem dado suficiente fica de fora. Escolha uma linha da lista para ver o cartão dela.
+    Comparamos as linhas em três pontos: intervalo entre ônibus, quilometragem cumprida e
+    ar-condicionado. Cada lista mostra o critério, o período e a amostra mínima; linha sem dado
+    suficiente fica de fora. Escolha uma linha para ver o cartão dela.
   </p>
 
   {
-    passos.map((p) => (
-      <article
-        class:list={["passo", { "passo--vazio": p.r.ordem.length === 0 }]}
-        id={`ranking-${p.chave}`}
-        aria-labelledby={`passo-${p.chave}`}
-        data-revelar
-      >
-        <div class="passo__texto">
-          <p class="passo__contador">
-            Passo {p.numero} <span>de {total}</span>
-          </p>
-          <h3 class="passo__titulo" id={`passo-${p.chave}`}>
-            {p.titulo}
-          </h3>
-          <p class="passo__explicacao">{p.texto}</p>
-          <dl class="passo__ficha">
-            <div>
-              <dt>Critério</dt>
-              <dd>{p.r.criterio}</dd>
-            </div>
-            <div>
-              <dt>Período</dt>
-              <dd>{p.r.periodo ? periodoBR(p.r.periodo) : "em construção"}</dd>
-            </div>
-            <div>
-              <dt>Amostra mínima</dt>
-              <dd>{p.r.amostra_minima}</dd>
-            </div>
-            {p.r.ordem.length > 0 && (
-              <div>
-                <dt>Linhas no ranking</dt>
-                <dd>{numero(p.r.linhas_ranqueadas)}</dd>
-              </div>
-            )}
-          </dl>
-          {p.sua && (
-            <p class="passo__sua">
-              A linha {linhaAtual} está em <strong>{p.sua.posicao}º lugar</strong> entre {numero(p.sua.total)}, com{" "}
-              {valorDoRanking(p.chave, p.sua.valor)}.
-            </p>
-          )}
-          {linhaAtual && !p.sua && p.r.ordem.length > 0 && (
-            <p class="passo__sua">A linha {linhaAtual} não entrou neste ranking (sem dado ou sem a amostra mínima).</p>
-          )}
-          <a class="bloco__link" href="/como-calculamos/#rankings">
-            Ver como calculamos
-            <HugeiconsIcon icon={ArrowRight01Icon} size={15} strokeWidth={2} aria-hidden="true" />
-          </a>
-        </div>
+    passos.map((p) => {
+      const grupos = [
+        {
+          titulo: p.recorte.unica ? `Todas as ${p.recorte.melhores.length} linhas` : `${p.recorte.melhores.length} melhores`,
+          lista: p.recorte.melhores,
+          lado: "melhores" as const,
+          empate: p.recorte.empateMelhores,
+        },
+        { titulo: `${p.recorte.piores.length} piores`, lista: p.recorte.piores, lado: "piores" as const, empate: p.recorte.empatePiores },
+      ].filter((g) => g.lista.length > 0);
+      return (
+        <article
+          class:list={["passo", { "passo--vazio": p.r.ordem.length === 0 }]}
+          id={`ranking-${p.chave}`}
+          aria-labelledby={`passo-${p.chave}`}
+          data-revelar
+        >
+          <div class="passo__texto">
+            <h3 class="passo__titulo" id={`passo-${p.chave}`}>
+              <span class="parada parada--menor" data-parada aria-hidden="true" />
+              {p.titulo}
+            </h3>
+            <p class="passo__explicacao">{p.texto}</p>
 
-        <div class="passo__visual">
-          {p.r.ordem.length === 0 ? (
-            <div class="passo__vazio">
-              <span class="selo">Em construção</span>
-              <p>
-                Este ranking aparece quando o robô terminar de buscar os dados novos da Prefeitura. Até lá,
-                nenhuma linha é ranqueada.
+            <div class="passo__ficha-cartao" data-ficha>
+              <p class="passo__ficha-cabeca">
+                <HugeiconsIcon icon={InformationCircleIcon} size={16} strokeWidth={1.8} aria-hidden="true" />
+                Como este ranking é feito
               </p>
+              <dl class="passo__ficha">
+                <div>
+                  <dt>Critério</dt>
+                  <dd>{p.r.criterio}</dd>
+                </div>
+                <div>
+                  <dt>Período</dt>
+                  <dd>{p.r.periodo ? periodoBR(p.r.periodo) : "em construção"}</dd>
+                </div>
+              </dl>
+              <button
+                type="button"
+                class="passo__mais"
+                aria-expanded="true"
+                aria-controls={`detalhes-${p.chave}`}
+                data-alternar-detalhes
+                hidden
+              >
+                Mais sobre o ranking
+                <HugeiconsIcon icon={ArrowDown01Icon} size={16} strokeWidth={2} aria-hidden="true" />
+              </button>
+              <div class="passo__detalhes" id={`detalhes-${p.chave}`}>
+                <div class="passo__detalhes-dentro">
+                  <dl class="passo__ficha">
+                    <div>
+                      <dt>Amostra mínima</dt>
+                      <dd>{p.r.amostra_minima}</dd>
+                    </div>
+                    {p.r.ordem.length > 0 && (
+                      <div>
+                        <dt>Linhas no ranking</dt>
+                        <dd>{numero(p.r.linhas_ranqueadas)}</dd>
+                      </div>
+                    )}
+                  </dl>
+                  <a class="bloco__link passo__metodo" href="/como-calculamos/#rankings">
+                    Ver como calculamos
+                    <HugeiconsIcon icon={ArrowRight01Icon} size={15} strokeWidth={2} aria-hidden="true" />
+                  </a>
+                </div>
+              </div>
             </div>
-          ) : (
-            <>
-              <p class="passo__melhor">{p.melhorQuando}</p>
-              <div class:list={["passo__listas", { "passo__listas--unica": p.recorte.unica }]}>
-                {[
-                  { titulo: p.recorte.unica ? `Todas as ${p.recorte.melhores.length} linhas` : `${p.recorte.melhores.length} melhores`, lista: p.recorte.melhores, lado: "melhores", empate: p.recorte.empateMelhores },
-                  { titulo: `${p.recorte.piores.length} piores`, lista: p.recorte.piores, lado: "piores", empate: p.recorte.empatePiores },
-                ]
-                  .filter((g) => g.lista.length > 0)
-                  .map((g) => (
-                    <section class="ranking__lista">
-                      <h4 class="ranking__titulo">
+
+            {p.sua && (
+              <p class="passo__sua">
+                A linha {linhaAtual} está em <strong>{p.sua.posicao}º lugar</strong> entre {numero(p.sua.total)}, com{" "}
+                {valorDoRanking(p.chave, p.sua.valor)}.
+              </p>
+            )}
+            {linhaAtual && !p.sua && p.r.ordem.length > 0 && (
+              <p class="passo__sua">A linha {linhaAtual} não entrou neste ranking (sem dado ou sem a amostra mínima).</p>
+            )}
+          </div>
+
+          <div class="passo__visual">
+            {p.r.ordem.length === 0 ? (
+              <div class="passo__vazio">
+                <span class="selo">Em construção</span>
+                <p>
+                  Este ranking aparece quando o robô terminar de buscar os dados novos da Prefeitura. Até lá,
+                  nenhuma linha é ranqueada.
+                </p>
+              </div>
+            ) : (
+              <>
+                <p class="passo__melhor">{p.melhorQuando}</p>
+                {grupos.length > 1 && (
+                  <div class="segmentos passo__abas" role="tablist" aria-label={`Listas: ${p.titulo}`} data-abas hidden>
+                    <span class="passo__abas-fundo" aria-hidden="true" />
+                    {grupos.map((g, k) => (
+                      <button
+                        type="button"
+                        class="segmentos__opcao"
+                        role="tab"
+                        id={`aba-${p.chave}-${g.lado}`}
+                        aria-controls={`lista-${p.chave}-${g.lado}`}
+                        aria-selected={k === 0 ? "true" : "false"}
+                        tabindex={k === 0 ? undefined : "-1"}
+                        data-aba={g.lado}
+                      >
                         <span class={`ranking__marca ranking__marca--${g.lado}`} aria-hidden="true" />
-                        {g.titulo}
-                      </h4>
-                      <ol class="ranking__itens">
-                        {g.lista.map((l) => (
-                          <li>
-                            <a
-                              class="ranking__item"
-                              href={`/linha/${l[1]}/`}
-                              aria-current={l[1] === linhaAtual ? "true" : undefined}
-                            >
-                              <span class="ranking__pos">{l[0]}º</span>
-                              <span class="ranking__nome">
-                                <strong>{l[1]}</strong>
-                                <span>{nomeDaLinha(l)}</span>
-                              </span>
-                              <span class="ranking__trilho" aria-hidden="true">
-                                <span
-                                  class:list={["ranking__barra", { "ranking__barra--alerta": g.lado === "piores" }]}
-                                  style={`--valor: ${p.largura(l[4])}`}
-                                />
-                              </span>
-                              <span class="ranking__valor">{valorDoRanking(p.chave, l[4])}</span>
-                            </a>
-                          </li>
-                        ))}
-                      </ol>
+                        <span class="segmentos__texto">{g.titulo}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <div class:list={["passo__listas", "lp-atmosfera", { "passo__listas--unica": p.recorte.unica }]}>
+                  {grupos.map((g) => (
+                    <ListaRanking
+                      chave={p.chave}
+                      lado={g.lado}
+                      titulo={g.titulo}
+                      lista={g.lista}
+                      largura={p.largura}
+                      linhaAtual={linhaAtual}
+                    >
                       {g.empate && (
                         <p class="nota-de-rodape">
                           {numero(g.empate.quantidade)} linhas empatam com {valorDoRanking(p.chave, g.empate.valor)}; nem
                           todas cabem na lista. Veja todas no ranking completo.
                         </p>
                       )}
-                    </section>
+                    </ListaRanking>
                   ))}
-              </div>
-              <PainelDados
-                client:visible
-                titulo={`Ranking: ${p.titulo.toLowerCase()} (${periodoBR(p.r.periodo)})`}
-                colunas={["Posição", "Linha", "Nome", "Consórcio", "Valor"]}
-                linhas={p.tabela}
-                alinhar={["esq", "esq", "esq", "esq", "dir"]}
-              />
-              <a class="passo__completo" href={`/dados/landing/ranking-${p.chave}.csv`} download>
-                <HugeiconsIcon icon={Download04Icon} size={15} strokeWidth={1.8} aria-hidden="true" />
-                Ranking completo ({numero(p.r.linhas_ranqueadas)} linhas, CSV)
-              </a>
-            </>
-          )}
-        </div>
-      </article>
-    ))
+                </div>
+                <PainelDados
+                  client:visible
+                  titulo={`Ranking: ${p.titulo.toLowerCase()} (${periodoBR(p.r.periodo)})`}
+                  colunas={["Posição", "Linha", "Nome", "Consórcio", "Valor"]}
+                  linhas={p.tabela}
+                  alinhar={["esq", "esq", "esq", "esq", "dir"]}
+                />
+                <a class="passo__completo" href={`/dados/landing/ranking-${p.chave}.csv`} download>
+                  <HugeiconsIcon icon={Download04Icon} size={15} strokeWidth={1.8} aria-hidden="true" />
+                  Ranking completo ({numero(p.r.linhas_ranqueadas)} linhas, CSV)
+                </a>
+              </>
+            )}
+          </div>
+        </article>
+      );
+    })
   }
 </section>
+
+<script>
+  import { ligarRankings } from "../../lib/landing-rankings";
+
+  ligarRankings();
+</script>
