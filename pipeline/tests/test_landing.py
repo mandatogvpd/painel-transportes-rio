@@ -215,6 +215,7 @@ def test_intervalos_no_pico_dos_dias_uteis(tmp_path):
             _faixa(d, 7, servico="300", intervalo_planejado_min=40.0),  # menos de 2 por hora
         ]
         _gravar(tmp_path, "regularidade_servico_dia", d, linhas, ("data", "servico", "sentido"))
+    _viagens(tmp_path, _dias(28))  # dias aceitos pelo robô nas viagens válidas
     por_linha, planejadas, periodo = landing.intervalos(tmp_path)
     ida = por_linha["100"]["ida"]
     assert ida["registrado_min"] == 12.0 and ida["planejado_min"] == 10.0
@@ -225,6 +226,36 @@ def test_intervalos_no_pico_dos_dias_uteis(tmp_path):
     # partidas planejadas do dia mais recente de cada tipo, por sentido
     assert planejadas["100"]["domingo"]["ida"][0] == ["07:00", "08:00", 6]
     assert periodo["dias_de_referencia"]["domingo"] == FIM.isoformat()
+
+
+def test_intervalos_so_usam_dias_aceitos_pelo_robo(tmp_path):
+    dias = _dias(31)
+    recentes = set(dias[:3])  # 20 a 22/11: registro ainda incompleto, não aceitos
+    retido = date(2026, 11, 11)  # quarta-feira retida pela trava de volume
+    for d in dias:
+        incompleto = d in recentes or d == retido
+        extra = {"intervalo_mediano_min": 99.0, "intervalos": 1} if incompleto else {}
+        if d == FIM:
+            extra["partidas_planejadas"] = 3
+        linhas = [_faixa(d, 7, **extra)]
+        _gravar(tmp_path, "regularidade_servico_dia", d, linhas, ("data", "servico", "sentido"))
+    _viagens(tmp_path, [d for d in dias if d not in recentes and d != retido])
+    por_linha, planejadas, periodo = landing.intervalos(tmp_path)
+    assert periodo["inicio"] == "2026-10-23" and periodo["fim"] == "2026-11-19"
+    ida = por_linha["100"]["ida"]
+    assert ida["registrado_min"] == 12.0  # os 99 minutos dos dias incompletos não entram
+    assert ida["intervalos"] == 4 * 19  # 20 dias úteis na janela, menos o dia retido
+    # as partidas planejadas não dependem do GPS: seguem o dia mais recente
+    assert periodo["dias_de_referencia"]["domingo"] == FIM.isoformat()
+    assert planejadas["100"]["domingo"]["ida"][0] == ["07:00", "08:00", 3]
+
+
+def test_intervalos_sem_dia_aceito_ficam_em_construcao(tmp_path):
+    for d in _dias(28):
+        _gravar(tmp_path, "regularidade_servico_dia", d, [_faixa(d, 7)], ("data", "servico"))
+    por_linha, planejadas, periodo = landing.intervalos(tmp_path)
+    assert por_linha == {} and periodo is None
+    assert planejadas["100"]["domingo"]["ida"][0] == ["07:00", "08:00", 6]
 
 
 def test_movimento_usa_o_calendario_da_smtr(tmp_path):

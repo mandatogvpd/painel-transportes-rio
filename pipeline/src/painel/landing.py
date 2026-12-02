@@ -271,10 +271,31 @@ def intervalos(base: Path) -> tuple[dict[str, dict], dict[str, dict], dict | Non
     O valor típico de cada sentido é a mediana, entre as faixas de pico dos dias úteis do período,
     da mediana diária dos intervalos. Só entram faixas com pelo menos 2 partidas planejadas por
     hora, e o sentido só aparece com INTERVALOS_MINIMOS intervalos no período.
+
+    As partidas registradas vêm das viagens válidas da SMTR, que chegam incompletas nos dias ainda
+    não processados (ou com volume muito abaixo do normal). Por isso o intervalo usa só os dias que
+    o robô aceitou em `viagens_servico_dia` (mesma tabela, já conferida pela trava de volume). As
+    partidas planejadas não dependem do GPS e usam o dia mais recente de cada tipo.
     """
-    tabela, inicio, fim = _janela("regularidade_servico_dia", base)
-    if tabela is None:
+    recente, _, _ = _janela("regularidade_servico_dia", base)
+    if recente is None:
         return {}, {}, None
+    ultimo_dia: dict[str, date] = {}
+    linhas = recente.to_pylist()
+    for r in linhas:
+        tipo = TIPOS_DIA.get(r["tipo_dia"])
+        if tipo and (tipo not in ultimo_dia or r["data"] > ultimo_dia[tipo]):
+            ultimo_dia[tipo] = r["data"]
+
+    aceitos = set(historico.dias_existentes("viagens_servico_dia", base))
+    dias_validos = [
+        d for d in historico.dias_existentes("regularidade_servico_dia", base) if d in aceitos
+    ]
+    tabela, inicio, fim = (
+        _janela("regularidade_servico_dia", base, fim=dias_validos[-1])
+        if dias_validos
+        else (None, None, None)
+    )
     pico: dict[tuple[str, str], dict] = defaultdict(
         lambda: {
             "medianas": [],
@@ -285,12 +306,10 @@ def intervalos(base: Path) -> tuple[dict[str, dict], dict[str, dict], dict | Non
             "sem_partida": 0,
         }
     )
-    ultimo_dia: dict[str, date] = {}
-    linhas = tabela.to_pylist()
-    for r in linhas:
+    for r in tabela.to_pylist() if tabela is not None else []:
+        if r["data"] not in aceitos:
+            continue
         tipo = TIPOS_DIA.get(r["tipo_dia"])
-        if tipo and (tipo not in ultimo_dia or r["data"] > ultimo_dia[tipo]):
-            ultimo_dia[tipo] = r["data"]
         hora = int(r["faixa_inicio"][11:13])
         planejado = r["intervalo_planejado_min"]
         if (
@@ -343,9 +362,11 @@ def intervalos(base: Path) -> tuple[dict[str, dict], dict[str, dict], dict | Non
         }
         for servico, por_tipo in planejadas.items()
     }
-    periodo = _periodo(inicio, fim) | {
-        "dias_de_referencia": {t: d.isoformat() for t, d in sorted(ultimo_dia.items())}
-    }
+    periodo = None
+    if inicio is not None:
+        periodo = _periodo(inicio, fim) | {
+            "dias_de_referencia": {t: d.isoformat() for t, d in sorted(ultimo_dia.items())}
+        }
     return dict(saida), planejadas_final, periodo
 
 

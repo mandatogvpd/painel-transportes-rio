@@ -79,9 +79,14 @@ Vai ao ar junto com o site, pelo mesmo fluxo de publicação; não tem senha nem
   de ter página (o link antigo cai na página "não encontrada").
 - **Logo do Diário do Rio:** salvar o arquivo em `site/public/parceiros/diario-do-rio.svg` (ou
   `.png`) e publicar. Até lá, o rodapé mostra o nome do jornal num espaço reservado.
-- **"Em construção" nos cartões e nos rankings:** quilometragem, intervalo e ar-condicionado só
-  aparecem depois que o robô rodar as consultas novas na `main` (o acesso ao BigQuery só funciona
-  a partir dela).
+- **"Em construção" ou "sem dado" nos cartões:** a linha não atingiu a amostra mínima no período
+  (regras em `/como-calculamos/`). O intervalo só usa os dias que o robô aceitou nas viagens
+  válidas; enquanto houver dias retidos pela trava de volume, a janela do intervalo termina antes.
+- **Rodar as consultas no computador do gabinete** (sem esperar o robô): com o Google Cloud SDK
+  instalado, entrar uma vez com `gcloud auth application-default login` (abre o navegador; a
+  credencial fica no computador, fora do repositório) e, dentro de `pipeline/`, rodar
+  `GCP_PROJECT=painel-transporte-rio uv run python -m painel atualizar --fontes <nomes>` e depois
+  `uv run python -m painel preparar-site`. O robô da `main` faz o mesmo todo dia.
 - **Conferir uma imagem de compartilhamento:** abrir `https://painel-transportes-rio.pages.dev/linha/249.png`.
   As redes sociais guardam a imagem por um tempo; para forçar a atualização, use a ferramenta de
   depuração de cada rede.

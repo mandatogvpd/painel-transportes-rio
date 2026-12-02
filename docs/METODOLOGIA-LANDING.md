@@ -82,6 +82,11 @@ consórcio vem das viagens, do subsídio ou do IQT.
   o robô já lê, com horário de saída e sentido) e partidas planejadas em
   `planejamento.servico_planejado_faixa_horaria`, na fonte nova `regularidade_servico_dia`.
 - **Janela:** dias úteis dos últimos 28 dias, nas faixas que começam das 6h às 8h59 *(proposta)*.
+  Só entram os dias que o robô aceitou nas viagens válidas (`viagens_servico_dia`, mesma tabela,
+  com a trava de volume): os dias que a SMTR ainda não processou chegam sem partidas, e os dias
+  retidos por volume muito baixo (em 02/12/2026: 16/11 e 24 a 26/11, com cerca de 4% do normal)
+  aumentariam o intervalo sem motivo. A janela termina no último dia aceito. As partidas
+  planejadas do "ônibus agora" não dependem do GPS e seguem o dia mais recente de cada tipo.
 - **Amostra mínima:** 20 intervalos por sentido no período, só em faixas com pelo menos 2 partidas
   planejadas por hora (intervalo planejado de até 30 min) *(proposta)*.
 - **Cuidados:** viagem que o GPS não reconheceu não aparece e aumenta o intervalo; linhas
@@ -164,9 +169,12 @@ Páginas geradas a partir deles (Fase 2): `/linha/<código>/` (uma por linha da 
 descrição e imagem `/linha/<código>.png` que trazem a data do dado ("Dados até ...": a data mais
 recente entre os indicadores que a linha tem; sem indicador diário, o trimestre da nota).
 
-Em 01/12/2026, com o histórico local: nota (423 linhas), movimento por horário (426) e números da
-cidade já saem. Quilometragem limitada, ar-condicionado, intervalo e as partidas planejadas ficam
-vazios ("em construção") até o robô rodar as consultas novas na `main`.
+Em 02/12/2026, depois das consultas novas (rodadas no computador do gabinete, com login do Google
+Cloud), das 433 linhas: quilometragem limitada (405), ar-condicionado (400), intervalo (310),
+movimento por horário (425), nota (423) e partidas planejadas (428). As demais não atingem a
+amostra mínima e mostram "sem dado". Conferências feitas: a quilometragem limitada nunca passa da
+rodada nem da planejada; o total de viagens por tipo é igual ao total de viagens apuradas da fonte
+do subsídio; as partidas registradas de um dia completo batem com as viagens válidas.
 
 ## Rankings (aprovar antes de publicar)
 
