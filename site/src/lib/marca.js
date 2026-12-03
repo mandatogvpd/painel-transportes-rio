@@ -24,15 +24,21 @@ export const CORES_MARCA = {
 
 const fontes = new Map();
 
+/**
+ * Lê um arquivo de fonte (WOFF, TTF ou OTF; a biblioteca não lê WOFF2) uma vez por build. O caminho é
+ * relativo à pasta do site (onde o build roda).
+ */
+export function lerArquivoDeFonte(relativo) {
+  if (!fontes.has(relativo)) {
+    const b = fs.readFileSync(path.resolve(process.cwd(), relativo));
+    fontes.set(relativo, opentype.parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)));
+  }
+  return fontes.get(relativo);
+}
+
 /** Lê uma fonte WOFF de um pacote @fontsource instalado (uma vez por build). */
 export function lerFonte(pacote, arquivo) {
-  const chave = `${pacote}/${arquivo}`;
-  if (!fontes.has(chave)) {
-    const caminho = path.resolve(process.cwd(), "node_modules", "@fontsource", pacote, "files", arquivo);
-    const b = fs.readFileSync(caminho);
-    fontes.set(chave, opentype.parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)));
-  }
-  return fontes.get(chave);
+  return lerArquivoDeFonte(path.join("node_modules", "@fontsource", pacote, "files", arquivo));
 }
 
 const comfortaa = (peso) => lerFonte("comfortaa", `comfortaa-latin-${peso}-normal.woff`);

@@ -1,0 +1,151 @@
+---
+// Relatório executivo da cidade (página inicial), no padrão das Notas Técnicas do mandato: síntese em seções
+// numeradas, com os números de toda a cidade, as 5 melhores e as 5 piores linhas de cada ranking (destaques
+// positivos e críticos), o período de cada dado e a fonte. Os números vêm de landing/cidade.json e
+// landing/rankings.json; nada é calculado de novo. Vai dentro de um <template> (ver AcoesDaPagina.astro).
+import NtCapa from "./NtCapa.astro";
+import NtMeta from "./NtMeta.astro";
+import NtH2 from "./NtH2.astro";
+import NtH3 from "./NtH3.astro";
+import NtP from "./NtP.astro";
+import NtKpis from "./NtKpis.astro";
+import NtLista from "./NtLista.astro";
+import NtTabela from "./NtTabela.astro";
+import NtCaixa from "./NtCaixa.astro";
+import { compacto, inteiro } from "../../lib/paineis";
+import { numero, periodoBR, textoDataDoDado } from "../../lib/landing";
+import { metricasDaCidade } from "../../lib/compartilhar-texto.js";
+import { recortarRanking, valorDoRanking } from "../../lib/landing-comum.js";
+import { achadosDaCidade, fontesDaCidade, sumarioDaCidade } from "../../lib/relatorio-textos.js";
+import type { Cidade, DadosLinhas, Rankings } from "../../lib/landing";
+
+interface Props {
+  cidade: Cidade;
+  dados: DadosLinhas | null;
+  rankings: Rankings | null;
+  url: string;
+}
+const { cidade, dados, rankings, url } = Astro.props;
+const EMISSAO = "{{emissao}}";
+const periodos = dados?.periodos ?? cidade.periodos;
+
+const LEGENDAS: Record<string, string> = {
+  nota: "nota média da Prefeitura, de 0 a 1",
+  ar: "das viagens, em ônibus com ar-condicionado funcionando",
+  km: "do trajeto previsto foi rodado",
+  espera: "dos intervalos, de manhã, passaram do dobro do programado",
+  linhas: "linhas acompanhadas no painel",
+};
+const kpis = metricasDaCidade(cidade).map((m) => ({ valor: m.valor, legenda: LEGENDAS[m.chave] ?? m.unidade, posicao: null }));
+const achados = achadosDaCidade(cidade, { compacto, inteiro });
+const fontes = fontesDaCidade(cidade);
+
+const TAMANHO = 5;
+const ROTULOS = {
+  intervalo: { titulo: "Tempo entre um ônibus e outro, de manhã", regra: "Quanto menor, melhor (0% é igual ao programado)" },
+  cumprimento: { titulo: "Linhas que rodam o que deviam", regra: "Quanto maior, melhor" },
+  ar: { titulo: "Ar-condicionado funcionando", regra: "Quanto maior, melhor" },
+} as const;
+const rankingsLista = rankings
+  ? (["intervalo", "cumprimento", "ar"] as const)
+      .filter((c) => rankings[c].ordem.length > 0)
+      .map((c) => ({ chave: c, ...ROTULOS[c], r: rankings[c], recorte: recortarRanking(rankings[c].ordem, TAMANHO) }))
+  : [];
+const nome = (l: (string | number | null)[]) => [l[2], l[3]].filter(Boolean).join(" · ");
+
+let secao = 0;
+const proxima = () => String(++secao).padStart(2, "0");
+const situacao =
+  cidade.nota_media_ponderada_km != null ? `Nota média ${numero(cidade.nota_media_ponderada_km, 2)} de 1` : "Painel em atualização";
+---
+
+<article class="nt" data-nt data-cabecalho="Relatório executivo · Como andam os ônibus do Rio">
+  <NtCapa
+    rotulo="Relatório executivo"
+    titulo={["Como andam os", "ônibus do Rio"]}
+    subtitulo={`Síntese das ${inteiro(cidade.total_de_linhas)} linhas acompanhadas`}
+  />
+  <NtMeta
+    itens={[
+      { rotulo: "Referência", valor: ["Painel de Transportes", "do Rio"] },
+      { rotulo: "Situação", valor: [situacao] },
+      { rotulo: "Autoria", valor: ["Gabinete do Vereador", "Pedro Duarte"] },
+      { rotulo: "Data", valor: [`Emitido em ${EMISSAO}`, textoDataDoDado(null, periodos)] },
+    ]}
+  />
+
+  <NtH2 numero={proxima()} titulo="Sumário executivo" />
+  <NtP partes={sumarioDaCidade(cidade)} />
+  {kpis.length > 0 && <NtKpis itens={kpis} />}
+  {achados.length > 0 && <NtLista tipo="num" itens={achados} />}
+
+  {
+    rankingsLista.length > 0 && (
+      <>
+        <NtH2 numero={proxima()} titulo="Destaques positivos e críticos" />
+        <NtP partes={["As 5 melhores e as 5 piores linhas de cada ranking, entre as que têm dado suficiente."]} />
+        {rankingsLista.map((k) => {
+          const melhores = k.recorte.melhores;
+          const piores = k.recorte.piores;
+          const n = Math.max(melhores.length, piores.length);
+          const linhas = Array.from({ length: n }, (_, i) => {
+            const a = melhores[i];
+            const b = piores[i];
+            return [
+              a ? [{ b: `${a[0]}º` }] : "",
+              a ? [{ b: String(a[1]) }, ` ${nome(a)}`] : "",
+              a ? valorDoRanking(k.chave, a[4]) : "",
+              b ? [{ b: `${b[0]}º` }] : "",
+              b ? [{ b: String(b[1]) }, ` ${nome(b)}`] : "",
+              b ? valorDoRanking(k.chave, b[4]) : "",
+            ];
+          });
+          const notas = [
+            k.recorte.empateMelhores && `${numero(k.recorte.empateMelhores.quantidade)} linhas empatam com ${valorDoRanking(k.chave, k.recorte.empateMelhores.valor)} entre as melhores`,
+            k.recorte.empatePiores && `${numero(k.recorte.empatePiores.quantidade)} linhas empatam com ${valorDoRanking(k.chave, k.recorte.empatePiores.valor)} entre as piores`,
+          ].filter(Boolean) as string[];
+          return (
+            <>
+              <NtH3 titulo={k.titulo} complemento={`${k.regra} · ${periodoBR(k.r.periodo)}`} />
+              <NtTabela
+                colunas={[
+                  { rotulo: "Pos.", largura: "7%" },
+                  { rotulo: "Melhores", largura: "30%" },
+                  { rotulo: "Valor", largura: "11%", dir: true },
+                  { rotulo: "Pos.", largura: "8%" },
+                  { rotulo: "Piores", largura: "33%" },
+                  { rotulo: "Valor", largura: "11%", dir: true },
+                ]}
+                linhas={linhas}
+              />
+              {notas.length > 0 && <NtP tipo="nota" cola partes={[`${notas.join("; ")}. Nem todas cabem aqui.`]} />}
+            </>
+          );
+        })}
+      </>
+    )
+  }
+
+  <NtH2 numero={proxima()} titulo="Fontes e período" />
+  {
+    fontes.length > 0 && (
+      <NtTabela
+        colunas={[
+          { rotulo: "Indicador", largura: "26%" },
+          { rotulo: "Período", largura: "32%" },
+          { rotulo: "Fonte", largura: "42%" },
+        ]}
+        linhas={fontes}
+      />
+    )
+  }
+  <NtCaixa rotulo="Como ler">
+    <p>
+      Só entram linhas com dados suficientes; linhas com o mesmo valor ficam na mesma posição. Os números mudam a cada
+      atualização dos dados abertos da Prefeitura. Os rankings completos, com todas as linhas, estão no painel (aba Rankings).
+    </p>
+  </NtCaixa>
+  <NtCaixa tipo="escura">
+    <p><strong>Painel de Transportes do Rio.</strong> <span class="nt-link">{url}</span></p>
+  </NtCaixa>
+</article>

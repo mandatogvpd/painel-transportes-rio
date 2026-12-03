@@ -193,9 +193,8 @@ Como a Fase 2 mostra (`recortarRanking` em `site/src/lib/landing-comum.js`):
 - Com até 10 linhas no ranking, vai tudo numa lista só; com até 20, os "piores" são só as que
   sobram (nenhuma linha aparece nas duas listas).
 - Linhas empatadas têm a mesma posição (1º, 2º, 2º, 4º). Se o empate cai na borda de uma lista e
-  deixa linhas de fora, a página avisa quantas empatam e termina com "Veja todas no ranking completo
-  no nosso painel", com link para `/rankings/?ranking=<critério>#ranking-linhas`. Esse texto fica em
-  `RankingsPassos.astro`.
+  deixa linhas de fora, a página avisa quantas empatam e termina com o link "Ver o ranking completo"
+  (`/rankings/?ranking=<critério>#ranking-linhas`). Esse texto fica em `RankingsPassos.astro`.
 - Os três rankings da landing estão inteiros na aba Rankings do painel (`/rankings/`, seção "Tempo
   entre ônibus, quilometragem e ar-condicionado", ilha `RankingsLinhas.jsx`): todas as linhas
   ranqueadas, filtro por consórcio, 10 ou 20 de cada lado ou todas, "Ver dados" e "Baixar CSV" da
@@ -203,9 +202,9 @@ Como a Fase 2 mostra (`recortarRanking` em `site/src/lib/landing-comum.js`):
   precisa conferir a mesma mudança lá (os dois leem `rankings.json`).
 - O ranking completo continua gerado em `/dados/landing/ranking-<critério>.csv`, mas a landing não
   tem mais link para ele (sem "Baixar CSV"; pedido do gabinete, dez/2026).
-- No celular, o cartão "Critério" some e, embaixo de cada lista, "Ver como calculamos" abre uma dica
-  (mesma caixa `.dica` do site) com o mesmo conteúdo, sem sair da página; fecha ao tocar fora, no
-  gatilho ou com Esc (`ListaRanking.astro`, `landing-rankings.ts`).
+- Os rankings da landing não têm "Ver como calculamos" (nem link, nem dica no celular; pedido do gabinete,
+  dez/2026): o cartão "Critério" fica à vista em qualquer tela. O único "Ver como calculamos" da landing
+  está no cartão "Quer ver mais?", no fim da página inicial (`Fechamento.astro`).
 - O cartão "Critério" de cada ranking mostra uma frase curta (texto em `RankingsPassos.astro`, com os
   números vindos dos critérios do robô), o período, o mínimo para entrar e a quantidade de linhas.
 - Na página de uma linha, cada passo diz a posição dela ("8º lugar entre 374") ou que ela não

@@ -8,12 +8,11 @@
 // Na página inicial, a seção é um marco do trilho de progresso (Rota.astro) e cada comparação, um
 // marco menor; nas páginas das linhas não há trilho (o CSS esconde as .parada).
 // Ficha de cada ranking: um cartão "Critério" com critério e período sempre à vista (METODOLOGIA-LANDING.md).
-// No celular, o cartão some e, embaixo de cada lista, "Ver como calculamos" abre uma dica com o mesmo
-// conteúdo (ListaRanking.astro). Também no celular, as duas listas viram abas ("10 melhores" /
-// "10 piores"); no computador ficam lado a lado. Sem JavaScript, o cartão aparece em qualquer tela.
+// Sem "Ver como calculamos" aqui (o único está no cartão "Quer ver mais?", no fim da página). No
+// celular, as duas listas viram abas ("10 melhores" / "10 piores"); no computador ficam lado a lado.
 // As barras de cada lista crescem quando ela chega na tela. Script: src/lib/landing-rankings.ts.
 import { HugeiconsIcon } from "@hugeicons/react";
-import { ArrowRight01Icon, InformationCircleIcon } from "@hugeicons/core-free-icons";
+import { InformationCircleIcon } from "@hugeicons/core-free-icons";
 import ListaRanking from "./ListaRanking.astro";
 import { periodoBR } from "../../lib/landing";
 import type { ChaveRanking, Criterios, Rankings } from "../../lib/landing";
@@ -35,21 +34,21 @@ const PASSOS: { chave: ChaveRanking; titulo: string; texto: string; regra: strin
     chave: "intervalo",
     titulo: "Tempo entre um ônibus e outro, de manhã",
     texto: "Os ônibus passam tão seguido quanto a Prefeitura programou?",
-    regra: `Tempo real entre um ônibus e o seguinte ÷ tempo programado, nos dias úteis, das ${pico}. 0% é igual ao programado; mais que isso, demorou mais.`,
+    regra: `Tempo real entre ônibus ÷ tempo programado, em dias úteis, das ${pico}. 0% é igual ao programado; acima disso, demorou mais.`,
     melhorQuando: "Quanto menor, melhor",
   },
   {
     chave: "cumprimento",
     titulo: "Linhas que rodam o que deviam",
     texto: "A linha roda o trajeto que a Prefeitura previu?",
-    regra: `Quilômetros rodados ÷ quilômetros previstos, nos últimos ${criterios.dias} dias com dado. O que passa de 100% numa faixa horária não cobre a falta em outra.`,
+    regra: `Km rodados ÷ km previstos, nos últimos ${criterios.dias} dias com dado. O excesso numa faixa horária não cobre a falta em outra.`,
     melhorQuando: "Quanto maior, melhor",
   },
   {
     chave: "ar",
     titulo: "Ar-condicionado funcionando",
     texto: "Os ônibus da linha têm ar-condicionado funcionando?",
-    regra: `Viagens em ônibus com ar-condicionado e sem multa pelo ar ÷ todas as viagens, nos últimos ${criterios.dias} dias com dado.`,
+    regra: `Viagens com ar-condicionado e sem multa pelo ar ÷ todas as viagens, nos últimos ${criterios.dias} dias com dado.`,
     melhorQuando: "Quanto maior, melhor",
   },
 ];
@@ -78,9 +77,7 @@ const passos = PASSOS.map((p) => {
     <span class="parada" data-parada aria-hidden="true"></span>As melhores e as piores linhas
   </h2>
   <p class="lp-secao__intro">
-    Três comparações entre as linhas: o tempo entre um ônibus e outro, o trajeto rodado e o
-    ar-condicionado. Só
-    entram as linhas com dados suficientes. Toque numa linha para ver tudo sobre ela.
+    Três comparações entre as linhas. Só entram as que têm dados suficientes. Toque numa linha para ver os detalhes.
   </p>
 
   {
@@ -130,10 +127,6 @@ const passos = PASSOS.map((p) => {
                   </div>
                 )}
               </dl>
-              <a class="bloco__link passo__metodo" href="/como-calculamos/#rankings">
-                Ver como calculamos
-                <HugeiconsIcon icon={ArrowRight01Icon} size={15} strokeWidth={2} aria-hidden="true" />
-              </a>
             </div>
 
             {p.sua && (
@@ -143,7 +136,7 @@ const passos = PASSOS.map((p) => {
               </p>
             )}
             {linhaAtual && !p.sua && p.r.ordem.length > 0 && (
-              <p class="passo__sua">A linha {linhaAtual} não entrou neste ranking (sem dado ou sem a amostra mínima).</p>
+              <p class="passo__sua">A linha {linhaAtual} não entrou neste ranking: poucos dados.</p>
             )}
           </div>
 
@@ -151,10 +144,7 @@ const passos = PASSOS.map((p) => {
             {p.r.ordem.length === 0 ? (
               <div class="passo__vazio">
                 <span class="selo">Em construção</span>
-                <p>
-                  Este ranking aparece quando o robô terminar de buscar os dados novos da Prefeitura. Até lá,
-                  nenhuma linha é ranqueada.
-                </p>
+                <p>O ranking entra na próxima atualização dos dados.</p>
               </div>
             ) : (
               <>
@@ -192,28 +182,9 @@ const passos = PASSOS.map((p) => {
                       {g.empate && (
                         <p class="nota-de-rodape">
                           {numero(g.empate.quantidade)} linhas empatam com {valorDoRanking(p.chave, g.empate.valor)}; nem
-                          todas cabem na lista. Veja todas no ranking completo{" "}
-                          <a href={`/rankings/?ranking=${p.chave}#ranking-linhas`}>no nosso painel</a>.
+                          todas cabem aqui. <a href={`/rankings/?ranking=${p.chave}#ranking-linhas`}>Ver o ranking completo</a>.
                         </p>
                       )}
-                      <Fragment slot="criterio">
-                        <p class="dica__titulo">Critério</p>
-                        <p class="dica__texto">{p.regra}</p>
-                        <dl class="dica__ficha">
-                          <div>
-                            <dt>Período</dt>
-                            <dd>{p.r.periodo ? periodoBR(p.r.periodo) : "em construção"}</dd>
-                          </div>
-                          <div>
-                            <dt>Para entrar</dt>
-                            <dd>{p.r.amostra_minima}</dd>
-                          </div>
-                          <div>
-                            <dt>Linhas</dt>
-                            <dd>{numero(p.r.linhas_ranqueadas)}</dd>
-                          </div>
-                        </dl>
-                      </Fragment>
                     </ListaRanking>
                   ))}
                 </div>

@@ -1,0 +1,54 @@
+---
+// Formulário de contato de quem quer acompanhar as atualizações deste painel e os novos painéis do mandato do
+// vereador Pedro Duarte. NÃO é aviso por linha: não pede nem guarda o número de linha. Usado na janela
+// "Compartilhar" (AcoesDaPagina.astro, variante "janela", com "Agora não") e no cartão do fim da página
+// (Convite.astro, variante "faixa": campo e botão lado a lado, ocupando a largura toda do cartão).
+// Envio e validação: src/lib/captacao.ts → /api/contato.
+// O texto de consentimento é rascunho: passa pela assessoria jurídica antes de publicar (a versão dele fica
+// guardada com o contato: VERSAO_CONSENTIMENTO em src/lib/contato.js; mudou o texto, muda a versão).
+interface Props {
+  /** Onde o formulário está: "linha" ou "cidade" (janela de compartilhar) ou "pagina" (fim da página). */
+  origem: "linha" | "cidade" | "pagina";
+  /** "janela" (campo em cima, botões embaixo) ou "faixa" (campo e botão na mesma linha, em tela larga). */
+  variante?: "janela" | "faixa";
+  /** Mostra o botão "Agora não" (na janela de compartilhar). */
+  dispensavel?: boolean;
+}
+const { origem, variante = "janela", dispensavel = false } = Astro.props;
+---
+
+<div class:list={["contato-caixa", `contato-caixa--${variante}`]} data-captacao>
+  <form class:list={["contato", `contato--${variante}`]} data-contato data-origem={origem} novalidate>
+    <label class="contato__campo">
+      <span class={variante === "faixa" ? "visualmente-oculto" : undefined}>Seu contato</span>
+      <input
+        type="text"
+        name="contato"
+        inputmode="email"
+        autocomplete="email"
+        placeholder="WhatsApp ou e-mail"
+        maxlength="120"
+        required
+      />
+    </label>
+    <label class="contato__armadilha" aria-hidden="true">
+      Deixe em branco
+      <input type="text" name="site" tabindex="-1" autocomplete="off" />
+    </label>
+    <label class="contato__consentimento">
+      <input type="checkbox" name="consentimento" required />
+      <span>
+        Autorizo o Gabinete do Vereador Pedro Duarte a usar este contato para me enviar atualizações do painel e
+        novos levantamentos de dados, conforme a LGPD. Posso pedir a exclusão em equipemob.pd2026@gmail.com.
+      </span>
+    </label>
+    <p class="contato__erro" role="alert" data-erro hidden></p>
+    <div class="contato__acoes">
+      <button type="submit" class="botao acoes__botao" data-enviar>Acompanhar</button>
+      {dispensavel && <button type="button" class="acoes__botao acoes__botao--discreto" data-agora-nao>Agora não</button>}
+    </div>
+  </form>
+  <p class="compartilhar__agradecimento" data-agradecimento role="status" hidden>
+    Contato recebido. Obrigado por acompanhar!
+  </p>
+</div>

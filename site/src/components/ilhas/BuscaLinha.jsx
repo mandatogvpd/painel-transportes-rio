@@ -30,10 +30,10 @@ function carregarIndice() {
 }
 
 const FRASES = {
-  esperando: 'Carregando a lista de linhas…',
-  carregando: 'Carregando a lista de linhas…',
-  pronta: 'Nenhuma linha com esse número ou nome. Confira o número no letreiro do ônibus.',
-  erro: 'Não deu para carregar a lista de linhas. Confira a internet e tente de novo.'
+  esperando: 'Carregando as linhas…',
+  carregando: 'Carregando as linhas…',
+  pronta: 'Nenhuma linha encontrada. Confira o número no letreiro do ônibus.',
+  erro: 'Não deu para carregar as linhas. Confira a internet e tente de novo.'
 };
 
 export default function BuscaLinha({ rotulo = 'Número ou nome da linha', exemplo = 'Digite o número ou o nome da linha' }) {

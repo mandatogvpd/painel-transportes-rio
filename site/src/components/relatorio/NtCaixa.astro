@@ -1,0 +1,13 @@
+---
+// Quadro de destaque: "claro" (fundo cinza-azulado, rótulo espaçado em caixa alta) ou "escura" (fundo azul, abertura em
+// amarelo). O conteúdo vai no slot, em parágrafos. Um bloco da paginação.
+interface Props {
+  tipo?: "clara" | "escura";
+  rotulo?: string;
+}
+const { tipo = "clara", rotulo } = Astro.props;
+---
+<div class:list={["nt-caixa", { "nt-caixa--escura": tipo === "escura" }]} data-bloco>
+  {rotulo && <p class="nt-caixa__rotulo">{rotulo}</p>}
+  <slot />
+</div>

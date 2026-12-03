@@ -117,3 +117,21 @@ Para buscar dados no computador é preciso estar logado no Google Cloud
 - **2026-12-01:** formulário de contatos (Fase 3): só captação, sem envio de e-mails; e-mail
   opcional; contato para pedidos sobre os dados (LGPD): `equipemob.pd2026@gmail.com`, a confirmar
   pela assessoria jurídica.
+- **2026-12-03:** o relatório executivo segue a Nota Técnica do gabinete (capa azul, fontes Archivo e
+  Source Sans 3, A4 com cabeçalho e rodapé). A logo do Diário do Rio chegou: fica numa placa branca no
+  rodapé do site e no cartão de compartilhar, que ganhou, sem mudar a estrutura, as cores e fontes do
+  relatório (detalhes em `docs/OPERACAO.md`).
+- **2026-12-03:** o site inteiro (landing e painel) passa a seguir a identidade das Notas Técnicas, com
+  mudanças sutis e sem mexer na estrutura: Source Sans 3 no texto e Archivo condensada em caixa alta nos
+  títulos e números grandes (a Poppins sai), azul `#005A91`, ciano `#00BCE8` nos fios e amarelo só sobre
+  fundo azul. As imagens que aparecem ao mandar o link no WhatsApp seguem o cartão de compartilhar, e o
+  painel ganhou a sua (`/painel.png`). A decisão de 25/11 sobre a Poppins fica como histórico.
+- **2026-12-03:** rodada "menos azul" na landing e no painel, sem perder a identidade: títulos das seções e
+  "Visão geral" em amarelo no modo escuro (âmbar no claro, para ter contraste), e os ícones do menu, da busca e da
+  visão geral na mesma lógica; a lateral e o "Como funciona" do painel ficam nas cores de antes; o nome do painel
+  na barra do topo volta a ser exibido como antes (Poppins); os botões "Compartilhar" e "Relatório executivo"
+  ficam brancos e só mudam de cor ao passar o mouse (amarelo e azul forte, com animação e sem anel); no painel
+  escuro, os dois botões do cartão de abertura continuam brancos e ficam amarelos ao passar o mouse; as barras
+  do gráfico de embarques ficam ciano no escuro; os dois cartões finais da landing viram vidro azul translúcido,
+  com degradê lento e Border Glow (a borda acende perto do cursor). Toda animação respeita "reduzir movimento"
+  (detalhes em `docs/OPERACAO.md`).

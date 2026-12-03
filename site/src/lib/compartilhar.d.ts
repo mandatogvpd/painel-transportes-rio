@@ -1,15 +1,21 @@
-// Tipos de compartilhar.js (imagens de compartilhamento geradas no build).
-export declare function quebrar(peso: number, conteudo: string, tamanho: number, limite: number, maximo: number): string[];
+// Tipos de compartilhar.js (imagens de compartilhamento do link, geradas no build).
+/** Um item da faixa de dados da imagem: rótulo em caixa alta, valor e, opcional, um detalhe ao lado do valor. */
+export interface ItemDaFaixa {
+  rotulo: string;
+  valor: string;
+  detalhe?: string;
+}
+export declare function quebrar(fonte: unknown, conteudo: string, tamanho: number, limite: number, maximo: number): string[];
 export declare function imagemLinha(dados: {
   codigo: string;
   nome: string | null;
-  consorcio: string | null;
-  linhaNota: string | null;
-  linhaData: string;
+  faixa: ItemDaFaixa[];
 }): Uint8Array<ArrayBuffer>;
 export declare function imagemGeral(dados: {
+  /** Rótulo amarelo da capa (padrão: "Painel de Transportes do Rio"). */
+  rotulo?: string;
   titulo: string;
   subtitulo: string;
-  linhaData: string;
+  faixa: ItemDaFaixa[];
 }): Uint8Array<ArrayBuffer>;
 export declare function iconePng(lado?: number): Uint8Array<ArrayBuffer>;

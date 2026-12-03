@@ -3,16 +3,17 @@
 // parceria com o Diário do Rio, os caminhos para o painel e, separada por um fio, a faixa com as
 // fontes dos dados. Ocupa a mesma largura das seções: no computador, marca e descrição à esquerda
 // (7 de 12 colunas) e parceria e links à direita (5 de 12); no celular, um embaixo do outro.
-// A logo do Diário do Rio ainda não existe no repositório: quando o arquivo chegar, basta salvá-lo
-// em site/public/parceiros/ com o nome diario-do-rio.svg (ou .png) e ele entra no lugar reservado,
-// sem mudar código.
-import fs from "node:fs";
-import path from "node:path";
+// A logo do Diário do Rio (public/parceiros/diario-do-rio.png, arquivo enviado pelo jornal) é preta e
+// vermelha sobre fundo transparente: por isso fica numa placa branca, igual nos temas claro e escuro
+// (o rodapé é marinho nos dois). Não mexer nas cores nem na proporção da logo.
 import Logo from "../marca/Logo.astro";
 
-const logoParceiro = ["svg", "png"]
-  .map((ext) => `parceiros/diario-do-rio.${ext}`)
-  .find((arquivo) => fs.existsSync(path.resolve(process.cwd(), "public", arquivo)));
+interface Props {
+  /** Página de uma linha: sem o link "Como calculamos". */
+  semCalculo?: boolean;
+}
+const { semCalculo = false } = Astro.props;
+
 const ano = new Date().getFullYear();
 ---
 
@@ -22,8 +23,7 @@ const ano = new Date().getFullYear();
       <div class="lp-rodape__marca">
         <Logo variante="branca" class="lp-rodape__logo" />
         <p>
-          Uma iniciativa do Gabinete do Vereador Pedro Duarte (Câmara Municipal do Rio de Janeiro), com
-          os dados abertos da Prefeitura do Rio.
+          Iniciativa do Gabinete do Vereador Pedro Duarte, com dados abertos da Prefeitura do Rio.
         </p>
       </div>
 
@@ -31,13 +31,14 @@ const ano = new Date().getFullYear();
         <div class="lp-rodape__parceria">
           <p class="lp-rodape__rotulo">Em parceria com</p>
           <div class="lp-rodape__parceiro">
-            {
-              logoParceiro ? (
-                <img src={`/${logoParceiro}`} alt="Diário do Rio" height="40" />
-              ) : (
-                <span class="lp-rodape__parceiro-nome">Diário do Rio</span>
-              )
-            }
+            <img
+              src="/parceiros/diario-do-rio.png"
+              alt="Diário do Rio"
+              width="1722"
+              height="1081"
+              loading="lazy"
+              decoding="async"
+            />
           </div>
         </div>
 
@@ -46,7 +47,7 @@ const ano = new Date().getFullYear();
           <ul>
             <li><a href="/painel/">Painel completo</a></li>
             <li><a href="/linhas/">Todas as linhas</a></li>
-            <li><a href="/como-calculamos/">Como calculamos</a></li>
+            {!semCalculo && <li><a href="/como-calculamos/">Como calculamos</a></li>}
             <li><a href="/sobre-os-dados/">De onde vêm os dados</a></li>
           </ul>
         </nav>

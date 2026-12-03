@@ -28,10 +28,10 @@ export default function MovimentoLinha({ linha = '', onde, movimento, periodo })
   const pico = valores.indexOf(Math.max(...valores));
   const lugar = onde ?? `na linha ${linha}`;
   const descricao =
-    `${NUM[atual.chave]}, são em média ${numero(porDia)} embarques ${lugar}. ` +
-    `A hora com mais gente entrando é ${pico === 1 ? 'a 1h' : `às ${pico}h`}. ` +
+    `${NUM[atual.chave]}, em média ${numero(porDia)} embarques ${lugar}. ` +
+    `Hora de pico: ${pico}h. ` +
     `Média de ${dias ?? '—'} ${PLURAL[atual.chave][dias === 1 ? 0 : 1]}, ${periodoBR(periodo)}. ` +
-    'Conta quem passou o cartão ou o celular na catraca; não diz se o ônibus estava lotado.';
+    'Conta quem passou o cartão ou o celular na catraca; não mede lotação.';
   return (
     <CartaoR
       titulo={`A que horas mais gente embarca ${lugar}`}

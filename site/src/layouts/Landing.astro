@@ -2,20 +2,30 @@
 // Moldura da landing "Como está a sua linha?" (parceria com o Diário do Rio): página de entrada
 // para quem não conhece o painel, pensada primeiro para o celular. Sem barra lateral: barra do topo
 // com a logo do Gabinete, o conteúdo em seções e o rodapé com a parceria.
-// Identidade: a logo segue o brandbook; o resto segue o painel (Poppins, marinho, azul, ciano só em
-// detalhes). Cada página tem título, descrição e imagem de compartilhamento com a data do dado.
+// Identidade: a logo segue o brandbook; o resto segue o painel, alinhado às Notas Técnicas do gabinete
+// (títulos em Archivo condensada, texto em Source Sans 3, marinho, o azul e o ciano da Nota Técnica).
+// Cada página tem título, descrição e imagem de compartilhamento com a data do dado.
 // Tema claro ou escuro: segue o aparelho até a pessoa escolher no botão da barra do topo (a escolha
 // fica guardada neste navegador). O tema é decidido no <head>, antes da primeira pintura.
 // Na página com o mapa (HeroMapa.astro), a barra do topo aparece só no começo e no fim da página
 // (landing-moldura.ts) e as peças das seções entram suavemente ao chegar na tela (landing-entrada.ts).
 // Atrás das seções (depois do mapa, com mouse), a grade do Cursor Grid acende de leve perto do cursor
 // (GradeCursor.jsx, .lp-grade).
-import "@fontsource/poppins/400.css";
-import "@fontsource/poppins/500.css";
-import "@fontsource/poppins/600.css";
-import "@fontsource/poppins/700.css";
+// Texto do site, do relatório executivo e do cartão de compartilhar (padrão Nota Técnica). Os títulos do
+// site usam a Archivo condensada fixa, declarada em global.css.
+import "@fontsource/source-sans-3/400.css";
+import "@fontsource/source-sans-3/500.css";
+import "@fontsource/source-sans-3/600.css";
+import "@fontsource/source-sans-3/700.css";
+// Poppins (só os caracteres latinos, 600): é só o nome "Painel de Transportes do Rio" na barra do topo, que
+// voltou ao visual de antes da rodada de identidade (pedido do gabinete, 03/12/2026).
+import "@fontsource/poppins/latin-600.css";
+// Archivo variável: só o relatório executivo e o cartão de compartilhar usam (baixa quando abrem).
+import "@fontsource-variable/archivo/standard.css";
 import "../styles/global.css";
 import "../styles/landing.css";
+import "../styles/acoes.css";
+import "../styles/relatorio.css";
 import Logo from "../components/marca/Logo.astro";
 import BarraProgresso from "../components/ilhas/BarraProgresso.jsx";
 import GradeCursor from "../components/ilhas/GradeCursor.jsx";
@@ -30,9 +40,11 @@ interface Props {
   /** Caminho da imagem de compartilhamento (PNG 1200×630), ex.: /linha/249.png */
   imagem: string;
   imagemAlt: string;
+  /** Página de uma linha: leitura rápida, sem os links "Como calculamos" (nem no rodapé). */
+  semCalculo?: boolean;
 }
 
-const { titulo, descricao, imagem, imagemAlt } = Astro.props;
+const { titulo, descricao, imagem, imagemAlt, semCalculo = false } = Astro.props;
 const canonico = new URL(Astro.url.pathname, Astro.site);
 const imagemAbsoluta = new URL(imagem, Astro.site);
 ---
@@ -111,19 +123,22 @@ const imagemAbsoluta = new URL(imagem, Astro.site);
       </div>
     </main>
 
-    <Rodape />
+    <Rodape semCalculo={semCalculo} />
 
     <script>
       import { ligarDicas } from "../lib/dicas";
       import { ligarFundoDasSecoes, ligarTema, ligarTopoRecolhivel } from "../lib/landing-moldura";
       import { ligarEntrada } from "../lib/landing-entrada";
       import { ligarCartoes } from "../lib/cartoes";
+      import { ligarBordaLuz } from "../lib/borda-luz";
       ligarDicas();
       ligarTema();
       ligarTopoRecolhivel();
       ligarFundoDasSecoes();
       ligarEntrada();
       ligarCartoes(".cartao-luz, .numeros, .ranking__lista, .passo__ficha-cartao, .lp-destaque, .tabela-rolagem");
+      // Border Glow dos cartões finais ("Quer ver mais?" e "Acompanhe os próximos painéis"): a borda acende perto do cursor.
+      ligarBordaLuz(".lp-destaque");
 
       // Entrada suave dos blocos marcados com data-revelar: aparecem (e as barras crescem) quando
       // chegam na tela, uma vez só. Sem JavaScript ou com "reduzir movimento", ficam como estão.

@@ -3,7 +3,7 @@
 // número é calculado de novo.
 import fs from "node:fs";
 import path from "node:path";
-import { dataBR, numero, pct, periodoBR, trimestreBR } from "./landing-comum.js";
+import { dataBR, numero, pct, periodoBR, posicaoNoRanking, trimestreBR } from "./landing-comum.js";
 import type { LinhaRanking, Planejado } from "./landing-comum.js";
 
 export interface PeriodoLanding {
@@ -149,6 +149,79 @@ export function lerLanding() {
   return cache;
 }
 
+/** Ônibus que rodaram na linha: média por dia no período (viagens/linhas.json, o mesmo número da aba Subsídio). */
+export interface FrotaDaLinha {
+  /** Ônibus diferentes que fizeram viagens na linha em um dia, em média no período. */
+  veiculosDia: number;
+  /** Viagens por dia, em média no período. */
+  viagensDia: number;
+  periodo: { inicio: string; fim: string };
+  dias: number;
+}
+
+let frotaCache: Map<string, FrotaDaLinha> | undefined;
+
+/**
+ * Quantos ônibus rodam em cada linha. A frota cadastrada por linha não está nos dados abertos da SMTR: o dado
+ * aberto é a contagem de veículos distintos que fizeram viagens na linha em cada dia
+ * (`COUNT(DISTINCT id_veiculo)`, pipeline/src/painel/consultas/viagens_servico_dia.sql), e o robô já
+ * guarda a média do período em `viagens/linhas.json`. Aqui só se lê.
+ */
+export function lerFrotaPorLinha(): Map<string, FrotaDaLinha> {
+  if (frotaCache) return frotaCache;
+  frotaCache = new Map();
+  const caminho = path.resolve(process.cwd(), "public", "dados", "viagens", "linhas.json");
+  if (!fs.existsSync(caminho)) return frotaCache;
+  const bruto = JSON.parse(fs.readFileSync(caminho, "utf-8")) as {
+    periodo: { inicio: string; fim: string };
+    dias?: number;
+    colunas: string[];
+    linhas: (string | number | null)[][];
+  };
+  const col = (nome: string) => bruto.colunas.indexOf(nome);
+  const [iServico, iVeiculos, iViagens] = [col("servico"), col("veiculos_dia"), col("viagens_dia")];
+  if (iServico < 0 || iVeiculos < 0) return frotaCache;
+  for (const l of bruto.linhas) {
+    const veiculos = l[iVeiculos];
+    if (typeof veiculos !== "number") continue;
+    frotaCache.set(String(l[iServico]), {
+      veiculosDia: veiculos,
+      viagensDia: typeof l[iViagens] === "number" ? (l[iViagens] as number) : 0,
+      periodo: bruto.periodo,
+      dias: bruto.dias ?? 0,
+    });
+  }
+  return frotaCache;
+}
+
+/**
+ * Posição da nota da Prefeitura (IQT) da linha entre as linhas do painel com nota no último
+ * trimestre. Mesma regra dos rankings: quem tem a mesma nota fica na mesma posição (1º, 2º, 2º, 4º).
+ */
+export function posicaoDaNota(
+  dados: DadosLinhas | null,
+  codigo: string,
+): { posicao: number; total: number } | null {
+  const nota = dados?.linhas[codigo]?.nota?.nota;
+  if (!dados || typeof nota !== "number") return null;
+  const notas = Object.values(dados.linhas)
+    .map((l) => l.nota?.nota)
+    .filter((n): n is number => typeof n === "number");
+  return { posicao: 1 + notas.filter((n) => n > nota).length, total: notas.length };
+}
+
+/** Posição da linha na nota e nos três rankings (null onde ela não entrou: sem dado ou sem amostra). */
+export function posicoesDaLinha(dados: DadosLinhas | null, rankings: Rankings | null, codigo: string) {
+  const noRanking = (chave: ChaveRanking) => (rankings ? posicaoNoRanking(rankings[chave].ordem, codigo) : null);
+  const cortar = (p: { posicao: number; total: number } | null) => (p ? { posicao: p.posicao, total: p.total } : null);
+  return {
+    nota: posicaoDaNota(dados, codigo),
+    km: cortar(noRanking("cumprimento")),
+    ar: cortar(noRanking("ar")),
+    intervalo: cortar(noRanking("intervalo")),
+  };
+}
+
 /** Linhas em ordem de código (a mesma da busca e da lista de linhas). */
 export function linhasEmOrdem(dados: DadosLinhas | null): LinhaLanding[] {
   if (!dados) return [];
@@ -177,6 +250,14 @@ export function textoDataDoDado(linha: LinhaLanding | null, periodos: Periodos |
   return tri ? `Dados do ${trimestreBR(tri)}` : "Sem dado no período";
 }
 
+/** A mesma data de `textoDataDoDado`, separada em rótulo e valor ("Dados até" + "23/11/2026"), para a faixa do cartão. */
+export function dataDoDadoEmPartes(linha: LinhaLanding | null, periodos: Periodos | null): { rotulo: string; valor: string } {
+  const fim = dataDoDado(linha, periodos);
+  if (fim) return { rotulo: "Dados até", valor: dataBR(fim) };
+  const tri = linha?.nota?.trimestre ?? periodos?.nota;
+  return tri ? { rotulo: "Dados do", valor: trimestreBR(tri) } : { rotulo: "Dados", valor: "sem dado no período" };
+}
+
 /** Nome do sistema sem sigla (o Sistema Rio é o novo modelo; o resto é o sistema atual). */
 export function nomeDoSistema(sistema: string): string | null {
   return sistema === "RIO" ? "Sistema Rio (novo modelo de ônibus)" : null;
@@ -198,12 +279,20 @@ export function metaDaLinha(linha: LinhaLanding, periodos: Periodos | null) {
     titulo: `Como está a linha ${linha.codigo}?`,
     descricao: `Linha ${linha.codigo}${nome}${consorcio}: ${lista}. ${textoDataDoDado(linha, periodos)}, com dados abertos da Prefeitura do Rio.`,
     imagem: `/linha/${linha.codigo}.png`,
-    textoImagem: {
-      linhaNota: linha.nota
-        ? `Nota da Prefeitura: ${numero(linha.nota.nota, 2)} (${trimestreBR(linha.nota.trimestre)})`
-        : null,
-      linhaData: `${textoDataDoDado(linha, periodos)} · dados abertos da Prefeitura do Rio`,
-    },
+    /** Faixa de dados da imagem do link (/linha/<código>.png): consórcio, nota e data do dado. */
+    faixaImagem: [
+      ...(linha.consorcio ? [{ rotulo: "Consórcio", valor: linha.consorcio }] : []),
+      ...(linha.nota
+        ? [
+            {
+              rotulo: "Nota da Prefeitura",
+              valor: numero(linha.nota.nota, 2),
+              detalhe: `de 1 · ${trimestreBR(linha.nota.trimestre)}`,
+            },
+          ]
+        : []),
+      dataDoDadoEmPartes(linha, periodos),
+    ] as { rotulo: string; valor: string; detalhe?: string }[],
   };
 }
 

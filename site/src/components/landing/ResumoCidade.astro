@@ -93,6 +93,7 @@ const porHora = cidade.embarques_por_hora_onibus;
     O que pesa no dia a dia de quem pega ônibus, somando as {inteiro(cidade.total_de_linhas)} linhas da
     cidade.
   </p>
+  <slot name="acoes" />
   <NumerosCidade client:idle itens={itens} />
   {
     fimDeSemana.length > 0 && (

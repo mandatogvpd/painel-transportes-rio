@@ -1,0 +1,29 @@
+---
+// Faixa de metadados em 4 colunas (Referência, Situação, Autoria, Data), logo abaixo da capa.
+interface Item {
+  rotulo: string;
+  /** Uma ou mais linhas de texto. */
+  valor: string[];
+}
+interface Props {
+  itens: Item[];
+}
+const { itens } = Astro.props;
+---
+<div class="nt-meta" data-bloco>
+  {
+    itens.map((i) => (
+      <div class="nt-meta__item">
+        <p class="nt-meta__rotulo">{i.rotulo}</p>
+        <p class="nt-meta__valor">
+          {i.valor.map((v, k) => (
+            <>
+              {k > 0 && <br />}
+              {v}
+            </>
+          ))}
+        </p>
+      </div>
+    ))
+  }
+</div>

@@ -82,43 +82,8 @@ function ligarAbas(abas: HTMLElement, celular: MediaQueryList) {
   aplicar();
 }
 
-/** Dica "Ver como calculamos" (só no celular): abre ao tocar; fecha ao tocar fora, no gatilho, ao trocar de aba ou com Esc. */
-function ligarCriterios() {
-  const raizes = [...document.querySelectorAll<HTMLElement>("[data-criterio]")];
-  const partes = (r: HTMLElement) => ({
-    gatilho: r.querySelector<HTMLButtonElement>("[data-criterio-gatilho]")!,
-    dica: r.querySelector<HTMLElement>("[data-criterio-dica]")!,
-  });
-  const fechar = (r: HTMLElement) => {
-    const { gatilho, dica } = partes(r);
-    gatilho.setAttribute("aria-expanded", "false");
-    dica.classList.remove("dica--visivel");
-    dica.hidden = true;
-  };
-  const fecharTodas = (menos?: HTMLElement) => raizes.forEach((r) => r !== menos && fechar(r));
-
-  raizes.forEach((r) => {
-    const { gatilho, dica } = partes(r);
-    gatilho.addEventListener("click", () => {
-      if (gatilho.getAttribute("aria-expanded") === "true") return fechar(r);
-      fecharTodas(r);
-      gatilho.setAttribute("aria-expanded", "true");
-      dica.hidden = false;
-      requestAnimationFrame(() => dica.classList.add("dica--visivel"));
-    });
-  });
-  document.addEventListener("click", (e) => {
-    const alvo = e.target instanceof Element ? e.target.closest("[data-criterio]") : null;
-    fecharTodas(alvo instanceof HTMLElement ? alvo : undefined);
-  });
-  document.addEventListener("keydown", (e) => e.key === "Escape" && fecharTodas());
-  // Trocar de aba ("melhores" / "piores") esconde a lista: a dica fecha junto.
-  document.querySelectorAll("[data-aba]").forEach((b) => b.addEventListener("click", () => fecharTodas()));
-}
-
 export function ligarRankings() {
   ligarBarras();
-  ligarCriterios();
   const celular = matchMedia(CELULAR);
   document.querySelectorAll<HTMLElement>("[data-abas]").forEach((a) => ligarAbas(a, celular));
 }

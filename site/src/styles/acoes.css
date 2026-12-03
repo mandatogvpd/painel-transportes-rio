@@ -1,0 +1,758 @@
+/* Ações da página da linha e do resumo da cidade: "Compartilhar" (cartão para Stories e Status, WhatsApp,
+   convite para acompanhar o painel) e "Relatório executivo" (a janela; o documento em si é de relatorio.css).
+   Usa os tokens do painel, então os dois temas funcionam igual (botões .botao, janelas e campos);
+   só o relatório e o cartão de compartilhamento têm cor fixa, porque são papel e imagem. */
+
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 1rem 0 0;
+}
+
+.acoes__botao {
+  height: 44px;
+  padding: 0 1.15rem;
+  text-decoration: none;
+  white-space: nowrap;
+  box-shadow: var(--sombra);
+  transition:
+    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+@media (hover: hover) {
+  .acoes__botao:hover {
+    transform: translateY(-1px);
+  }
+}
+
+.acoes__botao:active {
+  transform: scale(0.97);
+}
+
+.acoes__botao:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+/* ------------------------------------------------------------------ "Compartilhar" e "Relatório executivo"
+   Os dois botões do alto da página. Em repouso são brancos (texto marinho), nos dois modos; só mudam de cor quando
+   o mouse passa ou o foco do teclado chega: "Compartilhar" vira amarelo (texto marinho, 11:1) e "Relatório
+   executivo" vira o azul forte da Nota Técnica (texto branco, 5:1 ou mais). Sem anel nem borda grossa: só a cor,
+   uma sombra suave e o movimento. A cor nova é uma camada (::after) que aparece aos poucos por cima do branco; um
+   feixe de luz cruza o botão (::before), o ícone reage e o botão sobe com um leve elástico; ao clicar, afunda e
+   volta. As versões com :root[data-theme="dark"] existem para ganhar das regras gerais de botão do modo escuro, e
+   o fundo branco é repetido no :hover para a regra geral (que pinta o botão de azul) nunca aparecer por baixo.
+   Reduzir movimento: só mudam as cores (nada se mexe). */
+
+.botao.acoes__botao--compartilhar,
+:root[data-theme="dark"] .botao.acoes__botao--compartilhar,
+.botao.acoes__botao--relatorio,
+:root[data-theme="dark"] .botao.acoes__botao--relatorio {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  font-weight: 700;
+  color: #0e2c4f;
+  background: #fff;
+  box-shadow:
+    inset 0 0 0 1px rgb(14 44 79 / 24%),
+    0 1px 2px rgb(14 44 79 / 8%),
+    0 8px 16px -10px rgb(14 44 79 / 40%);
+}
+
+:root[data-theme="dark"] .botao.acoes__botao--compartilhar,
+:root[data-theme="dark"] .botao.acoes__botao--relatorio {
+  background: #f3f6fb;
+  box-shadow: 0 10px 22px -12px rgb(0 0 0 / 70%);
+}
+
+/* Mesmo no :hover (e no toque, onde o :hover fica preso) o fundo é o branco: a cor nova vem da camada ::after. */
+.botao.acoes__botao--compartilhar:hover,
+.botao.acoes__botao--relatorio:hover {
+  color: #0e2c4f;
+  background: #fff;
+}
+
+:root[data-theme="dark"] .botao.acoes__botao--compartilhar:hover,
+:root[data-theme="dark"] .botao.acoes__botao--relatorio:hover {
+  color: #0e2c4f;
+  background: #f3f6fb;
+}
+
+/* Camada de cor: invisível em repouso, aparece por cima do branco e por baixo do feixe de luz e do texto. */
+.botao.acoes__botao--compartilhar::after,
+.botao.acoes__botao--relatorio::after {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  content: "";
+  border-radius: inherit;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.botao.acoes__botao--compartilhar::after {
+  background: linear-gradient(180deg, #ffe560 0%, var(--amarelo) 55%, #f5c800 100%);
+}
+
+.botao.acoes__botao--relatorio::after {
+  background: linear-gradient(180deg, #0b73b4 0%, #00629f 100%);
+}
+
+/* Feixe de luz: uma faixa inclinada, escondida em repouso, que cruza o botão atrás do texto. No azul, mais fraca,
+   para o texto branco continuar legível enquanto ela passa. */
+.botao.acoes__botao--compartilhar::before,
+.botao.acoes__botao--relatorio::before {
+  position: absolute;
+  inset: -20% auto -20% 0;
+  z-index: -1;
+  width: 52%;
+  pointer-events: none;
+  content: "";
+  background: linear-gradient(100deg, transparent 0%, rgb(255 255 255 / 88%) 50%, transparent 100%);
+  opacity: 0;
+  transform: translateX(-140%) skewX(-18deg);
+}
+
+.botao.acoes__botao--relatorio::before {
+  background: linear-gradient(100deg, transparent 0%, rgb(255 255 255 / 30%) 50%, transparent 100%);
+}
+
+.acoes__botao--compartilhar svg,
+.acoes__botao--relatorio svg {
+  flex-shrink: 0;
+}
+
+/* Hover e foco do teclado: a cor entra, e a sombra ganha o tom da cor (sem anel, sem borda mais grossa). */
+@media (hover: hover) {
+  .botao.acoes__botao--compartilhar:hover::after,
+  .botao.acoes__botao--relatorio:hover::after {
+    opacity: 1;
+  }
+
+  .botao.acoes__botao--compartilhar:hover {
+    box-shadow:
+      inset 0 0 0 1px rgb(138 95 0 / 30%),
+      0 12px 22px -12px rgb(176 122 0 / 70%);
+  }
+
+  .botao.acoes__botao--relatorio:hover {
+    color: #fff;
+    box-shadow:
+      inset 0 0 0 1px rgb(0 188 232 / 40%),
+      0 12px 22px -12px rgb(0 98 159 / 80%);
+  }
+
+  :root[data-theme="dark"] .botao.acoes__botao--compartilhar:hover {
+    box-shadow: 0 12px 24px -12px rgb(255 218 0 / 50%);
+  }
+
+  :root[data-theme="dark"] .botao.acoes__botao--relatorio:hover {
+    color: #fff;
+    box-shadow: 0 12px 24px -12px rgb(0 188 232 / 45%);
+  }
+}
+
+.botao.acoes__botao--compartilhar:focus-visible::after,
+.botao.acoes__botao--relatorio:focus-visible::after {
+  opacity: 1;
+}
+
+.botao.acoes__botao--relatorio:focus-visible,
+:root[data-theme="dark"] .botao.acoes__botao--relatorio:focus-visible {
+  color: #fff;
+}
+
+.botao.acoes__botao--compartilhar:focus-visible,
+.botao.acoes__botao--relatorio:focus-visible {
+  outline: 2px solid var(--marinho);
+  outline-offset: 3px;
+}
+
+/* Movimento (só para quem não pediu para reduzir): mola ao subir e ao clicar, feixe de luz e ícone vivo. */
+@media (prefers-reduced-motion: no-preference) {
+  .botao.acoes__botao--compartilhar,
+  .botao.acoes__botao--relatorio {
+    transition:
+      transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1),
+      box-shadow 0.3s ease,
+      color 0.25s ease;
+  }
+
+  .acoes__botao--compartilhar svg,
+  .acoes__botao--relatorio svg {
+    transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  @media (hover: hover) {
+    .botao.acoes__botao--compartilhar:hover,
+    .botao.acoes__botao--relatorio:hover {
+      transform: translateY(-3px) scale(1.04);
+    }
+
+    .botao.acoes__botao--compartilhar:hover::before,
+    .botao.acoes__botao--relatorio:hover::before {
+      animation: acoes-feixe 0.95s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    /* "Compartilhar": o ícone inclina como quem envia; "Relatório": a folha levanta e gira um pouco. */
+    .acoes__botao--compartilhar:hover svg {
+      transform: rotate(-16deg) scale(1.22);
+    }
+
+    .acoes__botao--relatorio:hover svg {
+      transform: translateY(-2px) rotate(7deg) scale(1.22);
+    }
+  }
+
+  .botao.acoes__botao--compartilhar:focus-visible::before,
+  .botao.acoes__botao--relatorio:focus-visible::before {
+    animation: acoes-feixe 0.95s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .botao.acoes__botao--compartilhar:focus-visible svg,
+  .botao.acoes__botao--relatorio:focus-visible svg {
+    transform: scale(1.18);
+  }
+
+  .botao.acoes__botao--compartilhar:active,
+  .botao.acoes__botao--relatorio:active {
+    transform: translateY(1px) scale(0.94);
+    transition-duration: 0.1s;
+  }
+}
+
+@keyframes acoes-feixe {
+  0% {
+    opacity: 0;
+    transform: translateX(-140%) skewX(-18deg);
+  }
+
+  18% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateX(340%) skewX(-18deg);
+  }
+}
+
+/* "Enviar no WhatsApp": verde do WhatsApp com texto branco (contraste 4,5:1), igual nos dois temas. */
+.botao.acoes__botao--whatsapp,
+:root[data-theme="dark"] .botao.acoes__botao--whatsapp {
+  color: #fff;
+  background: #128c4a;
+}
+
+.botao.acoes__botao--whatsapp:hover,
+:root[data-theme="dark"] .botao.acoes__botao--whatsapp:hover {
+  color: #fff;
+  background: #0f7a40;
+}
+
+.acoes__botao--discreto {
+  color: var(--cinza);
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.acoes__botao--discreto:hover {
+  color: var(--marinho);
+}
+
+/* ------------------------------------------------------------------ janelas */
+
+html.dialogo-aberto {
+  overflow: hidden;
+}
+
+.dialogo {
+  width: min(600px, calc(100vw - 24px));
+  max-width: none;
+  max-height: calc(100dvh - 24px);
+  padding: 0;
+  overflow: hidden;
+  color: var(--tinta);
+  background: var(--papel);
+  border: 1px solid var(--borda);
+  border-radius: 24px;
+  box-shadow: var(--sombra-flutuante);
+}
+
+.dialogo[open] {
+  display: flex;
+  flex-direction: column;
+  animation: dialogo-entra 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.dialogo::backdrop {
+  background: rgb(7 15 28 / 58%);
+  backdrop-filter: blur(3px);
+}
+
+.dialogo[open]::backdrop {
+  animation: dialogo-fundo 0.28s ease both;
+}
+
+@keyframes dialogo-entra {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+}
+
+@keyframes dialogo-fundo {
+  from {
+    opacity: 0;
+  }
+}
+
+.dialogo__caixa {
+  display: grid;
+  gap: 0.9rem;
+  padding: 1.1rem 1.25rem 1.4rem;
+  overflow-y: auto;
+}
+
+.dialogo__cabeca {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.dialogo__titulo {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--marinho);
+}
+
+.dialogo__texto {
+  max-width: none;
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--cinza);
+}
+
+.dialogo__fechar {
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  color: var(--cinza);
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.dialogo__fechar:hover {
+  color: var(--marinho);
+  background: var(--campo);
+}
+
+/* ------------------------------------------------------------------ compartilhar */
+
+.dialogo--compartilhar {
+  width: min(640px, calc(100vw - 24px));
+}
+
+.compartilhar__passo {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.compartilhar__passo[hidden] {
+  display: none;
+}
+
+.compartilhar__passo--entra {
+  animation: passo-entra 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes passo-entra {
+  from {
+    opacity: 0;
+    transform: translateX(22px);
+    filter: blur(4px);
+  }
+}
+
+.compartilhar__previa {
+  position: relative;
+  justify-self: center;
+  width: min(190px, 55vw);
+  aspect-ratio: 9 / 16;
+  background: #0e2c4f;
+  border-radius: 18px;
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 12%),
+    0 18px 36px -18px rgb(0 0 0 / 55%);
+  overflow: hidden;
+}
+
+.compartilhar__previa canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.compartilhar__carregando {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  font-size: 0.8rem;
+  text-align: center;
+  color: #c9d6e5;
+}
+
+.compartilhar__carregando[hidden] {
+  display: none;
+}
+
+.compartilhar__botoes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+.compartilhar__botoes .acoes__botao {
+  justify-content: center;
+  width: 100%;
+  padding: 0 0.7rem;
+  font-size: 0.84rem;
+}
+
+.compartilhar__aviso {
+  min-height: 1.3em;
+  max-width: none;
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--cinza);
+}
+
+@media (min-width: 600px) {
+  .compartilhar__passo[data-passo="cartao"] {
+    grid-template-columns: 200px 1fr;
+    grid-template-areas:
+      "texto texto"
+      "previa botoes"
+      "previa aviso";
+    align-items: start;
+    column-gap: 1.4rem;
+  }
+
+  .compartilhar__passo[data-passo="cartao"] > .dialogo__texto {
+    grid-area: texto;
+  }
+
+  .compartilhar__previa {
+    grid-area: previa;
+    width: 200px;
+    justify-self: start;
+  }
+
+  .compartilhar__botoes {
+    grid-area: botoes;
+    grid-template-columns: 1fr;
+  }
+
+  .compartilhar__aviso {
+    grid-area: aviso;
+  }
+}
+
+/* Convite para acompanhar o painel (aparece na mesma janela, depois da primeira ação). */
+.compartilhar__feito {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  justify-self: start;
+  margin: 0;
+  padding: 0.3rem 0.8rem 0.3rem 0.6rem;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--azul);
+  background: var(--campo);
+  border-radius: 999px;
+}
+
+.compartilhar__contato-titulo {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--marinho);
+}
+
+.compartilhar__contato-titulo[hidden],
+.compartilhar__passo--contato > .dialogo__texto[hidden] {
+  display: none;
+}
+
+.contato {
+  display: grid;
+  gap: 0.8rem;
+}
+
+.contato[hidden] {
+  display: none;
+}
+
+.contato__campo {
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--cinza);
+}
+
+.contato__campo input {
+  width: 100%;
+  height: 48px;
+  padding: 0 1rem;
+  font: inherit;
+  font-size: 1rem;
+  color: var(--tinta);
+  background: var(--campo);
+  border: 1px solid var(--borda-forte);
+  border-radius: 14px;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.contato__campo input::placeholder {
+  color: var(--cinza);
+  opacity: 0.8;
+}
+
+.contato__campo input:focus-visible {
+  outline: 0;
+  border-color: var(--azul);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--azul) 28%, transparent);
+}
+
+.contato__armadilha {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.contato__consentimento {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: start;
+  gap: 0.65rem;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--cinza);
+}
+
+.contato__consentimento input {
+  width: 20px;
+  height: 20px;
+  margin: 0.1rem 0 0;
+  accent-color: var(--azul);
+}
+
+.contato__erro {
+  max-width: none;
+  margin: 0;
+  padding: 0.6rem 0.8rem;
+  font-size: 0.85rem;
+  color: var(--alerta);
+  background: var(--alerta-fundo);
+  border-radius: 12px;
+}
+
+/* Variante "faixa" (cartão do fim da página): campo e botão na mesma linha, o consentimento embaixo, tudo
+   na largura da coluna. Em tela estreita, empilha. */
+@media (min-width: 560px) {
+  .contato--faixa {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 0.9rem 0.75rem;
+  }
+
+  .contato--faixa .contato__campo {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .contato--faixa .contato__acoes {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .contato--faixa .contato__acoes .botao {
+    height: 48px;
+    padding: 0 1.6rem;
+  }
+
+  .contato--faixa .contato__consentimento,
+  .contato--faixa .contato__erro {
+    grid-column: 1 / -1;
+  }
+
+  .contato--faixa .contato__consentimento {
+    grid-row: 2;
+  }
+
+  .contato--faixa .contato__erro {
+    grid-row: 3;
+  }
+}
+
+.contato--faixa .contato__acoes .botao {
+  justify-content: center;
+}
+
+@media (max-width: 559px) {
+  .contato--faixa .contato__acoes .botao {
+    width: 100%;
+    height: 48px;
+  }
+}
+
+.contato-caixa--faixa .compartilhar__agradecimento {
+  min-height: 48px;
+}
+
+.contato__erro[hidden] {
+  display: none;
+}
+
+.contato__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.8rem;
+}
+
+.compartilhar__agradecimento {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: none;
+  margin: 0;
+  padding: 0.8rem 1rem;
+  font-weight: 500;
+  color: var(--azul);
+  background: var(--campo);
+  border-radius: 14px;
+}
+
+.compartilhar__agradecimento[hidden] {
+  display: none;
+}
+
+/* ------------------------------------------------------------------ relatório (janela) */
+
+.dialogo--relatorio {
+  width: min(900px, calc(100vw - 16px));
+  height: calc(100dvh - 16px);
+  max-height: none;
+}
+
+.relatorio-barra {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.6rem 0.75rem 0.6rem 1.25rem;
+  border-bottom: 1px solid var(--borda);
+}
+
+.dialogo--relatorio .relatorio-barra__titulo {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  /* text-wrap: a regra "pretty" dos parágrafos da landing (.lp-conteudo p) desligaria o nowrap. */
+  text-wrap: nowrap;
+  white-space: nowrap;
+  color: var(--marinho);
+}
+
+/* Celular: só "Linha 249", sem o "Relatório executivo ·" (a barra tem pouco espaço). */
+@media (max-width: 520px) {
+  .relatorio-barra__longo {
+    display: none;
+  }
+}
+
+.relatorio-barra__acoes {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.relatorio-rolagem {
+  flex: 1;
+  min-height: 0;
+  padding: clamp(0.5rem, 2vw, 1.5rem);
+  overflow: auto;
+  background: var(--lateral);
+}
+
+.relatorio-erro {
+  max-width: none;
+  margin: 0;
+  padding: 3rem 1rem;
+  font-size: 0.95rem;
+  text-align: center;
+  color: var(--cinza);
+}
+
+/* Reduzir movimento: as janelas e o convite aparecem sem deslizar. */
+@media (prefers-reduced-motion: reduce) {
+  .dialogo[open],
+  .dialogo[open]::backdrop,
+  .compartilhar__passo--entra {
+    animation: none;
+  }
+
+  .acoes__botao {
+    transition: none;
+  }
+
+  /* Os dois botões do alto não saem do lugar e a cor muda na hora (só mudam as cores). */
+  .botao.acoes__botao--compartilhar:is(:hover, :active),
+  .botao.acoes__botao--relatorio:is(:hover, :active) {
+    transform: none;
+  }
+
+  .botao.acoes__botao--compartilhar::after,
+  .botao.acoes__botao--relatorio::after {
+    transition: none;
+  }
+}

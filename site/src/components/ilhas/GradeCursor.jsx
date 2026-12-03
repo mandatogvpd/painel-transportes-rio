@@ -18,7 +18,7 @@ import CursorGrid from '../rb/CursorGrid';
 const CELULA = 60;
 
 const TEMAS = {
-  light: { color: '#1b4f8a', gridColor: '#0e2c4f', lightMode: true },
+  light: { color: '#005a91', gridColor: '#0e2c4f', lightMode: true },
   dark: { color: '#ffffff', gridColor: '#ffffff', lightMode: false }
 };
 

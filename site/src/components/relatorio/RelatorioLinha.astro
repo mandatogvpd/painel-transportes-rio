@@ -1,0 +1,208 @@
+---
+// Relatório executivo de uma linha, no padrão das Notas Técnicas do mandato (capa azul, metadados em 4
+// colunas, seções numeradas, faixa de números grandes, listas, tabelas e quadros de destaque). Os números são
+// os mesmos da página da linha (landing/linhas.json, rankings.json e viagens/linhas.json); nada é calculado
+// de novo. Vai dentro de um <template> (ver AcoesDaPagina.astro): lib/relatorio-paginas.ts monta as páginas
+// A4 quando a pessoa abre o relatório e troca "{{emissao}}" pela data de emissão.
+import NtCapa from "./NtCapa.astro";
+import NtMeta from "./NtMeta.astro";
+import NtH2 from "./NtH2.astro";
+import NtH3 from "./NtH3.astro";
+import NtP from "./NtP.astro";
+import NtKpis from "./NtKpis.astro";
+import NtLista from "./NtLista.astro";
+import NtTabela from "./NtTabela.astro";
+import NtCaixa from "./NtCaixa.astro";
+import { numero, pct, periodoBR, textoDataDoDado, nomeDoSistema } from "../../lib/landing";
+import { destaquesDaLinha, metricasDaLinha } from "../../lib/compartilhar-texto.js";
+import {
+  achadosDaLinha,
+  fontesDaLinha,
+  sentidosDaLinha,
+  situacaoDaLinha,
+  sumarioDaLinha,
+} from "../../lib/relatorio-textos.js";
+import type { DadosLinhas, FrotaDaLinha, LinhaLanding } from "../../lib/landing";
+import type { PosicoesDaLinha } from "../../lib/relatorio-textos";
+
+interface Props {
+  linha: LinhaLanding;
+  dados: DadosLinhas;
+  posicoes: PosicoesDaLinha;
+  frota: FrotaDaLinha | null;
+  url: string;
+}
+const { linha, dados, posicoes, frota, url } = Astro.props;
+const { periodos } = dados;
+const EMISSAO = "{{emissao}}";
+const sistema = nomeDoSistema(linha.sistema);
+const minutos = (v: number) => `${numero(v, Number.isInteger(v) ? 0 : 1)} min`;
+
+const metricas = metricasDaLinha({
+  nota: linha.nota,
+  posNota: posicoes.nota,
+  ar: linha.ar,
+  posAr: posicoes.ar,
+  km: linha.km,
+  posKm: posicoes.km,
+  intervalo: linha.intervalo,
+  posIntervalo: posicoes.intervalo,
+  frota,
+});
+const LEGENDAS: Record<string, string> = {
+  nota: "nota da Prefeitura, de 0 a 1",
+  ar: "das viagens, em ônibus com ar-condicionado funcionando",
+  km: "do trajeto previsto foi rodado",
+  espera: "no tempo entre ônibus de manhã, frente ao programado",
+  frota: "ônibus diferentes fizeram viagens por dia, em média",
+};
+const kpis = metricas.map((m) => ({
+  valor: m.valor,
+  legenda: LEGENDAS[m.chave] ?? m.unidade,
+  posicao: m.posicao ? `${m.posicao} linhas` : null,
+}));
+
+const { positivos, atencao } = destaquesDaLinha({
+  nota: linha.nota,
+  posNota: posicoes.nota,
+  posAr: posicoes.ar,
+  posKm: posicoes.km,
+  posIntervalo: posicoes.intervalo,
+});
+const sumario = sumarioDaLinha({ linha, posicoes, frota });
+const achados = achadosDaLinha({ linha, posicoes, frota });
+const sentidos = sentidosDaLinha(linha);
+const fontes = fontesDaLinha({ linha, periodos, frota });
+const partesAr = linha.ar
+  ? ([
+      ["Com ar-condicionado, sem multa", linha.ar.com_ar],
+      ["Ar quebrado ou multado", linha.ar.ar_com_problema],
+      ["Sem ar-condicionado", linha.ar.sem_ar],
+      ["Outras classificações", linha.ar.outros],
+    ] as [string, number][])
+  : [];
+
+// Números das seções, na ordem em que aparecem (as que não têm dado não ocupam número).
+let secao = 0;
+const proxima = () => String(++secao).padStart(2, "0");
+const temDetalhe = sentidos.length > 0 || partesAr.length > 0;
+
+const subtitulo = [linha.nome, linha.consorcio ? `Consórcio ${linha.consorcio}` : null, sistema].filter(Boolean).join(" · ");
+const referencia = [`Linha ${linha.codigo}`, linha.consorcio ? `Consórcio ${linha.consorcio}` : sistema ?? "Painel de Transportes do Rio"];
+---
+
+<article class="nt" data-nt data-cabecalho={`Relatório executivo · Linha ${linha.codigo}`}>
+  <NtCapa rotulo="Relatório executivo" titulo={[`Linha ${linha.codigo}`]} subtitulo={subtitulo || null} />
+  <NtMeta
+    itens={[
+      { rotulo: "Referência", valor: referencia },
+      { rotulo: "Situação", valor: [situacaoDaLinha({ positivos, atencao })] },
+      { rotulo: "Autoria", valor: ["Gabinete do Vereador", "Pedro Duarte"] },
+      { rotulo: "Data", valor: [`Emitido em ${EMISSAO}`, textoDataDoDado(linha, periodos)] },
+    ]}
+  />
+
+  <NtH2 numero={proxima()} titulo="Sumário executivo" />
+  <NtP partes={sumario} />
+  {kpis.length > 0 && <NtKpis itens={kpis} />}
+  {achados.length > 0 && <NtLista tipo="num" itens={achados} />}
+
+  <NtH2 numero={proxima()} titulo="Destaques e pontos de atenção" />
+  {
+    positivos.length === 0 && atencao.length === 0 ? (
+      <NtP partes={["A linha não está entre as 10 melhores nem entre as 10 piores posições de nenhum ranking."]} />
+    ) : (
+      <>
+        <NtH3 titulo="Pontos positivos" />
+        {
+          positivos.length > 0 ? (
+            <NtLista tipo="marca" itens={positivos.map((texto) => ({ texto }))} />
+          ) : (
+            <NtP partes={["Nenhum entre as 10 melhores posições dos rankings."]} />
+          )
+        }
+        <NtH3 titulo="Pontos de atenção" />
+        {
+          atencao.length > 0 ? (
+            <NtLista tipo="marca" itens={atencao.map((texto) => ({ texto }))} />
+          ) : (
+            <NtP partes={["Nenhum entre as 10 piores posições dos rankings."]} />
+          )
+        }
+      </>
+    )
+  }
+
+  {
+    temDetalhe && (
+      <>
+        <NtH2 numero={proxima()} titulo="Detalhe dos indicadores" />
+        {sentidos.length > 0 && (
+          <>
+            <NtH3 titulo="Tempo entre um ônibus e outro, de manhã" />
+            <NtTabela
+              colunas={[
+                { rotulo: "Sentido", largura: "22%" },
+                { rotulo: "Passou a cada", largura: "26%" },
+                { rotulo: "Programado a cada", largura: "28%" },
+                { rotulo: "Acima do dobro", largura: "24%" },
+              ]}
+              linhas={sentidos.map((s) => [
+                s.rotulo.charAt(0).toUpperCase() + s.rotulo.slice(1),
+                minutos(s.registrado_min),
+                minutos(s.planejado_min),
+                `${pct(s.pct_acima_do_dobro, 0)} das vezes`,
+              ])}
+            />
+            <NtP
+              tipo="nota"
+              cola
+              partes={[`Dias úteis, ônibus que saíram do ponto inicial no pico da manhã, ${periodoBR(periodos.intervalo)}. Medido pelo GPS.`]}
+            />
+          </>
+        )}
+        {partesAr.length > 0 && linha.ar && (
+          <>
+            <NtH3 titulo="Ar-condicionado" />
+            <NtTabela
+              colunas={[
+                { rotulo: "Classificação das viagens", largura: "52%" },
+                { rotulo: "Viagens", largura: "24%", dir: true },
+                { rotulo: "Parte do total", largura: "24%", dir: true },
+              ]}
+              linhas={partesAr.map(([nome, valor]) => [
+                nome,
+                numero(valor),
+                pct(linha.ar!.viagens ? valor / linha.ar!.viagens : null),
+              ])}
+            />
+            <NtP tipo="nota" cola partes={[`${numero(linha.ar.viagens)} viagens contadas pela Prefeitura, ${periodoBR(periodos.ar)}.`]} />
+          </>
+        )}
+      </>
+    )
+  }
+
+  <NtH2 numero={proxima()} titulo="Fontes e período" />
+  {
+    fontes.length > 0 && (
+      <NtTabela
+        colunas={[
+          { rotulo: "Indicador", largura: "26%" },
+          { rotulo: "Período", largura: "32%" },
+          { rotulo: "Fonte", largura: "42%" },
+        ]}
+        linhas={fontes}
+      />
+    )
+  }
+  <NtCaixa rotulo="Como ler a posição no ranking">
+    <p>
+      A posição compara a linha com todas as outras que têm dado suficiente. Linhas com o mesmo valor ficam na mesma
+      posição. Os números mudam a cada atualização dos dados abertos da Prefeitura.
+    </p>
+  </NtCaixa>
+  <NtCaixa tipo="escura">
+    <p><strong>Veja esta linha no painel.</strong> <span class="nt-link">{url}</span></p>
+  </NtCaixa>
+</article>

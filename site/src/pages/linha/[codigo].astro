@@ -1,17 +1,31 @@
 ---
 // Página de cada linha (/linha/249/): a mesma narrativa da página inicial, com o cartão da linha no
 // topo. Cada página tem título, descrição e imagem de compartilhamento (/linha/249.png) com a data
-// do dado, para quem compartilhar o link no WhatsApp ou nas redes.
+// do dado, para quem compartilhar o link no WhatsApp ou nas redes. Leitura rápida: sem o resumo da
+// cidade e sem os "Como calculamos" (a página inicial e a de métodos ficam a um toque do rodapé do painel).
+// No alto, "Compartilhar" (cartão 9:16 com QR Code, WhatsApp e convite para acompanhar o painel) e
+// "Relatório executivo" (folha em PDF), ambos com os números desta linha (AcoesDaPagina.astro).
 import type { GetStaticPaths } from "astro";
 import Landing from "../../layouts/Landing.astro";
 import SplitText from "../../components/rb/SplitText.jsx";
 import BuscaLinha from "../../components/ilhas/BuscaLinha.jsx";
 import CartaoLinha from "../../components/landing/CartaoLinha.astro";
-import ResumoCidade from "../../components/landing/ResumoCidade.astro";
+import AcoesDaPagina from "../../components/landing/AcoesDaPagina.astro";
+import RelatorioLinha from "../../components/relatorio/RelatorioLinha.astro";
 import RankingsPassos from "../../components/landing/RankingsPassos.astro";
 import Convite from "../../components/landing/Convite.astro";
 import Fechamento from "../../components/landing/Fechamento.astro";
-import { lerLanding, linhasEmOrdem, metaDaLinha, nomeDoSistema, textoDataDoDado } from "../../lib/landing";
+import {
+  dataDoDadoEmPartes,
+  lerFrotaPorLinha,
+  lerLanding,
+  linhasEmOrdem,
+  metaDaLinha,
+  nomeDoSistema,
+  posicoesDaLinha,
+  textoDataDoDado,
+} from "../../lib/landing";
+import { metricasDaLinha, textoWhatsAppDaLinha, urlCurta, urlWhatsApp } from "../../lib/compartilhar-texto.js";
 import type { LinhaLanding } from "../../lib/landing";
 
 export const getStaticPaths = (() => {
@@ -20,9 +34,39 @@ export const getStaticPaths = (() => {
 }) satisfies GetStaticPaths;
 
 const { linha } = Astro.props as { linha: LinhaLanding };
-const { dados, cidade, rankings } = lerLanding();
+const { dados, rankings } = lerLanding();
 const meta = metaDaLinha(linha, dados!.periodos);
 const sistema = nomeDoSistema(linha.sistema);
+
+// Números do compartilhamento e do relatório: os mesmos dos cartões da página.
+const url = new URL(Astro.url.pathname, Astro.site).href;
+const posicoes = posicoesDaLinha(dados, rankings, linha.codigo);
+const frota = lerFrotaPorLinha().get(linha.codigo) ?? null;
+const base = {
+  nota: linha.nota,
+  posNota: posicoes.nota,
+  ar: linha.ar,
+  posAr: posicoes.ar,
+  km: linha.km,
+  posKm: posicoes.km,
+  intervalo: linha.intervalo,
+  posIntervalo: posicoes.intervalo,
+  frota,
+};
+const cartao = {
+  kicker: "Como está a linha",
+  titulo: linha.codigo,
+  subtitulo: linha.nome,
+  // Faixa de dados do cartão (como a de metadados do relatório): consórcio, data do dado e fonte.
+  meta: [
+    ...(linha.consorcio ? [{ rotulo: "Consórcio", valor: linha.consorcio }] : []),
+    dataDoDadoEmPartes(linha, dados!.periodos),
+    { rotulo: "Fonte", valor: "Prefeitura do Rio" },
+  ],
+  metricas: metricasDaLinha(base),
+  chamada: "Veja a sua linha no painel",
+};
+const whatsapp = urlWhatsApp(textoWhatsAppDaLinha({ ...base, codigo: linha.codigo, nome: linha.nome, url }));
 ---
 
 <Landing
@@ -30,10 +74,11 @@ const sistema = nomeDoSistema(linha.sistema);
   descricao={meta.descricao}
   imagem={meta.imagem}
   imagemAlt={`${meta.titulo} ${linha.nome ?? ""}. ${textoDataDoDado(linha, dados!.periodos)}.`}
+  semCalculo
 >
   <section class="lp-linha" aria-labelledby="linha-titulo">
     <nav class="lp-trilha" aria-label="Você está em">
-      <a href="/">Como está a sua linha?</a>
+      <a href="/">Início</a>
       <span aria-hidden="true">›</span>
       <span aria-current="page">Linha {linha.codigo}</span>
     </nav>
@@ -59,15 +104,25 @@ const sistema = nomeDoSistema(linha.sistema);
         {sistema && <span class="selo selo--contorno">{sistema}</span>}
         <span class="lp-linha__data">{textoDataDoDado(linha, dados!.periodos)}</span>
       </p>
+      <AcoesDaPagina
+        tipo="linha"
+        codigo={linha.codigo}
+        titulo={`Linha ${linha.codigo}`}
+        url={url}
+        urlCurta={urlCurta(url)}
+        whatsapp={whatsapp}
+        cartao={cartao}
+      >
+        <RelatorioLinha linha={linha} dados={dados!} posicoes={posicoes} frota={frota} url={url} />
+      </AcoesDaPagina>
     </div>
     <div class="lp-linha__outra">
-      <BuscaLinha client:idle rotulo="Ver outra linha" exemplo="Ver outra linha: número ou nome" />
+      <BuscaLinha client:idle rotulo="Ver outra linha" exemplo="Número ou nome" />
     </div>
   </section>
 
   <CartaoLinha linha={linha} dados={dados!} rankings={rankings} />
-  {cidade && <ResumoCidade cidade={cidade} semGrafico />}
   {rankings && <RankingsPassos rankings={rankings} criterios={dados!.criterios} linhaAtual={linha.codigo} />}
   <Convite />
-  <Fechamento />
+  <Fechamento semCalculo />
 </Landing>

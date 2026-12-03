@@ -8,15 +8,27 @@
 import Landing from "../layouts/Landing.astro";
 import HeroMapa from "../components/landing/HeroMapa.astro";
 import ResumoCidade from "../components/landing/ResumoCidade.astro";
+import AcoesDaPagina from "../components/landing/AcoesDaPagina.astro";
+import RelatorioGeral from "../components/relatorio/RelatorioGeral.astro";
 import RankingsPassos from "../components/landing/RankingsPassos.astro";
 import Convite from "../components/landing/Convite.astro";
 import Fechamento from "../components/landing/Fechamento.astro";
 import Rota from "../components/landing/Rota.astro";
-import { lerLanding, textoDataDoDado } from "../lib/landing";
+import { dataDoDadoEmPartes, lerLanding, textoDataDoDado } from "../lib/landing";
+import { metricasDaCidade, textoWhatsAppDaCidade, urlCurta, urlWhatsApp } from "../lib/compartilhar-texto.js";
 import { lerManifestoDosQuadros, quadrosIniciais } from "../lib/hero-mapa-manifesto";
 
 const { dados, cidade, rankings } = lerLanding();
 const data = textoDataDoDado(null, dados?.periodos ?? null);
+const url = new URL(Astro.url.pathname, Astro.site).href;
+const cartao = cidade && {
+  kicker: "Como andam os ônibus do",
+  titulo: "Rio",
+  subtitulo: `${cidade.total_de_linhas} linhas acompanhadas`,
+  meta: [dataDoDadoEmPartes(null, dados?.periodos ?? null), { rotulo: "Fonte", valor: "Prefeitura do Rio" }],
+  metricas: metricasDaCidade(cidade),
+  chamada: "Busque a sua linha no painel",
+};
 // 1º quadro do mapa do topo (a maior imagem da primeira dobra), pedido logo no <head>: um por
 // combinação de tema do aparelho e formato da tela, cada um com uma consulta de mídia exclusiva.
 const quadros = quadrosIniciais(lerManifestoDosQuadros());
@@ -45,7 +57,19 @@ const quadros = quadrosIniciais(lerManifestoDosQuadros());
   <Rota>
     {
       cidade ? (
-        <ResumoCidade cidade={cidade} />
+        <ResumoCidade cidade={cidade}>
+          <AcoesDaPagina
+            slot="acoes"
+            tipo="cidade"
+            titulo="Ônibus do Rio"
+            url={url}
+            urlCurta={urlCurta(url)}
+            whatsapp={urlWhatsApp(textoWhatsAppDaCidade({ ...cidade, url }))}
+            cartao={cartao!}
+          >
+            <RelatorioGeral cidade={cidade} dados={dados} rankings={rankings} url={url} />
+          </AcoesDaPagina>
+        </ResumoCidade>
       ) : (
         <section class="lp-secao" id="resumo">
           <h2 class="lp-secao__titulo">

@@ -77,8 +77,12 @@ Vai ao ar junto com o site, pelo mesmo fluxo de publicação; não tem senha nem
 - **Atualização:** as páginas e as imagens de compartilhamento são refeitas a cada publicação, com
   os dados do robô. Uma linha nova na lista ganha página sozinha; uma linha que sai da lista deixa
   de ter página (o link antigo cai na página "não encontrada").
-- **Logo do Diário do Rio:** salvar o arquivo em `site/public/parceiros/diario-do-rio.svg` (ou
-  `.png`) e publicar. Até lá, o rodapé mostra o nome do jornal num espaço reservado.
+- **Logo do Diário do Rio:** o arquivo enviado pelo jornal (PNG preto e vermelho, fundo transparente) está em
+  `site/public/parceiros/diario-do-rio.png` e aparece em dois lugares, sempre numa placa branca (as letras
+  pretas sumiriam no marinho): no rodapé do site (`components/landing/Rodape.astro`, estilo
+  `.lp-rodape__parceiro` em `landing.css`) e no rodapé do cartão de compartilhar (`lib/cartao-stories.js`).
+  Não recolorir nem mudar a proporção. Para trocar a logo, substituir o arquivo mantendo o nome (se vier em
+  outro formato, ajustar `Rodape.astro` e `PARCEIRO` em `lib/acoes.ts`).
 - **"Em construção" ou "sem dado" nos cartões:** a linha não atingiu a amostra mínima no período
   (regras em `/como-calculamos/`). O intervalo só usa os dias que o robô aceitou nas viagens
   válidas; enquanto houver dias retidos pela trava de volume, a janela do intervalo termina antes.
@@ -197,7 +201,7 @@ rodapé.
     o link) abre no botão "Mais sobre o ranking";
   - no celular, "10 melhores" e "10 piores" viram abas (as setas do teclado também trocam); no
     computador, ficam lado a lado.
-- **Fechamento:** "Receba mais sobre a sua linha" e "Quer ver mais?" são cartões translúcidos com
+- **Fechamento:** "Acompanhe os próximos painéis" (convite com o formulário de contato) e "Quer ver mais?" são cartões translúcidos com
   linha fina e um brilho suave (`.lp-destaque`); o segundo brilha um pouco mais, como fecho antes
   do rodapé.
 - **Rodapé** (`Rodape.astro`): mesma largura do conteúdo. No computador, marca e descrição à
@@ -235,7 +239,12 @@ rodapé.
   "Como está a sua linha?", uma pílula com uma frase que troca de cima para baixo sem parar (pedido
   do gabinete), a cada 2,4 s. Todas as frases começam com maiúscula. Com o mouse em cima ou o foco
   do teclado dentro, a troca espera (a WCAG 2.2.2 pede um jeito de pausar movimento que dura mais de
-  5 s). Com "reduzir movimento", fica a primeira frase, parada. A instrução "Digite o número ou o
+  5 s). Com "reduzir movimento", fica a primeira frase, parada. O traço ciano na frente da frase anima a
+  cada frase nova: o disparo vem do `onAnimationStart` da entrada da frase (o próprio `RotatingText`), então
+  traço e texto andam no mesmo ciclo. O traço cresce da esquerda (`scaleX` 0,15 → 1, opacidade 0,35 → 1) em
+  520 ms com um brilho ciano curto e, depois, uma faixa de luz discreta passa por ele enquanto a frase fica.
+  Só `transform` e `opacity`; a largura do traço é fixa (o texto não anda). Com "reduzir movimento", o traço
+  fica parado. A instrução "Digite o número ou o
   nome da sua linha de ônibus e veja" é o rótulo do campo de busca.
 - **Gráficos de barras** (`graficos/Barras.jsx`): por padrão, uma linha liga o topo das barras e
   marca o pico (maior valor) e o vale (menor valor acima de zero), com o número. Fica de fora nos
@@ -269,3 +278,181 @@ rodapé.
 - As cores dos gráficos são variáveis (`--g1` a `--g7`, `--g-outros`, `--g-alerta`… em `global.css`),
   mais claras no escuro. `viaTema()` em `graficos/comum.jsx` converte os hexadecimais antigos
   (`cor: "#2a6db5"`) na variável equivalente. Cor nova de gráfico entra como variável, nos dois modos.
+
+## Identidade visual do site (Notas Técnicas, dez/2026)
+
+- **O que vale:** a landing e o painel seguem, de forma sutil, a identidade das Notas Técnicas do gabinete, a
+  mesma do relatório executivo e do cartão de compartilhar. A estrutura das páginas, os componentes e as cores
+  dos gráficos (`graficos/comum.jsx`) não mudaram.
+- **Fontes:** Source Sans 3 (`@fontsource/source-sans-3`, pesos 400 a 700) no texto; Archivo condensada (peso
+  900, caixa alta) no título de cada página, nos títulos das seções e nos números grandes (`--fonte-titulo`; o
+  bloco "Títulos no padrão das Notas Técnicas" de `global.css` reúne as regras). A Archivo do site é um recorte
+  fixo de 14 KB (`site/src/fontes/archivo-condensada-900.woff2`, com a licença OFL ao lado; como refazer em
+  `site/src/fontes/LEIA-ME.md`); a Archivo variável completa (90 KB) só carrega na landing, para o relatório e o
+  cartão. **A Poppins fica só no nome "Painel de Transportes do Rio" da barra do topo** (`--fonte-marca`; na
+  landing, `.lp-topo__nome`, peso 600; no painel, `.marca__titulo`, peso 700, caixa mista, como era antes da
+  rodada de identidade): pedido do gabinete em 03/12/2026, "exatamente como era exibido antes". Só os recortes
+  latinos desses dois pesos (8 KB cada) são carregados, cada um pelo seu layout (`Landing.astro` e `Base.astro`).
+  Nenhum outro texto usa a Poppins.
+- **Tamanho do texto:** a Source Sans 3 tem letras mais baixas que a Poppins; `font-size-adjust: 0.53`
+  (`--ajuste-fonte`, no `body`) mantém a altura das letras de antes sem mexer em cada tamanho. O relatório
+  (`.nt-pagina`) desliga o ajuste porque é medido em pontos. Num navegador antigo, sem esse recurso, o texto
+  aparece cerca de 9% menor, sem quebrar nada.
+- **Cores** (variáveis no começo de `global.css`): `--azul` `#005A91` nos títulos das seções (no modo claro), no
+  cabeçalho das tabelas e no nome da linha; `--ciano` `#00BCE8` só em fios e detalhes (fio sob os títulos das
+  seções, faixa no alto dos cartões de números, barra das chamadas, borda do rodapé), nunca em texto sobre
+  branco; `--amarelo` `#FFDA00` sobre fundo azul ou marinho (rótulos do rodapé da landing, botões dos cartões
+  finais) e, **no modo escuro**, também nos títulos das seções, no "Visão geral" da lateral e nos ícones do menu,
+  da busca e da visão geral (ver "Menos azul" abaixo). O marinho `#0E2C4F` continua nos números e nos títulos de página. No escuro, o azul vira
+  azul-claro (`#9ECBF7` no painel, `#8DBDF2` na landing) e o ciano e o amarelo não mudam.
+- **Menos azul, mais ritmo (rodada de 03/12/2026, com os ajustes do mesmo dia):** para quebrar o excesso de azul
+  sem perder a identidade nem a leitura dos dados. Três variáveis novas em `global.css` (valor do claro em `:root`,
+  do escuro no bloco `:root[data-theme="dark"]`):
+  `--titulo-secao` (claro: `--azul`; escuro: `--amarelo`), `--ambar` (texto; claro `#8A5F00`, escuro `--amarelo`) e
+  `--ambar-icone` (ícones; claro `#B07A00`, escuro `--amarelo`). O âmbar existe porque o amarelo puro não tem
+  contraste sobre fundo claro. Contraste medido: texto âmbar 4,9 a 5,65:1 sobre as superfícies claras do painel
+  (lateral, tela, cartão, realce); ícones 3,3 a 3,7:1 (mínimo 3:1 para ícones); amarelo sobre as telas escuras
+  8,9 a 13,8:1.
+  - *Títulos:* `.lp-secao__titulo` (landing: "Como andam os ônibus do Rio", "As melhores e as piores linhas")
+    e `.conteudo h2[id]` (painel: "O que dá para ver", "Nota das linhas…", "Situação dos dados"…) usam
+    `--titulo-secao`. Dentro dos cartões azuis finais (`.lp-destaque`) os títulos continuam brancos. O rótulo das
+    chamadas (`.chamada__rotulo`, ex.: "COMO FUNCIONA") voltou ao azul de antes.
+  - *"Visão geral":* é o título da página na lateral (`.guia__titulo`, mostra o nome da aba aberta) e usa
+    `--titulo-secao` (azul no claro, amarelo no escuro). É a única peça da lateral que mudou de cor: as abas e os
+    links do rodapé da lateral voltaram ao cinza de antes (azul ao passar o mouse).
+  - *Ícones* em `--ambar-icone`: menu suspenso do topo (`.nav__icone`), resultados da busca (`.busca__icone`),
+    cartões da página inicial do painel e, só no modo claro, o "i" das chamadas. Não mudaram: os ícones da lateral
+    (cinza), o "i" das chamadas no modo escuro (azul de sempre) e os ícones dentro de botões e controles (tema,
+    lateral, "Ver dados", "Baixar CSV").
+  - *Botões "Compartilhar" e "Relatório executivo"* (`acoes.css`, classes `acoes__botao--compartilhar` e
+    `acoes__botao--relatorio` em `AcoesDaPagina.astro`): **brancos em repouso**, nos dois modos (`#FFF` no claro,
+    com um fio marinho de 1px; `#F3F6FB` no escuro), e só mudam de cor ao passar o mouse ou receber o foco do
+    teclado: "Compartilhar" vira amarelo (degradê `#FFE560` a `#F5C800`, texto marinho, 11:1) e "Relatório
+    executivo" vira azul (`#0B73B4` a `#00629F`, texto branco, 5:1 ou mais). A cor entra por uma camada `::after`
+    que aparece aos poucos por cima do branco; o fundo branco é repetido no `:hover` para a regra geral de botão
+    (que pinta de azul-pastel) nunca aparecer por baixo. **Sem anel nem borda grossa**: só a cor, uma sombra suave e
+    o movimento. Animação (só em `@media (prefers-reduced-motion: no-preference)`): o botão sobe e cresce com
+    mola, uma faixa de luz atravessa (`acoes-feixe`, mais fraca no azul para o texto branco continuar legível), o
+    ícone gira; ao clicar, afunda. O foco do teclado mostra a mesma cor e um contorno de 2px (acessibilidade; não
+    aparece depois de um clique com o mouse). Com "reduzir movimento" só a cor muda, na hora.
+  - *Botões do cartão de abertura do painel, modo escuro* ("Ver a nota das linhas" e "De onde vêm os dados";
+    `global.css`, junto de `.destaque-pixel__acoes`): continuam brancos e viram amarelo (`--amarelo`, texto marinho
+    11:1) ao passar o mouse ou receber o foco, com uma animação curta: a cor entra em 0,28 s e o botão sobe 1px com
+    um leve elástico (o movimento só vale sem "reduzir movimento"). Os outros botões do painel mantêm o hover de antes.
+  - *Gráfico "A que horas mais gente embarca nos ônibus da cidade"* (landing, só no escuro; também na página da
+    linha, que usa o mesmo gráfico): as barras ficam ciano. É uma troca de escopo (`--g1: var(--ciano)` em
+    `.lp-resumo__grafico` e `.bloco--movimento`, em `landing.css`), a paleta de `graficos/comum.jsx` não mudou;
+    a linha-guia ganhou um contorno escuro fino (`.grafico__guia`) para o branco não se perder sobre as barras.
+    Para desfazer, apagar essas duas regras.
+  - *Cartões finais* ("Acompanhe os próximos painéis" e "Quer ver mais?", classe `.lp-destaque`): **vidro azul
+    translúcido**, com degradê lento e **Border Glow** (`landing.css`, bloco "convite e encerramento").
+    - *Vidro:* o degradê de base é semitransparente (`--destaque-vidro` é a opacidade: 0,95 no claro e 0,52 no
+      escuro; as três cores são `--destaque-a/b/c`) e leva `backdrop-filter: blur(12px) saturate(160%)`, então a
+      página e a grade do cursor aparecem de leve por trás. No claro a opacidade é bem maior, porque o fundo é
+      branco e o texto branco precisa de contraste (com 0,93 o texto pequeno do convite ficava em 4,4:1, abaixo do
+      mínimo). Com `prefers-reduced-transparency: reduce` o vidro volta a ser sólido.
+    - *Degradê em movimento:* duas manchas desfocadas (ciano e azul) dentro de `.lp-destaque__fundo`, que andam
+      com `transform` (ciclos de 21 s e 27 s, só sem "reduzir movimento").
+    - *Border Glow* (`.lp-destaque__borda`): um fio ciano de 1,5px em volta do cartão, com os cantos mais acesos e
+      um halo suave; perto do cursor a borda acende (círculo de luz de 230px, halo maior e um véu ciano de no
+      máximo 12% por dentro). É o mesmo "borderGlow" do Spotlight Card dos gráficos, feito sem React:
+      `site/src/lib/borda-luz.js` escreve `--glow-x`, `--glow-y` e `--glow-forca` (0 a 1) no cartão; a luz aparece a
+      até 110px da borda e cai com o quadrado da distância; só mouse e caneta; o foco do teclado leva a luz para o
+      campo ou botão focado. Sem JavaScript ou no toque ficam só o fio e o halo, parados. Com "reduzir movimento"
+      a luz segue o cursor na hora, sem suavização. Testes da matemática: `site/tests/borda-luz.test.mjs`.
+    - *Texto:* títulos e textos brancos (`--destaque-texto`), botão principal amarelo, botão secundário em vidro
+      marinho, campo branco. **Se mudar as cores, a opacidade ou o brilho das manchas, medir de novo o contraste:** o pior caso
+      (texto pequeno sobre a parte mais clara) foi medido sobre o fundo real da página (a captura inclui o que
+      aparece através do vidro), pausando a animação em 25 posições, em duas larguras e nos dois temas:
+      o pior ponto de cada configuração ficou em 5,1:1 (claro, 1440px), 6,9:1 (claro, 390px), 7,0:1 (escuro,
+      1440px) e 10,7:1 (escuro, 390px). Somando o véu do Border Glow no máximo (cursor exatamente sobre o ponto
+      mais claro), o mínimo geral é 4,6:1, ainda acima do mínimo AA de 4,5:1. No claro a margem é pequena de
+      propósito: é o preço de deixar o vidro translúcido sobre um fundo branco. O cartão não pode usar
+      `overflow: clip`: o marcador da rota (`.parada`) fica um pouco para fora da borda esquerda.
+- **Rótulos pequenos** (lateral, cabeçalho de tabela, chamadas): caixa alta, peso 700, espaçamento 0,12em.
+- **Número longo nos cartões:** diminui até caber no cartão (`--caracteres`, passado por `ilhas/Indicadores.jsx`,
+  com a unidade `cqi` em `global.css`); os curtos ficam no tamanho normal. Ex.: o subsídio apurado em reais na
+  aba Subsídio, que antes era cortado.
+- **Para voltar atrás:** trocar `--fonte`, `--fonte-titulo` e as cores no começo de `global.css`; a caixa alta dos
+  títulos (do painel e da landing) fica no bloco "Títulos no padrão das Notas Técnicas", logo abaixo. Para
+  voltar ao azul em tudo na rodada "Menos azul": em `global.css`, no bloco escuro do painel, trocar os valores
+  de `--titulo-secao`, `--ambar` e `--ambar-icone` por `var(--azul)` (ou o azul-claro do escuro) e, no `:root`,
+  igualar `--ambar` e `--ambar-icone` a `var(--azul)`. Os cartões finais voltam ao azul sólido com
+  `--destaque-vidro: 1` (em `.lp-destaque` e no bloco escuro); para tirar só o Border Glow, apagar os
+  `<span class="lp-destaque__borda">` de `Convite.astro` e `Fechamento.astro` e a chamada `ligarBordaLuz` de
+  `layouts/Landing.astro`.
+
+## Relatório executivo, compartilhamento e captação de contatos (dez/2026)
+
+- **Onde estão:** botões "Compartilhar" e "Relatório executivo" no alto de `/linha/<código>/` e no resumo da
+  cidade da página inicial (`site/src/components/landing/AcoesDaPagina.astro`, código em
+  `site/src/lib/acoes.ts`, estilos em `site/src/styles/acoes.css`). O visual dos dois botões (brancos, com
+  cor e animação só ao passar o mouse) está descrito em "Menos azul, mais ritmo", na seção "Identidade visual do site".
+- **Relatório (padrão das Notas Técnicas do mandato):** o desenho segue a "Nota Técnica: Taxa de Turismo no Rio
+  de Janeiro" (PDF de referência, dez/2026): página A4 com margem de 20 mm; capa azul com o selo em amarelo, o
+  título em caixa alta, o subtítulo e a marca do gabinete; faixa de 4 metadados (Referência, Situação, Autoria,
+  Data); seções numeradas (01, 02…) com fio ciano, a primeira sendo o "Sumário executivo"; faixa de números
+  grandes; listas numeradas e com marcador quadrado; tabelas com cabeçalho azul e linhas alternadas; quadros de
+  destaque (claro e escuro); cabeçalho corrente a partir da página 2 e rodapé institucional com o número em
+  todas as páginas. O conteúdo é montado no build com os números da página (`components/relatorio/`: `Nt*.astro`
+  são as peças do documento; `RelatorioLinha.astro` e `RelatorioGeral.astro` montam cada relatório; os textos
+  ficam em `lib/relatorio-textos.js`, com testes em `tests/relatorio.test.mjs`). A folha é branca e de cor fixa
+  (igual nos dois temas). A quebra de página é feita no navegador, na hora de abrir (`lib/relatorio-paginas.ts`):
+  parágrafos, números, quadros e linhas de tabela não se partem; títulos ficam junto do que vem depois; tabela
+  que não cabe no resto da folha vai inteira para a seguinte (se for maior que uma folha, divide por linha e
+  repete o cabeçalho); lista não deixa uma linha sozinha na folha seguinte. "Salvar em PDF" imprime uma cópia das
+  folhas (`@media print`, `@page` A4 sem margem, `print-color-adjust: exact`); o navegador oferece "Salvar como
+  PDF". A data de emissão é a do dia em que a pessoa abre o relatório.
+- **Fontes do relatório:** o PDF de referência usa Tusker Grotesk (títulos) e Myriad Pro (texto), que são
+  fontes pagas e não podem ir para um repositório e um site públicos. Entram as equivalentes abertas mais
+  próximas, medidas contra o PDF: **Archivo** (variável, peso 900, largura 76 a 82%) nos títulos e números, e
+  **Source Sans 3** (400 e 700) no texto (as larguras de texto batem com as da Myriad Pro). Se o gabinete tiver a
+  licença das originais, basta trocar as duas famílias em `styles/relatorio.css` (`--nt-titulo` e `font-family`
+  de `.nt-pagina`) e ajustar o `font-stretch`.
+- **Texto do WhatsApp:** só letras do português, números e pontuação comum (`textoSeguro` em
+  `lib/compartilhar-texto.js`): sem emoji, marcador "•", travessão, sinal de menos tipográfico (−), espaço sem
+  quebra nem caracteres invisíveis, que em alguns aparelhos chegam como um quadrado ou "?" no meio da mensagem.
+  Os itens da lista usam "- ". A URL leva o texto todo em UTF-8 (`encodeURIComponent`). O teste "WhatsApp: sem
+  emoji…" confere o link decodificado.
+- **Cartão 1080×1920 (Stories e Status):** desenhado no navegador com Canvas (`lib/cartao-stories.js`), com o
+  QR Code da biblioteca `qrcode-generator` (carregada só quando a janela abre). Em celular com suporte, o
+  botão "Enviar imagem" usa o compartilhamento do aparelho (Web Share API com arquivo).
+- **Identidade do cartão:** segue, em escala menor, a do relatório (mesmas cores e fontes). De cima para baixo:
+  capa azul `#005A91` com o rótulo "PAINEL DE TRANSPORTES DO RIO" e o nome da linha em amarelo `#FFDA00`, a logo
+  branca do Gabinete à direita, "COMO ESTÁ A LINHA" e o código em Archivo condensada, fio ciano `#00BCE8`; faixa
+  de dados (consórcio, "Dados até" e fonte), como a faixa de metadados do relatório; os quadros de números (fio
+  ciano no topo, como a faixa de números do relatório); embaixo, o QR Code, a chamada, o endereço, "Em parceria
+  com" + logo do Diário do Rio (placa branca) e a linha institucional do relatório. Fontes: Archivo variável
+  (`ctx.fontStretch = "condensed"`, a largura do título do relatório) e Source Sans 3, as mesmas importadas em
+  `layouts/Landing.astro`; num navegador sem `fontStretch` no canvas o texto sai na largura normal e a letra
+  encolhe até caber. A faixa de dados vem do campo `meta` do `cartao` montado em `pages/index.astro` e
+  `pages/linha/[codigo].astro` (a data vem de `dataDoDadoEmPartes`, em `lib/landing.ts`).
+- **Imagem do link (WhatsApp e redes):** `/linha/<código>.png`, `/compartilhar.png` (página inicial e lista de
+  linhas) e `/painel.png` (todas as páginas do painel, que antes iam sem imagem), 1200×630, geradas no build por
+  `lib/compartilhar.js` no padrão do cartão: capa azul com o rótulo em amarelo e a logo branca do Gabinete, título
+  em Archivo condensada e caixa alta (na linha: "COMO ESTÁ A LINHA", o código e o nome em amarelo), fio ciano, faixa
+  de dados (na linha: consórcio, nota da Prefeitura e "Dados até", de `faixaImagem` em `metaDaLinha`; nas outras:
+  "Dados até" e a fonte) e, embaixo, a placa branca com "Em parceria com" e a logo do Diário do Rio (sem o arquivo
+  da logo, a imagem sai sem a placa). As letras viram curvas a partir de `src/fontes/archivo-condensada-900.woff` e
+  da Source Sans 3 (`.woff`: a biblioteca não lê `.woff2` nem fonte variável).
+- **Frota da linha:** a frota cadastrada por linha **não existe** nos dados abertos da SMTR. O número mostrado é
+  a média de ônibus diferentes que fizeram viagens na linha por dia (`viagens/linhas.json`, coluna
+  `veiculos_dia`, a mesma da aba Subsídio). O texto da página diz isso. Se a SMTR passar a publicar a frota
+  por linha, trocar a fonte em `lerFrotaPorLinha` (`lib/landing.ts`).
+- **Posição da nota (IQT):** `posicaoDaNota` (`lib/landing.ts`) ordena as notas do último trimestre das linhas do
+  painel (empate na mesma posição, como nos rankings). Os rankings de tempo, quilometragem e ar vêm do
+  `rankings.json`.
+- **Captação de contatos (Fase 3):** depois de baixar, enviar, copiar ou abrir o WhatsApp, a janela mostra o
+  convite para acompanhar as atualizações do painel, os novos painéis e os outros levantamentos de dados do
+  mandato (**não** é aviso por linha: o formulário não pede nem guarda a linha); o mesmo formulário
+  (`FormularioContato.astro`, `lib/captacao.ts`) também está no bloco "Acompanhe os próximos painéis", no fim
+  da página inicial e da página da linha. Ele envia para `functions/api/contato.js`, que guarda só contato,
+  tipo, onde foi deixado (`linha`, `cidade` ou `pagina`), data e versão do consentimento no banco D1 `CONTATOS`. **Sem o banco ligado a função responde 503 e nada é guardado** (a tela avisa que não conseguiu).
+  Para ligar, uma vez: `npx wrangler d1 create painel-contatos`; no Pages, em Configurações → Funções →
+  Vínculos do D1, criar a variável `CONTATOS` apontando para esse banco; aplicar
+  `npx wrangler d1 execute painel-contatos --remote --file infra/contatos.sql`. Os contatos **nunca** vão para o
+  Git, o robô ou os artefatos do GitHub. O texto de consentimento (versão `2026-12-03-painel-rascunho-3`) e o e-mail de
+  exclusão (LGPD) precisam da revisão da assessoria jurídica antes de publicar.
+- **Modo escuro das tabelas:** o realce deslizante (`.realce`) usava `mix-blend-mode: multiply`, que some sobre
+  fundo escuro; no escuro agora usa modo normal com véu azul-claro (`global.css`). Conferido: todas as
+  transições e animações das tabelas têm o mesmo valor calculado nos dois temas.

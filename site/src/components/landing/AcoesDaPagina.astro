@@ -1,0 +1,153 @@
+---
+// Duas ações no alto da página da linha (e no resumo da cidade da página inicial):
+// 1. "Relatório executivo": abre uma folha em fundo branco (conteúdo do slot, montado pelo servidor
+//    com os mesmos números da página) e o botão "Salvar em PDF" imprime só essa folha
+//    (@media print em acoes.css; o navegador oferece "Salvar como PDF").
+// 2. "Compartilhar": abre uma janela com a prévia do cartão vertical (1080×1920, com QR Code) para
+//    Stories e Status, o botão do WhatsApp com texto pronto e "Copiar link". Logo depois de baixar,
+//    compartilhar ou copiar, a mesma janela passa para o convite de acompanhar as atualizações do
+//    painel e os novos painéis do mandato (nada de aviso por linha), que se fecha sem custo ("Agora
+//    não"). Quem recebe os contatos é a função /api/contato (Fase 3).
+// Os números chegam prontos de quem usa o componente; o código dos botões fica em lib/acoes.ts.
+import { HugeiconsIcon } from "@hugeicons/react";
+import {
+  Cancel01Icon,
+  Copy01Icon,
+  DashboardSquare01Icon,
+  Download04Icon,
+  File02Icon,
+  PrinterIcon,
+  Share08Icon,
+  Tick02Icon,
+  WhatsappIcon,
+} from "@hugeicons/core-free-icons";
+import FormularioContato from "./FormularioContato.astro";
+import type { Metrica } from "../../lib/compartilhar-texto";
+
+interface Props {
+  /** "linha" ou "cidade": muda os textos do compartilhamento (o convite é o mesmo). */
+  tipo: "linha" | "cidade";
+  /** Código da linha (só em tipo "linha"). */
+  codigo?: string;
+  /** Título curto do relatório e do arquivo, ex.: "Linha 249". */
+  titulo: string;
+  url: string;
+  urlCurta: string;
+  whatsapp: string;
+  cartao: {
+    kicker: string;
+    titulo: string;
+    subtitulo: string | null;
+    /** Faixa de dados do cartão: rótulo e valor (consórcio, data do dado, fonte). */
+    meta: { rotulo: string; valor: string }[];
+    metricas: Metrica[];
+    chamada: string;
+  };
+}
+const { tipo, codigo, titulo, url, urlCurta, whatsapp, cartao } = Astro.props;
+const dados = JSON.stringify({ tipo, codigo: codigo ?? null, titulo, url, urlCurta, whatsapp, cartao }).replace(/</g, "\\u003c");
+const ehLinha = tipo === "linha";
+---
+
+<div class="acoes" data-acoes>
+  <!-- Os dois botões do alto: brancos em repouso, só mudam de cor ao passar o mouse (amarelo e azul forte) e têm
+       microinterações próprias (acoes.css, "Compartilhar" e "Relatório executivo"); os botões dentro das janelas
+       seguem o botão comum. -->
+  <button type="button" class="botao acoes__botao acoes__botao--compartilhar" data-compartilhar-abrir hidden>
+    <HugeiconsIcon icon={Share08Icon} size={18} strokeWidth={1.8} aria-hidden="true" />
+    Compartilhar
+  </button>
+  <button type="button" class="botao acoes__botao acoes__botao--relatorio" data-relatorio-abrir hidden>
+    <HugeiconsIcon icon={File02Icon} size={18} strokeWidth={1.8} aria-hidden="true" />
+    Relatório executivo
+  </button>
+</div>
+
+<script type="application/json" data-acoes-dados set:html={dados} />
+
+<template data-relatorio-modelo>
+  <slot />
+</template>
+
+<dialog class="dialogo dialogo--relatorio" data-relatorio aria-label={`Relatório executivo: ${titulo}`}>
+  <div class="relatorio-barra">
+    <p class="relatorio-barra__titulo"><span class="relatorio-barra__longo">Relatório executivo · </span>{titulo}</p>
+    <div class="relatorio-barra__acoes">
+      <button type="button" class="botao acoes__botao" data-relatorio-imprimir>
+        <HugeiconsIcon icon={PrinterIcon} size={18} strokeWidth={1.8} aria-hidden="true" />
+        Salvar em PDF
+      </button>
+      <button type="button" class="dialogo__fechar" data-fechar aria-label="Fechar o relatório">
+        <HugeiconsIcon icon={Cancel01Icon} size={20} strokeWidth={1.8} aria-hidden="true" />
+      </button>
+    </div>
+  </div>
+  <div class="relatorio-rolagem">
+    <div class="relatorio-folha" data-relatorio-folha></div>
+  </div>
+</dialog>
+
+<dialog class="dialogo dialogo--compartilhar" data-compartilhar aria-labelledby="compartilhar-titulo">
+  <div class="dialogo__caixa">
+    <header class="dialogo__cabeca">
+      <h2 class="dialogo__titulo" id="compartilhar-titulo">
+        {ehLinha ? `Compartilhar a linha ${codigo}` : "Compartilhar o resumo da cidade"}
+      </h2>
+      <button type="button" class="dialogo__fechar" data-fechar aria-label="Fechar">
+        <HugeiconsIcon icon={Cancel01Icon} size={20} strokeWidth={1.8} aria-hidden="true" />
+      </button>
+    </header>
+
+    <section class="compartilhar__passo" data-passo="cartao">
+      <p class="dialogo__texto">
+        Imagem vertical para Stories e Status do WhatsApp, com os números e um QR Code que abre
+        {ehLinha ? " esta linha" : " o painel"}.
+      </p>
+      <div class="compartilhar__previa">
+        <canvas data-canvas role="img" aria-label={`Prévia do cartão: ${titulo}`}></canvas>
+        <span class="compartilhar__carregando" data-carregando>Montando a imagem…</span>
+      </div>
+      <div class="compartilhar__botoes">
+        <button type="button" class="botao acoes__botao" data-acao="baixar">
+          <HugeiconsIcon icon={Download04Icon} size={18} strokeWidth={1.8} aria-hidden="true" />
+          Baixar imagem
+        </button>
+        <button type="button" class="botao acoes__botao" data-acao="enviar" hidden>
+          <HugeiconsIcon icon={Share08Icon} size={18} strokeWidth={1.8} aria-hidden="true" />
+          Enviar imagem
+        </button>
+        <a class="botao acoes__botao acoes__botao--whatsapp" data-acao="whatsapp" href={whatsapp} target="_blank" rel="noopener noreferrer">
+          <HugeiconsIcon icon={WhatsappIcon} size={18} strokeWidth={1.8} aria-hidden="true" />
+          Enviar no WhatsApp
+        </a>
+        <button type="button" class="botao botao--claro acoes__botao" data-acao="copiar">
+          <HugeiconsIcon icon={Copy01Icon} size={18} strokeWidth={1.8} aria-hidden="true" />
+          <span data-copiar-texto>Copiar link</span>
+        </button>
+      </div>
+      <p class="compartilhar__aviso" role="status" aria-live="polite" data-aviso></p>
+    </section>
+
+    <section class="compartilhar__passo compartilhar__passo--contato" data-passo="contato" hidden>
+      <p class="compartilhar__feito">
+        <HugeiconsIcon icon={Tick02Icon} size={18} strokeWidth={2} aria-hidden="true" />
+        <span data-feito>Pronto!</span>
+      </p>
+      <h3 class="compartilhar__contato-titulo">
+        <HugeiconsIcon icon={DashboardSquare01Icon} size={20} strokeWidth={1.8} aria-hidden="true" />
+        Acompanhe os próximos painéis
+      </h3>
+      <p class="dialogo__texto">
+        Deixe seu contato para receber atualizações deste painel e novos levantamentos de dados do mandato.
+        Opcional.
+      </p>
+      <FormularioContato origem={tipo} dispensavel />
+    </section>
+  </div>
+</dialog>
+
+<script>
+  import { ligarAcoes } from "../../lib/acoes";
+
+  ligarAcoes();
+</script>

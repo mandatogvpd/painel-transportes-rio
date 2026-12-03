@@ -3,12 +3,8 @@
 // Cada linha leva ao cartão da linha; ao passar o mouse (ou focar), a linha ganha destaque, a barra
 // dela se acende e as outras recuam, e uma dica mostra o nome completo e o consórcio (src/lib/dicas.ts).
 // As barras crescem quando a lista chega na tela (data-barras, src/lib/landing-rankings.ts).
-// No celular, o cartão "Critério" some e, abaixo da lista, "Ver como calculamos" abre uma dica com o
-// critério (slot "criterio"), sem sair da página; ela fecha ao tocar fora, no gatilho ou com Esc.
 // No celular, as duas listas de um ranking viram abas (RankingsPassos.astro): o id e o painel de aba
 // ficam aqui.
-import { HugeiconsIcon } from "@hugeicons/react";
-import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
 import { valorDoRanking } from "../../lib/landing-comum.js";
 import type { ChaveRanking } from "../../lib/landing";
 import type { LinhaRanking } from "../../lib/landing-comum.js";
@@ -61,23 +57,4 @@ const nomeDaLinha = (l: LinhaRanking) => [l[2], l[3]].filter(Boolean).join(" · 
     }
   </ol>
   <slot />
-  {
-    Astro.slots.has("criterio") && (
-      <div class="criterio-movel" data-criterio>
-        <button
-          type="button"
-          class="bloco__link criterio-movel__gatilho"
-          aria-expanded="false"
-          aria-controls={`criterio-${chave}-${lado}`}
-          data-criterio-gatilho
-        >
-          Ver como calculamos
-          <HugeiconsIcon icon={ArrowRight01Icon} size={15} strokeWidth={2} aria-hidden="true" />
-        </button>
-        <div class="dica dica--criterio" id={`criterio-${chave}-${lado}`} data-criterio-dica hidden>
-          <slot name="criterio" />
-        </div>
-      </div>
-    )
-  }
 </section>

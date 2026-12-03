@@ -1,0 +1,30 @@
+---
+// Faixa de números grandes (como a da 1ª página da Nota Técnica): valor em destaque e legenda curta embaixo;
+// a posição no ranking, quando há, vem numa terceira linha em negrito azul. Até 3 por linha (2 por linha quando
+// são 4): cada quadro ocupa a parte certa da grade de 6 colunas, então a última linha sempre fecha a largura.
+interface Kpi {
+  valor: string;
+  legenda: string;
+  posicao?: string | null;
+}
+interface Props {
+  itens: Kpi[];
+}
+const { itens } = Astro.props;
+const porLinha = itens.length === 4 ? 2 : 3;
+const linhas: Kpi[][] = [];
+for (let i = 0; i < itens.length; i += porLinha) linhas.push(itens.slice(i, i + porLinha));
+---
+<div class="nt-kpis" data-bloco>
+  {
+    linhas.flatMap((linha) =>
+      linha.map((k) => (
+        <div class="nt-kpi" style={`--span: ${6 / linha.length}`}>
+          <p class="nt-kpi__valor">{k.valor}</p>
+          <p class="nt-kpi__legenda">{k.legenda}</p>
+          {k.posicao && <p class="nt-kpi__posicao">{k.posicao}</p>}
+        </div>
+      )),
+    )
+  }
+</div>

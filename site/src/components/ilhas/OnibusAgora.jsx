@@ -33,8 +33,7 @@ function Programado({ planejado }) {
   );
   return (
     <p className="agora__programado">
-      Saídas programadas pela Prefeitura para esta faixa horária, no quadro de {rotulo}: {partes.join('; ')}.
-      Em feriado vale o quadro de domingo.
+      Saídas programadas agora (quadro de {rotulo}): {partes.join('; ')}. Feriado segue o quadro de domingo.
     </p>
   );
 }
@@ -76,7 +75,7 @@ export default function OnibusAgora({ linha, planejado = null }) {
       {situacao === 'carregando' ? (
         <p className="agora__carregando">
           <span className="agora__pulso" aria-hidden="true" />
-          Consultando o GPS da Prefeitura…
+          Consultando o GPS…
         </p>
       ) : ok ? (
         <>
@@ -107,11 +106,11 @@ export default function OnibusAgora({ linha, planejado = null }) {
           <HugeiconsIcon icon={GpsSignal01Icon} size={15} strokeWidth={1.8} aria-hidden="true" />
           <span>
             {estado.dado_mais_recente
-              ? `Dado mais recente às ${horaRio(estado.dado_mais_recente)} (horário do Rio)`
+              ? `Dado das ${horaRio(estado.dado_mais_recente)} (horário do Rio)`
               : estado.consultado_em
                 ? `Consulta às ${horaRio(estado.consultado_em)} (horário do Rio)`
                 : 'Sem horário de dado'}
-            {' · '}GPS da Prefeitura do Rio
+            {' · '}GPS da Prefeitura
           </span>
         </p>
       )}
@@ -123,7 +122,7 @@ export default function OnibusAgora({ linha, planejado = null }) {
           <HugeiconsIcon icon={RefreshIcon} size={15} strokeWidth={1.8} aria-hidden="true" />
           {carregando ? 'Consultando…' : liberado ? 'Atualizar' : 'Atualizar (em 30 s)'}
         </button>
-        <span className="agora__nota">GPS ligado não quer dizer que o ônibus está levando passageiros.</span>
+        <span className="agora__nota">GPS ligado não quer dizer que há passageiros.</span>
       </div>
     </div>
   );

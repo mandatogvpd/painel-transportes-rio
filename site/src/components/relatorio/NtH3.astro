@@ -1,0 +1,9 @@
+---
+// Subtítulo ("PONTOS POSITIVOS"), em caixa alta, com um complemento pequeno opcional. Fica junto do bloco seguinte.
+interface Props {
+  titulo: string;
+  complemento?: string | null;
+}
+const { titulo, complemento } = Astro.props;
+---
+<h3 class="nt-h3" data-bloco data-junto>{titulo}{complemento && <span class="nt-h3__sub">{complemento}</span>}</h3>

@@ -3,11 +3,15 @@
 // - barra do topo (largura toda) com o botão que recolhe a lateral, a marca, o menu e a busca;
 // - barra lateral recolhível com as abas do painel e, na aba atual, o índice "Nesta página";
 // - conteúdo em cartões, que cresce de forma fluida quando a lateral é recolhida.
-// Identidade do Gabinete: marinho, azul, ciano só em detalhes, Poppins.
-import "@fontsource/poppins/400.css";
-import "@fontsource/poppins/500.css";
-import "@fontsource/poppins/600.css";
-import "@fontsource/poppins/700.css";
+// Identidade do Gabinete, alinhada às Notas Técnicas: marinho, o azul e o ciano da Nota Técnica (ciano só
+// em detalhes), títulos em Archivo condensada (declarada em global.css) e texto em Source Sans 3.
+import "@fontsource/source-sans-3/400.css";
+import "@fontsource/source-sans-3/500.css";
+import "@fontsource/source-sans-3/600.css";
+import "@fontsource/source-sans-3/700.css";
+// Poppins (só os caracteres latinos, 700): é só o nome "Painel de Transportes do Rio" na barra do topo, que
+// voltou ao visual de antes da rodada de identidade (pedido do gabinete, 03/12/2026).
+import "@fontsource/poppins/latin-700.css";
 import "../styles/global.css";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Bus01Icon, Search01Icon, DatabaseIcon, SidebarLeftIcon, Moon02Icon, Sun03Icon } from "@hugeicons/core-free-icons";
@@ -36,6 +40,8 @@ const resumo =
   atual?.resumo ??
   "Dados abertos da Prefeitura do Rio sobre ônibus, BRT e vans, explicados para qualquer pessoa.";
 const canonico = new URL(Astro.url.pathname, Astro.site);
+// Imagem do link (WhatsApp e redes), no padrão do cartão de compartilhar: src/pages/painel.png.ts.
+const imagemDoLink = new URL("/painel.png", Astro.site);
 // Só o que a ilha do menu precisa (o ícone é escolhido lá dentro, pelo endereço).
 const gruposMenu = grupos.map((g) => ({
   titulo: g.titulo,
@@ -62,9 +68,16 @@ const irmas = ehInicio
     <meta name="theme-color" content="#0E2C4F" />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="pt_BR" />
+    <meta property="og:site_name" content={nomeSite} />
     <meta property="og:title" content={tituloCompleto} />
     <meta property="og:description" content={resumo} />
     <meta property="og:url" content={canonico} />
+    <meta property="og:image" content={imagemDoLink} />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Painel de Transportes do Rio, do Gabinete do Vereador Pedro Duarte." />
+    <meta name="twitter:card" content="summary_large_image" />
     <script is:inline>
       // Antes de desenhar: marca que há JavaScript e repõe a lateral recolhida, se foi a escolha
       // da pessoa da última vez (guardada só neste navegador).

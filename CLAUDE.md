@@ -89,8 +89,20 @@ O repositório continua público (decisão do gabinete em 01/12/2026: "estamos u
 ### Visual
 - O site segue `WEBSITE-REFERENCIAS.md` (padrão de painel: tela cinza-clara, cartões brancos com
   raio 24px e linha fina, botões e campos em pílula de 18px, barra lateral clara) e os componentes
-  de `COMPONENTES-REFERENCIAS.md` (React Bits e Animate UI), sempre com a identidade do Gabinete:
-  marinho `#0E2C4F`, azul `#1B4F8A`, ciano só em detalhes, Poppins.
+  de `COMPONENTES-REFERENCIAS.md` (React Bits e Animate UI), sempre com a identidade das Notas
+  Técnicas do Gabinete (decisão de 03/12/2026): azul `#005A91`, marinho `#0E2C4F`, ciano `#00BCE8`
+  só em fios e detalhes, amarelo `#FFDA00` sobre fundo azul ou marinho e, no modo escuro, nos títulos
+  das seções, no "Visão geral" da lateral e nos ícones do menu, da busca e da visão geral (no claro, o
+  âmbar `--ambar` e `--ambar-icone`, que têm contraste; o amarelo puro não vale sobre fundo claro). A
+  lateral (abas e links) e o "Como funciona" do painel escuro ficam nas cores de antes (cinza e azul);
+  os botões "Compartilhar" e "Relatório executivo" ficam brancos e só mudam de cor ao passar o mouse
+  (sem anel nem borda grossa); no painel escuro, os botões do cartão de abertura ficam brancos e viram
+  amarelo ao passar o mouse. Títulos e números grandes
+  em Archivo condensada, caixa alta (`--fonte-titulo`, arquivo em `site/src/fontes/`), e texto em
+  Source Sans 3. A Poppins fica só no nome "Painel de Transportes do Rio" da barra do topo
+  (`--fonte-marca`). Detalhes em `docs/OPERACAO.md` ("Identidade visual do site", inclusive os botões
+  do alto, os cartões finais em vidro translúcido com Border Glow e o gráfico em ciano).
+  Toda animação nova respeita `prefers-reduced-motion`.
 - Os componentes ficam em `site/src/components/rb/` (cópia do React Bits, com as adaptações
   comentadas no código) e rodam como ilhas React; tabelas e gráficos continuam em HTML estático.
 - As ilustrações prontas dos componentes que mostram números de exemplo **não** são usadas.
@@ -118,7 +130,7 @@ O repositório continua público (decisão do gabinete em 01/12/2026: "estamos u
   por isso, antes de enviar, sempre `git pull`.
 - Textos do site são rascunho até alguém do gabinete revisar.
 - Cores com significado (ex.: vermelho abaixo de 0,80) sempre acompanhadas de ícone ou texto.
-- Contraste mínimo WCAG AA; o ciano `#00B0F0` só em detalhes, nunca em texto sobre branco.
+- Contraste mínimo WCAG AA; o ciano `#00BCE8` só em detalhes, nunca em texto sobre branco.
 - A landing e o painel têm modo escuro: cor nova entra como variável em
   `site/src/styles/global.css` (ou `landing.css`, se for só da landing), com valor próprio no bloco
   `:root[data-theme="dark"]`, e precisa
@@ -143,11 +155,18 @@ O repositório continua público (decisão do gabinete em 01/12/2026: "estamos u
   do dado), `/linhas/` lista todas e `/como-calculamos/` explica as regras.
 - Logo do Gabinete: sempre pelo componente `site/src/components/marca/Logo.astro` (curvas geradas de
   `src/lib/marca.js`, conforme o brandbook). Nunca separar "pedro" e "duarte" nem colorir "duarte"
-  de ciano. A logo do Diário do Rio entra em `site/public/parceiros/diario-do-rio.svg` (ou `.png`).
+  de ciano. A logo do Diário do Rio (enviada pelo jornal, PNG preto e vermelho com fundo transparente) está em
+  `site/public/parceiros/diario-do-rio.png`: sempre sobre placa branca (rodapé do site e rodapé do cartão de
+  compartilhar), sem recolorir nem mudar a proporção.
 - Formulário de contatos (Fase 3), decisões de 01/12/2026: **não haverá envio de e-mails**, só a
   captação dos contatos (sem confirmação por e-mail); e-mail volta a ser opcional; o contato para
   pedidos de acesso e exclusão de dados (LGPD) é `equipemob.pd2026@gmail.com`, a confirmar pela
   assessoria jurídica.
+
+- Página da linha (`/linha/<código>/`): leitura rápida, **sem** a seção "Como andam os ônibus do Rio" e sem
+  nenhum "Como calculamos" (link, gatilho ou dica). "Compartilhar" e "Relatório executivo" ficam no alto
+  (ver `docs/OPERACAO.md`, "Relatório executivo, compartilhamento e captação de contatos"). A frota mostrada
+  é a média de ônibus que rodaram por dia, não a frota cadastrada (que não é publicada por linha).
 
 ### Segurança e publicação
 - Nunca peça, grave ou cole senhas, tokens ou chaves. O acesso ao Google Cloud é por federação

@@ -47,7 +47,7 @@ site/dist  → Cloudflare Pages
 | Custo | dry run antes de cada consulta; teto de 25 GB por consulta e 200 GB por execução | Mantém tudo dentro do 1 TB gratuito mensal do BigQuery |
 | Site | Astro, estático, sem servidor | Rápido, barato, fácil de manter; filtros pesados rodam no navegador |
 | Mapa (próxima fase) | MapLibre + hexágonos da própria SMTR + mapa base OpenFreeMap | Sem chave de API e sem custo |
-| Fonte e cores | Poppins (servida pelo próprio site) e a paleta do gabinete | Identidade do mandato sem depender de serviços externos |
+| Fonte e cores | Source Sans 3 (texto) e Archivo condensada (títulos e números), servidas pelo próprio site (a Poppins só no nome do painel da barra do topo), e as cores das Notas Técnicas do gabinete | Identidade do mandato sem depender de serviços externos |
 | Publicação | `publicar.json` + fluxo do modelo do Mandato GVPD | Padrão da equipe; tokens da Cloudflare ficam na organização |
 
 ## Fontes diárias e janelas de releitura
@@ -90,13 +90,14 @@ Formulário de contatos (Fase 3) ──► função ──► banco na Cloudflar
   `layouts/Landing.astro`) e respeita "reduzir movimento".
 - **Logo e imagens geradas no build:** `src/lib/marca.js` transforma a logo em curvas a partir da
   fonte Comfortaa (`@fontsource/comfortaa`, licença OFL) e serve `/marca/*.svg`, `/favicon.svg` e
-  `/apple-touch-icon.png`. `src/lib/compartilhar.js` monta as imagens 1200×630 com o texto em
-  curvas (Poppins) e as converte para PNG com `@resvg/resvg-js`, sem carregar as fontes do sistema
-  (com elas, cada imagem levava cerca de 2 s; sem elas, cerca de 30 ms).
+  `/apple-touch-icon.png`. `src/lib/compartilhar.js` monta as imagens 1200×630 (`/linha/<código>.png`,
+  `/compartilhar.png` e `/painel.png`) com o texto em curvas (Archivo condensada e Source Sans 3) e a
+  logo do Diário do Rio embutida, e as converte para PNG com `@resvg/resvg-js`, sem carregar as fontes
+  do sistema (com elas, cada imagem levava cerca de 2 s; sem elas, cerca de 30 ms).
 - **Ranking completo em CSV:** `/dados/landing/ranking-<critério>.csv`, gerado no build (separador
   `;`, como os outros CSV do painel).
-- **Logo do parceiro:** lugar reservado no rodapé; basta salvar o arquivo em
-  `site/public/parceiros/diario-do-rio.svg` (ou `.png`).
+- **Logo do parceiro:** `site/public/parceiros/diario-do-rio.png` (enviada pelo jornal em 03/12/2026), mostrada
+  numa placa branca no rodapé do site e no rodapé do cartão de compartilhar.
 
 - **Por que a camada de cache:** a API de GPS não libera chamada direta do navegador (CORS), e não
   podemos repassar cada leitor para a Prefeitura. A função consulta uma linha por vez (cerca de
@@ -139,7 +140,7 @@ Formulário de contatos (Fase 3) ──► função ──► banco na Cloudflar
   veículos da linha.
 - **Mapa:** MapLibre com mapa base OpenFreeMap (sem chave e sem custo), traçado da linha, pontos
   clicáveis e ônibus ao vivo atualizados a cada 30 a 60 s.
-- **Avisos:** o mesmo formulário da Fase 3, a partir da página da linha.
+- **Contatos:** o mesmo formulário da Fase 3 (acompanhar as atualizações do painel e os novos painéis do mandato; não há aviso por linha).
 - **O que falta:** (1) consulta de traçados e pontos por versão do GTFS, com o traçado
   simplificado para o celular; (2) confirmar com a SMTR que as posições podem ser exibidas no mapa
   (termos de uso da API); (3) decidir se haverá página por ponto; (4) uma lista dos pontos como

@@ -1,0 +1,41 @@
+---
+// Tabela do relatório: cabeçalho azul, linhas alternadas (a cor vem escrita em cada linha, para seguir certa
+// quando a tabela continua na outra página) e a 1ª coluna em negrito azul. Cada linha é um bloco da paginação
+// e o cabeçalho se repete na página seguinte.
+import NtPartes from "./NtPartes.astro";
+import type { Parte } from "../../lib/relatorio-textos";
+
+interface Coluna {
+  rotulo: string;
+  /** Largura da coluna, ex.: "30%". */
+  largura?: string;
+  /** Alinha à direita (números). */
+  dir?: boolean;
+}
+interface Props {
+  colunas: Coluna[];
+  linhas: (string | Parte[])[][];
+}
+const { colunas, linhas } = Astro.props;
+---
+<table class="nt-tabela" data-tabela>
+  <colgroup>
+    {colunas.map((c) => <col style={c.largura ? `width: ${c.largura}` : undefined} />)}
+  </colgroup>
+  <thead>
+    <tr>
+      {colunas.map((c) => <th scope="col" class={c.dir ? "nt-dir" : undefined}>{c.rotulo}</th>)}
+    </tr>
+  </thead>
+  <tbody>
+    {
+      linhas.map((l, i) => (
+        <tr class={i % 2 === 0 ? "nt-zebra" : undefined} data-bloco>
+          {l.map((cel, j) => (
+            <td class={colunas[j]?.dir ? "nt-dir" : undefined}>{typeof cel === "string" ? cel : <NtPartes partes={cel} />}</td>
+          ))}
+        </tr>
+      ))
+    }
+  </tbody>
+</table>

@@ -7,7 +7,7 @@ export default function CartaoR({ titulo, descricao, tabela, children, className
   return (
     <SpotlightCard
       theme="light"
-      spotlightColor="rgba(0, 176, 240, 0.5)"
+      spotlightColor="rgba(0, 188, 232, 0.5)"
       intensity={0.12}
       spotlightSize={320}
       borderGlow={0.7}

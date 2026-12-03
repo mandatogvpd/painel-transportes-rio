@@ -1,14 +1,40 @@
 /* Painel de Transportes do Rio: padrão de painel (dashboard) no estilo "papel e linhas finas"
-   (WEBSITE-REFERENCIAS.md) com a identidade do Gabinete do Vereador Pedro Duarte:
-   marinho, azul, ciano só em detalhes (sem contraste para texto sobre branco) e Poppins.
+   (WEBSITE-REFERENCIAS.md) com a identidade do Gabinete do Vereador Pedro Duarte, alinhada às Notas
+   Técnicas do gabinete (relatorio.css, decisão de 03/12/2026): marinho, o azul e o ciano da Nota Técnica
+   (ciano só em detalhes, sem contraste para texto sobre branco), títulos em Archivo condensada e caixa
+   alta, texto em Source Sans 3, rótulos pequenos em caixa alta e espaçados, fio ciano sob os títulos
+   das seções e no alto dos cartões de números.
    Raios: 24px em cartões, 18px (pílula) em botões, campos e selos, 10px em blocos internos. */
+
+/* Archivo condensada (peso 900, largura 78%): versão fixa da Archivo variável, só com os caracteres
+   latinos (14 KB em vez de 90 KB). Como foi gerada: src/fontes/LEIA-ME.md. */
+@font-face {
+  font-family: "Archivo Condensada";
+  font-style: normal;
+  font-weight: 900;
+  font-stretch: 78%;
+  font-display: swap;
+  src: url("../fontes/archivo-condensada-900.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
 
 :root {
   /* Identidade */
   --marinho: #0e2c4f;
-  --azul: #1b4f8a;
-  --ciano: #00b0f0;
+  --azul: #005a91; /* azul da Nota Técnica (capa, títulos, tabelas) */
+  --ciano: #00bce8; /* ciano da Nota Técnica (fios e detalhes) */
   --ciano-claro: #7fd4f5;
+  /* Amarelo do rótulo da capa da Nota Técnica: sobre fundo escuro (marinho, azul, modo escuro). Sobre branco
+     não tem contraste: no modo claro, os destaques em amarelo usam o âmbar logo abaixo. */
+  --amarelo: #ffda00;
+  /* Destaques em amarelo (rodada de 03/12/2026), para quebrar o excesso de azul. No escuro, o amarelo
+     luminoso da marca (10:1 ou mais sobre as telas escuras); no claro, âmbar fechado: --ambar para texto
+     (5:1 ou mais sobre as superfícies claras) e --ambar-icone, um pouco mais vivo, para ícones (3:1 ou mais).
+     --titulo-secao: título das seções (azul no claro, amarelo no escuro). */
+  --ambar: #8a5f00;
+  --ambar-icone: #b07a00;
+  --titulo-secao: var(--azul);
 
   /* Superfícies: tela → lateral → cartão */
   --tela: #f4f6f9;
@@ -61,7 +87,15 @@
   --aviso-borda: #b7791f;
   --aviso-tinta: #7a4f0e;
 
-  --fonte: "Poppins", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* Fontes das Notas Técnicas (abertas): Source Sans 3 no texto e Archivo condensada nos títulos e
+     números grandes. */
+  --fonte: "Source Sans 3", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  --fonte-titulo: "Archivo Condensada", "Archivo Variable", "Arial Narrow", "Segoe UI", system-ui, sans-serif;
+  /* Só o nome "Painel de Transportes do Rio" na barra do topo (voltou ao visual anterior, 03/12/2026). */
+  --fonte-marca: "Poppins", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* Source Sans 3 tem o "x" baixo (0,486 da letra): o navegador a aumenta até o "x" ter 0,53 da letra,
+     e os tamanhos do site (pensados para letras largas) continuam legíveis. */
+  --ajuste-fonte: 0.53;
   --raio-cartao: 24px;
   --raio-pilula: 18px;
   --raio-interno: 10px;
@@ -95,6 +129,7 @@ body {
   margin: 0;
   font-family: var(--fonte);
   font-size: 0.9375rem;
+  font-size-adjust: var(--ajuste-fonte);
   line-height: 1.6;
   color: var(--tinta);
   background: var(--tela);
@@ -110,23 +145,64 @@ h3 {
 
 h1 {
   font-size: clamp(1.75rem, 1.25rem + 1.6vw, 2.6rem);
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.1;
-  letter-spacing: -0.035em;
 }
 
 h2 {
   font-size: 1.375rem;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.25;
-  letter-spacing: -0.02em;
   margin-top: 2.5rem;
 }
 
 h3 {
   font-size: 1.05rem;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.33;
+}
+
+/* Títulos no padrão das Notas Técnicas: Archivo condensada, peso 900, caixa alta, sem espaço negativo
+   entre as letras. Vale para o título de cada página e os títulos das seções (no painel, os h2 com id,
+   que também formam o "Nesta página"); os títulos de cartões e gráficos continuam em Source Sans 3. */
+.titulo-pagina,
+.conteudo h2[id],
+.lp-pergunta__titulo,
+.lp-linha__titulo,
+.lp-secao__titulo,
+.passo__titulo {
+  font-family: var(--fonte-titulo);
+  font-weight: 900;
+  font-stretch: 78%;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+
+.titulo-pagina {
+  font-size: clamp(2rem, 1.35rem + 2vw, 3rem);
+  line-height: 1.02;
+}
+
+/* Seções do painel: título com o fio ciano embaixo, como nas seções da Nota Técnica. A cor vem de
+   --titulo-secao: azul no modo claro e amarelo no escuro (quebra o excesso de azul; 10:1 sobre a tela). */
+.conteudo h2[id] {
+  padding-bottom: 0.4rem;
+  font-size: 1.6rem;
+  line-height: 1.12;
+  color: var(--titulo-secao);
+  border-bottom: 1px solid var(--ciano);
+}
+
+/* Números grandes (indicadores, medidas das linhas): a mesma Archivo condensada, com algarismos de
+   largura fixa (a contagem animada não balança). */
+.indicador__valor,
+.medida strong,
+.agora__total strong {
+  font-family: var(--fonte-titulo);
+  font-weight: 900;
+  font-stretch: 78%;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
 }
 
 p,
@@ -285,8 +361,8 @@ html:not(.js) .split-parent {
   gap: 0.4rem;
   margin: 0 0 0.35rem 0.6rem;
   font-size: 0.68rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
+  font-weight: 700;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--cinza);
 }
@@ -315,6 +391,8 @@ html:not(.js) .split-parent {
   border-radius: 12px;
 }
 
+/* Ícones da lateral: cinza, e azuis ao passar o mouse (as cores de antes da rodada de 03/12/2026; os ícones
+   do menu do topo, da busca e da visão geral, esses sim, são âmbar no claro e amarelo no escuro). */
 .lateral__aba svg {
   flex-shrink: 0;
   color: var(--cinza);
@@ -328,7 +406,8 @@ html:not(.js) .split-parent {
   color: var(--azul);
 }
 
-/* Guia da página: grupo (cinza, pequeno), aba atual (azul, negrito) e as seções (cinza-escuro). */
+/* Guia da página: grupo (cinza, pequeno), aba atual (azul no claro, amarelo no escuro, negrito) e as seções
+   (cinza-escuro). O título da aba atual ("Visão geral" etc.) é a única peça da lateral em amarelo no escuro. */
 .guia {
   padding: 0 0.4rem 0.9rem;
   border-bottom: 1px solid var(--borda);
@@ -337,8 +416,8 @@ html:not(.js) .split-parent {
 .guia__grupo {
   margin: 0;
   font-size: 0.68rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
+  font-weight: 700;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--cinza);
 }
@@ -349,7 +428,7 @@ html:not(.js) .split-parent {
   font-weight: 700;
   line-height: 1.3;
   letter-spacing: -0.01em;
-  color: var(--azul);
+  color: var(--titulo-secao);
 }
 
 .indice {
@@ -488,16 +567,21 @@ html:not(.js) .split-parent {
 
 .marca__gabinete {
   font-size: 0.62rem;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.2;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--cinza);
   white-space: nowrap;
 }
 
+/* Nome do painel na barra do topo: o visual de antes da rodada de identidade (Poppins 700, caixa mista, o
+   mesmo tamanho e espaçamento), por pedido do gabinete em 03/12/2026. Só este texto usa a Poppins; o ajuste
+   de tamanho do corpo (feito para a Source Sans 3) fica desligado aqui. */
 .marca__titulo {
+  font-family: var(--fonte-marca);
   font-size: 1.02rem;
+  font-size-adjust: none;
   font-weight: 700;
   line-height: 1.2;
   letter-spacing: -0.02em;
@@ -701,8 +785,8 @@ html:not(.js) .barra-topo__tema {
   gap: 0.4rem;
   margin: 0 0 0.5rem 0.5rem;
   font-size: 0.7rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
+  font-weight: 700;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--cinza);
 }
@@ -734,7 +818,7 @@ html:not(.js) .barra-topo__tema {
 }
 
 .nav__aba[data-active] .nav__rotulo {
-  color: var(--azul);
+  color: var(--ambar);
 }
 
 .nav__icone {
@@ -743,7 +827,7 @@ html:not(.js) .barra-topo__tema {
   place-items: center;
   width: 36px;
   height: 36px;
-  color: var(--azul);
+  color: var(--ambar-icone);
   background: var(--papel);
   border: 1px solid var(--borda);
   border-radius: var(--raio-interno);
@@ -844,7 +928,7 @@ dialog.busca::backdrop {
   place-items: center;
   width: 32px;
   height: 32px;
-  color: var(--azul);
+  color: var(--ambar-icone);
   background: var(--campo);
   border-radius: var(--raio-interno);
 }
@@ -992,6 +1076,28 @@ dialog.busca::backdrop {
   box-shadow: var(--sombra);
 }
 
+/* Fio ciano à esquerda, como nos quadros de destaque da Nota Técnica (reto, sem encostar nos cantos
+   arredondados). */
+.chamada::before {
+  position: absolute;
+  top: 18px;
+  bottom: 18px;
+  left: 0;
+  width: 3px;
+  pointer-events: none;
+  content: "";
+  background: var(--ciano);
+  border-radius: 0 3px 3px 0;
+}
+
+.chamada--aviso::before {
+  background: var(--aviso-borda);
+}
+
+.chamada--alerta::before {
+  background: var(--alerta);
+}
+
 /* Entrada do cartão ao abrir a página: sobe e aparece (o texto dentro se revela em seguida). */
 @keyframes chamada-entra {
   from {
@@ -1091,15 +1197,21 @@ html:not(.js) .recolhivel__gatilho {
   transform: rotate(180deg);
 }
 
+/* Ícone da chamada: âmbar no modo claro. No escuro volta ao azul de sempre (o "Como funciona" do painel;
+   rodada de 03/12/2026). As chamadas de aviso e de alerta têm cor própria, logo abaixo. */
 .chamada__icone {
   flex-shrink: 0;
   display: grid;
   place-items: center;
   width: 36px;
   height: 36px;
-  color: var(--azul);
+  color: var(--ambar-icone);
   background: var(--campo);
   border-radius: var(--raio-interno);
+}
+
+:root[data-theme="dark"] .chamada--info .chamada__icone {
+  color: var(--azul);
 }
 
 .chamada__corpo {
@@ -1115,8 +1227,8 @@ html:not(.js) .recolhivel__gatilho {
   display: block;
   margin-bottom: 0.2rem;
   font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
+  font-weight: 700;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--azul);
 }
@@ -1176,16 +1288,30 @@ html:not(.js) .recolhivel__gatilho {
   justify-content: space-between;
   height: 100%;
   gap: 0.35rem;
+  container-type: inline-size; /* a largura do cartão é a referência do número (unidade cqi) */
 }
 
+/* Valor longo diminui até caber no cartão: cada caractere da Archivo condensada ocupa no máximo meia
+   altura de letra (--caracteres vem de Indicadores.jsx). Valor curto fica no tamanho normal. */
 .indicador__valor {
   display: block;
-  font-size: clamp(1.6rem, 1.2rem + 1.1vw, 2.1rem);
-  font-weight: 600;
-  line-height: 1.1;
-  letter-spacing: -0.03em;
+  font-size: clamp(1rem, 100cqi / (var(--caracteres, 1) * 0.5), clamp(1.85rem, 1.4rem + 1.2vw, 2.4rem));
+  line-height: 1.05;
   color: var(--marinho);
-  font-variant-numeric: tabular-nums;
+}
+
+/* Cartões de números (indicadores do painel, medidas da página da linha, números da cidade): fio ciano
+   no alto, como os quadros de números da Nota Técnica. O cartão corta o fio nos cantos arredondados. */
+.indicadores .magic-bento__card::before,
+.spotlight-card.bloco-luz::before,
+.numeros::before {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 3;
+  height: 3px;
+  pointer-events: none;
+  content: "";
+  background: var(--ciano);
 }
 
 /* Com JavaScript, o valor final do build fica invisível até a contagem começar (sem "piscar"). */
@@ -1260,7 +1386,7 @@ html:not(.js) .recolhivel__gatilho {
 /* Linha: faixa azul bem clara, filete ciano à esquerda e o brilho do Spotlight Card no cursor. */
 .realce--linha {
   background:
-    radial-gradient(280px circle at var(--mx, 50%) 50%, rgb(0 176 240 / 16%), transparent 72%),
+    radial-gradient(280px circle at var(--mx, 50%) 50%, rgb(0 188 232 / 16%), transparent 72%),
     rgb(27 79 138 / 4.5%);
   box-shadow: inset 3px 0 0 var(--ciano);
 }
@@ -1307,13 +1433,16 @@ td {
   border-bottom: 1px solid var(--borda);
 }
 
+/* Cabeçalho das tabelas: rótulo azul, em caixa alta e espaçado, com um fio azul embaixo (eco do
+   cabeçalho azul das tabelas da Nota Técnica, sem pesar na tela). */
 thead th {
   background: var(--lateral);
   font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.05em;
+  font-weight: 700;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--cinza);
+  color: var(--azul);
+  border-bottom: 2px solid var(--azul);
 }
 
 thead th:first-child {
@@ -1344,7 +1473,7 @@ tbody td:first-child {
 .tabela-densa thead th {
   padding-block: 0.7rem;
   font-size: 0.68rem;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.08em;
   line-height: 1.3;
   white-space: normal;
 }
@@ -1576,7 +1705,7 @@ td.num {
 .filtros select:focus {
   outline: none;
   border-color: var(--azul);
-  box-shadow: 0 0 0 3px rgb(0 176 240 / 22%);
+  box-shadow: 0 0 0 3px rgb(0 188 232 / 22%);
 }
 
 /* ------------------------------------------------------------------ lista suspensa (Select do Animate UI) */
@@ -1614,7 +1743,7 @@ select[data-substituido] {
 .seletor__gatilho[data-popup-open] {
   outline: none;
   border-color: var(--azul);
-  box-shadow: 0 0 0 3px rgb(0 176 240 / 22%);
+  box-shadow: 0 0 0 3px rgb(0 188 232 / 22%);
 }
 
 .seletor__gatilho[data-disabled] {
@@ -1702,7 +1831,7 @@ select[data-substituido] {
   padding: 0 1rem;
   font: inherit;
   font-size: 0.875rem;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--branco);
   background: var(--marinho);
   border: 0;
@@ -2004,7 +2133,7 @@ details.bloco > .corpo {
 }
 
 .grafico__ponto:hover .grafico__alvo {
-  fill: rgb(0 176 240 / 7%);
+  fill: rgb(0 188 232 / 7%);
 }
 
 /* ------------------------------------------------------------------ gráficos (ilhas em components/graficos) */
@@ -2698,7 +2827,7 @@ abbr[data-dica] {
 .seletor-linhas__campo[data-aberto],
 .seletor-linhas__campo:focus-within {
   border-color: var(--azul);
-  box-shadow: 0 0 0 3px rgb(0 176 240 / 22%);
+  box-shadow: 0 0 0 3px rgb(0 188 232 / 22%);
 }
 
 .seletor-linhas__campo input {
@@ -2806,7 +2935,7 @@ abbr[data-dica] {
 
 .campo-busca:focus-within {
   border-color: var(--azul);
-  box-shadow: 0 0 0 3px rgb(0 176 240 / 22%);
+  box-shadow: 0 0 0 3px rgb(0 188 232 / 22%);
 }
 
 .campo-busca input {
@@ -3053,7 +3182,7 @@ abbr[data-dica] {
 .comparar__busca input:focus {
   outline: none;
   border-color: var(--azul);
-  box-shadow: 0 0 0 3px rgb(0 176 240 / 22%);
+  box-shadow: 0 0 0 3px rgb(0 188 232 / 22%);
 }
 
 .comparar__chips {
@@ -3295,8 +3424,8 @@ abbr[data-dica] {
 .ranking__detalhe-rotulo {
   margin: 0.25rem 0 0;
   font-size: 0.68rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
+  font-weight: 700;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--azul);
 }
@@ -3514,7 +3643,7 @@ a.ranking__item {
 }
 
 .abas-inicio .magic-bento__icon {
-  color: var(--azul);
+  color: var(--ambar-icone);
 }
 
 .destaque-pixel {
@@ -3580,10 +3709,11 @@ a.ranking__item {
 
 /* ------------------------------------------------------------------ rodapé */
 
+/* Rodapé com o fio ciano em cima, como o rodapé das páginas da Nota Técnica. */
 .rodape {
   margin-top: 3rem;
   padding-top: 1.25rem;
-  border-top: 1px solid var(--borda);
+  border-top: 1px solid var(--ciano);
   color: var(--cinza);
   font-size: 0.8rem;
 }
@@ -3774,6 +3904,9 @@ a.ranking__item {
   color-scheme: dark;
   --marinho: #eef3fa;
   --azul: #9ecbf7;
+  --ambar: var(--amarelo);
+  --ambar-icone: var(--amarelo);
+  --titulo-secao: var(--amarelo);
   --tela: #131c2b;
   --lateral: #162033;
   --papel: #1c2a3f;
@@ -3858,6 +3991,19 @@ a.ranking__item {
   --gradiente-marca: linear-gradient(90deg, var(--ciano-claro), var(--ciano) 45%, var(--azul));
 }
 
+/* Realce deslizante das tabelas (lib/realce.ts): no claro, as camadas tingem o fundo em modo
+   "multiplicar", que no escuro some (escuro × cor clara = escuro). No escuro, vão em modo normal com
+   um véu azul-claro translúcido: o mesmo deslize, a mesma mira de linha e coluna, o mesmo brilho no cursor. */
+:root[data-theme="dark"] .realce {
+  mix-blend-mode: normal;
+}
+
+:root[data-theme="dark"] .realce--linha {
+  background:
+    radial-gradient(280px circle at var(--mx, 50%) 50%, rgb(8 224 233 / 16%), transparent 72%),
+    rgb(158 203 247 / 8%);
+}
+
 /* Peças com fundo marinho ou azul: no escuro, fundo claro e texto escuro. */
 :root[data-theme="dark"] .botao,
 :root[data-theme="dark"] .selo--escuro {
@@ -3868,6 +4014,30 @@ a.ranking__item {
 :root[data-theme="dark"] .botao:hover {
   color: var(--tela);
   background: var(--azul);
+}
+
+/* Visão geral, modo escuro: "Ver a nota das linhas" e "De onde vêm os dados" continuam brancos e, ao passar o
+   mouse (ou receber o foco do teclado), viram amarelo com uma animação curta: a cor entra aos poucos e o botão
+   sobe 1px com um leve elástico. Texto marinho sobre o amarelo: 11:1 (rodada de 03/12/2026). */
+:root[data-theme="dark"] .destaque-pixel__acoes .botao {
+  transition:
+    background-color 0.28s ease,
+    color 0.28s ease,
+    box-shadow 0.28s ease,
+    transform 0.34s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+:root[data-theme="dark"] .destaque-pixel__acoes .botao:hover,
+:root[data-theme="dark"] .destaque-pixel__acoes .botao:focus-visible {
+  color: #0e2c4f;
+  background: var(--amarelo);
+  box-shadow: 0 8px 18px -10px rgb(255 218 0 / 55%);
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :root[data-theme="dark"] .destaque-pixel__acoes .botao:hover {
+    transform: translateY(-1px);
+  }
 }
 
 :root[data-theme="dark"] .pilula-escolha,

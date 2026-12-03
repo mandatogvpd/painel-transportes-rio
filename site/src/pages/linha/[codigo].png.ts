@@ -12,13 +12,7 @@ export const getStaticPaths = (() => {
 export const GET: APIRoute = ({ props }) => {
   const { linha } = props as { linha: LinhaLanding };
   const { dados } = lerLanding();
-  const { textoImagem } = metaDaLinha(linha, dados!.periodos);
-  const png = imagemLinha({
-    codigo: linha.codigo,
-    nome: linha.nome,
-    consorcio: linha.consorcio,
-    linhaNota: textoImagem.linhaNota,
-    linhaData: textoImagem.linhaData,
-  });
+  const { faixaImagem } = metaDaLinha(linha, dados!.periodos);
+  const png = imagemLinha({ codigo: linha.codigo, nome: linha.nome, faixa: faixaImagem });
   return new Response(png, { headers: { "Content-Type": "image/png" } });
 };

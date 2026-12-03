@@ -1,19 +1,29 @@
 ---
 // Encerramento: o caminho para o painel completo e para a explicação de cada número, num cartão de
-// destaque (o fecho da página antes do rodapé). Na página inicial, o título é o último marco do
+// destaque (o fecho da página antes do rodapé). É o único "Ver como calculamos" da landing. Na página inicial, o título é o último marco do
 // trilho de progresso (Rota.astro), e é a partir daqui que a barra do topo volta a aparecer
-// (data-fim-da-leitura, src/lib/landing-moldura.ts).
+// (data-fim-da-leitura, src/lib/landing-moldura.ts). O fundo é um vidro azul translúcido, com um gradiente que
+// se move devagar (.lp-destaque__fundo) e o Border Glow (.lp-destaque__borda, ligado por lib/borda-luz.js); o
+// estilo está em landing.css, com o texto sempre claro e o botão principal em amarelo.
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowRight01Icon, Calculator01Icon, DashboardSquare01Icon } from "@hugeicons/core-free-icons";
+
+interface Props {
+  /** Na página de uma linha, o botão "Como calculamos" não aparece (leitura rápida). */
+  semCalculo?: boolean;
+}
+const { semCalculo = false } = Astro.props;
 ---
 
 <section class="lp-secao lp-destaque fechamento" aria-labelledby="fechamento-titulo" data-fim-da-leitura>
+  <span class="lp-destaque__fundo" aria-hidden="true"></span>
+  <span class="lp-destaque__borda" aria-hidden="true"></span>
   <h2 id="fechamento-titulo" class="lp-secao__titulo">
     <span class="parada" data-parada aria-hidden="true"></span>Quer ver mais?
   </h2>
   <p>
-    O painel completo mostra a nota de cada linha em detalhe, o mapa de onde as pessoas embarcam, o
-    BRT, quanto a Prefeitura calcula pagar às empresas por cada linha e as multas da fiscalização.
+    No painel completo: a nota de cada linha, o mapa de embarques, o BRT, o que a Prefeitura calcula pagar
+    às empresas e as multas da fiscalização.
   </p>
   <p class="fechamento__acoes">
     <a class="botao fechamento__principal" href="/painel/">
@@ -21,9 +31,14 @@ import { ArrowRight01Icon, Calculator01Icon, DashboardSquare01Icon } from "@huge
       Ver o painel completo
       <HugeiconsIcon icon={ArrowRight01Icon} size={16} strokeWidth={2} aria-hidden="true" />
     </a>
-    <a class="botao botao--claro" href="/como-calculamos/">
-      <HugeiconsIcon icon={Calculator01Icon} size={18} strokeWidth={1.8} aria-hidden="true" />
-      Como calculamos
-    </a>
+    {
+      !semCalculo && (
+        <a class="botao botao--claro" href="/como-calculamos/">
+          <HugeiconsIcon icon={Calculator01Icon} size={18} strokeWidth={1.8} aria-hidden="true" />
+          Ver como calculamos
+          <HugeiconsIcon icon={ArrowRight01Icon} size={16} strokeWidth={2} aria-hidden="true" />
+        </a>
+      )
+    }
   </p>
 </section>

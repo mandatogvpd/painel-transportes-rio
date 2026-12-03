@@ -1,0 +1,9 @@
+---
+// Título de seção numerado ("01 SUMÁRIO EXECUTIVO"), com fio ciano embaixo. Fica junto do bloco seguinte.
+interface Props {
+  numero: string;
+  titulo: string;
+}
+const { numero, titulo } = Astro.props;
+---
+<h2 class="nt-h2" data-bloco data-junto><span class="nt-h2__n">{numero}</span><span>{titulo}</span></h2>

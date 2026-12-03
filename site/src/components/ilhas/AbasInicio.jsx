@@ -31,7 +31,7 @@ export default function AbasInicio({ abas }) {
     <MagicBento
       className="abas-inicio"
       theme="light"
-      glowColor="0, 176, 240"
+      glowColor="0, 188, 232"
       columns={COLUNAS}
       rowHeight={150}
       gap={12}

@@ -1,0 +1,23 @@
+---
+// Capa do relatório (página 1), como a da Nota Técnica: bloco azul com o selo em amarelo, o título em caixa alta,
+// o subtítulo em amarelo e a marca do mandato à direita; fio ciano embaixo. A logo vem do componente oficial.
+import Logo from "../marca/Logo.astro";
+
+interface Props {
+  rotulo: string;
+  /** Linhas do título (cada uma numa linha). */
+  titulo: string[];
+  subtitulo?: string | null;
+}
+const { rotulo, titulo, subtitulo } = Astro.props;
+---
+<header class="nt-capa" data-bloco>
+  <div class="nt-capa__texto">
+    <p class="nt-capa__rotulo">{rotulo}</p>
+    <h1 class="nt-capa__titulo">{titulo.map((l) => <span class="nt-capa__linha">{l}</span>)}</h1>
+    {subtitulo && <p class="nt-capa__sub">{subtitulo}</p>}
+  </div>
+  <div class="nt-capa__marca">
+    <Logo variante="branca" class="nt-capa__logo" />
+  </div>
+</header>

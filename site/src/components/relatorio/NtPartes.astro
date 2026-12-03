@@ -1,0 +1,10 @@
+---
+// Texto em partes: string comum ou { b } (negrito azul). Sem espaços sobrando: cada parte já traz os seus.
+import type { Parte } from "../../lib/relatorio-textos";
+
+interface Props {
+  partes: Parte[];
+}
+const { partes } = Astro.props;
+---
+{partes.map((p) => (typeof p === "string" ? p : <strong>{p.b}</strong>))}

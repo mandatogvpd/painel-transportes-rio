@@ -1,0 +1,15 @@
+---
+// Parágrafo do relatório (texto justificado, 11 pt). Um bloco da paginação (lib/relatorio-paginas.ts).
+import NtPartes from "./NtPartes.astro";
+import type { Parte } from "../../lib/relatorio-textos";
+
+interface Props {
+  partes: Parte[];
+  /** "nota" = texto pequeno e cinza (período, observação). */
+  tipo?: "texto" | "nota";
+  /** Fica na mesma folha do bloco anterior (a nota de uma tabela). */
+  cola?: boolean;
+}
+const { partes, tipo = "texto", cola = false } = Astro.props;
+---
+<p class={tipo === "nota" ? "nt-nota" : "nt-p"} data-bloco data-cola={cola ? "" : undefined}><NtPartes partes={partes} /></p>

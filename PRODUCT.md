@@ -47,7 +47,8 @@ sem dado o site diz "em construção" ou "sem dado".
 - Endereços: `/` (landing "Como está a sua linha?"), `/linha/<código>/` (cartão de cada linha, com
   imagem de compartilhamento `/linha/<código>.png` gerada no build com a data do dado), `/linhas/`
   (lista), `/como-calculamos/` (regras) e `/painel/` com as abas do painel completo.
-- Parceria com o Diário do Rio na landing (logo do jornal no rodapé, ainda não recebida).
+- Parceria com o Diário do Rio na landing (logo do jornal no rodapé do site e no cartão de compartilhar,
+  recebida em 03/12/2026).
 - Robô diário (GitHub Actions) atualiza `dados/`; cada envio para a `main` publica o site na
   Cloudflare Pages. A landing é desenvolvida na branch `landing-diario-do-rio` e só entra na
   `main` com aprovação explícita do gabinete.
@@ -83,7 +84,7 @@ sem dado o site diz "em construção" ou "sem dado".
 - Vídeos do mapa 3D isométrico do Rio (claro e escuro) em `site/src/raw-assets/` (fora do Git),
   convertidos em quadros WebP em `site/public/frames/` para o topo da landing (ver
   `docs/OPERACAO.md`).
-- Não existem: depoimentos, números de audiência, logo do Diário do Rio. Não fabricar.
+- Não existem: depoimentos, números de audiência. Não fabricar.
 
 ## Product Principles
 

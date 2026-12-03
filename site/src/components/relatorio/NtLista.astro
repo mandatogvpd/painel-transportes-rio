@@ -1,0 +1,37 @@
+---
+// Lista do relatório: numerada (1., 2.) ou com marcador quadrado, cada item com a abertura em negrito azul.
+// Cada item é um bloco da paginação: a lista pode seguir na página seguinte (a numeração já vem escrita).
+import NtPartes from "./NtPartes.astro";
+import type { Parte } from "../../lib/relatorio-textos";
+
+interface Item {
+  lead?: string;
+  partes?: Parte[];
+  texto?: string;
+}
+interface Props {
+  tipo?: "num" | "marca";
+  itens: Item[];
+}
+const { tipo = "marca", itens } = Astro.props;
+const Lista = tipo === "num" ? "ol" : "ul";
+---
+<Lista class:list={["nt-lista", `nt-lista--${tipo}`]} data-lista>
+  {
+    itens.map((it, i) => (
+      <li data-bloco>
+        {tipo === "num" && (
+          <span class="nt-lista__n" aria-hidden="true">
+            {i + 1}.
+          </span>
+        )}
+        {it.lead && (
+          <>
+            <strong>{it.lead}</strong>{" "}
+          </>
+        )}
+        {it.partes ? <NtPartes partes={it.partes} /> : it.texto}
+      </li>
+    ))
+  }
+</Lista>

@@ -22,12 +22,15 @@ function Valor({ valor, dica }) {
   // No HTML do build vai o valor final (vale sem JavaScript). Com JavaScript, o CSS o esconde até a
   // ilha carregar (.indicador__espera), para não aparecer "0" parado nem o número piscar.
   // `dica` (opcional): texto com o valor completo, num balão ao passar o mouse ou focar com o teclado.
+  // `--caracteres`: tamanho do texto final; o CSS diminui um valor longo ("R$ 73.009.405,19") até caber
+  // no cartão, sem mexer nos curtos.
   const [montado, setMontado] = useState(false);
   useEffect(() => setMontado(true), []);
   const n = lerNumero(valor);
+  const estilo = { '--caracteres': String(valor ?? '').length };
   const comDica = dica
-    ? { tabIndex: 0, 'data-dica': dica, className: 'indicador__valor indicador__valor--dica' }
-    : { className: 'indicador__valor' };
+    ? { tabIndex: 0, 'data-dica': dica, className: 'indicador__valor indicador__valor--dica', style: estilo }
+    : { className: 'indicador__valor', style: estilo };
   if (!n) return <span {...comDica}>{valor}</span>;
   if (!montado) {
     return (
@@ -69,7 +72,7 @@ export default function Indicadores({ itens, colunas }) {
     <MagicBento
       className="indicadores"
       theme="light"
-      glowColor={escuro ? "158, 203, 247" : "27, 79, 138"}
+      glowColor={escuro ? "158, 203, 247" : "0, 90, 145"}
       columns={cols}
       rowHeight={128}
       // Altura mínima, não fixa: rótulo longo (com período) cresce o cartão em vez de ser cortado.

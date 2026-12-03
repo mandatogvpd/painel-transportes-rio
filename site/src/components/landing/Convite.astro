@@ -1,19 +1,32 @@
 ---
-// Convite para receber novidades da linha. O formulário entra na Fase 3 (captação de contatos de
-// acordo com a LGPD: consentimento separado, política de privacidade revisada pela assessoria
-// jurídica). Até lá, o bloco só reserva o lugar (o quadro tracejado é onde o formulário vai ficar)
-// e não coleta nada. Fica num cartão de destaque; o título é um marco do trilho de progresso
-// (Rota.astro).
+// Cartão do fim da página: quem quiser deixa o contato para acompanhar as atualizações deste painel e os
+// novos painéis do mandato do vereador Pedro Duarte. É opcional e NÃO é aviso sobre a linha que a pessoa
+// pesquisou (Fase 3, captação de contatos de acordo com a LGPD: consentimento separado; textos e política
+// de privacidade passam pela assessoria jurídica antes de publicar). Texto curto à esquerda e o formulário
+// à direita (FormularioContato.astro, variante "faixa"), preenchendo o cartão até a ponta; no celular, tudo
+// empilha. O título é um marco do trilho de progresso (Rota.astro). O fundo é um vidro azul translúcido, com
+// um gradiente que se move devagar (.lp-destaque__fundo) e o Border Glow (.lp-destaque__borda, ligado por
+// lib/borda-luz.js); o estilo está em landing.css e o texto é sempre claro.
+import FormularioContato from "./FormularioContato.astro";
 ---
 
 <section class="lp-secao lp-destaque convite" id="novidades" aria-labelledby="convite-titulo">
-  <h2 id="convite-titulo" class="lp-secao__titulo">
-    <span class="parada" data-parada aria-hidden="true"></span>Receba mais sobre a sua linha
-  </h2>
-  <div class="convite__lugar">
-    <p>
-      Em breve você vai poder deixar seu contato aqui para receber informações sobre a sua linha. Seus
-      dados só serão usados com a sua autorização, de acordo com a Lei Geral de Proteção de Dados.
-    </p>
+  <span class="lp-destaque__fundo" aria-hidden="true"></span>
+  <span class="lp-destaque__borda" aria-hidden="true"></span>
+  <div class="convite__texto">
+    <h2 id="convite-titulo" class="lp-secao__titulo">
+      <span class="parada" data-parada aria-hidden="true"></span>Acompanhe os próximos painéis
+    </h2>
+    <p>Atualizações deste painel e novos levantamentos de dados do mandato do vereador Pedro Duarte. Opcional.</p>
+  </div>
+  <div class="convite__form">
+    <FormularioContato origem="pagina" variante="faixa" />
   </div>
 </section>
+
+<script>
+  import { ligarCaptacao } from "../../lib/captacao";
+
+  const caixa = document.querySelector<HTMLElement>("#novidades [data-captacao]");
+  if (caixa) ligarCaptacao(caixa);
+</script>

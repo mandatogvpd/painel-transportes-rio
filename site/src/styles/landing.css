@@ -1,7 +1,8 @@
 /* Landing "Como está a sua linha?" (parceria com o Diário do Rio).
    Celular primeiro: tudo em uma coluna e, a partir de 760px, os blocos se dividem em duas.
-   Usa os tokens do painel (global.css): marinho, azul, ciano só em detalhes, Poppins, cartões
-   brancos com raio de 24px e pílulas de 18px. Contraste mínimo WCAG AA em todo texto.
+   Usa os tokens do painel (global.css): marinho, o azul e o ciano da Nota Técnica (ciano só em
+   detalhes), títulos em Archivo condensada e caixa alta, texto em Source Sans 3, cartões brancos com
+   raio de 24px e pílulas de 18px. Contraste mínimo WCAG AA em todo texto.
    Modo escuro: os mesmos tokens com outros valores (bloco "modo escuro", no fim do arquivo). Cor nova
    entra como token, nunca fixa no componente, para valer nos dois modos. */
 
@@ -126,8 +127,12 @@ html.js .lp:has([data-fim-da-abertura]) .barra-progresso {
   background: var(--borda-forte);
 }
 
+/* Nome do painel na barra do topo: o visual de antes da rodada de identidade (Poppins 600, caixa mista), por
+   pedido do gabinete em 03/12/2026. Só este texto usa a Poppins. */
 .lp-topo__nome {
+  font-family: var(--fonte-marca);
   font-size: 0.85rem;
+  font-size-adjust: none;
   font-weight: 600;
   line-height: 1.2;
 }
@@ -262,10 +267,13 @@ html:not(.js) .lp-topo__tema {
 
 .lp-secao__titulo {
   margin: 0 0 0.75rem;
-  font-size: clamp(1.75rem, 1.2rem + 2.2vw, 2.75rem);
-  font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: -0.035em;
+  font-size: clamp(1.9rem, 1.3rem + 2.4vw, 3rem);
+  font-weight: 900;
+  line-height: 1.02;
+  letter-spacing: 0;
+  /* Azul no modo claro e amarelo no escuro (rodada de 03/12/2026); os cartões finais (.lp-destaque) são
+     azuis nos dois modos e levam o título em branco. */
+  color: var(--titulo-secao);
   text-wrap: balance;
 }
 
@@ -300,9 +308,9 @@ html:not(.js) .lp-topo__tema {
 .lp-pergunta__titulo {
   margin: 0 0 1rem;
   font-size: clamp(2.85rem, 1.1rem + 5.4vw, 5.25rem);
-  font-weight: 700;
-  line-height: 0.98;
-  letter-spacing: -0.04em;
+  font-weight: 900;
+  line-height: 0.96;
+  letter-spacing: 0;
   color: var(--hm-texto, var(--marinho));
   text-wrap: balance;
 }
@@ -332,12 +340,102 @@ html:not(.js) .lp-topo__tema {
   -webkit-text-fill-color: transparent;
 }
 
+/* Traço fino na frente da frase: largura fixa (nada em volta se mexe). A cada frase nova (classe
+   --entra, posta por TextoRotativo.jsx quando a frase começa a entrar) ele cresce da esquerda, com um
+   brilho ciano curto, e depois uma faixa de luz bem discreta passa por ele enquanto a frase fica.
+   Só transform e opacity (o desfoque do brilho é fixo). Sem movimento: parado, como antes. */
 .texto-rotativo__traco {
+  position: relative;
   flex-shrink: 0;
   width: 1.6rem;
   height: 2px;
+}
+
+.texto-rotativo__traco-linha {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
   background: linear-gradient(90deg, var(--ciano), color-mix(in srgb, var(--ciano) 0%, transparent));
   border-radius: 2px;
+  transform-origin: left center;
+}
+
+.texto-rotativo__traco-linha::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 85%), transparent);
+  opacity: 0;
+}
+
+.texto-rotativo__traco-brilho {
+  position: absolute;
+  inset: -3px -2px;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--ciano) 85%, transparent), transparent);
+  border-radius: 999px;
+  opacity: 0;
+  transform-origin: left center;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .texto-rotativo__traco--entra .texto-rotativo__traco-linha {
+    animation: traco-cresce 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .texto-rotativo__traco--entra .texto-rotativo__traco-brilho {
+    animation: traco-brilho 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .texto-rotativo__traco--entra .texto-rotativo__traco-linha::after {
+    animation: traco-varre 1300ms cubic-bezier(0.45, 0, 0.2, 1) 750ms both;
+  }
+}
+
+@keyframes traco-cresce {
+  from {
+    opacity: 0.35;
+    transform: scaleX(0.15);
+  }
+
+  to {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes traco-brilho {
+  0% {
+    opacity: 0;
+    transform: scaleX(0.15);
+  }
+
+  45% {
+    opacity: 0.55;
+    transform: scaleX(1);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes traco-varre {
+  0% {
+    opacity: 0;
+    transform: translateX(-100%);
+  }
+
+  25% {
+    opacity: 0.55;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateX(260%);
+  }
 }
 
 .lp-pergunta__destaque {
@@ -768,19 +866,20 @@ html.js .hm[data-hero-mapa] .hm__conteudo {
 
 .lp-linha__titulo {
   margin: 0;
-  font-size: clamp(2.3rem, 1.6rem + 3.5vw, 3.6rem);
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: -0.045em;
+  font-size: clamp(2.6rem, 1.75rem + 3.8vw, 4.2rem);
+  font-weight: 900;
+  line-height: 0.98;
+  letter-spacing: 0;
 }
 
+/* Nome da linha: em destaque, como o nome embaixo do número no cartão de compartilhar. */
 .lp-linha__nome {
   max-width: none;
   margin: 0.4rem 0 0;
-  font-size: clamp(1.1rem, 0.95rem + 0.8vw, 1.45rem);
-  font-weight: 500;
+  font-size: clamp(1.15rem, 0.98rem + 0.8vw, 1.5rem);
+  font-weight: 700;
   line-height: 1.3;
-  color: var(--marinho);
+  color: var(--azul);
 }
 
 .lp-linha__meta {
@@ -881,9 +980,8 @@ html.js .hm[data-hero-mapa] .hm__conteudo {
   align-items: center;
   gap: 0.5rem;
   margin: 0 0 0.9rem;
-  font-size: 1.08rem;
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  font-size: 1.12rem;
+  font-weight: 700;
 }
 
 .bloco__titulo svg {
@@ -894,8 +992,8 @@ html.js .hm[data-hero-mapa] .hm__conteudo {
 .bloco__subtitulo {
   margin: 1.1rem 0 0.4rem;
   font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
+  font-weight: 700;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--azul);
 }
@@ -915,11 +1013,8 @@ html.js .hm[data-hero-mapa] .hm__conteudo {
 }
 
 .medida strong {
-  font-size: clamp(2rem, 1.6rem + 1.4vw, 2.6rem);
-  font-weight: 600;
+  font-size: clamp(2.3rem, 1.85rem + 1.6vw, 3rem);
   line-height: 1;
-  letter-spacing: -0.03em;
-  font-variant-numeric: tabular-nums;
   color: var(--marinho);
 }
 
@@ -927,9 +1022,70 @@ html.js .hm[data-hero-mapa] .hm__conteudo {
   color: var(--alerta);
 }
 
-.medida span {
+.medida > span:not(.posicao) {
   font-size: 0.92rem;
   line-height: 1.35;
+}
+
+/* Posição da linha no ranking geral, ao lado do número grande ("12º de 423"). Fica na mesma linha da
+   medida (quebra para baixo só se a tela for estreita) e é link quando o ranking está na página. */
+.posicao {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.28em;
+  align-self: center;
+  padding: 0.22rem 0.7rem 0.24rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: var(--cinza);
+  text-decoration: none;
+  background: var(--campo);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-pilula, 999px);
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.posicao b {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--azul);
+}
+
+a.posicao:hover,
+a.posicao:focus-visible {
+  color: var(--marinho);
+  border-color: color-mix(in srgb, var(--azul) 45%, var(--borda));
+  background: color-mix(in srgb, var(--azul) 8%, var(--campo));
+}
+
+.posicao + .medida__legenda {
+  flex-basis: 100%;
+}
+
+.bloco__subtitulo--posicao {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.3rem 0.6rem;
+}
+
+.bloco__subtitulo--posicao .posicao {
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* Frota da linha: no cartão "Ônibus agora", abaixo da consulta ao vivo. */
+.frota {
+  margin-top: 1rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--borda);
 }
 
 .bloco__texto,
@@ -1084,8 +1240,8 @@ html.js .hm[data-hero-mapa] .hm__conteudo {
 
 .intervalos__sentido {
   font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
+  font-weight: 700;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--azul);
 }
@@ -1150,11 +1306,8 @@ html.js .hm[data-hero-mapa] .hm__conteudo {
 }
 
 .agora__total strong {
-  font-size: clamp(2.6rem, 2rem + 2vw, 3.3rem);
-  font-weight: 600;
+  font-size: clamp(2.9rem, 2.2rem + 2.2vw, 3.7rem);
   line-height: 1;
-  letter-spacing: -0.04em;
-  font-variant-numeric: tabular-nums;
   color: var(--marinho);
 }
 
@@ -1249,9 +1402,10 @@ html.js .hm[data-hero-mapa] .hm__conteudo {
 
 .passo__titulo {
   margin: 0 0 0.5rem;
-  font-size: clamp(1.25rem, 1.05rem + 0.9vw, 1.6rem);
-  font-weight: 600;
-  line-height: 1.2;
+  font-size: clamp(1.4rem, 1.15rem + 1vw, 1.8rem);
+  font-weight: 900;
+  line-height: 1.08;
+  color: var(--azul);
 }
 
 .passo__explicacao {
@@ -1325,8 +1479,8 @@ html.js .hm[data-hero-mapa] .hm__conteudo {
 
 .passo__ficha dt {
   font-size: 0.7rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
+  font-weight: 700;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--azul);
 }
@@ -1334,10 +1488,6 @@ html.js .hm[data-hero-mapa] .hm__conteudo {
 .passo__ficha dd {
   margin: 0;
   color: var(--tinta);
-}
-
-.passo__metodo {
-  justify-self: start;
 }
 
 .passo__sua {
@@ -1552,60 +1702,246 @@ html.js .hm[data-hero-mapa] .hm__conteudo {
 }
 
 /* ------------------------------------------------------------------ convite e encerramento
-   As duas últimas seções são cartões de destaque (.lp-destaque): superfície translúcida, fio de 1px
-   quase apagado, um brilho de luz por trás (radial, bem suave) e um reflexo fino na borda de cima.
-   É o fecho visual antes do rodapé; o encerramento tem o brilho um pouco mais forte. O marco do
-   trilho continua na margem, fora do cartão (--parada-recuo desconta o espaço interno). */
+   As duas últimas seções são cartões de destaque (.lp-destaque): vidro azul translúcido, com o degradê em
+   movimento e o Border Glow (rodada de 03/12/2026).
+   - Vidro: o degradê de base é semitransparente (--destaque-vidro, que é a opacidade) e leva um desfoque do que
+     passa por trás (backdrop-filter), então a página e a grade do cursor aparecem de leve através dele. No modo
+     claro a opacidade é maior, porque o fundo é branco e o texto branco precisa de contraste.
+   - Movimento: dois brilhos (um ciano, um azul-médio) passeiam devagar por trás do texto, só com transform (leve
+     para a GPU), dentro de .lp-destaque__fundo (que corta nos cantos arredondados; o cartão em si não corta,
+     porque o marco do trilho fica na margem, fora dele).
+   - Border Glow (.lp-destaque__borda): um fio ciano contorna o cartão, com um halo suave; perto do cursor a borda
+     acende (lib/borda-luz.js, o mesmo "borderGlow" do Spotlight Card dos gráficos). --glow-x, --glow-y e
+     --glow-forca (0 a 1) são escritos por esse script; sem ele, fica só o fio e o halo parados.
+   O cartão é azul escuro nos dois modos, então o texto é sempre branco e os botões e o campo têm cor própria.
+   Contraste conferido sobre o fundo real (página inclusa), em 25 posições da animação, nas duas larguras e nos
+   dois modos (números em docs/OPERACAO.md). Se mexer na opacidade do vidro, no brilho das manchas ou no véu do
+   Border Glow, meça de novo: no modo claro a margem é pequena (o fundo atrás do vidro é branco).
+   Reduzir movimento: os brilhos ficam parados e a borda acende sem suavização. Reduzir transparência: o vidro
+   fica opaco, como era. O marco do trilho continua na margem, fora do cartão (--parada-recuo desconta o espaço
+   interno). */
 
 .lp-destaque {
   --destaque-recuo: clamp(22px, 4vw, 44px);
   --parada-recuo: calc(var(--destaque-recuo) + 1px);
-  --destaque-luz: color-mix(in srgb, var(--ciano) 9%, transparent);
-  --destaque-luz-2: color-mix(in srgb, var(--azul) 7%, transparent);
+  --destaque-vidro: 0.95;
+  --destaque-a: rgba(6, 31, 59, calc(var(--destaque-vidro) * 1));
+  --destaque-b: rgba(10, 58, 105, calc(var(--destaque-vidro) * 0.96));
+  --destaque-c: rgba(0, 80, 127, calc(var(--destaque-vidro) * 0.92));
+  --destaque-texto: #fff;
+  /* A faixa de luz da entrada do cartão (global.css) fica fraca, para não apagar o texto claro ao passar. */
+  --cartao-brilho: rgb(255 255 255 / 14%);
+  /* Border Glow: a cor (ciano da identidade) e o estado do cursor, que o script atualiza. */
+  --glow-rgb: 0, 188, 232;
+  --glow-forca: 0;
+  --glow-x: 50%;
+  --glow-y: 50%;
+  --destaque-sombra:
+    inset 0 1px 0 rgb(255 255 255 / 20%),
+    0 0 26px -8px rgba(var(--glow-rgb), calc(0.2 + 0.3 * var(--glow-forca))),
+    0 28px 56px -30px rgb(0 58 112 / 70%);
   position: relative;
+  isolation: isolate;
   padding: var(--destaque-recuo);
-  background:
-    radial-gradient(110% 90% at 0% 0%, var(--destaque-luz), transparent 62%),
-    radial-gradient(80% 80% at 100% 100%, var(--destaque-luz-2), transparent 70%),
-    color-mix(in srgb, var(--papel) 72%, transparent);
-  border: 1px solid color-mix(in srgb, var(--marinho) 9%, transparent);
+  color: #fff;
+  background: linear-gradient(125deg, var(--destaque-a) 0%, var(--destaque-b) 46%, var(--destaque-c) 100%);
+  -webkit-backdrop-filter: blur(12px) saturate(160%);
+  backdrop-filter: blur(12px) saturate(160%);
+  border: 1px solid rgb(255 255 255 / 14%);
   border-radius: 28px;
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--papel) 80%, transparent),
-    0 24px 48px -32px color-mix(in srgb, var(--marinho) 22%, transparent);
+  box-shadow: var(--destaque-sombra);
 }
 
-.lp-destaque.fechamento {
-  --destaque-luz: color-mix(in srgb, var(--ciano) 13%, transparent);
-  --destaque-luz-2: color-mix(in srgb, var(--azul) 10%, transparent);
-}
-
+/* Modo escuro: sobre o fundo escuro o vidro pode ser bem mais translúcido. */
 :root[data-theme="dark"] .lp-destaque {
-  border-color: rgb(255 255 255 / 8%);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 6%),
-    0 24px 48px -28px rgb(0 0 0 / 60%);
+  --destaque-vidro: 0.52;
+  --destaque-sombra:
+    inset 0 1px 0 rgb(255 255 255 / 12%),
+    0 0 26px -8px rgba(var(--glow-rgb), calc(0.22 + 0.3 * var(--glow-forca))),
+    0 24px 48px -28px rgb(0 0 0 / 65%);
 }
 
-/* Lugar reservado do formulário (Fase 3): o quadro tracejado é onde ele vai ficar. */
-.convite__lugar {
-  max-width: 640px;
-  padding: 20px 22px;
-  border: 1.5px dashed var(--borda-forte);
-  border-radius: var(--raio-cartao);
+/* O brilho do Border Glow muda a cada quadro do cursor: sem transição na sombra (a regra geral dos cartões, em
+   global.css, tem uma), para ele acompanhar na hora. */
+.lp-secao.lp-destaque {
+  transition:
+    border-color 0.3s ease,
+    opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1) var(--cartao-atraso, 0ms),
+    transform 0.8s cubic-bezier(0.16, 1, 0.3, 1) var(--cartao-atraso, 0ms);
 }
 
-.convite__lugar p {
-  max-width: 60ch;
+/* Reduzir transparência (preferência do sistema): o vidro volta a ser um azul sólido. */
+@media (prefers-reduced-transparency: reduce) {
+  .lp-destaque,
+  :root[data-theme="dark"] .lp-destaque {
+    --destaque-vidro: 1;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* Camada do gradiente em movimento: atrás do conteúdo (z-index -1 dentro do cartão, que isola o seu
+   empilhamento) e cortada nos cantos arredondados. */
+.lp-destaque__fundo {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  border-radius: inherit;
+  /* Border Glow: um véu ciano bem fraco (12% no máximo) perto do cursor, para a luz da borda entrar um pouco no cartão. */
+  background: radial-gradient(
+    280px circle at var(--glow-x) var(--glow-y),
+    rgba(var(--glow-rgb), calc(var(--glow-forca) * 0.12)) 0%,
+    rgba(var(--glow-rgb), 0) 100%
+  );
+}
+
+.lp-destaque__fundo::before,
+.lp-destaque__fundo::after {
+  position: absolute;
+  width: 80%;
+  aspect-ratio: 1.7;
+  content: "";
+  border-radius: 50%;
+}
+
+/* Brilho ciano: nasce no alto, à esquerda, e desce devagar para a direita. */
+.lp-destaque__fundo::before {
+  top: -48%;
+  left: -14%;
+  background: radial-gradient(closest-side, rgb(0 188 232 / 26%), rgb(0 188 232 / 0%));
+}
+
+/* Brilho azul-médio: nasce embaixo, à direita, e sobe devagar para a esquerda. */
+.lp-destaque__fundo::after {
+  right: -20%;
+  bottom: -56%;
+  background: radial-gradient(closest-side, rgb(36 120 205 / 36%), rgb(36 120 205 / 0%));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lp-destaque__fundo::before {
+    animation: lp-destaque-luz-a 21s ease-in-out infinite alternate;
+  }
+
+  .lp-destaque__fundo::after {
+    animation: lp-destaque-luz-b 27s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes lp-destaque-luz-a {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+
+  to {
+    transform: translate3d(66%, 34%, 0) rotate(10deg) scale(1.3);
+  }
+}
+
+@keyframes lp-destaque-luz-b {
+  from {
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1.1);
+  }
+
+  to {
+    transform: translate3d(-62%, -30%, 0) rotate(-12deg) scale(0.88);
+  }
+}
+
+/* Border Glow: o fio (::before) mostra só a borda do cartão (máscara) e leva dois desenhos: um degradê fixo, com
+   os cantos mais acesos, e um círculo de luz que o script move até o cursor. O pai (.lp-destaque__borda) põe o halo:
+   a sombra acompanha só o que o fio mostra, então brilha mais perto do cursor e dos cantos. */
+.lp-destaque__borda {
+  position: absolute;
+  inset: -1px;
+  z-index: 1;
+  pointer-events: none;
+  border-radius: inherit;
+  filter: drop-shadow(0 0 calc(4px + 3px * var(--glow-forca)) rgba(var(--glow-rgb), calc(0.5 + 0.35 * var(--glow-forca))))
+    drop-shadow(0 0 calc(12px + 8px * var(--glow-forca)) rgba(var(--glow-rgb), calc(0.28 + 0.3 * var(--glow-forca))));
+}
+
+.lp-destaque__borda::before {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  padding: 1.5px;
+  content: "";
+  border-radius: inherit;
+  background:
+    radial-gradient(
+      230px circle at var(--glow-x) var(--glow-y),
+      rgba(215, 247, 255, var(--glow-forca)) 0%,
+      rgba(var(--glow-rgb), calc(var(--glow-forca) * 0.9)) 38%,
+      rgba(var(--glow-rgb), 0) 100%
+    ),
+    linear-gradient(
+      135deg,
+      rgba(var(--glow-rgb), 0.8) 0%,
+      rgba(var(--glow-rgb), 0.16) 30%,
+      rgba(255, 255, 255, 0.1) 52%,
+      rgba(var(--glow-rgb), 0.16) 72%,
+      rgba(var(--glow-rgb), 0.7) 100%
+    );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+}
+
+@media (hover: hover) {
+  .lp-destaque:hover {
+    border-color: rgb(255 255 255 / 24%);
+    box-shadow: var(--destaque-sombra);
+  }
+}
+
+/* Dentro do cartão azul: título e texto brancos, nos dois modos. */
+.lp-destaque .lp-secao__titulo {
+  color: #fff;
+}
+
+.lp-destaque p {
+  color: var(--destaque-texto);
+}
+
+/* Cartão "Acompanhe os próximos painéis": texto curto à esquerda e o formulário à direita, os dois
+   preenchendo o cartão até a ponta em tela larga (colunas 5/7); no celular, tudo empilha. Os estilos do
+   formulário (.contato*) estão em acoes.css. */
+.convite {
+  display: grid;
+  gap: 1.1rem 2.5rem;
+  align-items: center;
+}
+
+.convite__texto .lp-secao__titulo {
+  margin-bottom: 0.6rem;
+}
+
+.convite__texto p {
+  max-width: 36ch;
   margin: 0;
-  color: var(--cinza);
   text-wrap: pretty;
+}
+
+.convite__form {
+  min-width: 0;
+}
+
+@media (min-width: 900px) {
+  .convite {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  }
 }
 
 .fechamento p {
   max-width: 56ch;
   margin: 0;
-  color: var(--cinza);
   text-wrap: pretty;
 }
 
@@ -1613,6 +1949,8 @@ html.js .hm[data-hero-mapa] .hm__conteudo {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
+  /* É um parágrafo: sem a medida de texto (56ch), para os dois botões caberem lado a lado. */
+  max-width: none !important;
   margin-top: 1.25rem !important;
 }
 
@@ -1623,9 +1961,68 @@ html.js .hm[data-hero-mapa] .hm__conteudo {
   text-decoration: none;
 }
 
-.fechamento .botao--claro {
-  color: var(--marinho);
-  background: var(--campo);
+/* Botões do cartão azul (iguais nos dois modos, porque o cartão é azul nos dois): o principal é amarelo com
+   texto marinho (11:1); o secundário é um vidro azul-marinho translúcido, com texto branco e fio claro. As versões com
+   :root[data-theme="dark"] existem para ganhar das regras gerais de botão do modo escuro. */
+.fechamento .botao.fechamento__principal,
+.convite .contato__acoes .botao,
+:root[data-theme="dark"] .fechamento .botao.fechamento__principal,
+:root[data-theme="dark"] .convite .contato__acoes .botao {
+  color: #0e2c4f;
+  background: var(--amarelo);
+}
+
+.fechamento .botao.fechamento__principal:hover,
+.convite .contato__acoes .botao:hover,
+:root[data-theme="dark"] .fechamento .botao.fechamento__principal:hover,
+:root[data-theme="dark"] .convite .contato__acoes .botao:hover {
+  color: #0e2c4f;
+  background: #ffe55c;
+}
+
+.fechamento .botao--claro,
+:root[data-theme="dark"] .fechamento .botao--claro {
+  color: #fff;
+  background: rgb(5 25 48 / 55%);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 40%);
+}
+
+.fechamento .botao.botao--claro:hover,
+:root[data-theme="dark"] .fechamento .botao.botao--claro:hover {
+  color: #fff;
+  background: rgb(5 25 48 / 72%);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 70%);
+}
+
+/* Campo e consentimento do convite, sobre o azul: campo claro com texto marinho, foco em amarelo. */
+.convite .contato__campo input {
+  color: #0e2c4f;
+  background: rgb(255 255 255 / 96%);
+  border-color: rgb(255 255 255 / 70%);
+}
+
+.convite .contato__campo input::placeholder {
+  color: #5a6673;
+  opacity: 1;
+}
+
+.convite .contato__campo input:focus-visible {
+  border-color: var(--amarelo);
+  box-shadow: 0 0 0 3px rgb(255 218 0 / 45%);
+}
+
+.convite .contato__consentimento {
+  color: var(--destaque-texto);
+}
+
+.convite .contato__consentimento input {
+  accent-color: var(--amarelo);
+}
+
+.convite .compartilhar__agradecimento {
+  color: #fff;
+  background: rgb(255 255 255 / 14%);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 34%);
 }
 
 /* ------------------------------------------------------------------ lista de todas as linhas */
@@ -1659,9 +2056,14 @@ html.js .hm[data-hero-mapa] .hm__conteudo {
   border-color: color-mix(in srgb, var(--azul) 40%, var(--borda));
 }
 
+/* Código da linha como no cartão de compartilhar: Archivo condensada. */
 .lista-linhas strong {
   grid-row: span 2;
-  font-size: 1.05rem;
+  font-family: var(--fonte-titulo);
+  font-size: 1.3rem;
+  font-weight: 900;
+  font-stretch: 78%;
+  line-height: 1.1;
   color: var(--marinho);
 }
 
@@ -1683,7 +2085,7 @@ html.js .hm[data-hero-mapa] .hm__conteudo {
 .lp-rodape {
   color: #c9d6e5;
   background: var(--lp-marca-fundo);
-  border-top: 4px solid #08e0e9; /* ciano da marca, como no cabeçalho do brandbook */
+  border-top: 4px solid var(--ciano); /* fio ciano, como sob a capa da Nota Técnica e no pé do cartão */
 }
 
 .lp-rodape__dentro {
@@ -1702,13 +2104,15 @@ html.js .hm[data-hero-mapa] .hm__conteudo {
   gap: 36px;
 }
 
+/* Rótulos em amarelo e bem espaçados, como o rótulo da capa da Nota Técnica (o fundo é o marinho nos
+   dois temas). */
 .lp-rodape__rotulo {
   margin-bottom: 0.75rem !important;
   font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
+  font-weight: 700;
+  letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: #9fb4cc;
+  color: var(--amarelo);
 }
 
 .lp-rodape__marca {
@@ -1735,27 +2139,20 @@ html.js .hm[data-hero-mapa] .hm__conteudo {
   gap: 32px;
 }
 
-/* Lugar reservado para a logo do Diário do Rio (ver Rodape.astro). */
+/* Logo do Diário do Rio (ver Rodape.astro): preta e vermelha, fundo transparente. Fica numa placa
+   branca sobre o marinho do rodapé, igual nos dois temas, como o QR Code do cartão de compartilhar. */
 .lp-rodape__parceiro {
   display: inline-flex;
   align-items: center;
-  min-width: 180px;
-  min-height: 56px;
-  padding: 8px 18px;
-  border: 1px dashed rgb(255 255 255 / 35%);
+  padding: 10px 16px;
+  background: #fff;
   border-radius: 14px;
 }
 
 .lp-rodape__parceiro img {
   display: block;
   width: auto;
-  height: 40px;
-}
-
-.lp-rodape__parceiro-nome {
-  font-size: 1.15rem;
-  font-weight: 600;
-  color: var(--branco);
+  height: 58px;
 }
 
 .lp-rodape__links ul {
@@ -2023,7 +2420,8 @@ html[data-pos-abertura] .lp-grade {
   }
 }
 
-/* Marcos: o ponto fica no trilho, à altura do meio da 1ª linha do título. --parada-recuo: espaço a
+/* Marcos: o ponto fica no trilho, à altura do meio das letras da 1ª linha do título (caixa alta em Archivo:
+   0,5 em do alto da linha nos títulos das seções; 0,53 em nos dos passos). --parada-recuo: espaço a
    mais entre o título e a borda do bloco, quando o título está dentro de um cartão. */
 .lp-rota .lp-secao__titulo,
 .lp-rota .passo__titulo {
@@ -2033,7 +2431,7 @@ html[data-pos-abertura] .lp-grade {
 .lp-rota .parada {
   --no: 9px;
   position: absolute;
-  top: calc(0.56em - var(--no) / 2);
+  top: calc(0.5em - var(--no) / 2);
   left: calc(var(--rota-x) - var(--rota-recuo) - var(--parada-recuo, 0px) - var(--no) / 2);
   display: block;
   width: var(--no);
@@ -2049,7 +2447,7 @@ html[data-pos-abertura] .lp-grade {
 
 .lp-rota .parada--menor {
   --no: 7px;
-  top: calc(0.6em - var(--no) / 2);
+  top: calc(0.53em - var(--no) / 2);
 }
 
 .lp-rota .parada[data-chegou],
@@ -2087,6 +2485,9 @@ html:not(.js) .lp-rota .parada {
    de 0 a 100% embaixo do número, que corre junto com a contagem. */
 
 .numeros {
+  position: relative;
+  /* Corta o fio ciano do alto (global.css, "cartões de números") nos cantos arredondados. */
+  overflow: clip;
   display: grid;
   max-width: none;
   margin: 1.5rem 0 0;
@@ -2144,11 +2545,8 @@ html:not(.js) .lp-rota .parada {
 }
 
 .numeros .indicador__valor {
-  font-size: clamp(2.5rem, 1.75rem + 2.4vw, 3.6rem);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.05;
-  letter-spacing: -0.04em;
+  font-size: clamp(2.8rem, 2rem + 2.6vw, 4rem);
+  line-height: 1;
 }
 
 /* Barra de 0 a 100% das porcentagens (decoração: o valor está no texto ao lado). */
@@ -2289,14 +2687,23 @@ html:not(.js) .lp-rota .parada {
   --lp-realce: #15283f;
 }
 
-:root[data-theme="dark"] .fechamento .botao--claro {
-  color: var(--marinho);
-  background: var(--campo);
-}
-
 /* Gráfico de embarques por hora da cidade, abaixo dos números (ResumoCidade.astro). */
 .lp-resumo__grafico {
   margin-top: 24px;
+}
+
+/* Gráfico de embarques por hora (da cidade e de cada linha), no modo escuro: barras em azul ciano da
+   identidade, que se destacam dos blocos azul-escuros (rodada de 03/12/2026). A cor vem do token da primeira
+   série (--g1, só dentro destes gráficos; a paleta do painel não muda). A linha de trajetória ganha um filete
+   escuro para continuar nítida onde cruza as barras; o pico e o vale mantêm o contorno da cor do cartão. */
+:root[data-theme="dark"] .lp-resumo__grafico,
+:root[data-theme="dark"] .bloco--movimento {
+  --g1: var(--ciano);
+}
+
+:root[data-theme="dark"] .lp-resumo__grafico .grafico__guia,
+:root[data-theme="dark"] .bloco--movimento .grafico__guia {
+  filter: drop-shadow(0 0 1.5px rgb(6 12 22 / 90%));
 }
 
 /* Quebra de linha: parágrafos sem uma palavra sozinha na última linha; títulos com linhas parecidas. */
@@ -2325,16 +2732,27 @@ html:not(.js) .lp-rota .parada {
   max-width: none;
 }
 
-/* Celular estreito: a frase não quebra (a largura da mais longa fica reservada), então o traço some
-   e a letra encolhe um pouco para caber em 320 px sem rolar para o lado. */
+/* Celular estreito: a frase não quebra (a largura da mais longa fica reservada), então a letra encolhe um
+   pouco e o traço fica mais curto para tudo caber em 360 px sem rolar para o lado; abaixo disso (320 px) o
+   traço some. */
 @media (max-width: 399px) {
+  .texto-rotativo {
+    gap: 0.5rem;
+  }
+
   .texto-rotativo__traco {
-    display: none;
+    width: 1rem;
   }
 
   .lp-pergunta__rotativo,
   .hm .lp-pergunta__rotativo {
     font-size: 0.92rem;
+  }
+}
+
+@media (max-width: 359px) {
+  .texto-rotativo__traco {
+    display: none;
   }
 }
 
@@ -2351,7 +2769,6 @@ html:not(.js) .lp-rota .parada {
   .lp .numeros:hover,
   .lp .spotlight-card.cartao-luz:hover,
   .lp .passo__ficha-cartao:hover,
-  .lp .lp-destaque:hover,
   .lp .tabela-rolagem:hover,
   .lp .tabela-interativa:hover,
   .lp .indicadores > li:hover {
@@ -2393,110 +2810,5 @@ html:not(.js) .lp-rota .parada {
 
   .lp-conteudo {
     padding-bottom: 32px;
-  }
-}
-
-/* Critério no celular: o cartão "Critério" some e, abaixo de cada lista, "Ver como calculamos" abre uma
-   dica (a mesma caixa das dicas do site: .dica em global.css) com o critério, sem sair da página. A dica
-   abre para cima, na largura da lista, então nunca passa das margens da tela. Só com JavaScript; sem ele,
-   o cartão aparece em qualquer tela. */
-.criterio-movel {
-  display: none;
-}
-
-@media (max-width: 759px) {
-  .js .passo__ficha-cartao {
-    display: none;
-  }
-
-  .js .criterio-movel {
-    position: relative;
-    display: block;
-  }
-
-  .criterio-movel__gatilho {
-    min-height: 44px;
-    margin-top: 0.25rem;
-    padding: 0 0.25rem;
-    font-family: inherit;
-    background: none;
-    border: 0;
-    cursor: pointer;
-  }
-
-  .criterio-movel__gatilho svg {
-    transition: transform 0.2s;
-  }
-
-  .criterio-movel__gatilho[aria-expanded="true"] svg {
-    transform: rotate(90deg);
-  }
-
-  .dica--criterio {
-    inset: auto 0 calc(100% + 0.1rem) 0;
-    z-index: 20;
-    gap: 0.45rem;
-    width: auto;
-    max-width: none;
-    padding: 0.8rem 0.9rem 0.9rem;
-    font-size: 0.86rem;
-    line-height: 1.5;
-    pointer-events: auto;
-    opacity: 0;
-    transform: translateY(4px) scale(0.97);
-    transform-origin: 50% 100%;
-    transition:
-      opacity 0.16s ease,
-      transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  .dica--criterio[hidden] {
-    display: none;
-  }
-
-  .dica--criterio.dica--visivel {
-    opacity: 1;
-    transform: none;
-  }
-
-  .dica--criterio .dica__texto {
-    max-width: none;
-    margin: 0;
-  }
-
-  .dica__ficha {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0.5rem 0.9rem;
-    margin: 0.15rem 0 0;
-    padding-top: 0.6rem;
-    border-top: 1px solid var(--borda);
-  }
-
-  .dica__ficha div {
-    display: grid;
-    gap: 0.05rem;
-  }
-
-  .dica__ficha div:first-child {
-    grid-column: 1 / -1;
-  }
-
-  .dica__ficha dt {
-    font-size: 0.68rem;
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--azul);
-  }
-
-  .dica__ficha dd {
-    margin: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .dica--criterio {
-    transition: none;
   }
 }

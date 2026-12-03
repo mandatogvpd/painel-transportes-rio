@@ -1,20 +1,44 @@
-// Imagens de compartilhamento (redes sociais e WhatsApp), geradas no build em PNG 1200×630.
-// O texto vira curvas com a fonte Poppins do painel (pacote @fontsource/poppins) e a logo do
-// Gabinete entra como no brandbook (versão branca sobre o azul). Toda imagem traz a data do dado.
-// Roda só no build (Node).
+// Imagens de compartilhamento do link (WhatsApp e redes sociais), geradas no build em PNG 1200×630.
+// Padrão das Notas Técnicas do gabinete, como o cartão de compartilhar (cartao-stories.js): capa azul com
+// o rótulo amarelo espaçado, título em Archivo condensada e caixa alta, a logo do Gabinete (versão branca,
+// como no brandbook), fio ciano, faixa de dados (rótulo pequeno em caixa alta e valor) e, embaixo, a fonte
+// dos dados e a parceria com o Diário do Rio (logo numa placa branca). Toda imagem traz a data do dado.
+// O texto vira curvas: Archivo condensada (src/fontes/) e Source Sans 3 (pacote @fontsource/source-sans-3).
+// A logo do jornal entra como imagem, reduzida uma vez por build. Roda só no build (Node).
+import fs from "node:fs";
+import path from "node:path";
 import { Resvg } from "@resvg/resvg-js";
-import { caminhosMarca, desenhoMarca, escrever, iconeSvg, lerFonte } from "./marca.js";
+import { caminhosMarca, desenhoMarca, escrever, iconeSvg, lerArquivoDeFonte, lerFonte } from "./marca.js";
 
 const L = 1200;
 const A = 630;
 const MARGEM = 72;
-const FUNDO = "#0E2C4F"; // marinho do painel
-const TEXTO = "#FFFFFF";
-const TEXTO_SUAVE = "#C9D6E5";
-const DETALHE = "#7FD4F5"; // ciano-claro do painel (só em detalhe, sobre o marinho)
-const FAIXA = "#08E0E9"; // ciano da marca
+const LARGURA_UTIL = L - 2 * MARGEM;
 
-const poppins = (peso) => lerFonte("poppins", `poppins-latin-${peso}-normal.woff`);
+// Cores da Nota Técnica e do cartão de compartilhar.
+const AZUL = "#005A91";
+const CIANO = "#00BCE8";
+const AMARELO = "#FFDA00";
+const FUNDO_TOPO = "#123A66";
+const FUNDO_BASE = "#0A1F38";
+const BRANCO = "#FFFFFF";
+const SUAVE = "#C9D6E5";
+
+// Faixas, de cima para baixo: capa azul, fio ciano, faixa de dados, pé (fonte e parceria), faixa ciano.
+const FIM_CAPA = 388;
+const FIO = 8;
+const FAIXA = 100;
+const PE = 10;
+const CENTRO_DO_PE = Math.round((FIM_CAPA + FIO + FAIXA + (A - PE)) / 2);
+
+const ROTULO_PADRAO = "Painel de Transportes do Rio";
+const LARGURA_LOGO = 230;
+const ALTURA_LOGO_PARCEIRO = 60;
+
+const texto400 = () => lerFonte("source-sans-3", "source-sans-3-latin-400-normal.woff");
+const texto700 = () => lerFonte("source-sans-3", "source-sans-3-latin-700-normal.woff");
+const titulo900 = () => lerArquivoDeFonte("src/fontes/archivo-condensada-900.woff");
+
 // Todo texto já vai em curvas: sem carregar as fontes do sistema (levaria ~2 s por imagem).
 const OPCOES_RESVG = { fitTo: { mode: "original" }, font: { loadSystemFonts: false } };
 
@@ -25,25 +49,50 @@ function limpar(fonte, texto) {
     .join("");
 }
 
-function largura(peso, texto, tamanho, espacamento = 0) {
-  const fonte = poppins(peso);
-  return escrever(fonte, limpar(fonte, texto), 0, 0, tamanho, espacamento).fim;
+function largura(fonte, conteudo, tamanho, espacamento = 0) {
+  return escrever(fonte, limpar(fonte, conteudo), 0, 0, tamanho, espacamento).fim;
 }
 
-function texto(peso, conteudo, x, y, tamanho, cor, espacamento = 0) {
-  const fonte = poppins(peso);
+function texto(fonte, conteudo, x, y, tamanho, cor, espacamento = 0) {
   const { caminho } = escrever(fonte, limpar(fonte, conteudo), x, y, tamanho, espacamento);
   return `<path fill="${cor}" d="${caminho.toPathData(1)}"/>`;
 }
 
+function textoADireita(fonte, conteudo, xFim, y, tamanho, cor, espacamento = 0) {
+  return texto(fonte, conteudo, xFim - largura(fonte, conteudo, tamanho, espacamento), y, tamanho, cor, espacamento);
+}
+
+/** Rótulo em caixa alta e espaçado (`em` de espaço entre as letras), como os da Nota Técnica. */
+function rotulo(conteudo, x, y, tamanho, cor, em) {
+  return texto(texto700(), String(conteudo).toUpperCase(), x, y, tamanho, cor, tamanho * em);
+}
+
+function larguraDoRotulo(conteudo, tamanho, em) {
+  return largura(texto700(), String(conteudo).toUpperCase(), tamanho, tamanho * em);
+}
+
+/** Maior tamanho (de `maximo` até `minimo`) em que o texto cabe em `limite` px. */
+function caber(fonte, conteudo, maximo, limite, minimo) {
+  let t = maximo;
+  while (t > minimo && largura(fonte, conteudo, t) > limite) t -= 1;
+  return t;
+}
+
+function reticencias(fonte, linha, tamanho, limite) {
+  if (largura(fonte, linha, tamanho) <= limite) return linha;
+  let corte = linha;
+  while (corte.length > 1 && largura(fonte, `${corte}…`, tamanho) > limite) corte = corte.slice(0, -1).trimEnd();
+  return `${corte}…`;
+}
+
 /** Quebra o texto em até `maximo` linhas que cabem em `limite` px; a última ganha "…" se sobrar. */
-export function quebrar(peso, conteudo, tamanho, limite, maximo) {
+export function quebrar(fonte, conteudo, tamanho, limite, maximo) {
   const palavras = String(conteudo ?? "").split(/\s+/).filter(Boolean);
   const linhas = [];
   let atual = "";
   for (let i = 0; i < palavras.length; i += 1) {
     const tentativa = atual ? `${atual} ${palavras[i]}` : palavras[i];
-    if (largura(peso, tentativa, tamanho) <= limite || !atual) {
+    if (largura(fonte, tentativa, tamanho) <= limite || !atual) {
       atual = tentativa;
       continue;
     }
@@ -51,86 +100,168 @@ export function quebrar(peso, conteudo, tamanho, limite, maximo) {
     atual = palavras[i];
     if (linhas.length === maximo) {
       atual = "";
-      linhas[maximo - 1] = reticencias(peso, `${linhas[maximo - 1]} ${palavras.slice(i).join(" ")}`, tamanho, limite);
+      linhas[maximo - 1] = reticencias(fonte, `${linhas[maximo - 1]} ${palavras.slice(i).join(" ")}`, tamanho, limite);
       break;
     }
   }
   if (atual) linhas.push(atual);
-  return linhas.map((l) => reticencias(peso, l, tamanho, limite));
+  return linhas.map((l) => reticencias(fonte, l, tamanho, limite));
 }
 
-function reticencias(peso, linha, tamanho, limite) {
-  if (largura(peso, linha, tamanho) <= limite) return linha;
-  let corte = linha;
-  while (corte.length > 1 && largura(peso, `${corte}…`, tamanho) > limite) corte = corte.slice(0, -1).trimEnd();
-  return `${corte}…`;
+/** Título em uma linha ou, se não couber, em duas de largura parecida ("COMO ESTÁ A / SUA LINHA?"). */
+function linhasDoTitulo(conteudo, maximo, minimo, limite) {
+  const fonte = titulo900();
+  const palavras = String(conteudo).toUpperCase().split(/\s+/).filter(Boolean);
+  for (let t = maximo; t >= minimo; t -= 2) {
+    const inteira = palavras.join(" ");
+    if (largura(fonte, inteira, t) <= limite) return { tamanho: t, linhas: [inteira] };
+    let melhor = null;
+    for (let i = 1; i < palavras.length; i += 1) {
+      const par = [palavras.slice(0, i).join(" "), palavras.slice(i).join(" ")];
+      const maior = Math.max(...par.map((l) => largura(fonte, l, t)));
+      if (maior <= limite && (!melhor || maior < melhor.maior)) melhor = { maior, par };
+    }
+    if (melhor) return { tamanho: t, linhas: melhor.par };
+  }
+  return { tamanho: minimo, linhas: quebrar(fonte, palavras.join(" "), minimo, limite, 2) };
 }
 
-function logoBranca(larguraLogo) {
+/** Logo do Gabinete, branca, no canto de cima à direita (como na capa da Nota Técnica). */
+function logoGabinete() {
   const { caixa } = desenhoMarca("esquerda");
-  const escala = larguraLogo / caixa.largura;
-  const altura = caixa.altura * escala;
-  const x = L - MARGEM - larguraLogo - caixa.x * escala;
-  const y = A - MARGEM - altura - caixa.y * escala + 6;
+  const escala = LARGURA_LOGO / caixa.largura;
+  const x = L - MARGEM - LARGURA_LOGO - caixa.x * escala;
+  const y = 50 - caixa.y * escala;
   return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${escala.toFixed(4)})">${caminhosMarca("branca", "esquerda")}</g>`;
 }
 
-function moldura(conteudo) {
+/** Reduz um PNG para `largura` × `altura` com o próprio resvg. */
+function reduzirPng(png, largura, altura) {
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${largura}" height="${altura}" viewBox="0 0 ${largura} ${altura}">` +
+    `<image width="${largura}" height="${altura}" href="data:image/png;base64,${png.toString("base64")}"/></svg>`;
+  return Buffer.from(new Resvg(svg, OPCOES_RESVG).render().asPng());
+}
+
+let parceiro;
+
+/**
+ * Logo do Diário do Rio (public/parceiros/diario-do-rio.png), reduzida uma vez por build ao tamanho
+ * exato em que aparece. A redução vai pela metade a cada passo: de uma vez só, a letra serrilha.
+ * Sem o arquivo, a imagem sai sem a parceria.
+ */
+function logoParceiro() {
+  if (parceiro !== undefined) return parceiro;
+  const arquivo = path.resolve(process.cwd(), "public", "parceiros", "diario-do-rio.png");
+  if (!fs.existsSync(arquivo)) return (parceiro = null);
+  let png = fs.readFileSync(arquivo);
+  let larg = png.readUInt32BE(16); // cabeçalho do PNG (IHDR): largura e altura
+  let alt = png.readUInt32BE(20);
+  const altura = ALTURA_LOGO_PARCEIRO;
+  const largura = Math.round((altura * larg) / alt);
+  while (larg / 2 >= largura * 1.4) {
+    larg = Math.round(larg / 2);
+    alt = Math.round(alt / 2);
+    png = reduzirPng(png, larg, alt);
+  }
+  png = reduzirPng(png, largura, altura);
+  parceiro = { href: `data:image/png;base64,${png.toString("base64")}`, largura, altura };
+  return parceiro;
+}
+
+/** Faixa de dados logo abaixo do fio ciano: colunas iguais, com divisória, rótulo e valor. */
+function faixaDeDados(itens) {
+  if (!itens.length) return "";
+  const y0 = FIM_CAPA + FIO;
+  const coluna = LARGURA_UTIL / itens.length;
+  let s = `<rect y="${y0}" width="${L}" height="${FAIXA}" fill="${BRANCO}" fill-opacity="0.06"/>`;
+  itens.forEach((item, i) => {
+    const recuo = i > 0 ? 26 : 0;
+    const x = MARGEM + i * coluna + recuo;
+    const limite = coluna - recuo - 22;
+    if (i > 0) {
+      s += `<rect x="${(MARGEM + i * coluna).toFixed(1)}" y="${y0 + 20}" width="2" height="${FAIXA - 40}" fill="${BRANCO}" fill-opacity="0.16"/>`;
+    }
+    s += rotulo(item.rotulo, x, y0 + 38, 17, SUAVE, 0.16);
+    const tamanho = caber(texto700(), item.valor, 30, limite, 20);
+    const valor = reticencias(texto700(), item.valor, tamanho, limite);
+    s += texto(texto700(), valor, x, y0 + 78, tamanho, BRANCO);
+    if (item.detalhe) {
+      const xDetalhe = x + largura(texto700(), valor, tamanho) + 10;
+      const resta = x + limite - xDetalhe;
+      const t = caber(texto400(), item.detalhe, 20, resta, 15);
+      if (largura(texto400(), item.detalhe, t) <= resta) s += texto(texto400(), item.detalhe, xDetalhe, y0 + 78, t, SUAVE);
+    }
+  });
+  return s;
+}
+
+/** Pé: à direita, "Em parceria com" e a placa branca com a logo do jornal; à esquerda, até duas linhas de texto. */
+function pe(textoEsquerda) {
+  let s = "";
+  let fimDoTexto = L - MARGEM;
+  const logo = logoParceiro();
+  if (logo) {
+    const largPlaca = logo.largura + 44;
+    const altPlaca = logo.altura + 28;
+    const xPlaca = L - MARGEM - largPlaca;
+    const yPlaca = CENTRO_DO_PE - altPlaca / 2;
+    s += `<rect x="${xPlaca}" y="${yPlaca}" width="${largPlaca}" height="${altPlaca}" rx="16" fill="${BRANCO}"/>`;
+    s += `<image x="${xPlaca + 22}" y="${yPlaca + 14}" width="${logo.largura}" height="${logo.altura}" href="${logo.href}"/>`;
+    const xRotulo = xPlaca - 20 - larguraDoRotulo("Em parceria com", 16, 0.18);
+    s += rotulo("Em parceria com", xRotulo, CENTRO_DO_PE + 6, 16, SUAVE, 0.18);
+    fimDoTexto = xRotulo - 40;
+  }
+  if (textoEsquerda) {
+    const linhas = quebrar(texto400(), textoEsquerda, 22, fimDoTexto - MARGEM, 2);
+    const primeira = CENTRO_DO_PE + 8 - ((linhas.length - 1) * 30) / 2;
+    linhas.forEach((l, i) => (s += texto(texto400(), l, MARGEM, primeira + i * 30, 22, SUAVE)));
+  }
+  return s;
+}
+
+function moldura({ rotuloCapa, capa, faixa, textoDoPe }) {
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" width="${L}" height="${A}" viewBox="0 0 ${L} ${A}">` +
-    `<rect width="${L}" height="${A}" fill="${FUNDO}"/>` +
-    `<rect y="${A - 10}" width="${L}" height="10" fill="${FAIXA}"/>` +
-    texto(600, "PAINEL DE TRANSPORTES DO RIO", MARGEM, 104, 22, DETALHE, 3) +
-    conteudo +
-    logoBranca(280) +
+    `<defs><linearGradient id="fundo" x1="0" y1="0" x2="0" y2="1">` +
+    `<stop offset="0" stop-color="${FUNDO_TOPO}"/><stop offset="1" stop-color="${FUNDO_BASE}"/></linearGradient></defs>` +
+    `<rect width="${L}" height="${A}" fill="url(#fundo)"/>` +
+    `<rect width="${L}" height="${FIM_CAPA}" fill="${AZUL}"/>` +
+    `<rect y="${FIM_CAPA}" width="${L}" height="${FIO}" fill="${CIANO}"/>` +
+    rotulo(rotuloCapa ?? ROTULO_PADRAO, MARGEM, 84, 21, AMARELO, 0.25) +
+    logoGabinete() +
+    capa +
+    faixaDeDados(faixa) +
+    pe(textoDoPe) +
+    `<rect y="${A - PE}" width="${L}" height="${PE}" fill="${CIANO}"/>` +
     `</svg>`;
   return new Uint8Array(new Resvg(svg, OPCOES_RESVG).render().asPng());
 }
 
-/** Rodapé com uma ou duas linhas (a de baixo é sempre a data do dado). */
-function rodape(linhas) {
-  const limite = L - 2 * MARGEM - 280 - 48;
-  return linhas
-    .filter(Boolean)
-    .reverse()
-    .map((l, i) => texto(400, reticencias(400, l, 24, limite), MARGEM, A - MARGEM - 4 - i * 38, 24, i === 0 ? TEXTO_SUAVE : TEXTO))
-    .join("");
-}
-
 /**
- * Imagem de uma linha: "Como está a linha", o código, o nome, o consórcio, a nota (se houver) e a
- * data do dado.
+ * Imagem de uma linha: "Como está a linha", o código, o nome e a faixa com consórcio, nota e data do dado
+ * (`faixa`, montada em landing.ts: metaDaLinha).
  */
-export function imagemLinha({ codigo, nome, consorcio, linhaNota, linhaData }) {
-  const limite = L - 2 * MARGEM;
-  let partes = texto(500, "Como está a linha", MARGEM, 168, 40, TEXTO);
-  partes += texto(700, codigo, MARGEM - 6, 304, 150, TEXTO);
-  let y = 370;
-  for (const l of quebrar(500, nome ?? "", 40, limite, 2)) {
-    partes += texto(500, l, MARGEM, y, 40, TEXTO);
-    y += 48;
+export function imagemLinha({ codigo, nome, faixa }) {
+  let capa = texto(titulo900(), "COMO ESTÁ A LINHA", MARGEM, 150, 50, BRANCO);
+  const tamanho = caber(titulo900(), codigo, 196, LARGURA_UTIL, 90);
+  capa += texto(titulo900(), codigo, MARGEM - 4, 312, tamanho, BRANCO);
+  if (nome) {
+    const t = caber(texto700(), nome, 40, LARGURA_UTIL, 30);
+    capa += texto(texto700(), reticencias(texto700(), nome, t, LARGURA_UTIL), MARGEM, 362, t, AMARELO);
   }
-  if (consorcio) partes += texto(400, `Consórcio ${consorcio}`, MARGEM, y + 2, 30, TEXTO_SUAVE);
-  partes += rodape([linhaNota, linhaData]);
-  return moldura(partes);
+  return moldura({ capa, faixa, textoDoPe: "Dados abertos da Prefeitura do Rio" });
 }
 
-/** Imagem geral (página inicial e lista de linhas). */
-export function imagemGeral({ titulo, subtitulo, linhaData }) {
-  const limite = L - 2 * MARGEM;
-  let partes = "";
-  let y = 214;
-  for (const l of quebrar(700, titulo, 84, limite, 2)) {
-    partes += texto(700, l, MARGEM - 4, y, 84, TEXTO);
-    y += 94;
-  }
-  y += 6;
-  for (const l of quebrar(400, subtitulo, 32, limite, 3)) {
-    partes += texto(400, l, MARGEM, y, 32, TEXTO_SUAVE);
-    y += 46;
-  }
-  partes += rodape([null, linhaData]);
-  return moldura(partes);
+/** Imagem geral (página inicial, lista de linhas e painel): rótulo, título, faixa com a data do dado e um resumo no pé. */
+export function imagemGeral({ rotulo: rotuloCapa, titulo, subtitulo, faixa }) {
+  const { tamanho, linhas } = linhasDoTitulo(titulo, 124, 72, LARGURA_UTIL);
+  const ultima = 344;
+  let capa = "";
+  linhas.forEach((l, i) => {
+    capa += texto(titulo900(), l, MARGEM - 3, ultima - (linhas.length - 1 - i) * tamanho, tamanho, BRANCO);
+  });
+  return moldura({ rotuloCapa, capa, faixa, textoDoPe: subtitulo });
 }
 
 /** Ícone em PNG (tela inicial do celular). */

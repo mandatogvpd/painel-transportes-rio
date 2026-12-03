@@ -1,0 +1,535 @@
+/* Relatório executivo no padrão das Notas Técnicas do Gabinete do Vereador Pedro Duarte.
+   Medidas, cores e hierarquia tiradas da "Nota Técnica: Taxa de Turismo no Rio de Janeiro" (PDF de
+   referência, dez/2026): página A4 com margem de 20 mm, capa azul com selo amarelo, título em caixa alta,
+   marca à direita, faixa de metadados em 4 colunas, seções numeradas (01, 02...) com fio ciano, faixa de
+   números grandes, listas numeradas e com marcador quadrado, tabelas com cabeçalho azul e linhas
+   alternadas, quadros de destaque (claro e escuro), cabeçalho corrente a partir da página 2 e rodapé
+   institucional com o número de cada página.
+   Fontes: o PDF usa Tusker Grotesk (títulos) e Myriad Pro (texto), que são pagas e não podem ir num site
+   público; aqui entram as equivalentes abertas mais próximas: Archivo (largura 78 a 88%, peso 900) e
+   Source Sans 3 (as larguras de texto batem com as da Myriad Pro).
+   As páginas são montadas por src/lib/relatorio-paginas.ts (quebra de página própria, para o cabeçalho
+   corrente, o rodapé e o número de página saírem iguais em qualquer navegador) e a medida é toda em pt/mm:
+   o que se vê na janela é o que sai no PDF. Cor fixa (papel): igual nos temas claro e escuro. */
+
+.nt-pagina {
+  --nt-azul: #005a91;
+  --nt-ciano: #00bce8;
+  --nt-amarelo: #ffda00;
+  --nt-texto: #2c2c2c;
+  --nt-suave: #8899aa;
+  --nt-leve: #e8eef6;
+  --nt-fundo: #f0f2f5;
+  --nt-borda: #d0d8e4;
+  --nt-titulo: "Archivo Variable", "Archivo", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  position: relative;
+  box-sizing: border-box;
+  /* A4 (210 × 297 mm) menos 0,4 mm: evita uma página em branco por arredondamento na hora de imprimir. */
+  width: 210mm;
+  height: 296.6mm;
+  margin: 0 auto 16px;
+  overflow: hidden;
+  font-family: "Source Sans 3", "Myriad Pro", "Segoe UI", system-ui, sans-serif;
+  font-size: 11pt;
+  line-height: 15pt;
+  font-weight: 400;
+  color: var(--nt-texto);
+  text-align: left;
+  letter-spacing: 0;
+  background: #fff;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+  font-synthesis: none;
+  /* O site aumenta a Source Sans 3 (font-size-adjust, em global.css); a folha segue as medidas da Nota
+     Técnica, em pt, sem esse ajuste. */
+  font-size-adjust: none;
+}
+
+@media screen {
+  .nt-pagina {
+    box-shadow: 0 10px 40px -12px rgb(0 0 0 / 45%);
+  }
+}
+
+.nt-pagina *,
+.nt-pagina *::before,
+.nt-pagina *::after {
+  box-sizing: border-box;
+}
+
+:where(.nt-pagina) :is(p, h1, h2, h3, ol, ul) {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* Quebra de linha igual na janela, na medição e na impressão: a página do site (.lp-conteudo) manda
+   "pretty" para todo parágrafo e "balance" para os títulos, e isso só vale na janela. Aqui só o texto corrido
+   (parágrafos e itens de lista, abaixo) usa "pretty". */
+.nt-pagina :is(p, li, h1, h2, h3) {
+  text-wrap: wrap;
+}
+
+/* Área do texto: 170 mm de largura (margem de 20 mm), do topo (20 mm) até pouco antes do rodapé. */
+.nt-conteudo {
+  position: absolute;
+  top: 20mm;
+  left: 20mm;
+  width: 170mm;
+  height: 257mm;
+  overflow: hidden;
+}
+
+.nt-conteudo > :first-child {
+  margin-top: 0 !important;
+}
+
+/* Cabeçalho corrente (a partir da página 2) e rodapé (todas as páginas). */
+.nt-cab-corrente {
+  position: absolute;
+  top: 28pt;
+  right: 20mm;
+  left: 20mm;
+  font-size: 6.5pt;
+  line-height: 8pt;
+  letter-spacing: 0.16em;
+  text-align: right;
+  text-transform: uppercase;
+  color: var(--nt-suave);
+}
+
+.nt-cab-corrente span {
+  margin-right: -0.16em;
+}
+
+.nt-rodape {
+  position: absolute;
+  top: 794pt;
+  right: 20mm;
+  left: 20mm;
+  height: 40pt;
+  border-top: 0.75pt solid var(--nt-ciano);
+}
+
+.nt-rodape__texto {
+  position: absolute;
+  top: 8.5pt;
+  left: 0;
+  font-size: 7pt;
+  line-height: 9pt;
+  color: var(--nt-suave);
+}
+
+.nt-rodape__num {
+  position: absolute;
+  top: 5pt;
+  right: 0;
+  font-size: 11pt;
+  line-height: 14pt;
+  color: var(--nt-texto);
+}
+
+/* ------------------------------------------------------------------ capa e metadados */
+
+.nt-capa {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 152pt;
+  min-height: 156.5pt;
+  color: #fff;
+  background: var(--nt-azul);
+  border-bottom: 3pt solid var(--nt-ciano);
+}
+
+.nt-capa__texto {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 17pt 12pt 18pt 20.3pt;
+}
+
+.nt-capa__rotulo {
+  font-size: 9pt;
+  font-weight: 700;
+  line-height: 12pt;
+  letter-spacing: 0.356em;
+  text-transform: uppercase;
+  color: var(--nt-amarelo);
+}
+
+.nt-capa__titulo {
+  margin-top: 2pt;
+  font-family: var(--nt-titulo);
+  font-size: 31pt;
+  font-weight: 900;
+  font-stretch: 79%;
+  line-height: 48pt;
+  letter-spacing: 0;
+  text-transform: uppercase;
+  color: #fff;
+}
+
+.nt-capa__linha {
+  display: block;
+}
+
+.nt-capa__sub {
+  margin-top: -1pt;
+  font-size: 10pt;
+  line-height: 12pt;
+  color: var(--nt-amarelo);
+}
+
+.nt-capa__marca {
+  display: grid;
+  place-items: center;
+  padding: 10pt 14pt;
+}
+
+.nt-pagina .nt-capa__logo {
+  display: block;
+  width: 112pt;
+  height: auto;
+}
+
+.nt-meta {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-top: 13pt;
+  background: var(--nt-fundo);
+}
+
+.nt-meta__item {
+  min-height: 50.4pt;
+  padding: 6.5pt 8pt 8pt 10.3pt;
+  border-left: 0.5pt solid var(--nt-borda);
+}
+
+.nt-meta__item:first-child {
+  border-left: 0;
+}
+
+.nt-meta__rotulo {
+  font-size: 7pt;
+  line-height: 9pt;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--nt-suave);
+}
+
+.nt-meta__valor {
+  margin-top: 3pt;
+  font-size: 9pt;
+  font-weight: 700;
+  line-height: 13pt;
+  color: var(--nt-azul);
+}
+
+/* ------------------------------------------------------------------ títulos */
+
+.nt-h2 {
+  display: flex;
+  gap: 5pt;
+  margin: 22pt 0 10pt;
+  padding-bottom: 5.6pt;
+  font-family: var(--nt-titulo);
+  font-size: 20pt;
+  font-weight: 900;
+  font-stretch: 78%;
+  line-height: 28pt;
+  letter-spacing: 0;
+  text-transform: uppercase;
+  color: var(--nt-azul);
+  border-bottom: 1pt solid var(--nt-ciano);
+}
+
+.nt-meta + .nt-h2 {
+  margin-top: 35pt;
+}
+
+.nt-h2__n {
+  color: var(--nt-ciano);
+}
+
+.nt-h3 {
+  margin: 20pt 0 6pt;
+  font-family: var(--nt-titulo);
+  font-size: 16pt;
+  font-weight: 900;
+  font-stretch: 76%;
+  line-height: 22pt;
+  letter-spacing: 0;
+  text-transform: uppercase;
+  color: var(--nt-azul);
+}
+
+.nt-h3__sub {
+  display: block;
+  margin-top: -2pt;
+  font-family: "Source Sans 3", "Myriad Pro", "Segoe UI", system-ui, sans-serif;
+  font-size: 8pt;
+  font-stretch: 100%;
+  font-weight: 400;
+  line-height: 11pt;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--nt-suave);
+}
+
+/* ------------------------------------------------------------------ texto */
+
+.nt-pagina .nt-p {
+  margin: 0 0 7pt;
+  text-align: justify;
+  text-wrap: pretty;
+}
+
+.nt-pagina strong {
+  font-weight: 700;
+  color: var(--nt-azul);
+}
+
+.nt-nota {
+  margin: 0 0 8pt;
+  font-size: 8pt;
+  line-height: 11pt;
+  color: var(--nt-suave);
+}
+
+.nt-link {
+  color: var(--nt-azul);
+  text-decoration: underline;
+  text-decoration-thickness: 0.5pt;
+  text-underline-offset: 1.5pt;
+  overflow-wrap: anywhere;
+}
+
+/* Faixa de números grandes (a primeira página da Nota Técnica tem 3). Grade de 6 colunas: cada quadro ocupa
+   --span colunas (3 por linha = 2 colunas cada; 2 por linha = 3 cada), então a última linha nunca fica com buraco. */
+.nt-kpis {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8pt;
+  margin: 7pt 0 22pt;
+}
+
+.nt-kpi {
+  grid-column: span var(--span, 2);
+  padding: 12pt 10.3pt 9pt;
+  background: var(--nt-leve);
+  border-top: 3pt solid var(--nt-ciano);
+}
+
+.nt-kpi__valor {
+  font-family: var(--nt-titulo);
+  font-size: 28pt;
+  font-weight: 900;
+  font-stretch: 82%;
+  line-height: 34pt;
+  color: var(--nt-azul);
+}
+
+.nt-kpi__legenda {
+  margin-top: 1pt;
+  font-size: 8pt;
+  line-height: 13pt;
+}
+
+.nt-kpi__posicao {
+  font-size: 8pt;
+  font-weight: 700;
+  line-height: 13pt;
+  color: var(--nt-azul);
+}
+
+/* Listas: numerada (1., 2.) ou com marcador quadrado ciano, com a abertura em negrito azul. */
+.nt-lista {
+  list-style: none;
+}
+
+.nt-pagina .nt-lista > li {
+  position: relative;
+  margin: 0 0 6pt;
+  padding-left: 22.3pt;
+  text-align: justify;
+  text-wrap: pretty;
+}
+
+.nt-lista__n {
+  position: absolute;
+  top: 0;
+  left: 5.3pt;
+  font-weight: 700;
+  color: var(--nt-ciano);
+}
+
+.nt-lista--marca > li::before {
+  position: absolute;
+  top: 5.2pt;
+  left: 6.3pt;
+  width: 5pt;
+  height: 5pt;
+  content: "";
+  background: var(--nt-ciano);
+}
+
+/* Tabelas: cabeçalho azul, linhas alternadas e fio fino; a 1ª coluna em negrito azul.
+   O prefixo .nt-pagina sobe a especificidade para vencer as regras gerais de tabela do site (global.css:
+   cabeçalho em caixa alta, preenchimento e fio em cada célula). */
+.nt-pagina .nt-tabela {
+  width: 100%;
+  margin: 0 0 8pt;
+  font-size: 9pt;
+  line-height: 13pt;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.nt-pagina .nt-tabela th,
+.nt-pagina .nt-tabela td {
+  padding: 5pt 6.3pt;
+  font-size: 9pt;
+  line-height: 13pt;
+  letter-spacing: 0;
+  text-align: left;
+  text-transform: none;
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+  border: 0;
+}
+
+.nt-pagina .nt-tabela thead th {
+  height: 22.5pt;
+  font-weight: 700;
+  color: #fff;
+  background: var(--nt-azul);
+}
+
+.nt-pagina .nt-tabela tbody tr {
+  background: #fff;
+  border-bottom: 0.5pt solid var(--nt-borda);
+}
+
+.nt-pagina .nt-tabela tbody tr.nt-zebra {
+  background: var(--nt-leve);
+}
+
+.nt-pagina .nt-tabela tbody th,
+.nt-pagina .nt-tabela tbody td:first-child {
+  font-weight: 700;
+  color: var(--nt-azul);
+}
+
+.nt-pagina .nt-tabela .nt-dir {
+  text-align: right;
+}
+
+.nt-pagina .nt-tabela td strong {
+  color: inherit;
+}
+
+/* Quadros de destaque: claro (com rótulo espaçado) e escuro (abertura em amarelo). */
+.nt-caixa {
+  margin: 22pt 0;
+  padding: 7.5pt 14pt 7.5pt 11.8pt;
+  text-align: justify;
+  background: var(--nt-leve);
+  border-left: 4.5pt solid var(--nt-ciano);
+}
+
+.nt-caixa__rotulo {
+  margin: 0 0 4pt;
+  font-size: 9pt;
+  font-weight: 700;
+  line-height: 12pt;
+  letter-spacing: 0.18em;
+  text-align: left;
+  text-transform: uppercase;
+  color: var(--nt-azul);
+}
+
+.nt-caixa p {
+  margin: 0;
+}
+
+.nt-caixa p + p {
+  margin-top: 5pt;
+}
+
+.nt-caixa--escura {
+  padding-top: 9.5pt;
+  padding-bottom: 8.5pt;
+  color: #fff;
+  background: var(--nt-azul);
+}
+
+.nt-caixa--escura strong {
+  color: var(--nt-amarelo);
+}
+
+.nt-caixa--escura .nt-link {
+  color: #fff;
+}
+
+/* ------------------------------------------------------------------ na janela (tela) */
+
+.relatorio-folha {
+  zoom: var(--escala, 1);
+}
+
+.relatorio-folha[data-carregando]::before {
+  display: block;
+  padding: 3rem 1rem;
+  font-size: 0.95rem;
+  text-align: center;
+  content: "Montando o relatório…";
+  color: var(--cinza);
+}
+
+.relatorio-folha:not([data-carregando]) .nt-pagina:last-child {
+  margin-bottom: 0;
+}
+
+/* Cópia das páginas usada só na hora de imprimir (lib/acoes.ts): fica fora da tela. */
+.relatorio-impressao {
+  display: none;
+}
+
+/* ------------------------------------------------------------------ impressão / PDF */
+
+@media print {
+  body.imprimindo-relatorio > *:not(.relatorio-impressao) {
+    display: none;
+  }
+
+  /* A janela do relatório trava a rolagem da página (html.dialogo-aberto); na impressão isso não pode cortar as folhas. */
+  html.dialogo-aberto {
+    overflow: visible;
+  }
+
+  html,
+  body.imprimindo-relatorio {
+    margin: 0;
+    padding: 0;
+    background: #fff;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  body.imprimindo-relatorio .relatorio-impressao {
+    display: block;
+  }
+
+  .relatorio-impressao .nt-pagina {
+    margin: 0;
+    box-shadow: none;
+    break-after: page;
+    page-break-after: always;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .relatorio-impressao .nt-pagina:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+}
