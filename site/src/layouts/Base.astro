@@ -10,7 +10,7 @@ import "@fontsource/poppins/600.css";
 import "@fontsource/poppins/700.css";
 import "../styles/global.css";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Bus01Icon, Search01Icon, DatabaseIcon, SidebarLeftIcon } from "@hugeicons/core-free-icons";
+import { Bus01Icon, Search01Icon, DatabaseIcon, SidebarLeftIcon, Moon02Icon, Sun03Icon } from "@hugeicons/core-free-icons";
 import Logo from "../components/marca/Logo.astro";
 import { grupos, abaAtual, todasAsAbas } from "../lib/navegacao";
 import { ICONE_ABA } from "../lib/icones";
@@ -41,7 +41,8 @@ const gruposMenu = grupos.map((g) => ({
   titulo: g.titulo,
   abas: g.abas.map((a) => ({ href: a.href, rotulo: a.rotulo, resumo: a.resumo })),
 }));
-const CORES_MARCA = ["#0e2c4f", "#1b4f8a", "#00b0f0", "#1b4f8a"];
+// Variáveis do tema: no modo escuro, marinho e azul viram tons claros (global.css).
+const CORES_MARCA = ["var(--marinho)", "var(--azul)", "var(--ciano)", "var(--azul)"];
 // Na lateral: as outras abas do grupo atual (no início, a primeira aba de cada grupo).
 const irmas = ehInicio
   ? grupos.filter((g) => g.titulo !== "Início").map((g) => g.abas[0])
@@ -68,6 +69,15 @@ const irmas = ehInicio
       // Antes de desenhar: marca que há JavaScript e repõe a lateral recolhida, se foi a escolha
       // da pessoa da última vez (guardada só neste navegador).
       document.documentElement.classList.add("js");
+      // Tema claro ou escuro: o que a pessoa escolheu no botão da barra do topo ou, sem escolha, o do
+      // aparelho. Decidido aqui, antes da primeira pintura, para a tela não piscar.
+      try {
+        var tema = localStorage.getItem("painel-tema");
+        if (tema !== "dark" && tema !== "light") {
+          tema = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        }
+        document.documentElement.dataset.theme = tema;
+      } catch (e) {}
       try {
         if (localStorage.getItem("painel:lateral") === "fechada") {
           document.documentElement.dataset.lateral = "fechada";
@@ -108,6 +118,12 @@ const irmas = ehInicio
         <HugeiconsIcon icon={Search01Icon} size={16} strokeWidth={2} />
         <span class="busca-gatilho__texto">Buscar aba…</span>
         <kbd>Ctrl K</kbd>
+      </button>
+
+      <button type="button" class="barra-topo__tema" data-alternar-tema aria-pressed="false">
+        <HugeiconsIcon icon={Moon02Icon} size={18} strokeWidth={1.8} aria-hidden="true" className="barra-topo__lua" />
+        <HugeiconsIcon icon={Sun03Icon} size={18} strokeWidth={1.8} aria-hidden="true" className="barra-topo__sol" />
+        <span class="visualmente-oculto">Modo escuro</span>
       </button>
     </header>
 
@@ -205,7 +221,8 @@ const irmas = ehInicio
         <slot />
 
         <footer class="rodape">
-          <Logo variante="azul" class="rodape__logo" />
+          <Logo variante="azul" class="rodape__logo rodape__logo--claro" />
+          <Logo variante="branca" class="rodape__logo rodape__logo--escuro" />
           <p>
             <strong>Painel de Transportes do Rio</strong> · Gabinete do Vereador Pedro Duarte (Câmara
             Municipal do Rio de Janeiro)
@@ -256,6 +273,8 @@ const irmas = ehInicio
       import { ligarRealces } from "../lib/realce";
       import { ligarDicas } from "../lib/dicas";
       import { ligarCartoes } from "../lib/cartoes";
+      import { ligarTema } from "../lib/landing-moldura";
+      ligarTema();
       ligarDicas();
       ligarCartoes(".cartao-luz, .indicadores > li, .tabela-rolagem, .tabela-interativa, .ranking__lista");
 

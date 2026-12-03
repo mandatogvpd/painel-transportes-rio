@@ -3,7 +3,7 @@
 // valor de cada série naquele eixo. Escala de 0 a `maximo` (padrão 1).
 import { motion } from 'motion/react';
 import { useState } from 'react';
-import { ConteudoDica, Dica, Legenda, cor, formatar, useDica, useEntrada, useLargura } from './comum';
+import { ConteudoDica, Dica, Legenda, cor, formatar, useDica, useEntrada, useLargura, viaTema } from './comum';
 
 export default function Radar({ eixos, nomesEixos, series, formato = 'nota', maximo = 1, aneis = [0.2, 0.4, 0.6, 0.8, 1] }) {
   const [ref, visto] = useEntrada();
@@ -25,7 +25,7 @@ export default function Radar({ eixos, nomesEixos, series, formato = 'nota', max
 
   return (
     <div className="grafico-ilha radar" ref={caixa}>
-      <Legenda series={series.map((s, k) => ({ nome: s.nome, cor: s.cor ?? cor(k) }))} />
+      <Legenda series={series.map((s, k) => ({ nome: s.nome, cor: viaTema(s.cor) ?? cor(k) }))} />
       <svg ref={ref} viewBox={`0 0 ${L} ${L}`} role="presentation" onPointerLeave={() => { setEixoAtivo(null); esconder(); }}>
         {aneis.map(a => (
           <polygon key={a} points={poligono(eixos.map(() => a * maximo))} className="radar__anel" />
@@ -47,7 +47,7 @@ export default function Radar({ eixos, nomesEixos, series, formato = 'nota', max
                   ev,
                   <ConteudoDica
                     titulo={nomesEixos?.[i] ? `${e} · ${nomesEixos[i]}` : e}
-                    itens={series.map((s, k) => ({ nome: s.nome, valor: formatar(s.valores[i], formato), cor: s.cor ?? cor(k) }))}
+                    itens={series.map((s, k) => ({ nome: s.nome, valor: formatar(s.valores[i], formato), cor: viaTema(s.cor) ?? cor(k) }))}
                   />
                 );
               }}
@@ -61,7 +61,7 @@ export default function Radar({ eixos, nomesEixos, series, formato = 'nota', max
           );
         })}
         {series.map((s, k) => {
-          const c = s.cor ?? cor(k);
+          const c = viaTema(s.cor) ?? cor(k);
           return (
             <motion.g
               key={s.nome}
@@ -73,7 +73,7 @@ export default function Radar({ eixos, nomesEixos, series, formato = 'nota', max
               <polygon points={poligono(s.valores)} fill={c} fillOpacity={series.length > 1 ? 0.1 : 0.16} stroke={c} strokeWidth={2} strokeLinejoin="round" />
               {s.valores.map((v, i) => {
                 const [x, y] = ponto(i, v);
-                return <circle key={i} cx={x} cy={y} r={eixoAtivo === i ? 5 : 3} fill="#fff" stroke={c} strokeWidth={2} />;
+                return <circle key={i} cx={x} cy={y} r={eixoAtivo === i ? 5 : 3} fill="var(--papel)" stroke={c} strokeWidth={2} />;
               })}
             </motion.g>
           );

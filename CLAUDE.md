@@ -101,7 +101,7 @@ O repositório continua público (decisão do gabinete em 01/12/2026: "estamos u
   lateral aberta (classe `tabela-densa`). O realce de linha/coluna vem de `src/lib/realce.ts`.
 - Gráficos: ilhas em `src/components/graficos/` (Barras, Linhas, Rosca, Radar, Dispersao), com a
   paleta validada de `comum.jsx` (nunca gerar cor nova) e o cartão `CartaoGrafico.astro` (ou
-  `CartaoR.jsx` dentro de ilhas), que traz "Ver dados" e "Baixar CSV". Tabelas longas com filtros
+  `CartaoR.jsx` dentro de ilhas), que traz "Ver dados" e "Baixar CSV" (só no painel: a landing não tem esses botões). Tabelas longas com filtros
   usam `ilhas/TabelaInterativa.jsx`. Dicas ao passar o mouse: `src/lib/dicas.ts` (nada de dica
   nativa do navegador). Count Up anima uma vez só.
 - Listas suspensas de filtro usam `ilhas/SeletorFiltro.jsx` (Select do Animate UI) por cima do
@@ -119,9 +119,11 @@ O repositório continua público (decisão do gabinete em 01/12/2026: "estamos u
 - Textos do site são rascunho até alguém do gabinete revisar.
 - Cores com significado (ex.: vermelho abaixo de 0,80) sempre acompanhadas de ícone ou texto.
 - Contraste mínimo WCAG AA; o ciano `#00B0F0` só em detalhes, nunca em texto sobre branco.
-- A landing (`/`, `/linha/`, `/linhas/`) tem modo escuro: cor nova entra como variável em
-  `site/src/styles/landing.css`, com valor próprio no bloco `:root[data-theme="dark"]`, e precisa
-  passar no contraste AA nos dois modos (detalhes em `docs/OPERACAO.md`).
+- A landing e o painel têm modo escuro: cor nova entra como variável em
+  `site/src/styles/global.css` (ou `landing.css`, se for só da landing), com valor próprio no bloco
+  `:root[data-theme="dark"]`, e precisa
+  passar no contraste AA nos dois modos (detalhes em `docs/OPERACAO.md`). Todo componente animado e
+  toda microinteração do modo claro precisam funcionar igual no escuro.
 
 ### Parceria com o Diário do Rio (landing "Como está a sua linha?")
 - Desenvolvimento na branch `landing-diario-do-rio`. Como cada envio para a `main` publica o site,

@@ -11,12 +11,16 @@ import { Cancel01Icon, MinusSignIcon, PlusSignIcon, RefreshIcon } from '@hugeico
 import Barras from '../graficos/Barras';
 import Rosca from '../graficos/Rosca';
 import CartaoR from '../graficos/CartaoR';
-import { ConteudoDica, Dica, cor, formatar, useDica } from '../graficos/comum';
+import { ConteudoDica, Dica, cor, formatar, useDica, useTemaEscuro } from '../graficos/comum';
 import { Segmentos } from './PainelEmbarques';
 
 // Rampa sequencial de um tom (azul do site), do claro ao escuro: mais embarques, mais escuro.
-const RAMPA = ['#dbe7f3', '#a9c6e3', '#6f9fcf', '#3a74b0', '#0e2c4f'];
-const VAZIO = '#eef2f6';
+// Rampa de cinco faixas, da menor para a maior. No claro, mais embarques = mais escuro; no escuro,
+// mais embarques = mais claro (a cor mais forte é sempre a de maior valor).
+const RAMPA_CLARA = ['#dbe7f3', '#a9c6e3', '#6f9fcf', '#3a74b0', '#0e2c4f'];
+const RAMPA_ESCURA = ['#1b3250', '#27507f', '#3d78b5', '#6aa3dd', '#cfe3f8'];
+const VAZIO_CLARO = '#eef2f6';
+const VAZIO_ESCURO = '#142133';
 // Posições no vetor de valores de cada hexágono (ver mapa-de-calor.astro).
 const IDX = { embarques: 0, madrugada: 1, pico_manha: 2, entrepico: 3, pico_tarde: 4, noite: 5, onibus: 6, brt: 7, van: 8, outros_modos: 9 };
 const HORARIO = { madrugada: '0h–4h59', pico_manha: '5h–8h59', entrepico: '9h–15h59', pico_tarde: '16h–19h59', noite: '20h–23h59' };
@@ -50,6 +54,9 @@ function cortes(valores) {
 const classe = (v, c) => (v <= 0 ? -1 : c.filter(x => v > x).length);
 
 export default function MapaCalor({ hexs, bairros, largura, altura, periodo, dias, urlLinhas }) {
+  const escuro = useTemaEscuro();
+  const RAMPA = escuro ? RAMPA_ESCURA : RAMPA_CLARA;
+  const VAZIO = escuro ? VAZIO_ESCURO : VAZIO_CLARO;
   const [faixa, setFaixa] = useState('embarques');
   const [modo, setModo] = useState('embarques');
   const [visual, setVisual] = useState('hex');

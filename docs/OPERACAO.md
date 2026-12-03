@@ -247,20 +247,25 @@ rodapé.
   o botão de tema não encostar na logo (conferido de 320 a 768 px). No painel, o menu de abas rola
   para o lado e some aos poucos antes do botão de busca.
 
-## Modo escuro da landing
+## Modo escuro (landing e painel)
 
-- Vale para `/`, `/linha/<código>/` e `/linhas/`. O painel completo (`/painel/` e abas) continua só
-  no modo claro.
 - Na primeira visita, a página segue o modo do aparelho. O botão com a lua/sol na barra do topo
   troca o modo, e o navegador guarda a escolha (chave `painel-tema`); sem escolha guardada, a página
   acompanha o aparelho se ele mudar de modo. O mapa do topo percebe a troca, baixa os quadros do
   outro tema e redesenha no mesmo ponto da rolagem.
-- As cores do modo escuro são variáveis no fim de `site/src/styles/landing.css`
-  (`:root[data-theme="dark"]`). Cor nova entra como variável ali, nunca solta num componente. Todos
-  os pares de texto passam do contraste mínimo WCAG AA (o menor é o cinza sobre o fundo dos campos,
-  6,5:1).
-- Os cartões de React Bits (Magic Bento e Spotlight Card) gravam a cor de fundo no próprio
-  elemento; por isso o modo escuro troca essas cores com `!important` no mesmo arquivo.
-- A paleta dos gráficos (`comum.jsx`) não muda no escuro. As três primeiras cores e o cinza "Outros",
-  que são as usadas nas páginas da landing, passam no validador de paleta sobre o fundo escuro. A
-  4ª cor (amarelo) fica clara demais no escuro: se um dia entrar num gráfico da landing, rever.
+- O modo escuro vale para a landing e para o painel (botão de lua e sol na barra do topo das duas
+  molduras; mesma chave `painel-tema`). As cores são variáveis no fim de `site/src/styles/global.css`
+  (`:root[data-theme="dark"]`); só o que é da landing fica em `landing.css`. Ilhas React que precisam
+  da cor em JavaScript (a rampa do mapa de calor) usam `useTemaEscuro()` (`rb/temaPagina.js`, também
+  reexportado por `graficos/comum.jsx`). Cor nova entra como variável ali, nunca solta num componente.
+- Dois azuis-noite: o do painel é mais claro (tela `#131c2b`, cartão `#1c2a3f`, campo `#26364e`), com
+  degraus bem separados para os cartões se destacarem do fundo; a landing guarda o azul-noite original
+  (`:root[data-theme="dark"] .lp` em `landing.css`), que precisa casar com o fundo do vídeo do mapa.
+  Os pares de texto do painel passam do contraste AA (o menor é o cinza sobre o realce, 5,7:1).
+- Paridade claro × escuro: os componentes animados (Spotlight Card, Magic Bento, Pixel Card) recebem
+  `theme="light"` nas páginas e, no escuro, trocam sozinhos para a paleta escura (brilho, estrelas,
+  pixels) via `useTemaEscuro()`. Eles gravam a cor de fundo no próprio elemento; por isso o modo
+  escuro troca essas cores com `!important` (e o Pixel Card, pelo `--pixel-card-*`).
+- As cores dos gráficos são variáveis (`--g1` a `--g7`, `--g-outros`, `--g-alerta`… em `global.css`),
+  mais claras no escuro. `viaTema()` em `graficos/comum.jsx` converte os hexadecimais antigos
+  (`cor: "#2a6db5"`) na variável equivalente. Cor nova de gráfico entra como variável, nos dois modos.

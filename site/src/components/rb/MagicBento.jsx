@@ -14,6 +14,7 @@ import {
   Tick02Icon
 } from '@hugeicons/core-free-icons';
 
+import { useTemaEscuro } from './temaPagina';
 import './MagicBento.css';
 
 const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
@@ -496,7 +497,9 @@ const MagicBento = ({
   const engineRef = useRef(null);
   const [cols, setCols] = useState(Math.max(1, Math.round(columns)));
 
-  const palette = theme === 'light' ? 'light' : 'dark';
+  // theme="light" vale para a página clara; no modo escuro do site, usa a paleta escura (brilho, estrelas).
+  const escuro = useTemaEscuro();
+  const palette = theme === 'light' && !escuro ? 'light' : 'dark';
   const glow = parseRgb(glowColor) ?? INK[palette];
   const settings = {
     items,

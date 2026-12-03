@@ -5,9 +5,9 @@ import { motion } from 'motion/react';
 
 const MOLA = { type: 'spring', stiffness: 380, damping: 34 };
 
-export default function Segmentos({ opcoes, valor, aoMudar, nome, rotulo }) {
+export default function Segmentos({ opcoes, valor, aoMudar, nome, rotulo, className = '' }) {
   return (
-    <div className="segmentos" role="radiogroup" aria-label={rotulo}>
+    <div className={`segmentos ${className}`.trim()} role="radiogroup" aria-label={rotulo}>
       {opcoes.map(o => {
         const ativo = o.valor === valor;
         return (

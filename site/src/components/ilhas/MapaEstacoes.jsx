@@ -6,8 +6,8 @@ import { motion } from 'motion/react';
 import { useEffect, useMemo, useState } from 'react';
 import { ConteudoDica, Dica, formatar, useDica, useEntrada, useLargura } from '../graficos/comum';
 
-const MANHA = '#2a6db5';
-const TARDE = '#f47230';
+const MANHA = 'var(--g1)';
+const TARDE = 'var(--g2)';
 const NEUTRO = '#9aa5b1';
 const COS = Math.cos((-22.9 * Math.PI) / 180);
 const r2 = v => Math.round(v * 100) / 100;
@@ -75,7 +75,7 @@ export default function MapaEstacoes({ estacoes }) {
               r={raio(e.media)}
               fill={corDo(saldo)}
               fillOpacity={0.62}
-              stroke="#fff"
+              stroke="var(--papel)"
               strokeWidth={1.2}
               initial={{ scale: 0, opacity: 0 }}
               animate={visto ? { scale: 1, opacity: 1 } : {}}

@@ -3,7 +3,7 @@
 // Mais de `maxFatias` categorias: as menores viram "Outros" (cinza), nunca uma cor nova.
 import { motion } from 'motion/react';
 import { useState } from 'react';
-import { COR_OUTROS, cor, formatar, useEntrada } from './comum';
+import { COR_OUTROS, cor, formatar, useEntrada, viaTema } from './comum';
 
 const L = 260;
 const C = L / 2;
@@ -28,7 +28,7 @@ export default function Rosca({ dados, formato = 'inteiro', furo = 0.6, maxFatia
   const espessura = externo - interno;
   const circ = 2 * Math.PI * raio;
   let acumulado = 0;
-  const corDe = (d, i) => (d.outros ? COR_OUTROS : cores?.[d.rotulo] ?? cor(i));
+  const corDe = (d, i) => (d.outros ? COR_OUTROS : viaTema(cores?.[d.rotulo]) ?? cor(i));
   const foco = ativa === null ? null : fatias[ativa];
 
   return (

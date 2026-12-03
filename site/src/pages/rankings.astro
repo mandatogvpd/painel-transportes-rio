@@ -2,6 +2,8 @@
 import Chamada from "../components/Chamada.astro";
 import Base from "../layouts/Base.astro";
 import RankingInterativo from "../components/ilhas/RankingInterativo.jsx";
+import RankingsLinhas from "../components/ilhas/RankingsLinhas.jsx";
+import { lerLanding } from "../lib/landing";
 import { lerServicos } from "../lib/iqt";
 import { INDICADORES, filtrar, trimestreCurto } from "../lib/linhas";
 import { resumoDoTrimestre } from "../lib/estatisticas";
@@ -22,9 +24,22 @@ if (dados) {
   }
 }
 const medias = dados && ultimo ? resumoDoTrimestre(dados.servicos, ultimo).indicadores : {};
+
+// Os três rankings da página inicial ("Como está a sua linha?"), com todas as linhas.
+const rankingsLinhas = lerLanding().rankings;
+const temRankingsLinhas = !!rankingsLinhas && Object.values(rankingsLinhas).some((r) => r.ordem.length > 0);
 ---
 
 <Base titulo="Rankings">
+  {
+    temRankingsLinhas && (
+      <p class="nota-de-rodape">
+        Nesta página: <a href="#ranking">notas da Prefeitura (IQT)</a> e{" "}
+        <a href="#ranking-linhas">tempo entre ônibus, quilometragem e ar-condicionado</a>, os rankings da página
+        inicial, com todas as linhas.
+      </p>
+    )
+  }
   {
     !dados || !ultimo ? (
       <Chamada rotulo="Sem dados no período" tipo="aviso">
@@ -62,6 +77,20 @@ const medias = dados && ultimo ? resumoDoTrimestre(dados.servicos, ultimo).indic
           ⚠ = IQT abaixo de 0,80. A média é a simples de todos os serviços do trimestre, calculada pelo
           painel. Fonte: relatório do IQT da SMTR do {trimestreCurto(ultimo)}, sem alteração.
         </p>
+      </>
+    )
+  }
+
+  {
+    temRankingsLinhas && (
+      <>
+        <h2 id="ranking-linhas">Tempo entre ônibus, quilometragem e ar-condicionado</h2>
+        <p>
+          Os mesmos três rankings da página inicial, “Como está a sua linha?”, mas com a lista completa: escolha o
+          ranking, o consórcio e se quer ver as 10 ou 20 melhores e piores ou todas as linhas. Em “Ver dados”, a
+          tabela com as linhas que estão na tela, e dá para baixar em CSV.
+        </p>
+        <RankingsLinhas client:load rankings={rankingsLinhas} />
       </>
     )
   }

@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react';
 import MagicBento from '../rb/MagicBento';
 import CountUp from '../rb/CountUp';
+import { useTemaEscuro } from '../rb/temaPagina';
 
 const NUMERO = /^(.*?)(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d+))?(.*)$/s;
 
@@ -60,13 +61,15 @@ function Valor({ valor, dica }) {
 }
 
 export default function Indicadores({ itens, colunas }) {
+  // O brilho dos cartões é desenhado em canvas: no escuro, em azul claro (o azul da marca some no fundo).
+  const escuro = useTemaEscuro();
   const n = itens.length;
   const cols = colunas ?? (n <= 4 ? n : n === 6 ? 3 : 4);
   return (
     <MagicBento
       className="indicadores"
       theme="light"
-      glowColor="27, 79, 138"
+      glowColor={escuro ? "158, 203, 247" : "27, 79, 138"}
       columns={cols}
       rowHeight={128}
       // Altura mínima, não fixa: rótulo longo (com período) cresce o cartão em vez de ser cortado.

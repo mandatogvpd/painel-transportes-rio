@@ -95,7 +95,7 @@ export default function Dispersao({
             r={ativo === i ? 7 : 4.5}
             fill={abaixo(p) ? COR_ALERTA : cor(0)}
             fillOpacity={ativo === null || ativo === i ? 0.72 : 0.25}
-            stroke="#fff"
+            stroke="var(--papel)"
             strokeWidth={1.5}
             initial={{ opacity: 0, scale: 0 }}
             animate={visto ? { opacity: 1, scale: 1 } : {}}

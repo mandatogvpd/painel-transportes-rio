@@ -3,9 +3,7 @@
 //      nela rolando para cima (a lista entra pelo alto da tela), as barras aparecem prontas ("pronto");
 //   2. abas no celular: as listas "melhores" e "piores" de cada ranking viram abas (tablist), uma
 //      visível por vez; no computador, as duas ficam lado a lado e as abas somem;
-//   3. ficha no celular: amostra mínima, linhas no ranking e o link da metodologia ficam recolhidos
-//      em "Mais sobre o ranking" (critério e período ficam sempre à vista).
-// Sem JavaScript: barras cheias, as duas listas e a ficha inteira. O que é só do celular segue a
+// Sem JavaScript: barras cheias e as duas listas. O que é só do celular segue a
 // mesma largura do CSS (CELULAR) e se desfaz se a tela crescer.
 
 const CELULAR = "(max-width: 759px)";
@@ -84,26 +82,43 @@ function ligarAbas(abas: HTMLElement, celular: MediaQueryList) {
   aplicar();
 }
 
-/** "Mais sobre o ranking": recolhe a parte longa da ficha, só no celular. */
-function ligarFicha(ficha: HTMLElement, celular: MediaQueryList) {
-  const botao = ficha.querySelector<HTMLButtonElement>("[data-alternar-detalhes]");
-  if (!botao) return;
-  const abrir = (aberto: boolean) => {
-    botao.setAttribute("aria-expanded", String(aberto));
-    ficha.toggleAttribute("data-recolhido", !aberto);
+/** Dica "Ver como calculamos" (só no celular): abre ao tocar; fecha ao tocar fora, no gatilho, ao trocar de aba ou com Esc. */
+function ligarCriterios() {
+  const raizes = [...document.querySelectorAll<HTMLElement>("[data-criterio]")];
+  const partes = (r: HTMLElement) => ({
+    gatilho: r.querySelector<HTMLButtonElement>("[data-criterio-gatilho]")!,
+    dica: r.querySelector<HTMLElement>("[data-criterio-dica]")!,
+  });
+  const fechar = (r: HTMLElement) => {
+    const { gatilho, dica } = partes(r);
+    gatilho.setAttribute("aria-expanded", "false");
+    dica.classList.remove("dica--visivel");
+    dica.hidden = true;
   };
-  const aplicar = () => {
-    botao.hidden = !celular.matches;
-    abrir(!celular.matches);
-  };
-  botao.addEventListener("click", () => abrir(botao.getAttribute("aria-expanded") !== "true"));
-  celular.addEventListener("change", aplicar);
-  aplicar();
+  const fecharTodas = (menos?: HTMLElement) => raizes.forEach((r) => r !== menos && fechar(r));
+
+  raizes.forEach((r) => {
+    const { gatilho, dica } = partes(r);
+    gatilho.addEventListener("click", () => {
+      if (gatilho.getAttribute("aria-expanded") === "true") return fechar(r);
+      fecharTodas(r);
+      gatilho.setAttribute("aria-expanded", "true");
+      dica.hidden = false;
+      requestAnimationFrame(() => dica.classList.add("dica--visivel"));
+    });
+  });
+  document.addEventListener("click", (e) => {
+    const alvo = e.target instanceof Element ? e.target.closest("[data-criterio]") : null;
+    fecharTodas(alvo instanceof HTMLElement ? alvo : undefined);
+  });
+  document.addEventListener("keydown", (e) => e.key === "Escape" && fecharTodas());
+  // Trocar de aba ("melhores" / "piores") esconde a lista: a dica fecha junto.
+  document.querySelectorAll("[data-aba]").forEach((b) => b.addEventListener("click", () => fecharTodas()));
 }
 
 export function ligarRankings() {
   ligarBarras();
+  ligarCriterios();
   const celular = matchMedia(CELULAR);
   document.querySelectorAll<HTMLElement>("[data-abas]").forEach((a) => ligarAbas(a, celular));
-  document.querySelectorAll<HTMLElement>("[data-ficha]").forEach((f) => ligarFicha(f, celular));
 }

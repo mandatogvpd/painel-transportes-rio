@@ -1,7 +1,7 @@
 // Movimento por horário: média de embarques registrados no Jaé em cada hora, por tipo de dia, no
-// mesmo gráfico de barras do painel (com a linha de trajetória e o pico e o vale marcados), com
-// "Ver dados" e "Baixar CSV". Serve para uma linha (página da linha) e para a cidade inteira
-// (página inicial). Embarque não é lotação: o texto nunca fala em ônibus cheio. Os números chegam
+// mesmo gráfico de barras do painel (com a linha de trajetória e o pico e o vale marcados), sem a
+// tabela "Ver dados" nem o CSV (isso é do painel; a landing é para leitura). Serve para uma linha
+// (página da linha) e para a cidade inteira (página inicial). Embarque não é lotação: o texto nunca fala em ônibus cheio. Os números chegam
 // prontos do robô (landing.py).
 import { useState } from 'react';
 import { LayoutGroup } from 'motion/react';
@@ -36,16 +36,13 @@ export default function MovimentoLinha({ linha = '', onde, movimento, periodo })
     <CartaoR
       titulo={`A que horas mais gente embarca ${lugar}`}
       descricao={descricao}
-      tabela={{
-        colunas: ['Hora', 'Embarques por hora (média)'],
-        linhas: valores.map((v, h) => [`${h}h`, numero(v, 1)])
-      }}
     >
       {tipos.length > 1 && (
         <LayoutGroup id={`movimento-${linha || 'cidade'}`}>
           <Segmentos
             nome={`tipo-dia-${linha || 'cidade'}`}
             rotulo="Tipo de dia"
+            className="segmentos--linha"
             opcoes={tipos.map(t => ({ valor: t.chave, rotulo: t.rotulo }))}
             valor={atual.chave}
             aoMudar={setTipo}

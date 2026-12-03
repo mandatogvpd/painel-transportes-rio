@@ -186,16 +186,28 @@ do subsídio; as partidas registradas de um dia completo batem com as viagens v�
 
 Regras *(proposta)*: 10 melhores e 10 piores; critério e período sempre à vista; linha sem dado ou
 sem amostra não entra; empates aparecem como empate; consórcio ao lado do nome da linha; "Ver como
-calculamos", "Ver dados" e "Baixar CSV" no padrão do painel.
+calculamos". A landing não tem "Ver dados" nem "Baixar CSV" (isso fica no painel).
 
 Como a Fase 2 mostra (`recortarRanking` em `site/src/lib/landing-comum.js`):
 
 - Com até 10 linhas no ranking, vai tudo numa lista só; com até 20, os "piores" são só as que
   sobram (nenhuma linha aparece nas duas listas).
 - Linhas empatadas têm a mesma posição (1º, 2º, 2º, 4º). Se o empate cai na borda de uma lista e
-  deixa linhas de fora, a página avisa quantas empatam e aponta o ranking completo.
-- "Ver dados" e "Baixar CSV" trazem as linhas mostradas; o ranking completo sai em
-  `/dados/landing/ranking-<critério>.csv`.
+  deixa linhas de fora, a página avisa quantas empatam e termina com "Veja todas no ranking completo
+  no nosso painel", com link para `/rankings/?ranking=<critério>#ranking-linhas`. Esse texto fica em
+  `RankingsPassos.astro`.
+- Os três rankings da landing estão inteiros na aba Rankings do painel (`/rankings/`, seção "Tempo
+  entre ônibus, quilometragem e ar-condicionado", ilha `RankingsLinhas.jsx`): todas as linhas
+  ranqueadas, filtro por consórcio, 10 ou 20 de cada lado ou todas, "Ver dados" e "Baixar CSV" da
+  lista na tela. A posição é sempre a do ranking da cidade inteira. Quem muda um ranking na landing
+  precisa conferir a mesma mudança lá (os dois leem `rankings.json`).
+- O ranking completo continua gerado em `/dados/landing/ranking-<critério>.csv`, mas a landing não
+  tem mais link para ele (sem "Baixar CSV"; pedido do gabinete, dez/2026).
+- No celular, o cartão "Critério" some e, embaixo de cada lista, "Ver como calculamos" abre uma dica
+  (mesma caixa `.dica` do site) com o mesmo conteúdo, sem sair da página; fecha ao tocar fora, no
+  gatilho ou com Esc (`ListaRanking.astro`, `landing-rankings.ts`).
+- O cartão "Critério" de cada ranking mostra uma frase curta (texto em `RankingsPassos.astro`, com os
+  números vindos dos critérios do robô), o período, o mínimo para entrar e a quantidade de linhas.
 - Na página de uma linha, cada passo diz a posição dela ("8º lugar entre 374") ou que ela não
   entrou, e a linha aparece destacada se estiver numa das listas.
 - No ranking de intervalo, a barra é proporcional ao maior valor mostrado (menor é melhor); nos

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 
+import { useTemaEscuro } from './temaPagina';
 import './PixelCard.css';
 
 const VARIANTS = {
@@ -107,7 +108,9 @@ export default function PixelCard({
   const settingsRef = useRef(null);
   const [active, setActive] = useState(false);
 
-  const tone = theme === 'light' ? 'light' : 'dark';
+  // theme="light" vale para a página clara; no modo escuro do site, usa a paleta escura.
+  const escuro = useTemaEscuro();
+  const tone = theme === 'light' && !escuro ? 'light' : 'dark';
   const preset = VARIANTS[variant] || VARIANTS.default;
   const palette = colors ? toList(colors) : preset.colors[tone];
   const focusOff = noFocus ?? preset.noFocus;

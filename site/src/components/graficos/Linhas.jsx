@@ -3,7 +3,7 @@
 // na ponta da linha; sempre há legenda com 2 ou mais. Opcional: linha de referência (ex.: 0,80).
 import { motion } from 'motion/react';
 import { useState } from 'react';
-import { ConteudoDica, Dica, Legenda, cor, escala, formatar, useDica, useEntrada, useLargura } from './comum';
+import { ConteudoDica, Dica, Legenda, cor, escala, formatar, useDica, useEntrada, useLargura, viaTema } from './comum';
 
 const A = 280;
 
@@ -54,7 +54,7 @@ export default function Linhas({
       e,
       <ConteudoDica
         titulo={rotulos[i]}
-        itens={series.map((s, k) => ({ nome: s.nome, valor: formatar(s.valores[i], formato), cor: s.cor ?? cor(k) }))}
+        itens={series.map((s, k) => ({ nome: s.nome, valor: formatar(s.valores[i], formato), cor: viaTema(s.cor) ?? cor(k) }))}
       />
     );
   };
@@ -72,7 +72,7 @@ export default function Linhas({
 
   return (
     <div className="grafico-ilha" ref={caixa}>
-      <Legenda series={series.map((s, k) => ({ nome: s.nome, cor: s.cor ?? cor(k) }))} />
+      <Legenda series={series.map((s, k) => ({ nome: s.nome, cor: viaTema(s.cor) ?? cor(k) }))} />
       <svg
         ref={ref}
         viewBox={`0 0 ${L} ${altura}`}
@@ -116,7 +116,7 @@ export default function Linhas({
           <line x1={x(indice)} x2={x(indice)} y1={m.topo} y2={m.topo + h} className="grafico__regua" />
         )}
         {series.map((s, k) => {
-          const c = s.cor ?? cor(k);
+          const c = viaTema(s.cor) ?? cor(k);
           const d = caminho(s.valores);
           return (
             <g key={s.nome}>
@@ -147,7 +147,7 @@ export default function Linhas({
                     cx={x(i)}
                     cy={y(v)}
                     r={i === indice ? 5 : 3.5}
-                    fill="#fff"
+                    fill="var(--papel)"
                     stroke={c}
                     strokeWidth={2}
                     initial={{ opacity: 0 }}

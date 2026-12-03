@@ -307,34 +307,49 @@ html:not(.js) .lp-topo__tema {
   text-wrap: balance;
 }
 
-/* Frase que troca sozinha (TextoRotativo.jsx): linha própria, com a largura da frase mais longa
+/* Frase que troca sozinha (TextoRotativo.jsx), abaixo do título: texto limpo, sem caixa, com o
+   gradiente da marca (Gradient Text) e um traço fino na frente. A largura da frase mais longa fica
    reservada (o texto em volta não pula). */
 .texto-rotativo {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  max-width: 100%;
 }
 
-/* Frase que troca, abaixo do título: uma pílula com fundo azul bem leve e linha fina, separada do
-   resto do texto (TextoRotativo.jsx). */
+/* O gradiente girando fica no próprio texto que desliza (e não no invólucro): o Chrome só recorta o fundo
+   pelo texto quando os dois estão na mesma camada, e a frase que sobe e some tem a sua. Assim a entrada
+   e a saída da frase continuam como eram, e o gradiente gira por dentro das letras. */
+.texto-rotativo__frase .gradient-text__content {
+  background-image: none;
+  -webkit-text-fill-color: currentColor;
+}
+
+.texto-rotativo__texto {
+  background-image: var(--gt-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.texto-rotativo__traco {
+  flex-shrink: 0;
+  width: 1.6rem;
+  height: 2px;
+  background: linear-gradient(90deg, var(--ciano), color-mix(in srgb, var(--ciano) 0%, transparent));
+  border-radius: 2px;
+}
+
 .lp-pergunta__destaque {
   margin: 0 0 1.4rem;
 }
 
 .lp-pergunta__rotativo {
-  display: inline-block;
-  max-width: 100%;
-  padding: 0.35rem 0.95rem;
-  font-size: 1.02rem;
-  font-weight: 600;
+  font-size: clamp(1.05rem, 0.95rem + 0.5vw, 1.3rem);
+  font-weight: 500;
   line-height: 1.4;
+  letter-spacing: -0.01em;
   color: var(--hm-texto, var(--marinho));
-  background: color-mix(in srgb, var(--azul) 10%, transparent);
-  border: 1px solid color-mix(in srgb, var(--azul) 28%, transparent);
-  border-radius: var(--raio-pilula, 999px);
-}
-
-:root[data-theme="dark"] .lp-pergunta__rotativo {
-  background: color-mix(in srgb, #8dbdf2 12%, transparent);
-  border-color: color-mix(in srgb, #8dbdf2 32%, transparent);
 }
 
 /* O rótulo do campo de busca é a instrução da abertura: um pouco maior. */
@@ -619,7 +634,7 @@ html.js .hm[data-hero-mapa] .hm__conteudo {
   }
 
   .hm .lp-pergunta__rotativo {
-    font-size: 0.92rem;
+    font-size: 0.98rem;
   }
 
   .hm .busca-linha .seletor-linhas__campo {
@@ -1279,96 +1294,33 @@ html.js .hm[data-hero-mapa] .hm__conteudo {
   color: var(--azul);
 }
 
+/* Critério em uma frase, com período, mínimo e quantidade de linhas logo abaixo. */
+.passo__regra {
+  max-width: none;
+  margin: 0;
+  font-size: 0.94rem;
+  line-height: 1.5;
+  color: var(--tinta);
+}
+
 .passo__ficha {
   display: grid;
-  gap: 0.55rem;
   margin: 0;
   font-size: 0.84rem;
-}
-
-/* "Mais sobre o ranking" (só no celular, src/lib/landing-rankings.ts). */
-.passo__mais {
-  display: inline-flex;
-  align-items: center;
-  justify-self: start;
-  gap: 0.35rem;
-  min-height: 36px;
-  padding: 0 0.9rem;
-  font: inherit;
-  font-size: 0.82rem;
-  font-weight: 500;
-  color: var(--azul);
-  cursor: pointer;
-  background: var(--campo);
-  border: 0;
-  border-radius: var(--raio-pilula);
-  transition: background-color 0.2s;
-}
-
-.passo__mais:hover {
-  background: color-mix(in srgb, var(--azul) 12%, var(--campo));
-}
-
-.passo__mais svg {
-  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.passo__mais[aria-expanded="true"] svg {
-  transform: rotate(180deg);
-}
-
-/* A parte que recolhe: a altura vai a zero (grade de 0fr a 1fr) e o conteúdo some junto. */
-.passo__detalhes {
-  display: grid;
-  grid-template-rows: 1fr;
-}
-
-.passo__detalhes-dentro {
-  display: grid;
-  gap: 0.7rem;
-  min-height: 0;
-  overflow: hidden;
-}
-
-.passo__metodo {
-  justify-self: start;
-}
-
-@media (max-width: 759px) {
-  .passo__detalhes {
-    transition: grid-template-rows 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-  }
-
-  .passo__detalhes-dentro {
-    transition:
-      opacity 0.3s,
-      visibility 0s;
-  }
-
-  [data-ficha][data-recolhido] .passo__detalhes {
-    grid-template-rows: 0fr;
-  }
-
-  [data-ficha][data-recolhido] .passo__detalhes-dentro {
-    visibility: hidden;
-    opacity: 0;
-    transition:
-      opacity 0.2s,
-      visibility 0s 0.4s;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .passo__detalhes,
-  .passo__detalhes-dentro,
-  .passo__mais svg {
-    transition: none !important;
-  }
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem 1rem;
+  padding-top: 0.7rem;
+  border-top: 1px solid var(--borda);
 }
 
 .passo__ficha div {
   display: grid;
   gap: 0.05rem;
+}
+
+/* O período é o texto mais longo: ocupa a linha toda; o mínimo e a quantidade ficam lado a lado. */
+.passo__ficha div:first-child {
+  grid-column: 1 / -1;
 }
 
 .passo__ficha dt {
@@ -1382,6 +1334,10 @@ html.js .hm[data-hero-mapa] .hm__conteudo {
 .passo__ficha dd {
   margin: 0;
   color: var(--tinta);
+}
+
+.passo__metodo {
+  justify-self: start;
 }
 
 .passo__sua {
@@ -1447,26 +1403,14 @@ html.js .hm[data-hero-mapa] .hm__conteudo {
   transform-origin: left center;
 }
 
-/* Ao passar o mouse ou focar uma linha: a linha ganha fundo, a barra dela se acende e as das outras
-   recuam (foco no que a pessoa está lendo). O valor continua escrito ao lado: nada depende só da cor. */
+/* Ao passar o mouse ou focar uma linha: só o fundo da linha muda, como nos rankings do painel (sem
+   apagar as outras barras nem acender a da linha). O valor continua escrito ao lado. */
 .passo .ranking__item {
-  transition: background-color 0.2s;
+  transition: background-color 0.15s;
 }
 
-.passo .ranking__barra {
-  transition: opacity 0.25s;
-}
-
-.passo .ranking__itens:has(.ranking__item:is(:hover, :focus-visible)) .ranking__item:not(:hover, :focus-visible) .ranking__barra {
-  opacity: 0.35;
-}
-
-.passo .ranking__item:is(:hover, :focus-visible) .ranking__barra {
-  filter: saturate(1.25) brightness(1.06);
-}
-
-.passo .ranking__item:is(:hover, :focus-visible) .ranking__valor {
-  color: var(--marinho);
+.passo .ranking__item:is(:hover, :focus-visible) {
+  background: var(--campo);
 }
 
 /* Abas "melhores" / "piores" (só no celular, src/lib/landing-rankings.ts): o fundo branco desliza
@@ -1546,37 +1490,16 @@ html.js .hm[data-hero-mapa] .hm__conteudo {
   }
 }
 
-.passo .dados {
-  margin-top: 12px;
-}
-
-.passo__completo {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  margin-top: 0.6rem;
-  font-size: 0.84rem;
-  font-weight: 500;
-  color: var(--azul);
-  text-underline-offset: 4px;
-  transition: color 0.2s;
-}
-
 /* Botões e links de ação: o ícone reage de leve ao passar o mouse e ao foco do teclado (a seta
-   avança, o download desce). */
-.passo__completo svg,
+   avança). */
 .passo .bloco__link svg,
 .fechamento .botao svg:last-child {
   transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.passo__completo:is(:hover, :focus-visible) svg {
-  transform: translateY(2px);
-}
-
 .passo .bloco__link:is(:hover, :focus-visible) svg,
 .fechamento .botao:is(:hover, :focus-visible) svg:last-child {
-  transform: translateX(3px);
+  transform: translateX(2px);
 }
 
 .fechamento .botao {
@@ -1587,12 +1510,10 @@ html.js .hm[data-hero-mapa] .hm__conteudo {
 }
 
 .fechamento .botao:hover {
-  box-shadow: 0 10px 24px -14px color-mix(in srgb, var(--marinho) 60%, transparent);
-  transform: translateY(-1px);
+  box-shadow: 0 6px 16px -12px color-mix(in srgb, var(--marinho) 45%, transparent);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .passo__completo svg,
   .passo .bloco__link svg,
   .fechamento .botao,
   .fechamento .botao svg:last-child {
@@ -1735,7 +1656,7 @@ html.js .hm[data-hero-mapa] .hm__conteudo {
 }
 
 .lista-linhas a:hover {
-  border-color: var(--azul);
+  border-color: color-mix(in srgb, var(--azul) 40%, var(--borda));
 }
 
 .lista-linhas strong {
@@ -2200,15 +2121,15 @@ html:not(.js) .lp-rota .parada {
   inset: 4px -14px;
   z-index: -1;
   content: "";
-  background: color-mix(in srgb, var(--azul) 6%, transparent);
+  background: color-mix(in srgb, var(--azul) 3.5%, transparent);
   border-radius: 14px;
   opacity: 0;
-  transition: opacity 0.25s;
+  transition: opacity 0.2s;
 }
 
 @media (hover: hover) {
   .numeros__item:hover {
-    border-bottom-color: color-mix(in srgb, var(--azul) 35%, var(--borda));
+    border-bottom-color: color-mix(in srgb, var(--azul) 18%, var(--borda));
   }
 
   .numeros__item:hover::before {
@@ -2359,102 +2280,18 @@ html:not(.js) .lp-rota .parada {
 }
 
 /* ------------------------------------------------------------------ modo escuro
-   Os mesmos tokens do painel com valores para fundo escuro (o azul-noite do vídeo do mapa). Marinho
-   e azul viram tons claros, porque na landing eles são quase sempre cor de texto; as poucas peças
-   que usam essas cores como fundo ganham ajuste próprio logo abaixo. Contraste conferido: texto
-   comum 4,5:1 ou mais sobre a tela, os cartões e os campos. Só vale nas páginas da landing (o
-   painel não põe data-theme no <html>). */
-
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --marinho: #e6edf6;
-  --azul: #8dbdf2;
-  --tela: #0a111c;
-  --lateral: #0d1520;
-  --papel: #111b29;
-  --campo: #192638;
-  --tinta: #d5dee9;
-  --cinza: #9badc1;
-  --borda: #213046;
-  --borda-forte: #30445f;
-  --alerta: #ff9b8f;
-  --alerta-fundo: #3a1616;
-  --aviso-fundo: #2f2410;
-  --aviso-borda: #d29a35;
-  --aviso-tinta: #f2c97d;
-  --sombra: 0 0 0 1px rgb(0 0 0 / 30%), 0 1px 3px rgb(0 0 0 / 45%);
-  --sombra-flutuante: 0 0 0 1px rgb(255 255 255 / 6%), 0 18px 40px -16px rgb(0 0 0 / 70%);
-  --gradiente-marca: linear-gradient(90deg, var(--ciano-claro), var(--ciano) 45%, var(--azul));
-}
+   Os tokens e os ajustes gerais do modo escuro (compartilhados com o painel) ficam no fim do
+   global.css. Aqui só o que é da landing. Contraste conferido: texto comum 4,5:1 ou mais sobre a
+   tela, os cartões e os campos. */
 
 :root[data-theme="dark"] .lp {
   --lp-topo-fundo: rgb(10 17 28 / 72%);
   --lp-realce: #15283f;
 }
 
-/* Peças com fundo marinho ou azul: no escuro, fundo claro e texto escuro. */
-:root[data-theme="dark"] .botao,
-:root[data-theme="dark"] .selo--escuro {
-  color: var(--tela);
-  background: var(--marinho);
-}
-
-:root[data-theme="dark"] .botao:hover {
-  color: var(--tela);
-  background: var(--azul);
-}
-
 :root[data-theme="dark"] .fechamento .botao--claro {
   color: var(--marinho);
   background: var(--campo);
-}
-
-:root[data-theme="dark"] .pilula-escolha,
-:root[data-theme="dark"] .pilula-escolha:hover {
-  color: var(--tela);
-}
-
-/* Cores fixas do painel que a landing também usa. */
-:root[data-theme="dark"] .dica {
-  background: rgb(17 27 41 / 96%);
-}
-
-:root[data-theme="dark"] .ranking__item[aria-pressed="true"] {
-  background: var(--lp-realce);
-}
-
-:root[data-theme="dark"] .tabela-dados tbody tr:hover,
-:root[data-theme="dark"] .tabela-rolagem:not([data-realce]) tbody tr:hover {
-  background: var(--campo);
-}
-
-:root[data-theme="dark"] .grafico__guia-pico,
-:root[data-theme="dark"] .grafico__guia-vale {
-  stroke: var(--papel);
-}
-
-/* Cartões do resumo (Magic Bento): o componente grava as cores no próprio elemento (style), então o
-   modo escuro precisa de !important para trocar essas variáveis pelos tokens. */
-:root[data-theme="dark"] .magic-bento.indicadores {
-  --mb-surface: var(--papel) !important;
-  --mb-ink: var(--tinta) !important;
-  --mb-shadow: var(--sombra) !important;
-  --mb-line: var(--borda) !important;
-  --mb-well: rgb(255 255 255 / 3%) !important;
-  --mb-secondary: var(--cinza) !important;
-  --mb-focus: rgb(255 255 255 / 50%) !important;
-}
-
-/* Cartões de gráfico (Spotlight Card): mesmo caso, o componente grava a superfície no elemento. */
-/* Faixa de luz da entrada dos cartões (global.css): mais discreta no escuro. */
-:root[data-theme="dark"] {
-  --cartao-brilho: rgb(141 189 242 / 9%);
-}
-
-:root[data-theme="dark"] .spotlight-card.cartao-luz {
-  --spotlight-card-surface: var(--papel) !important;
-  --spotlight-card-border: var(--borda) !important;
-  --spotlight-card-shadow: var(--sombra) !important;
 }
 
 /* Gráfico de embarques por hora da cidade, abaixo dos números (ResumoCidade.astro). */
@@ -2488,20 +2325,178 @@ html:not(.js) .lp-rota .parada {
   max-width: none;
 }
 
-/* Celular estreito: a frase da pílula não quebra (o componente reserva a largura da mais longa), então
-   letra e respiro encolhem para caber em 320 px sem rolar para o lado. */
+/* Celular estreito: a frase não quebra (a largura da mais longa fica reservada), então o traço some
+   e a letra encolhe um pouco para caber em 320 px sem rolar para o lado. */
 @media (max-width: 399px) {
+  .texto-rotativo__traco {
+    display: none;
+  }
+
   .lp-pergunta__rotativo,
   .hm .lp-pergunta__rotativo {
-    padding: 0.3rem 0.7rem;
-    font-size: 0.86rem;
+    font-size: 0.92rem;
   }
 }
 
-@media (max-width: 340px) {
-  .lp-pergunta__rotativo,
-  .hm .lp-pergunta__rotativo {
-    padding: 0.28rem 0.6rem;
-    font-size: 0.8rem;
+/* Cartões da landing ao passar o mouse: mais sutis que no painel, que já é o padrão. Sem subir, só a
+   borda ganha um toque de azul e a sombra continua a mesma (a luz que segue o cursor é do Spotlight
+   Card). */
+@media (hover: hover) {
+  .lp [data-cartao="visivel"]:hover {
+    transform: none;
+  }
+
+  .lp .ranking__lista:hover,
+  .lp .ranking__detalhe:hover,
+  .lp .numeros:hover,
+  .lp .spotlight-card.cartao-luz:hover,
+  .lp .passo__ficha-cartao:hover,
+  .lp .lp-destaque:hover,
+  .lp .tabela-rolagem:hover,
+  .lp .tabela-interativa:hover,
+  .lp .indicadores > li:hover {
+    border-color: color-mix(in srgb, var(--azul) 16%, var(--borda));
+    box-shadow: var(--sombra);
+  }
+}
+
+/* Celular: ritmo de leitura mais junto. Menos vazio entre as seções (no computador o respiro grande
+   continua) e entre os blocos de cada seção. O trilho da margem não existe aqui, então o vão grande
+   entre os marcos não faz falta. */
+@media (max-width: 759px) {
+  .lp-rota {
+    padding-top: 48px;
+  }
+
+  .lp-rota > .lp-secao {
+    margin-top: clamp(44px, 7vh, 64px);
+  }
+
+  .lp-secao__intro {
+    margin-bottom: 1rem;
+  }
+
+  .numeros,
+  .lp-resumo__grafico {
+    margin-top: 16px;
+  }
+
+  .passo {
+    gap: 14px;
+    margin-top: 20px;
+    padding-top: 20px;
+  }
+
+  .lp-destaque {
+    --destaque-recuo: 20px;
+  }
+
+  .lp-conteudo {
+    padding-bottom: 32px;
+  }
+}
+
+/* Critério no celular: o cartão "Critério" some e, abaixo de cada lista, "Ver como calculamos" abre uma
+   dica (a mesma caixa das dicas do site: .dica em global.css) com o critério, sem sair da página. A dica
+   abre para cima, na largura da lista, então nunca passa das margens da tela. Só com JavaScript; sem ele,
+   o cartão aparece em qualquer tela. */
+.criterio-movel {
+  display: none;
+}
+
+@media (max-width: 759px) {
+  .js .passo__ficha-cartao {
+    display: none;
+  }
+
+  .js .criterio-movel {
+    position: relative;
+    display: block;
+  }
+
+  .criterio-movel__gatilho {
+    min-height: 44px;
+    margin-top: 0.25rem;
+    padding: 0 0.25rem;
+    font-family: inherit;
+    background: none;
+    border: 0;
+    cursor: pointer;
+  }
+
+  .criterio-movel__gatilho svg {
+    transition: transform 0.2s;
+  }
+
+  .criterio-movel__gatilho[aria-expanded="true"] svg {
+    transform: rotate(90deg);
+  }
+
+  .dica--criterio {
+    inset: auto 0 calc(100% + 0.1rem) 0;
+    z-index: 20;
+    gap: 0.45rem;
+    width: auto;
+    max-width: none;
+    padding: 0.8rem 0.9rem 0.9rem;
+    font-size: 0.86rem;
+    line-height: 1.5;
+    pointer-events: auto;
+    opacity: 0;
+    transform: translateY(4px) scale(0.97);
+    transform-origin: 50% 100%;
+    transition:
+      opacity 0.16s ease,
+      transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .dica--criterio[hidden] {
+    display: none;
+  }
+
+  .dica--criterio.dica--visivel {
+    opacity: 1;
+    transform: none;
+  }
+
+  .dica--criterio .dica__texto {
+    max-width: none;
+    margin: 0;
+  }
+
+  .dica__ficha {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem 0.9rem;
+    margin: 0.15rem 0 0;
+    padding-top: 0.6rem;
+    border-top: 1px solid var(--borda);
+  }
+
+  .dica__ficha div {
+    display: grid;
+    gap: 0.05rem;
+  }
+
+  .dica__ficha div:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .dica__ficha dt {
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--azul);
+  }
+
+  .dica__ficha dd {
+    margin: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dica--criterio {
+    transition: none;
   }
 }

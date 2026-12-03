@@ -7,7 +7,7 @@
 // (linhaGuia={false} desliga); no modo "percentual" (todas as barras somam 100%) não aparece.
 // Barras com `destaque` (índices) ficam em vermelho de alerta, sempre com o texto explicando.
 import { motion } from 'motion/react';
-import { ConteudoDica, COR_ALERTA, Dica, Legenda, cor, escala, formatar, useDica, useEntrada, useLargura } from './comum';
+import { ConteudoDica, COR_ALERTA, Dica, Legenda, cor, escala, formatar, useDica, useEntrada, useLargura, viaTema } from './comum';
 
 
 function topoArredondado(x, y0, larg, alt, r) {
@@ -51,7 +51,7 @@ export default function Barras({
   const fmt = percentual ? 'percentual' : formato;
   const maximo = percentual ? 1 : Math.max(...(empilhado ? totais : series.flatMap(s => s.valores.map(v => v ?? 0))), referencia?.valor ?? 0, 1e-9);
   const { fim, ticks } = escala(maximo);
-  const corSerie = (k, i) => (destaque.includes(i) && ns === 1 ? COR_ALERTA : series[k].cor ?? cor(k));
+  const corSerie = (k, i) => (destaque.includes(i) && ns === 1 ? COR_ALERTA : viaTema(series[k].cor) ?? cor(k));
 
   const dicaDe = (e, i) =>
     mostrar(
@@ -63,7 +63,7 @@ export default function Barras({
           valor: percentual
             ? `${formatar(val(k, i), 'percentual')} · ${formatar(s.valores[i], formato)}`
             : formatar(s.valores[i], formato),
-          cor: ns > 1 ? s.cor ?? cor(k) : undefined
+          cor: ns > 1 ? viaTema(s.cor) ?? cor(k) : undefined
         }))}
       />
     );
@@ -82,7 +82,7 @@ export default function Barras({
     const alt = Math.min(18, linha - 8);
     return (
       <div className="grafico-ilha" ref={caixa}>
-        <Legenda series={series.map((s, k) => ({ nome: s.nome, cor: s.cor ?? cor(k) }))} />
+        <Legenda series={series.map((s, k) => ({ nome: s.nome, cor: viaTema(s.cor) ?? cor(k) }))} />
         <svg ref={ref} viewBox={`0 0 ${L} ${A}`} role="presentation" onPointerLeave={esconder}>
           {rotulos.map((r, i) => {
             const yb = m.topo + i * linha + (linha - alt) / 2;
@@ -112,7 +112,7 @@ export default function Barras({
                       key={k}
                       d={ultima ? pontaDireita(x0, yy, Math.max(larg, 0.5), hh, 4) : `M${x0},${yy}h${larg}v${hh}h${-larg}Z`}
                       fill={corSerie(k, i)}
-                      stroke="#fff"
+                      stroke="var(--papel)"
                       strokeWidth={empilhado ? 1 : 0}
                     />
                   );
@@ -169,7 +169,7 @@ export default function Barras({
 
   return (
     <div className="grafico-ilha" ref={caixa}>
-      <Legenda series={series.map((s, k) => ({ nome: s.nome, cor: s.cor ?? cor(k) }))} />
+      <Legenda series={series.map((s, k) => ({ nome: s.nome, cor: viaTema(s.cor) ?? cor(k) }))} />
       <svg ref={ref} viewBox={`0 0 ${L} ${A}`} role="presentation" onPointerLeave={esconder}>
         {ticks.map(t => (
           <g key={t}>
@@ -212,7 +212,7 @@ export default function Barras({
                     key={k}
                     d={topo ? topoArredondado(xx, yb, larg - (ns > 1 && !empilhado ? 1 : 0), alt, 4) : `M${xx},${yb}h${larg}v${-alt}h${-larg}Z`}
                     fill={corSerie(k, i)}
-                    stroke="#fff"
+                    stroke="var(--papel)"
                     strokeWidth={empilhado ? 1 : 0}
                   />
                 );

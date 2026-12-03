@@ -23,6 +23,37 @@
   --borda: #e3e8ee;
   --borda-forte: #cfd8e1;
 
+  /* Fundos suaves que mudam de valor no modo escuro (bloco "modo escuro", no fim deste arquivo) */
+  --realce: #eaf2fb;
+  --realce-2: #f1f6fb;
+  --hover-linha: #f5f8fc;
+  --topo-fundo: rgb(250 251 252 / 86%);
+  --dica-fundo: rgb(255 255 255 / 96%);
+  --indice-texto: #3d4a57;
+  --aviso-linha: #f3dfb3;
+  --aviso-icone: #fdefc7;
+  --alerta-linha: #fbd5d1;
+  --alerta-icone: #fee4e2;
+  --luz-linha: rgb(27 79 138 / 4%);
+  --luz-cabeca: rgb(27 79 138 / 9%);
+  --luz-cabeca-linha: rgb(27 79 138 / 14%);
+  --mapa-vazio: #eef2f6;
+  --mapa-fundo: #f8fafc;
+
+  /* Cores dos gráficos (graficos/comum.jsx). No modo escuro, versões mais claras do mesmo tom. */
+  --g1: #2a6db5;
+  --g2: #f47230;
+  --g3: #00a6a6;
+  --g4: #f2a600;
+  --g5: #d6457f;
+  --g6: #7a5cd6;
+  --g7: #2f9a4b;
+  --g-outros: #9aa5b1;
+  --g-alerta: #b42318;
+  --g-azul-escuro: #1b4f8a;
+  --g-azul-medio: #7fa9d9;
+  --g-neutro: #c9d3de;
+
   /* Estados (sempre com ícone ou texto, nunca só a cor) */
   --alerta: #b42318;
   --alerta-fundo: #fef3f2;
@@ -340,7 +371,7 @@ html:not(.js) .split-parent {
   padding: 0.32rem 0.75rem;
   font-size: 0.84rem;
   line-height: 1.4;
-  color: #3d4a57;
+  color: var(--indice-texto);
   text-decoration: none;
   transition: color 0.2s;
 }
@@ -410,7 +441,7 @@ html:not(.js) .split-parent {
   gap: 0.75rem;
   height: var(--altura-topo);
   padding: 0 clamp(0.75rem, 2vw, 1.5rem) 0 0.75rem;
-  background: rgb(250 251 252 / 86%);
+  background: var(--topo-fundo);
   backdrop-filter: saturate(1.6) blur(12px);
 }
 
@@ -518,6 +549,41 @@ html:not(.js) .split-parent {
   border: 1px solid var(--borda);
   border-radius: var(--raio-pilula);
   cursor: pointer;
+}
+
+/* Botão do modo escuro: lua no claro, sol no escuro. Sem JavaScript ele não funciona e some. */
+.barra-topo__tema {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  color: var(--marinho);
+  cursor: pointer;
+  background: var(--papel);
+  border: 1px solid var(--borda);
+  border-radius: 50%;
+  transition: border-color 0.15s, color 0.15s;
+}
+
+.barra-topo__tema:hover {
+  color: var(--azul);
+  border-color: var(--borda-forte);
+}
+
+.barra-topo__tema svg {
+  grid-area: 1 / 1;
+}
+
+.barra-topo__sol,
+:root[data-theme="dark"] .barra-topo__lua,
+html:not(.js) .barra-topo__tema {
+  display: none;
+}
+
+:root[data-theme="dark"] .barra-topo__sol {
+  display: block;
 }
 
 .busca-gatilho:hover {
@@ -1061,12 +1127,12 @@ html:not(.js) .recolhivel__gatilho {
 
 .chamada--aviso {
   background: var(--aviso-fundo);
-  border-color: #f3dfb3;
+  border-color: var(--aviso-linha);
 }
 
 .chamada--aviso .chamada__icone {
   color: var(--aviso-tinta);
-  background: #fdefc7;
+  background: var(--aviso-icone);
 }
 
 .chamada--aviso .chamada__rotulo {
@@ -1075,12 +1141,12 @@ html:not(.js) .recolhivel__gatilho {
 
 .chamada--alerta {
   background: var(--alerta-fundo);
-  border-color: #fbd5d1;
+  border-color: var(--alerta-linha);
 }
 
 .chamada--alerta .chamada__icone {
   color: var(--alerta);
-  background: #fee4e2;
+  background: var(--alerta-icone);
 }
 
 .chamada--alerta .chamada__rotulo {
@@ -1133,7 +1199,7 @@ html:not(.js) .recolhivel__gatilho {
   max-width: 100%;
   cursor: help;
   border-radius: 6px;
-  text-decoration: underline dotted rgba(14, 44, 79, 0.45);
+  text-decoration: underline dotted color-mix(in srgb, var(--marinho) 45%, transparent);
   text-underline-offset: 6px;
   text-decoration-thickness: 1.5px;
 }
@@ -1201,14 +1267,14 @@ html:not(.js) .recolhivel__gatilho {
 
 /* Coluna: faixa vertical discreta (cruza com a linha e forma a mira). */
 .realce--coluna {
-  background: rgb(27 79 138 / 4%);
+  background: var(--luz-linha);
 }
 
 /* Cabeçalho da coluna: pílula que desliza de uma coluna para outra. */
 .realce--cabecalho {
-  background: rgb(27 79 138 / 9%);
+  background: var(--luz-cabeca);
   border-radius: var(--raio-pilula);
-  box-shadow: inset 0 0 0 1px rgb(27 79 138 / 14%);
+  box-shadow: inset 0 0 0 1px var(--luz-cabeca-linha);
 }
 
 /* Lista (barra lateral, páginas da tabela): pílula branca em relevo atrás do item. */
@@ -1261,7 +1327,7 @@ tbody td:first-child {
 
 /* Sem o realce deslizante (toque, sem JavaScript), a linha sob o dedo ou cursor só clareia. */
 .tabela-rolagem:not([data-realce]) tbody tr:hover {
-  background: #f7f9fc;
+  background: var(--hover-linha);
 }
 
 /* Tabela larga e compacta: cabe inteira na tela (com a lateral aberta) sem rolar para o lado. */
@@ -1979,7 +2045,7 @@ details.bloco > .corpo {
 
 .grafico__guia-pico,
 .grafico__guia-vale {
-  stroke: #fff;
+  stroke: var(--papel);
   stroke-width: 2;
 }
 
@@ -2184,7 +2250,7 @@ details.bloco > .corpo {
 }
 
 .tabela-dados tbody tr:hover {
-  background: #f5f8fc;
+  background: var(--hover-linha);
 }
 
 /* Legenda em pílulas, acima do gráfico. */
@@ -2225,7 +2291,7 @@ details.bloco > .corpo {
   padding: 0.55rem 0.7rem;
   font-size: 0.78rem;
   color: var(--tinta);
-  background: rgb(255 255 255 / 96%);
+  background: var(--dica-fundo);
   border: 1px solid var(--borda);
   border-radius: 14px;
   box-shadow: var(--sombra-flutuante);
@@ -2425,7 +2491,7 @@ abbr[data-dica] {
   position: relative;
   margin-top: 0.75rem;
   overflow: hidden;
-  background: #f8fafc;
+  background: var(--mapa-fundo);
   border-radius: 16px;
 }
 
@@ -2443,7 +2509,7 @@ abbr[data-dica] {
 
 .mapa-calor__svg path[data-tipo="hex"],
 .mapa-calor__svg circle {
-  stroke: #fff;
+  stroke: var(--papel);
   stroke-width: 0.25;
   cursor: pointer;
   transition: fill 0.35s ease;
@@ -2456,7 +2522,7 @@ abbr[data-dica] {
 }
 
 .mapa-calor__bairro {
-  stroke: #fff;
+  stroke: var(--papel);
   transition: fill 0.35s ease;
 }
 
@@ -2558,8 +2624,8 @@ abbr[data-dica] {
 
 /* Mapa das estações do BRT. */
 .mapa-estacoes__bairro {
-  fill: #eef2f6;
-  stroke: #fff;
+  fill: var(--mapa-vazio);
+  stroke: var(--papel);
   stroke-width: 0.7;
 }
 
@@ -2805,7 +2871,7 @@ abbr[data-dica] {
 
 .linha-escolhivel[aria-selected="true"] th,
 .linha-escolhivel[aria-selected="true"] td {
-  background: #eef5fc;
+  background: var(--realce);
 }
 
 .linha-escolhivel__marca {
@@ -2867,6 +2933,25 @@ abbr[data-dica] {
 
 .segmentos__texto {
   position: relative;
+}
+
+/* Poucas opções que precisam caber em uma linha só (ex.: "Dia útil", "Sábado", "Domingo"): no celular
+   o grupo ocupa a largura toda e as opções dividem o espaço, com letra e margem um pouco menores. */
+@media (max-width: 759px) {
+  .segmentos--linha {
+    display: flex;
+    flex-wrap: nowrap;
+    width: 100%;
+    max-width: 24rem;
+  }
+
+  .segmentos--linha .segmentos__opcao {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 0 0.3rem;
+    font-size: 0.78rem;
+    white-space: nowrap;
+  }
 }
 
 /* ------------------------------------------------------------------ rankings interativos */
@@ -3002,7 +3087,7 @@ abbr[data-dica] {
 }
 
 .comparar__chip[aria-pressed="true"] {
-  background: #eaf3fb;
+  background: var(--realce);
   border-color: var(--azul);
   font-weight: 600;
 }
@@ -3075,7 +3160,7 @@ abbr[data-dica] {
   padding: 0.85rem 1.1rem;
   font-size: 0.9rem;
   line-height: 1.55;
-  background: #f1f6fb;
+  background: var(--realce-2);
   border: 1px solid var(--borda);
   border-radius: var(--raio-cartao);
 }
@@ -3150,7 +3235,7 @@ abbr[data-dica] {
 }
 
 .ranking__item[aria-pressed="true"] {
-  background: #eaf2fb;
+  background: var(--realce);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--azul) 45%, transparent);
 }
 
@@ -3227,6 +3312,41 @@ abbr[data-dica] {
   color: var(--cinza);
 }
 
+/* Rankings da página inicial no painel (ilhas/RankingsLinhas.jsx): duas listas lado a lado, ou uma só com
+   todas as linhas; cada linha é um link para a página dela. */
+.ranking__corpo--duas {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  margin-bottom: 1rem;
+}
+
+.ranking__corpo--duas > .ranking__lista:only-child {
+  grid-column: 1 / -1;
+}
+
+a.ranking__item {
+  text-decoration: none;
+}
+
+/* Posições de até 3 dígitos (400º) precisam de coluna mais larga que as do ranking do IQT. */
+.ranking__corpo--duas .ranking__item {
+  grid-template-columns: 36px minmax(74px, 1fr) minmax(60px, 1.3fr) 58px;
+}
+
+.ranking__ver-todas {
+  padding: 0;
+  font: inherit;
+  color: var(--azul);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.ranking__ver-todas:hover {
+  color: var(--marinho);
+}
+
 @media (max-width: 1320px) {
   .ranking__corpo {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -3239,7 +3359,8 @@ abbr[data-dica] {
 }
 
 @media (max-width: 760px) {
-  .ranking__corpo {
+  .ranking__corpo,
+  .ranking__corpo--duas {
     grid-template-columns: minmax(0, 1fr);
   }
 }
@@ -3478,6 +3599,16 @@ abbr[data-dica] {
 }
 
 /* Logo do Gabinete (brandbook, em curvas: src/lib/marca.js). */
+/* Logo azul no modo claro e branca no escuro (as duas vêm no HTML; só uma aparece). */
+.rodape__logo--escuro,
+:root[data-theme="dark"] .rodape__logo--claro {
+  display: none !important;
+}
+
+:root[data-theme="dark"] .rodape__logo--escuro {
+  display: block !important;
+}
+
 .rodape__logo {
   display: block;
   width: auto;
@@ -3626,4 +3757,157 @@ abbr[data-dica] {
   body {
     background: #fff;
   }
+}
+
+/* ------------------------------------------------------------------ modo escuro
+   Vale para o painel e para a landing (o <html> ganha data-theme="dark"; a escolha do botão de lua
+   e sol fica guardada neste navegador, chave "painel-tema", e sem escolha segue o aparelho). Os
+   mesmos tokens com valores para fundo escuro (o azul-noite do vídeo do mapa). Marinho e azul viram
+   tons claros, porque quase sempre são cor de texto; as poucas peças que usam essas cores como
+   fundo ganham ajuste próprio logo abaixo. Cor nova entra como token, nunca fixa no componente.
+   Contraste conferido: texto comum 4,5:1 ou mais sobre a tela, os cartões e os campos. */
+
+/* Painel: azul-ardósia em degraus bem separados (tela → lateral → cartão → campo), para os cartões se
+   destacarem do fundo sem ficar claros demais. A landing guarda o azul-noite do vídeo do mapa (bloco
+   ":root[data-theme="dark"] .lp" em landing.css), que precisa casar com o fundo do vídeo. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --marinho: #eef3fa;
+  --azul: #9ecbf7;
+  --tela: #131c2b;
+  --lateral: #162033;
+  --papel: #1c2a3f;
+  --campo: #26364e;
+  --tinta: #e0e8f2;
+  --cinza: #aab9cc;
+  --borda: #324560;
+  --borda-forte: #425a7c;
+  --alerta: #ffa89d;
+  --alerta-fundo: #432121;
+  --aviso-fundo: #3a2e1a;
+  --aviso-borda: #d9a43d;
+  --aviso-tinta: #f5d08a;
+  --sombra: 0 0 0 1px rgb(0 0 0 / 22%), 0 1px 3px rgb(0 0 0 / 35%);
+  --sombra-flutuante: 0 0 0 1px rgb(255 255 255 / 8%), 0 18px 40px -16px rgb(0 0 0 / 60%);
+  --gradiente-marca: linear-gradient(90deg, var(--ciano-claro), var(--ciano) 45%, var(--azul));
+  --realce: #243b58;
+  --realce-2: #20344f;
+  --hover-linha: #22334a;
+  --topo-fundo: rgb(19 28 43 / 88%);
+  --dica-fundo: rgb(32 46 68 / 97%);
+  --indice-texto: #c3d0e0;
+  --aviso-linha: #6a5224;
+  --aviso-icone: #4a3916;
+  --alerta-linha: #7a3430;
+  --alerta-icone: #55262a;
+  --luz-linha: rgb(158 203 247 / 7%);
+  --luz-cabeca: rgb(158 203 247 / 13%);
+  --luz-cabeca-linha: rgb(158 203 247 / 24%);
+  --mapa-vazio: #1f2e44;
+  --mapa-fundo: #182539;
+  --cartao-brilho: rgb(158 203 247 / 10%);
+  --g1: #6aa8ec;
+  --g2: #ff8f5a;
+  --g3: #34c8c4;
+  --g4: #ffc53d;
+  --g5: #f272a3;
+  --g6: #a994f2;
+  --g7: #5ccb78;
+  --g-outros: #8394a8;
+  --g-alerta: #ff8a7d;
+  --g-azul-escuro: #7db4f0;
+  --g-azul-medio: #4f7fb5;
+  --g-neutro: #4a5c75;
+}
+
+/* Landing: mantém o azul-noite original (casa com o fundo do vídeo do mapa). */
+:root[data-theme="dark"] .lp {
+  --marinho: #e6edf6;
+  --azul: #8dbdf2;
+  --tela: #0a111c;
+  --lateral: #0d1520;
+  --papel: #111b29;
+  --campo: #192638;
+  --tinta: #d5dee9;
+  --cinza: #9badc1;
+  --borda: #213046;
+  --borda-forte: #30445f;
+  --alerta: #ff9b8f;
+  --alerta-fundo: #3a1616;
+  --aviso-fundo: #2f2410;
+  --aviso-borda: #d29a35;
+  --aviso-tinta: #f2c97d;
+  --sombra: 0 0 0 1px rgb(0 0 0 / 30%), 0 1px 3px rgb(0 0 0 / 45%);
+  --sombra-flutuante: 0 0 0 1px rgb(255 255 255 / 6%), 0 18px 40px -16px rgb(0 0 0 / 70%);
+  --realce: #15283f;
+  --realce-2: #13233a;
+  --hover-linha: #162235;
+  --topo-fundo: rgb(10 17 28 / 86%);
+  --dica-fundo: rgb(17 27 41 / 96%);
+  --indice-texto: #b7c5d6;
+  --aviso-linha: #5a4519;
+  --aviso-icone: #3d2e12;
+  --alerta-linha: #6b2b27;
+  --alerta-icone: #4a1d1b;
+  --luz-linha: rgb(141 189 242 / 6%);
+  --luz-cabeca: rgb(141 189 242 / 12%);
+  --luz-cabeca-linha: rgb(141 189 242 / 22%);
+  --mapa-vazio: #142133;
+  --mapa-fundo: #0d1724;
+  --cartao-brilho: rgb(141 189 242 / 9%);
+  --gradiente-marca: linear-gradient(90deg, var(--ciano-claro), var(--ciano) 45%, var(--azul));
+}
+
+/* Peças com fundo marinho ou azul: no escuro, fundo claro e texto escuro. */
+:root[data-theme="dark"] .botao,
+:root[data-theme="dark"] .selo--escuro {
+  color: var(--tela);
+  background: var(--marinho);
+}
+
+:root[data-theme="dark"] .botao:hover {
+  color: var(--tela);
+  background: var(--azul);
+}
+
+:root[data-theme="dark"] .pilula-escolha,
+:root[data-theme="dark"] .pilula-escolha:hover {
+  color: var(--tela);
+}
+
+/* Cartões do resumo e das abas (Magic Bento): o componente grava as cores no próprio elemento
+   (style), então o modo escuro precisa de !important para trocar essas variáveis pelos tokens. */
+:root[data-theme="dark"] .magic-bento {
+  --mb-surface: var(--papel) !important;
+  --mb-edge: var(--borda) !important;
+  --mb-highlight: rgb(255 255 255 / 5%) !important;
+  --mb-ink: var(--tinta) !important;
+  --mb-shadow: var(--sombra) !important;
+  --mb-line: var(--borda) !important;
+  --mb-well: rgb(255 255 255 / 3%) !important;
+  --mb-well-edge: rgb(255 255 255 / 7%) !important;
+  --mb-tile: var(--campo) !important;
+  --mb-tile-edge: var(--borda) !important;
+  --mb-tile-highlight: rgb(255 255 255 / 5%) !important;
+  --mb-tile-shadow: 0 4px 10px -5px rgb(0 0 0 / 60%) !important;
+  --mb-muted: var(--cinza) !important;
+  --mb-faint: rgb(255 255 255 / 30%) !important;
+  --mb-secondary: var(--cinza) !important;
+  --mb-focus: rgb(255 255 255 / 50%) !important;
+}
+
+/* Cartão de destaque da visão geral (Pixel Card, tema claro por dentro). */
+:root[data-theme="dark"] .pixel-card {
+  --pixel-card-surface: linear-gradient(180deg, var(--papel) 0%, var(--lateral) 100%);
+  --pixel-card-edge: var(--borda);
+  --pixel-card-edge-active: var(--borda-forte);
+  --pixel-card-highlight: rgb(255 255 255 / 5%);
+  --pixel-card-shadow: var(--sombra);
+}
+
+/* Cartões de gráfico (Spotlight Card): mesmo caso, o componente grava a superfície no elemento. */
+:root[data-theme="dark"] .spotlight-card.cartao-luz {
+  --spotlight-card-surface: var(--papel) !important;
+  --spotlight-card-border: var(--borda) !important;
+  --spotlight-card-shadow: var(--sombra) !important;
 }

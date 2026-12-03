@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 
+import { useTemaEscuro } from './temaPagina';
 import './SpotlightCard.css';
 
 const THEMES = {
@@ -69,7 +70,9 @@ const SpotlightCard = ({
   const grainRef = useRef(null);
   const edgeRef = useRef(null);
   const wakeRef = useRef(null);
-  const palette = THEMES[theme] ?? THEMES.dark;
+  // theme="light" vale para a página clara; no modo escuro do site, o brilho usa a paleta escura.
+  const escuro = useTemaEscuro();
+  const palette = THEMES[theme === 'light' && escuro ? 'dark' : theme] ?? THEMES.dark;
   const color = spotlightColor ?? palette.light;
   const form = SHAPES.includes(shape) ? shape : 'circle';
   const settings = {

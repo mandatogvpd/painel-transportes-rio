@@ -24,10 +24,31 @@ export function useLargura(ref, padrao = 720) {
   return largura;
 }
 
-export const CORES = ['#2a6db5', '#f47230', '#00a6a6', '#f2a600', '#d6457f', '#7a5cd6', '#2f9a4b'];
-export const COR_OUTROS = '#9aa5b1';
-export const COR_ALERTA = '#b42318';
+// Tema escuro: o hook mora em rb/temaPagina.js (os componentes animados também o usam).
+export { useTemaEscuro } from '../rb/temaPagina';
+
+// Cores dos gráficos como variáveis de CSS (--g1 a --g7 etc., em global.css): no modo escuro ficam mais
+// claras, para ter contraste com o cartão. O que chegar como hexadecimal conhecido (as cores antigas, que
+// páginas ainda passam em `cor:`) vira a variável equivalente em viaTema().
+export const CORES = ['var(--g1)', 'var(--g2)', 'var(--g3)', 'var(--g4)', 'var(--g5)', 'var(--g6)', 'var(--g7)'];
+export const COR_OUTROS = 'var(--g-outros)';
+export const COR_ALERTA = 'var(--g-alerta)';
 export const cor = i => (i < CORES.length ? CORES[i] : COR_OUTROS);
+const VARIAVEIS = {
+  '#2a6db5': '--g1',
+  '#f47230': '--g2',
+  '#00a6a6': '--g3',
+  '#f2a600': '--g4',
+  '#d6457f': '--g5',
+  '#7a5cd6': '--g6',
+  '#2f9a4b': '--g7',
+  '#9aa5b1': '--g-outros',
+  '#b42318': '--g-alerta',
+  '#1b4f8a': '--g-azul-escuro',
+  '#7fa9d9': '--g-azul-medio',
+  '#c9d3de': '--g-neutro',
+};
+export const viaTema = c => (typeof c === 'string' && VARIAVEIS[c.toLowerCase()] ? `var(${VARIAVEIS[c.toLowerCase()]})` : c);
 
 const nf = casas =>
   new Intl.NumberFormat('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas });
@@ -123,7 +144,7 @@ export function ConteudoDica({ titulo, itens }) {
       {titulo && <strong className="dica__titulo">{titulo}</strong>}
       {itens.map((it, i) => (
         <span className="dica__linha" key={i}>
-          {it.cor && <i style={{ background: it.cor }} />}
+          {it.cor && <i style={{ background: viaTema(it.cor) }} />}
           <span className="dica__nome">{it.nome}</span>
           <b>{it.valor}</b>
         </span>
@@ -139,7 +160,7 @@ export function Legenda({ series }) {
     <ul className="legenda" aria-hidden="true">
       {series.map((s, i) => (
         <li key={s.nome}>
-          <i style={{ background: s.cor ?? cor(i) }} />
+          <i style={{ background: viaTema(s.cor) ?? cor(i) }} />
           {s.nome}
         </li>
       ))}

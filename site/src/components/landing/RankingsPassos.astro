@@ -3,18 +3,17 @@
 // ar-condicionado. Em tela larga, a lista fica parada ao lado enquanto o texto do passo rola; no
 // celular, texto e lista vêm um embaixo do outro. Critério, período e amostra mínima sempre à vista;
 // linha sem dado ou sem amostra não entra; empates têm a mesma posição e, se um empate esconde
-// linhas na borda da lista, a página avisa. "Ver dados" e "Baixar CSV" no padrão do painel, e o
-// ranking completo em CSV. Critérios em docs/METODOLOGIA-LANDING.md (aprovar antes de publicar).
+// linhas na borda da lista, a página avisa. Sem "Ver dados" nem "Baixar CSV": a landing é para
+// leitura e isso fica no painel. Critérios em docs/METODOLOGIA-LANDING.md (aprovar antes de publicar).
 // Na página inicial, a seção é um marco do trilho de progresso (Rota.astro) e cada comparação, um
 // marco menor; nas páginas das linhas não há trilho (o CSS esconde as .parada).
-// Ficha de cada ranking: um cartão com critério e período sempre à vista (METODOLOGIA-LANDING.md);
-// no celular, amostra mínima, linhas no ranking e o link da metodologia ficam em "Mais sobre o
-// ranking", para a página não ficar longa demais. Também no celular, as duas listas viram abas
-// ("10 melhores" / "10 piores"); no computador ficam lado a lado. Sem JavaScript, tudo aberto.
+// Ficha de cada ranking: um cartão "Critério" com critério e período sempre à vista (METODOLOGIA-LANDING.md).
+// No celular, o cartão some e, embaixo de cada lista, "Ver como calculamos" abre uma dica com o mesmo
+// conteúdo (ListaRanking.astro). Também no celular, as duas listas viram abas ("10 melhores" /
+// "10 piores"); no computador ficam lado a lado. Sem JavaScript, o cartão aparece em qualquer tela.
 // As barras de cada lista crescem quando ela chega na tela. Script: src/lib/landing-rankings.ts.
 import { HugeiconsIcon } from "@hugeicons/react";
-import { ArrowDown01Icon, ArrowRight01Icon, Download04Icon, InformationCircleIcon } from "@hugeicons/core-free-icons";
-import PainelDados from "../graficos/PainelDados.jsx";
+import { ArrowRight01Icon, InformationCircleIcon } from "@hugeicons/core-free-icons";
 import ListaRanking from "./ListaRanking.astro";
 import { periodoBR } from "../../lib/landing";
 import type { ChaveRanking, Criterios, Rankings } from "../../lib/landing";
@@ -29,25 +28,28 @@ interface Props {
 const { rankings, criterios, linhaAtual } = Astro.props;
 
 const pico = `${criterios.pico_manha[0]}h às ${criterios.pico_manha[1] - 1}h59`;
-const PASSOS: { chave: ChaveRanking; titulo: string; texto: string; melhorQuando: string }[] = [
+// "texto" é a pergunta que o ranking responde; "regra" é o critério em uma frase (a conta completa
+// está em /como-calculamos/). Os números vêm dos critérios gerados pelo robô.
+const PASSOS: { chave: ChaveRanking; titulo: string; texto: string; regra: string; melhorQuando: string }[] = [
   {
     chave: "intervalo",
     titulo: "Tempo entre um ônibus e outro, de manhã",
-    texto: `Compara o tempo entre um ônibus e o seguinte com o que a Prefeitura programou, nos dias úteis, das ${pico}. Com sinal de mais, os ônibus demoraram mais que o programado; com sinal de menos, passaram mais seguido.`,
+    texto: "Os ônibus passam tão seguido quanto a Prefeitura programou?",
+    regra: `Tempo real entre um ônibus e o seguinte ÷ tempo programado, nos dias úteis, das ${pico}. 0% é igual ao programado; mais que isso, demorou mais.`,
     melhorQuando: "Quanto menor, melhor",
   },
   {
     chave: "cumprimento",
     titulo: "Linhas que rodam o que deviam",
-    texto:
-      "Quanto do trajeto previsto a linha realmente fez. Uma hora com ônibus de sobra não compensa outra em que faltou ônibus.",
+    texto: "A linha roda o trajeto que a Prefeitura previu?",
+    regra: `Quilômetros rodados ÷ quilômetros previstos, nos últimos ${criterios.dias} dias com dado. O que passa de 100% numa faixa horária não cobre a falta em outra.`,
     melhorQuando: "Quanto maior, melhor",
   },
   {
     chave: "ar",
     titulo: "Ar-condicionado funcionando",
-    texto:
-      "De todas as viagens que a Prefeitura contou, quantas foram em ônibus com ar-condicionado e sem multa por ar quebrado.",
+    texto: "Os ônibus da linha têm ar-condicionado funcionando?",
+    regra: `Viagens em ônibus com ar-condicionado e sem multa pelo ar ÷ todas as viagens, nos últimos ${criterios.dias} dias com dado.`,
     melhorQuando: "Quanto maior, melhor",
   },
 ];
@@ -66,7 +68,6 @@ const passos = PASSOS.map((p) => {
     recorte,
     largura,
     sua,
-    tabela: mostradas.map((l) => [`${l[0]}º`, l[1], l[2] ?? "—", l[3] ?? "—", valorDoRanking(p.chave, l[4])]),
   };
 });
 
@@ -107,52 +108,32 @@ const passos = PASSOS.map((p) => {
             </h3>
             <p class="passo__explicacao">{p.texto}</p>
 
-            <div class="passo__ficha-cartao" data-ficha>
+            <div class="passo__ficha-cartao">
               <p class="passo__ficha-cabeca">
                 <HugeiconsIcon icon={InformationCircleIcon} size={16} strokeWidth={1.8} aria-hidden="true" />
-                Como este ranking é feito
+                Critério
               </p>
+              <p class="passo__regra">{p.regra}</p>
               <dl class="passo__ficha">
-                <div>
-                  <dt>Critério</dt>
-                  <dd>{p.r.criterio}</dd>
-                </div>
                 <div>
                   <dt>Período</dt>
                   <dd>{p.r.periodo ? periodoBR(p.r.periodo) : "em construção"}</dd>
                 </div>
-              </dl>
-              <button
-                type="button"
-                class="passo__mais"
-                aria-expanded="true"
-                aria-controls={`detalhes-${p.chave}`}
-                data-alternar-detalhes
-                hidden
-              >
-                Mais sobre o ranking
-                <HugeiconsIcon icon={ArrowDown01Icon} size={16} strokeWidth={2} aria-hidden="true" />
-              </button>
-              <div class="passo__detalhes" id={`detalhes-${p.chave}`}>
-                <div class="passo__detalhes-dentro">
-                  <dl class="passo__ficha">
-                    <div>
-                      <dt>Amostra mínima</dt>
-                      <dd>{p.r.amostra_minima}</dd>
-                    </div>
-                    {p.r.ordem.length > 0 && (
-                      <div>
-                        <dt>Linhas no ranking</dt>
-                        <dd>{numero(p.r.linhas_ranqueadas)}</dd>
-                      </div>
-                    )}
-                  </dl>
-                  <a class="bloco__link passo__metodo" href="/como-calculamos/#rankings">
-                    Ver como calculamos
-                    <HugeiconsIcon icon={ArrowRight01Icon} size={15} strokeWidth={2} aria-hidden="true" />
-                  </a>
+                <div>
+                  <dt>Para entrar</dt>
+                  <dd>{p.r.amostra_minima}</dd>
                 </div>
-              </div>
+                {p.r.ordem.length > 0 && (
+                  <div>
+                    <dt>Linhas</dt>
+                    <dd>{numero(p.r.linhas_ranqueadas)}</dd>
+                  </div>
+                )}
+              </dl>
+              <a class="bloco__link passo__metodo" href="/como-calculamos/#rankings">
+                Ver como calculamos
+                <HugeiconsIcon icon={ArrowRight01Icon} size={15} strokeWidth={2} aria-hidden="true" />
+              </a>
             </div>
 
             {p.sua && (
@@ -211,23 +192,31 @@ const passos = PASSOS.map((p) => {
                       {g.empate && (
                         <p class="nota-de-rodape">
                           {numero(g.empate.quantidade)} linhas empatam com {valorDoRanking(p.chave, g.empate.valor)}; nem
-                          todas cabem na lista. Veja todas no ranking completo.
+                          todas cabem na lista. Veja todas no ranking completo{" "}
+                          <a href={`/rankings/?ranking=${p.chave}#ranking-linhas`}>no nosso painel</a>.
                         </p>
                       )}
+                      <Fragment slot="criterio">
+                        <p class="dica__titulo">Critério</p>
+                        <p class="dica__texto">{p.regra}</p>
+                        <dl class="dica__ficha">
+                          <div>
+                            <dt>Período</dt>
+                            <dd>{p.r.periodo ? periodoBR(p.r.periodo) : "em construção"}</dd>
+                          </div>
+                          <div>
+                            <dt>Para entrar</dt>
+                            <dd>{p.r.amostra_minima}</dd>
+                          </div>
+                          <div>
+                            <dt>Linhas</dt>
+                            <dd>{numero(p.r.linhas_ranqueadas)}</dd>
+                          </div>
+                        </dl>
+                      </Fragment>
                     </ListaRanking>
                   ))}
                 </div>
-                <PainelDados
-                  client:visible
-                  titulo={`Ranking: ${p.titulo.toLowerCase()} (${periodoBR(p.r.periodo)})`}
-                  colunas={["Posição", "Linha", "Nome", "Consórcio", "Valor"]}
-                  linhas={p.tabela}
-                  alinhar={["esq", "esq", "esq", "esq", "dir"]}
-                />
-                <a class="passo__completo" href={`/dados/landing/ranking-${p.chave}.csv`} download>
-                  <HugeiconsIcon icon={Download04Icon} size={15} strokeWidth={1.8} aria-hidden="true" />
-                  Ranking completo ({numero(p.r.linhas_ranqueadas)} linhas, CSV)
-                </a>
               </>
             )}
           </div>
