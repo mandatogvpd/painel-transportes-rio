@@ -151,3 +151,50 @@ export function esperaComparada(razao) {
   if (dif === 0) return "0%";
   return `${dif > 0 ? "+" : "−"}${Math.abs(dif)}%`;
 }
+
+/** Horário de um pico pelo par do robô (hora inicial e hora final, esta exclusiva): [15, 18] → "15h às 17h59".
+ *  Devolve "" se o par não é de horas inteiras em ordem (por exemplo, dados antigos sem o pico da tarde). */
+export function horarioDoPico(par) {
+  if (!Array.isArray(par) || par.length !== 2 || !par.every(Number.isInteger) || par[0] >= par[1]) return "";
+  return `${par[0]}h às ${par[1] - 1}h59`;
+}
+
+/**
+ * Frase simples sobre os períodos do dia (as "faixas horárias" da Prefeitura, que são blocos de horas) em que
+ * a linha rodou 60% ou menos do previsto, para a página da linha e o relatório. A frase completa é
+ * `Em ${destaque}${resto}`; a tela põe o `destaque` em negrito. Em vez de "32 de 448 faixas", diz "1 de cada
+ * 14 períodos do dia"; os números de verdade ficam entre parênteses. Sem conta inventada: só muda a forma de dizer
+ * a mesma fração. Devolve null se os números não fazem sentido.
+ * @param {unknown} ate60  períodos com 60% ou menos do previsto
+ * @param {unknown} total  todos os períodos conferidos
+ * @returns {{ destaque: string, resto: string, texto: string } | null}
+ */
+export function periodosComPoucoServico(ate60, total) {
+  if (!Number.isFinite(ate60) || !Number.isFinite(total) || total <= 0 || ate60 < 0 || ate60 > total) return null;
+  const regra = "a linha rodou 60% ou menos do previsto";
+  const efeito = "nessas horas, passaram bem menos ônibus";
+  const dos = `${numero(ate60)} de ${numero(total)}`;
+  const fracao = ate60 / total;
+  let destaque;
+  let resto = ` (${dos}), ${regra}: ${efeito}.`;
+  if (ate60 === 0) {
+    destaque = `nenhum dos ${numero(total)} períodos do dia`;
+    resto = `, ${regra}.`;
+  } else if (fracao >= 0.9) {
+    destaque = "quase todos os períodos do dia";
+  } else if (fracao > 0.5) {
+    destaque = "mais da metade dos períodos do dia";
+  } else if (fracao < 0.05) {
+    // Fração muito pequena: "1 de cada 149" não ajuda; os números de verdade dizem mais.
+    destaque = `apenas ${numero(ate60)} dos ${numero(total)} períodos do dia`;
+    resto = `, ${regra}: ${efeito}.`;
+  } else {
+    const um = Math.round(total / ate60);
+    if (um <= 2) {
+      destaque = "cerca de metade dos períodos do dia";
+    } else {
+      destaque = `${Number.isInteger(total / ate60) ? "" : "cerca de "}1 de cada ${numero(um)} períodos do dia`;
+    }
+  }
+  return { destaque, resto, texto: `Em ${destaque}${resto}` };
+}

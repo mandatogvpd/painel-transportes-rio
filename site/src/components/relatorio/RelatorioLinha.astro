@@ -14,6 +14,7 @@ import NtLista from "./NtLista.astro";
 import NtTabela from "./NtTabela.astro";
 import NtCaixa from "./NtCaixa.astro";
 import { numero, pct, periodoBR, textoDataDoDado, nomeDoSistema } from "../../lib/landing";
+import { horarioDoPico } from "../../lib/landing-comum.js";
 import { destaquesDaLinha, metricasDaLinha } from "../../lib/compartilhar-texto.js";
 import {
   achadosDaLinha,
@@ -47,6 +48,7 @@ const metricas = metricasDaLinha({
   posKm: posicoes.km,
   intervalo: linha.intervalo,
   posIntervalo: posicoes.intervalo,
+  intervaloTarde: linha.intervalo_tarde,
   frota,
 });
 const LEGENDAS: Record<string, string> = {
@@ -54,6 +56,7 @@ const LEGENDAS: Record<string, string> = {
   ar: "das viagens, em ônibus com ar-condicionado funcionando",
   km: "do trajeto previsto foi rodado",
   espera: "no tempo entre ônibus de manhã, frente ao programado",
+  espera_tarde: "no tempo entre ônibus à tarde, frente ao programado",
   frota: "ônibus diferentes fizeram viagens por dia, em média",
 };
 const kpis = metricas.map((m) => ({
@@ -71,7 +74,14 @@ const { positivos, atencao } = destaquesDaLinha({
 });
 const sumario = sumarioDaLinha({ linha, posicoes, frota });
 const achados = achadosDaLinha({ linha, posicoes, frota });
-const sentidos = sentidosDaLinha(linha);
+// Tempo entre ônibus nos dois picos: uma tabela para cada um, só do que tem dado.
+const horarios = { manha: horarioDoPico(dados.criterios.pico_manha), tarde: horarioDoPico(dados.criterios.pico_tarde) };
+const picos = [
+  { quando: "manha" as const, titulo: "Tempo entre um ônibus e outro, de manhã", nome: "da manhã" },
+  { quando: "tarde" as const, titulo: "Tempo entre um ônibus e outro, à tarde", nome: "da tarde" },
+]
+  .map((p) => ({ ...p, sentidos: sentidosDaLinha(linha, p.quando) }))
+  .filter((p) => p.sentidos.length > 0);
 const fontes = fontesDaLinha({ linha, periodos, frota });
 const partesAr = linha.ar
   ? ([
@@ -85,7 +95,7 @@ const partesAr = linha.ar
 // Números das seções, na ordem em que aparecem (as que não têm dado não ocupam número).
 let secao = 0;
 const proxima = () => String(++secao).padStart(2, "0");
-const temDetalhe = sentidos.length > 0 || partesAr.length > 0;
+const temDetalhe = picos.length > 0 || partesAr.length > 0;
 
 const subtitulo = [linha.nome, linha.consorcio ? `Consórcio ${linha.consorcio}` : null, sistema].filter(Boolean).join(" · ");
 const referencia = [`Linha ${linha.codigo}`, linha.consorcio ? `Consórcio ${linha.consorcio}` : sistema ?? "Painel de Transportes do Rio"];
@@ -137,9 +147,9 @@ const referencia = [`Linha ${linha.codigo}`, linha.consorcio ? `Consórcio ${lin
     temDetalhe && (
       <>
         <NtH2 numero={proxima()} titulo="Detalhe dos indicadores" />
-        {sentidos.length > 0 && (
+        {picos.map((p) => (
           <>
-            <NtH3 titulo="Tempo entre um ônibus e outro, de manhã" />
+            <NtH3 titulo={p.titulo} />
             <NtTabela
               colunas={[
                 { rotulo: "Sentido", largura: "22%" },
@@ -147,7 +157,7 @@ const referencia = [`Linha ${linha.codigo}`, linha.consorcio ? `Consórcio ${lin
                 { rotulo: "Programado a cada", largura: "28%" },
                 { rotulo: "Acima do dobro", largura: "24%" },
               ]}
-              linhas={sentidos.map((s) => [
+              linhas={p.sentidos.map((s) => [
                 s.rotulo.charAt(0).toUpperCase() + s.rotulo.slice(1),
                 minutos(s.registrado_min),
                 minutos(s.planejado_min),
@@ -157,10 +167,12 @@ const referencia = [`Linha ${linha.codigo}`, linha.consorcio ? `Consórcio ${lin
             <NtP
               tipo="nota"
               cola
-              partes={[`Dias úteis, ônibus que saíram do ponto inicial no pico da manhã, ${periodoBR(periodos.intervalo)}. Medido pelo GPS.`]}
+              partes={[
+                `Dias úteis, ônibus que saíram do ponto inicial no pico ${p.nome}${horarios[p.quando] ? ` (${horarios[p.quando]})` : ""}, ${periodoBR(periodos.intervalo)}. Medido pelo GPS.`,
+              ]}
             />
           </>
-        )}
+        ))}
         {partesAr.length > 0 && linha.ar && (
           <>
             <NtH3 titulo="Ar-condicionado" />

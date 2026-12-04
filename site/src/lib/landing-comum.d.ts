@@ -38,3 +38,8 @@ export declare function posicaoNoRanking(
 ): { posicao: number; total: number; valor: number } | null;
 export declare function valorDoRanking(chave: string, valor: unknown): string;
 export declare function esperaComparada(razao: unknown): string;
+export declare function horarioDoPico(par: unknown): string;
+export declare function periodosComPoucoServico(
+  ate60: unknown,
+  total: unknown,
+): { destaque: string; resto: string; texto: string } | null;

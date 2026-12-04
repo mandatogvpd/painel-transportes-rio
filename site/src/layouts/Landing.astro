@@ -139,6 +139,8 @@ const imagemAbsoluta = new URL(imagem, Astro.site);
       ligarCartoes(".cartao-luz, .numeros, .ranking__lista, .passo__ficha-cartao, .lp-destaque, .tabela-rolagem");
       // Border Glow dos cartões finais ("Quer ver mais?" e "Acompanhe os próximos painéis"): a borda acende perto do cursor.
       ligarBordaLuz(".lp-destaque");
+      // Border Glow bem sutil nos cartões "Critério" e nas listas dos rankings (só chega perto: 64px).
+      ligarBordaLuz(".passo .passo__ficha-cartao, .passo .ranking__lista", 64);
 
       // Entrada suave dos blocos marcados com data-revelar: aparecem (e as barras crescem) quando
       // chegam na tela, uma vez só. Sem JavaScript ou com "reduzir movimento", ficam como estão.

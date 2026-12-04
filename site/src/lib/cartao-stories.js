@@ -219,6 +219,10 @@ function faixaDeDados(ctx, itens, y, h) {
 }
 
 function blocoDeNumero(ctx, m, x, y, w, h) {
+  // Com muitos números (6, quando a linha tem manhã e tarde), os quadros ficam mais baixos: o que há dentro
+  // encolhe junto, na mesma proporção. Até uns 140 px de altura, tudo no tamanho de sempre.
+  const e = Math.min(1, h / 140);
+  const u = (v) => Math.round(v * e);
   // Quadro com o fio ciano no topo, como os quadros de números do relatório.
   ctx.save();
   retanguloArredondado(ctx, x, y, w, h, RAIO);
@@ -235,21 +239,21 @@ function blocoDeNumero(ctx, m, x, y, w, h) {
 
   // Rótulo e número juntos, centralizados na altura do quadro (o fio do topo conta 6 px).
   const padX = 40;
-  const miolo = 20 + 16 + 62; // altura do rótulo + folga + altura dos algarismos
-  const baseRotulo = y + Math.max(20, (h - miolo) / 2 + 3) + 20;
-  const baseValor = baseRotulo + 16 + 62;
+  const miolo = u(20 + 16 + 62); // altura do rótulo + folga + altura dos algarismos
+  const baseRotulo = y + Math.max(u(20), (h - miolo) / 2 + 3) + u(20);
+  const baseValor = baseRotulo + u(16 + 62);
   ctx.textBaseline = "alphabetic";
   ctx.fillStyle = SUAVE;
-  texto(ctx, 700, 28);
+  texto(ctx, 700, u(28));
   ctx.fillText(m.rotulo, x + padX, baseRotulo);
 
   ctx.fillStyle = BRANCO;
-  titulo(ctx, 90);
+  titulo(ctx, u(90));
   ctx.fillText(m.valor, x + padX, baseValor);
   const larguraValor = ctx.measureText(m.valor).width;
 
   ctx.fillStyle = SUAVE;
-  texto(ctx, 400, 30);
+  texto(ctx, 400, u(30));
   const limiteUnidade = (m.posicao ? w - 300 : w - padX) - (padX + larguraValor + 18);
   const [unidade] = quebrar(ctx, m.unidade, Math.max(limiteUnidade, 120), 1);
   ctx.fillText(unidade ?? "", x + padX + larguraValor + 18, baseValor - 2);
@@ -257,27 +261,27 @@ function blocoDeNumero(ctx, m, x, y, w, h) {
   if (m.posicao) {
     // Posição no ranking geral, em pílula ciano à direita: "12º" grande e "de 423" pequeno.
     const [lugar, resto] = m.posicao.split(" de ");
-    titulo(ctx, 60);
+    titulo(ctx, u(60));
     const wLugar = ctx.measureText(lugar).width;
-    texto(ctx, 700, 28);
+    texto(ctx, 700, u(28));
     const wResto = ctx.measureText(`de ${resto}`).width;
-    const wPilula = wLugar + wResto + 12 + 2 * 28;
-    const hPilula = 84;
+    const wPilula = wLugar + wResto + u(12) + 2 * u(28);
+    const hPilula = u(84);
     const px = x + w - padX + 8 - wPilula;
-    const py = baseValor - hPilula + 14;
+    const py = baseValor - hPilula + u(14);
     ctx.fillStyle = "rgba(0, 188, 232, 0.16)";
-    retanguloArredondado(ctx, px, py, wPilula, hPilula, 42);
+    retanguloArredondado(ctx, px, py, wPilula, hPilula, hPilula / 2);
     ctx.fill();
     ctx.strokeStyle = "rgba(0, 188, 232, 0.6)";
     ctx.lineWidth = 2;
-    retanguloArredondado(ctx, px + 1, py + 1, wPilula - 2, hPilula - 2, 41);
+    retanguloArredondado(ctx, px + 1, py + 1, wPilula - 2, hPilula - 2, hPilula / 2 - 1);
     ctx.stroke();
     ctx.fillStyle = CIANO;
-    titulo(ctx, 60);
-    ctx.fillText(lugar, px + 28, py + hPilula / 2 + 21);
+    titulo(ctx, u(60));
+    ctx.fillText(lugar, px + u(28), py + hPilula / 2 + u(21));
     ctx.fillStyle = SUAVE;
-    texto(ctx, 700, 28);
-    ctx.fillText(`de ${resto}`, px + 28 + wLugar + 12, py + hPilula / 2 + 10);
+    texto(ctx, 700, u(28));
+    ctx.fillText(`de ${resto}`, px + u(28) + wLugar + u(12), py + hPilula / 2 + u(10));
   }
 }
 

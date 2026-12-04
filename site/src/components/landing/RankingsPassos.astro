@@ -1,18 +1,18 @@
 ---
 // Rankings em passos, um de cada vez: intervalo entre ônibus, quilometragem cumprida e
 // ar-condicionado. Em tela larga, a lista fica parada ao lado enquanto o texto do passo rola; no
-// celular, texto e lista vêm um embaixo do outro. Critério, período e amostra mínima sempre à vista;
+// celular, texto e lista vêm um embaixo do outro. Critério, período e amostra mínima ficam num cartão
+// "Critério" (à vista no computador; no celular ele vem recolhido, só com o título, e abre com um toque);
 // linha sem dado ou sem amostra não entra; empates têm a mesma posição e, se um empate esconde
 // linhas na borda da lista, a página avisa. Sem "Ver dados" nem "Baixar CSV": a landing é para
 // leitura e isso fica no painel. Critérios em docs/METODOLOGIA-LANDING.md (aprovar antes de publicar).
 // Na página inicial, a seção é um marco do trilho de progresso (Rota.astro) e cada comparação, um
 // marco menor; nas páginas das linhas não há trilho (o CSS esconde as .parada).
-// Ficha de cada ranking: um cartão "Critério" com critério e período sempre à vista (METODOLOGIA-LANDING.md).
 // Sem "Ver como calculamos" aqui (o único está no cartão "Quer ver mais?", no fim da página). No
 // celular, as duas listas viram abas ("10 melhores" / "10 piores"); no computador ficam lado a lado.
 // As barras de cada lista crescem quando ela chega na tela. Script: src/lib/landing-rankings.ts.
 import { HugeiconsIcon } from "@hugeicons/react";
-import { InformationCircleIcon } from "@hugeicons/core-free-icons";
+import { ArrowDown01Icon, InformationCircleIcon } from "@hugeicons/core-free-icons";
 import ListaRanking from "./ListaRanking.astro";
 import { periodoBR } from "../../lib/landing";
 import type { ChaveRanking, Criterios, Rankings } from "../../lib/landing";
@@ -106,27 +106,51 @@ const passos = PASSOS.map((p) => {
             <p class="passo__explicacao">{p.texto}</p>
 
             <div class="passo__ficha-cartao">
+              {/* Computador (e sem JavaScript): título fixo. Celular com JavaScript: o título vira um botão que
+                  recolhe e abre o cartão (landing-rankings.ts, ligarCriterios); começa recolhido. O CSS escolhe qual
+                  dos dois aparece (landing.css, "Critério recolhido no celular"). */}
               <p class="passo__ficha-cabeca">
                 <HugeiconsIcon icon={InformationCircleIcon} size={16} strokeWidth={1.8} aria-hidden="true" />
                 Critério
               </p>
-              <p class="passo__regra">{p.regra}</p>
-              <dl class="passo__ficha">
-                <div>
-                  <dt>Período</dt>
-                  <dd>{p.r.periodo ? periodoBR(p.r.periodo) : "em construção"}</dd>
+              <button
+                type="button"
+                class="passo__ficha-gatilho"
+                data-criterio-gatilho
+                aria-expanded="false"
+                aria-controls={`criterio-${p.chave}`}
+              >
+                <HugeiconsIcon icon={InformationCircleIcon} size={16} strokeWidth={1.8} aria-hidden="true" />
+                <span>Critério</span>
+                <HugeiconsIcon
+                  icon={ArrowDown01Icon}
+                  size={16}
+                  strokeWidth={2}
+                  aria-hidden="true"
+                  className="passo__ficha-seta"
+                />
+              </button>
+              <div class="passo__ficha-corpo" id={`criterio-${p.chave}`}>
+                <div class="passo__ficha-miolo">
+                  <p class="passo__regra">{p.regra}</p>
+                  <dl class="passo__ficha">
+                    <div>
+                      <dt>Período</dt>
+                      <dd>{p.r.periodo ? periodoBR(p.r.periodo) : "em construção"}</dd>
+                    </div>
+                    <div>
+                      <dt>Para entrar</dt>
+                      <dd>{p.r.amostra_minima}</dd>
+                    </div>
+                    {p.r.ordem.length > 0 && (
+                      <div>
+                        <dt>Linhas</dt>
+                        <dd>{numero(p.r.linhas_ranqueadas)}</dd>
+                      </div>
+                    )}
+                  </dl>
                 </div>
-                <div>
-                  <dt>Para entrar</dt>
-                  <dd>{p.r.amostra_minima}</dd>
-                </div>
-                {p.r.ordem.length > 0 && (
-                  <div>
-                    <dt>Linhas</dt>
-                    <dd>{numero(p.r.linhas_ranqueadas)}</dd>
-                  </div>
-                )}
-              </dl>
+              </div>
             </div>
 
             {p.sua && (

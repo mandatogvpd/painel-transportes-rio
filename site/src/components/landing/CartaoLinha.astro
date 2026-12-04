@@ -17,11 +17,12 @@ import {
 import OnibusAgora from "../ilhas/OnibusAgora.jsx";
 import CartaoLuz from "../CartaoLuz.astro";
 import MovimentoLinha from "../ilhas/MovimentoLinha.jsx";
+import IntervaloLinha from "../ilhas/IntervaloLinha.jsx";
 import { CORES, COR_OUTROS } from "../graficos/comum.jsx";
 import { NOTA_DE_ALERTA } from "../../lib/linhas";
 import { lerFrotaPorLinha, numero, pct, periodoBR, posicaoDaNota, trimestreBR } from "../../lib/landing";
 import type { DadosLinhas, LinhaLanding, Rankings } from "../../lib/landing";
-import { posicaoNoRanking } from "../../lib/landing-comum.js";
+import { horarioDoPico, periodosComPoucoServico, posicaoNoRanking } from "../../lib/landing-comum.js";
 
 interface Props {
   linha: LinhaLanding;
@@ -35,12 +36,12 @@ type Estado = "ok" | "insuficiente" | "construcao";
 const estado = (periodo: unknown, valor: unknown): Estado =>
   !periodo ? "construcao" : valor ? "ok" : "insuficiente";
 const estadoKm = estado(periodos.km, linha.km);
-const estadoIntervalo = estado(periodos.intervalo, linha.intervalo);
+const estadoIntervalo = estado(periodos.intervalo, linha.intervalo ?? linha.intervalo_tarde);
 const estadoAr = estado(periodos.ar, linha.ar);
 const sistemaRio = linha.sistema === "RIO";
 
-const minutos = (v: number) => `${numero(v, Number.isInteger(v) ? 0 : 1)} min`;
-const pico = `${criterios.pico_manha[0]}h às ${criterios.pico_manha[1] - 1}h59`;
+// Picos do tempo entre ônibus ("6h às 8h59" e "15h às 17h59"). Sem o da tarde (dados antigos), só a manhã.
+const horarios = { manha: horarioDoPico(criterios.pico_manha), tarde: horarioDoPico(criterios.pico_tarde) };
 const posicao = (chave: keyof Rankings) =>
   rankings ? posicaoNoRanking(rankings[chave].ordem, linha.codigo) : null;
 const posKm = posicao("cumprimento");
@@ -49,12 +50,8 @@ const posIntervalo = posicao("intervalo");
 const posNota = posicaoDaNota(dados, linha.codigo);
 // Ônibus que rodam na linha (média de veículos distintos por dia no período; aba Subsídio, mesma fonte).
 const frota = lerFrotaPorLinha().get(linha.codigo) ?? null;
-
-const SENTIDOS = [
-  ["ida", "Ida"],
-  ["volta", "Volta"],
-  ["circular", "Circular"],
-] as const;
+// "Em 1 de cada 14 períodos do dia (32 de 448), a linha rodou 60% ou menos do previsto..." (landing-comum.js).
+const pouco = linha.km ? periodosComPoucoServico(linha.km.faixas_ate_60, linha.km.faixas) : null;
 
 // Ar-condicionado: as quatro classes das viagens, em ordem fixa (cores da paleta validada do painel;
 // o nome de cada parte vem sempre escrito ao lado).
@@ -178,54 +175,43 @@ const notaBaixa = linha.nota !== null && linha.nota.nota < NOTA_DE_ALERTA;
               <span style={`--valor: ${Math.min(1, linha.km.pct ?? 0)}`} />
             </div>
             <p class="bloco__texto">
-              Em {numero(linha.km.faixas_ate_60)} de {numero(linha.km.faixas)} faixas de horário, rodou 60%
-              ou menos do previsto: passaram bem menos ônibus. Base de {numero(linha.km.dias)} dias, {periodoBR(periodos.km)}.
+              {pouco && (
+                <>
+                  Em <strong>{pouco.destaque}</strong>{pouco.resto}
+                </>
+              )}
+              <span class="bloco__base">
+                {pouco && "Cada período é um bloco de horas do dia. "}Base de {numero(linha.km.dias)} dias, {periodoBR(periodos.km)}.
+              </span>
             </p>
           </>
         )
       }
 
-      <h3 class="bloco__subtitulo bloco__subtitulo--posicao">
-        Tempo entre um ônibus e outro, de manhã
-        {estadoIntervalo === "ok" && posIntervalo && (
-          <a class="posicao" data-posicao="intervalo" href="#ranking-intervalo">
-            <span class="visualmente-oculto">Posição no ranking geral: </span>
-            <b>{posIntervalo.posicao}º</b> de {numero(posIntervalo.total)}
-          </a>
-        )}
-      </h3>
+      <h3 class="bloco__subtitulo">Tempo entre um ônibus e outro</h3>
       {estadoIntervalo === "construcao" && (
         <p class="bloco__vazio"><span class="selo">Em construção</span> Entra na próxima atualização dos dados.</p>
       )}
       {estadoIntervalo === "insuficiente" && (
         <p class="bloco__vazio">
-          Poucos dados: menos de {criterios.intervalos_minimos} intervalos por sentido de manhã, ou a
-          linha é programada com mais de {criterios.intervalo_planejado_maximo_min} minutos entre ônibus.
+          Poucos dados: menos de {criterios.intervalos_minimos} intervalos por sentido nos horários de pico
+          {horarios.tarde ? " (manhã e tarde)" : " da manhã"}, ou a linha é programada com mais de{" "}
+          {criterios.intervalo_planejado_maximo_min} minutos entre ônibus.
         </p>
       )}
       {
-        estadoIntervalo === "ok" && linha.intervalo && (
-          <>
-            <ul class="intervalos">
-              {SENTIDOS.filter(([chave]) => linha.intervalo?.[chave]).map(([chave, rotulo]) => {
-                const s = linha.intervalo![chave]!;
-                return (
-                  <li>
-                    <span class="intervalos__sentido">{rotulo}</span>
-                    <span>
-                      um ônibus a cada <strong>{minutos(s.registrado_min)}</strong>
-                      <span class="intervalos__plano">(programado: a cada {minutos(s.planejado_min)})</span>
-                    </span>
-                    <span class="intervalos__acima">em {pct(s.pct_acima_do_dobro, 0)} das vezes, demorou mais que o dobro do programado</span>
-                  </li>
-                );
-              })}
-            </ul>
-            <p class="bloco__texto">
-              Dias úteis, saídas das {pico}, {periodoBR(periodos.intervalo)}. Medido na saída do ônibus,
-              pelo GPS: no meio do caminho, a espera pode ser diferente.
-            </p>
-          </>
+        estadoIntervalo === "ok" && (
+          <IntervaloLinha
+            client:visible
+            linha={linha.codigo}
+            manha={linha.intervalo}
+            tarde={horarios.tarde ? (linha.intervalo_tarde ?? null) : null}
+            horarios={horarios}
+            periodo={periodos.intervalo}
+            posicao={posIntervalo}
+            minimo={criterios.intervalos_minimos}
+            maximoPlanejado={criterios.intervalo_planejado_maximo_min}
+          />
         )
       }
     </section>

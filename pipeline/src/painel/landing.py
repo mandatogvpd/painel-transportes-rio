@@ -4,7 +4,7 @@ Junta, por linha de ônibus, o que já está no histórico (regras em docs/METOD
 
 - quilometragem rodada x planejada, com cada faixa horária limitada ao planejado;
 - viagens feitas com ônibus com ar-condicionado (classificação oficial do subsídio);
-- intervalo entre partidas registradas x planejado, no pico da manhã dos dias úteis;
+- intervalo entre partidas registradas x planejado, nos picos da manhã e da tarde dos dias úteis;
 - movimento por horário (embarques do Jaé; não é lotação);
 - nota do último trimestre do IQT;
 - partidas planejadas por faixa e tipo de dia (para comparar com o "ônibus agora").
@@ -29,9 +29,14 @@ from painel import historico
 DIAS = 28  # janela de cada indicador: os últimos 28 dias com dado da fonte
 DIAS_MINIMOS = 14  # quilometragem e movimento
 VIAGENS_MINIMAS_AR = 100
-INTERVALOS_MINIMOS = 20  # por sentido, somando as faixas de pico do período
+INTERVALOS_MINIMOS = 20  # por sentido, somando as faixas do pico no período
 INTERVALO_PLANEJADO_MAXIMO = 30  # minutos: pelo menos 2 partidas planejadas por hora
 PICO_MANHA = (6, 9)  # faixas que começam das 6h às 8h59 (hora local)
+# Pico da tarde (pedido do gabinete, 04/12/2026). A SMTR planeja o dia em blocos fixos de 3 horas
+# (6h, 9h, 12h, 15h, 18h) e só informa o intervalo programado por bloco, então o pico segue um
+# bloco inteiro, sem cortar no meio (isso exigiria estimar): o da tarde vai das 15h às 17h59.
+PICO_TARDE = (15, 18)
+PICOS = {"manha": PICO_MANHA, "tarde": PICO_TARDE}
 TAMANHO_RANKING = 10
 
 # Tipo de dia do calendário da SMTR (feriado segue o domingo). "Ponto Facultativo" fica de fora.
@@ -289,16 +294,62 @@ def _hhmm(texto: str) -> str:
     return texto[11:16]
 
 
+def _acumulador() -> dict:
+    return {
+        "medianas": [],
+        "planejados": [],
+        "intervalos": 0,
+        "acima": 0,
+        "faixas": 0,
+        "sem_partida": 0,
+    }
+
+
+def _pico_da_faixa(hora: int) -> str | None:
+    """O pico ("manha" ou "tarde") em que começa a faixa que abre às `hora` horas, ou None."""
+    for nome, (inicio, fim) in PICOS.items():
+        if inicio <= hora < fim:
+            return nome
+    return None
+
+
+def _intervalo_do_pico(pico: dict, qual: str) -> dict[str, dict]:
+    """Intervalo de cada linha, por sentido, em um pico ("manha" ou "tarde"): o valor típico é a
+    mediana, entre as faixas do pico nos dias úteis, da mediana diária dos intervalos (e do
+    intervalo planejado). Sem INTERVALOS_MINIMOS no período, o sentido não aparece. A razão da
+    linha é a média, entre os sentidos, de registrado ÷ planejado."""
+    saida: dict[str, dict] = defaultdict(dict)
+    for (servico, sentido, nome), d in pico.items():
+        if nome != qual or d["intervalos"] < INTERVALOS_MINIMOS or not d["medianas"]:
+            continue
+        saida[servico][SENTIDOS.get(sentido, sentido)] = {
+            "registrado_min": round(median(d["medianas"]), 1),
+            "planejado_min": round(median(d["planejados"]), 1),
+            "intervalos": d["intervalos"],
+            "pct_acima_do_dobro": round(d["acima"] / d["intervalos"], 4),
+            "faixas": d["faixas"],
+            "faixas_sem_partida": d["sem_partida"],
+        }
+    for por_sentido in saida.values():
+        razoes = [v["registrado_min"] / v["planejado_min"] for v in por_sentido.values()]
+        por_sentido["razao"] = round(sum(razoes) / len(razoes), 4)
+    return dict(saida)
+
+
 def intervalos(
     base: Path,
-) -> tuple[dict[str, dict], dict[str, dict], dict | None, dict | None]:
-    """Intervalo registrado x planejado no pico da manhã dos dias úteis, as partidas planejadas e,
-    para a cidade, quantos intervalos do pico passaram do dobro do planejado (as mesmas faixas que
-    entram no cálculo das linhas, de todas as linhas).
+) -> tuple[dict[str, dict], dict[str, dict], dict | None, dict | None, dict[str, dict]]:
+    """Intervalo registrado x planejado nos picos dos dias úteis (manhã e tarde), as partidas
+    planejadas e, para a cidade, quantos intervalos do pico da manhã passaram do dobro do planejado
+    (as mesmas faixas que entram no cálculo das linhas, de todas as linhas).
 
-    O valor típico de cada sentido é a mediana, entre as faixas de pico dos dias úteis do período,
-    da mediana diária dos intervalos. Só entram faixas com pelo menos 2 partidas planejadas por
-    hora, e o sentido só aparece com INTERVALOS_MINIMOS intervalos no período.
+    Devolve, nesta ordem: o intervalo da manhã por linha, as partidas planejadas, o período, o
+    resultado da cidade (só manhã) e o intervalo da tarde por linha. O ranking usa só a manhã.
+
+    O valor típico de cada sentido, em cada pico (PICO_MANHA e PICO_TARDE, calculados do mesmo
+    jeito), é a mediana, entre as faixas de pico dos dias úteis do período, da mediana diária dos
+    intervalos. Só entram faixas com pelo menos 2 partidas planejadas por hora, e o sentido só
+    aparece com INTERVALOS_MINIMOS intervalos no período (ver `_intervalo_do_pico`).
 
     As partidas registradas vêm das viagens válidas da SMTR, que chegam incompletas nos dias ainda
     não processados (ou com volume muito abaixo do normal). Por isso o intervalo usa só os dias que
@@ -307,7 +358,7 @@ def intervalos(
     """
     recente, _, _ = _janela("regularidade_servico_dia", base)
     if recente is None:
-        return {}, {}, None, None
+        return {}, {}, None, None, {}
     ultimo_dia: dict[str, date] = {}
     linhas = recente.to_pylist()
     for r in linhas:
@@ -324,30 +375,22 @@ def intervalos(
         if dias_validos
         else (None, None, None)
     )
-    pico: dict[tuple[str, str], dict] = defaultdict(
-        lambda: {
-            "medianas": [],
-            "planejados": [],
-            "intervalos": 0,
-            "acima": 0,
-            "faixas": 0,
-            "sem_partida": 0,
-        }
-    )
+    # Uma entrada por linha, sentido e pico (manhã ou tarde).
+    pico: dict[tuple[str, str, str], dict] = defaultdict(_acumulador)
     for r in tabela.to_pylist() if tabela is not None else []:
         if r["data"] not in aceitos:
             continue
         tipo = TIPOS_DIA.get(r["tipo_dia"])
-        hora = int(r["faixa_inicio"][11:13])
+        qual = _pico_da_faixa(int(r["faixa_inicio"][11:13]))
         planejado = r["intervalo_planejado_min"]
         if (
             tipo != "dia_util"
-            or not PICO_MANHA[0] <= hora < PICO_MANHA[1]
+            or qual is None
             or planejado is None
             or planejado > INTERVALO_PLANEJADO_MAXIMO
         ):
             continue
-        d = pico[(r["servico"], r["sentido"])]
+        d = pico[(r["servico"], r["sentido"], qual)]
         d["faixas"] += 1
         d["planejados"].append(planejado)
         if not r["partidas_registradas"]:
@@ -357,21 +400,8 @@ def intervalos(
         d["intervalos"] += r["intervalos"] or 0
         d["acima"] += r["intervalos_acima_do_dobro"] or 0
 
-    saida: dict[str, dict] = defaultdict(dict)
-    for (servico, sentido), d in pico.items():
-        if d["intervalos"] < INTERVALOS_MINIMOS or not d["medianas"]:
-            continue
-        saida[servico][SENTIDOS.get(sentido, sentido)] = {
-            "registrado_min": round(median(d["medianas"]), 1),
-            "planejado_min": round(median(d["planejados"]), 1),
-            "intervalos": d["intervalos"],
-            "pct_acima_do_dobro": round(d["acima"] / d["intervalos"], 4),
-            "faixas": d["faixas"],
-            "faixas_sem_partida": d["sem_partida"],
-        }
-    for por_sentido in saida.values():
-        razoes = [v["registrado_min"] / v["planejado_min"] for v in por_sentido.values()]
-        por_sentido["razao"] = round(sum(razoes) / len(razoes), 4)
+    saida = _intervalo_do_pico(pico, "manha")
+    saida_tarde = _intervalo_do_pico(pico, "tarde")
 
     # Partidas planejadas por faixa: o dia mais recente de cada tipo de dia.
     planejadas: dict[str, dict] = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
@@ -395,14 +425,15 @@ def intervalos(
         periodo = _periodo(inicio, fim) | {
             "dias_de_referencia": {t: d.isoformat() for t, d in sorted(ultimo_dia.items())}
         }
-    total = sum(d["intervalos"] for d in pico.values())
-    acima = sum(d["acima"] for d in pico.values())
+    da_manha = [d for (_, _, qual), d in pico.items() if qual == "manha"]
+    total = sum(d["intervalos"] for d in da_manha)
+    acima = sum(d["acima"] for d in da_manha)
     cidade = (
         {"intervalos": total, "acima_do_dobro": acima, "pct_acima_do_dobro": _razao(acima, total)}
         if total
         else None
     )
-    return dict(saida), planejadas_final, periodo, cidade
+    return saida, planejadas_final, periodo, cidade, saida_tarde
 
 
 def movimento(base: Path, cal: dict[date, str]) -> tuple[dict[str, dict], dict | None, dict, dict]:
@@ -569,7 +600,7 @@ def preparar(base: Path) -> dict[str, dict]:
     cal = calendario(base)
     km, periodo_km, km_cidade, faixas_cidade = quilometragem(base)
     ar, periodo_ar, tipos_viagem, ar_cidade, ar_viagens_cidade = ar_condicionado(base)
-    intervalo, planejadas, periodo_intervalo, intervalo_cidade = intervalos(base)
+    intervalo, planejadas, periodo_intervalo, intervalo_cidade, intervalo_tarde = intervalos(base)
     mov, periodo_mov, embarques_cidade, horas_cidade = movimento(base, cal)
     notas, trimestre, nota_cidade = nota(base)
 
@@ -577,6 +608,7 @@ def preparar(base: Path) -> dict[str, dict]:
         linha["km"] = km.get(codigo)
         linha["ar"] = ar.get(codigo)
         linha["intervalo"] = intervalo.get(codigo)
+        linha["intervalo_tarde"] = intervalo_tarde.get(codigo)
         linha["movimento"] = mov.get(linha["codigo_jae"]) if linha["codigo_jae"] else None
         linha["nota"] = notas.get(codigo)
         linha["planejado"] = planejadas.get(codigo)
@@ -595,6 +627,7 @@ def preparar(base: Path) -> dict[str, dict]:
         "intervalos_minimos": INTERVALOS_MINIMOS,
         "intervalo_planejado_maximo_min": INTERVALO_PLANEJADO_MAXIMO,
         "pico_manha": list(PICO_MANHA),
+        "pico_tarde": list(PICO_TARDE),
     }
 
     cidade = {

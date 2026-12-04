@@ -225,7 +225,7 @@ def test_intervalos_no_pico_dos_dias_uteis(tmp_path):
         ]
         _gravar(tmp_path, "regularidade_servico_dia", d, linhas, ("data", "servico", "sentido"))
     _viagens(tmp_path, _dias(28))  # dias aceitos pelo robô nas viagens válidas
-    por_linha, planejadas, periodo, cidade = landing.intervalos(tmp_path)
+    por_linha, planejadas, periodo, cidade, _tarde = landing.intervalos(tmp_path)
     ida = por_linha["100"]["ida"]
     assert ida["registrado_min"] == 12.0 and ida["planejado_min"] == 10.0
     assert ida["intervalos"] == 4 * 20  # 20 dias úteis em 28 dias
@@ -255,7 +255,7 @@ def test_intervalos_so_usam_dias_aceitos_pelo_robo(tmp_path):
         linhas = [_faixa(d, 7, **extra)]
         _gravar(tmp_path, "regularidade_servico_dia", d, linhas, ("data", "servico", "sentido"))
     _viagens(tmp_path, [d for d in dias if d not in recentes and d != retido])
-    por_linha, planejadas, periodo, cidade = landing.intervalos(tmp_path)
+    por_linha, planejadas, periodo, cidade, _tarde = landing.intervalos(tmp_path)
     assert periodo["inicio"] == "2026-10-23" and periodo["fim"] == "2026-11-19"
     ida = por_linha["100"]["ida"]
     assert ida["registrado_min"] == 12.0  # os 99 minutos dos dias incompletos não entram
@@ -265,10 +265,70 @@ def test_intervalos_so_usam_dias_aceitos_pelo_robo(tmp_path):
     assert planejadas["100"]["domingo"]["ida"][0] == ["07:00", "08:00", 3]
 
 
+def test_intervalos_da_tarde_usam_o_bloco_das_15h_as_17h59(tmp_path):
+    for d in _dias(28):
+        linhas = [
+            _faixa(d, 7),  # manhã (não muda por causa da tarde)
+            _faixa(d, 12, intervalo_mediano_min=99.0),  # entre os picos: não entra em nenhum
+            _faixa(d, 18, intervalo_mediano_min=99.0),  # bloco das 18h: fora do pico da tarde
+            # linha 100: a tarde tem valores diferentes dos da manhã
+            _faixa(
+                d,
+                15,
+                intervalo_mediano_min=4.0,
+                intervalo_planejado_min=8.0,
+                intervalos_acima_do_dobro=3,
+            ),
+            _faixa(d, 15, sentido="V", intervalo_mediano_min=6.0, intervalo_planejado_min=6.0),
+            # linha 200: só tem manhã
+            _faixa(d, 7, servico="200"),
+            # linha 300: a tarde tem mais de 30 minutos entre partidas planejadas
+            _faixa(d, 15, servico="300", intervalo_planejado_min=40.0),
+            # linha 400: a tarde não tem nenhum intervalo registrado
+            _faixa(d, 7, servico="400"),
+            _faixa(d, 15, servico="400", intervalos=0, intervalo_mediano_min=None),
+        ]
+        _gravar(tmp_path, "regularidade_servico_dia", d, linhas, ("data", "servico", "sentido"))
+    _viagens(tmp_path, _dias(28))
+    por_linha, planejadas, periodo, cidade, tarde = landing.intervalos(tmp_path)
+    # 20 faixas por sentido (dias úteis em 28 dias), cada uma com 4 intervalos.
+    assert tarde["100"]["ida"] == {
+        "registrado_min": 4.0,
+        "planejado_min": 8.0,
+        "intervalos": 4 * 20,
+        "pct_acima_do_dobro": 0.75,  # 3 dos 4 intervalos de cada faixa
+        "faixas": 20,
+        "faixas_sem_partida": 0,
+    }
+    assert tarde["100"]["volta"]["registrado_min"] == 6.0
+    assert tarde["100"]["razao"] == round((4.0 / 8.0 + 6.0 / 6.0) / 2, 4)
+    assert set(tarde) == {"100"}  # 200 (sem tarde), 300 (planejado > 30 min) e 400 (sem intervalos)
+    # a manhã e a cidade (só manhã) seguem como antes
+    assert por_linha["100"]["ida"]["registrado_min"] == 12.0
+    assert por_linha["100"]["ida"]["intervalos"] == 4 * 20
+    assert set(por_linha) == {"100", "200", "400"}
+    assert cidade == {
+        "intervalos": 3 * 4 * 20,
+        "acima_do_dobro": 3 * 20,
+        "pct_acima_do_dobro": 0.25,
+    }
+
+
+def test_intervalos_da_tarde_so_mostram_o_sentido_com_a_amostra_minima(tmp_path):
+    for d in _dias(28):
+        linhas = [_faixa(d, 15)]  # ida: 4 intervalos por dia útil, 80 no período
+        if d.weekday() == 0:  # a volta só tem dado nas 4 segundas-feiras: 16 intervalos (< 20)
+            linhas.append(_faixa(d, 15, sentido="V"))
+        _gravar(tmp_path, "regularidade_servico_dia", d, linhas, ("data", "servico", "sentido"))
+    _viagens(tmp_path, _dias(28))
+    _, _, _, _, tarde = landing.intervalos(tmp_path)
+    assert set(tarde["100"]) == {"ida", "razao"}
+
+
 def test_intervalos_sem_dia_aceito_ficam_em_construcao(tmp_path):
     for d in _dias(28):
         _gravar(tmp_path, "regularidade_servico_dia", d, [_faixa(d, 7)], ("data", "servico"))
-    por_linha, planejadas, periodo, cidade = landing.intervalos(tmp_path)
+    por_linha, planejadas, periodo, cidade, _tarde = landing.intervalos(tmp_path)
     assert por_linha == {} and periodo is None and cidade is None
     assert planejadas["100"]["domingo"]["ida"][0] == ["07:00", "08:00", 6]
 
@@ -329,5 +389,8 @@ def test_preparar_sem_dados_e_com_dados(tmp_path):
     assert saida["landing/indice.json"]["linhas"][0][0] == "100"
     linha = saida["landing/linhas.json"]["linhas"]["100"]
     assert linha["km"] is None and linha["ar"] is None and linha["intervalo"] is None
+    assert linha["intervalo_tarde"] is None
+    criterios = saida["landing/linhas.json"]["criterios"]
+    assert criterios["pico_manha"] == [6, 9] and criterios["pico_tarde"] == [15, 18]
     assert linha["movimento"]["dia_util"][7] == 10.0
     json.dumps(saida, ensure_ascii=False)  # tudo serializável, sem datas soltas

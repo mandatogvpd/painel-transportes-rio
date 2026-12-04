@@ -86,6 +86,17 @@ Vai ao ar junto com o site, pelo mesmo fluxo de publicação; não tem senha nem
 - **"Em construção" ou "sem dado" nos cartões:** a linha não atingiu a amostra mínima no período
   (regras em `/como-calculamos/`). O intervalo só usa os dias que o robô aceitou nas viagens
   válidas; enquanto houver dias retidos pela trava de volume, a janela do intervalo termina antes.
+- **Tempo entre ônibus, manhã e tarde (pedido do gabinete, 04/12/2026):** o bloco "Tempo entre um ônibus e
+  outro" da página da linha tem a troca "Manhã | Tarde" (ilha `components/ilhas/IntervaloLinha.jsx`, com o mesmo
+  seletor `Segmentos` do movimento por horário; abre na manhã). A manhã é das 6h às 8h59 e a tarde, das 15h às
+  17h59: a Prefeitura planeja o dia em blocos de 3 horas e só informa o intervalo programado por bloco, então o pico
+  segue um bloco inteiro (cortar às 16h exigiria estimar). A tarde é calculada como a manhã (regras em
+  `docs/METODOLOGIA-LANDING.md`, item 3). Ela também aparece no relatório executivo (quadro de números, lista e
+  uma tabela por pico), no cartão de compartilhar (um sexto quadro, sem posição) e no texto do WhatsApp; ranking
+  e números da cidade seguem só com a manhã. A tarde vem do robô (`intervalo_tarde` e `criterios.pico_tarde` em
+  `landing/linhas.json`); com arquivos gerados antes dessa mudança, a página mostra só a manhã, sem a troca. Para
+  mudar o horário da tarde, ajustar `PICO_TARDE` em `pipeline/src/painel/landing.py` (tem de ser um bloco de 3
+  horas da SMTR) e rodar `preparar-site`.
 - **Rodar as consultas no computador do gabinete** (sem esperar o robô): com o Google Cloud SDK
   instalado, entrar uma vez com `gcloud auth application-default login` (abre o navegador; a
   credencial fica no computador, fora do repositório) e, dentro de `pipeline/`, rodar
@@ -184,7 +195,9 @@ rodapé.
   chegam na tela, uma vez só, com um pequeno intervalo entre as que chegam juntas
   (`site/src/lib/landing-entrada.ts`; CSS no bloco "entrada suave"). O que já está na tela quando a
   página abre nunca some. Atrás dos blocos grandes de dados há um brilho radial bem fraco
-  (`.lp-atmosfera`).
+  (`.lp-atmosfera`). Na página da linha, o título e o texto de "As melhores e as piores linhas" entram do mesmo
+  jeito (`#rankings > .lp-secao__titulo` e `> .lp-secao__intro`, em `landing-entrada.ts`); os blocos de baixo já
+  tinham a própria entrada (`data-revelar`).
 - **Números da cidade:** linhas de um quadro de horários (`ilhas/NumerosCidade.jsx`; a contagem fica
   em `ilhas/NumeroAnimado.jsx`). Cada número conta de 0 até o valor, uma vez, em 1,4 s, quando a
   linha dele chega na tela; as que chegam juntas saem com 0,09 s de intervalo. As porcentagens
@@ -196,17 +209,35 @@ rodapé.
     piores sai um instante depois). Quem chega rolando para cima vê as barras já cheias;
   - ao passar o mouse numa linha, ela ganha fundo, a barra dela se destaca, as outras esmaecem e a
     dica mostra o nome completo da linha;
-  - "Como este ranking é feito" é um cartão translúcido com ícone de informação. No celular (até
-    759 px), critério e período ficam sempre à vista e o resto (amostra mínima, linhas no ranking e
-    o link) abre no botão "Mais sobre o ranking";
+  - o cartão "Critério" (critério, período, mínimo para entrar e quantidade de linhas) é uma superfície com
+    ícone de informação. **No celular (até 759 px) ele começa recolhido**, na página inicial e na página da
+    linha: vira uma pílula de 46 px com o ícone, a palavra "Critério" e uma seta, e abre ao tocar (a seta gira e o
+    conteúdo desce com uma animação curta; tocar de novo recolhe). No computador, e sem JavaScript, fica aberto.
+    Código: botão `[data-criterio-gatilho]` em `RankingsPassos.astro`, função `ligarCriterios` em
+    `landing-rankings.ts` (alterna `data-aberto` e `aria-expanded`) e bloco "Critério recolhido no celular" em
+    `landing.css`. Com "reduzir movimento", abre e fecha na hora. Para voltar ao cartão sempre aberto no celular,
+    apagar esse bloco do CSS;
+  - **hover suave e Border Glow sutil** nos cartões "Critério" e nas listas "10 melhores" e "10 piores"
+    (`landing.css`, bloco "Border Glow sutil"; pedido de 03/12/2026): a borda muda de cor em 0,6 s e o fundo da
+    linha sob o mouse aparece em 0,4 s (antes mudavam de uma vez, porque a regra da entrada das peças tirava a
+    transição). Perto do cursor (até 64 px da borda, contra 110 px dos cartões finais) acende um fio ciano de 1px
+    bem fraco e um halo de no máximo 16% (14% no escuro), com a mesma matemática dos cartões finais
+    (`ligarBordaLuz(seletor, 64)` em `Landing.astro`; `lib/borda-luz.js`). Só mouse e caneta; sem JavaScript ou no
+    toque não aparece nada. Para ajustar a força: `--glow-anel` (fio) e `--glow-halo` (halo) em `.passo .passo__ficha-cartao,
+    .passo .ranking__lista`. Para desligar: apagar a chamada `ligarBordaLuz(".passo …", 64)`;
   - no celular, "10 melhores" e "10 piores" viram abas (as setas do teclado também trocam); no
     computador, ficam lado a lado.
 - **Fechamento:** "Acompanhe os próximos painéis" (convite com o formulário de contato) e "Quer ver mais?" são cartões translúcidos com
   linha fina e um brilho suave (`.lp-destaque`); o segundo brilha um pouco mais, como fecho antes
   do rodapé.
 - **Rodapé** (`Rodape.astro`): mesma largura do conteúdo. No computador, marca e descrição à
-  esquerda (7 de 12 colunas), parceria e links à direita (5 colunas); no celular, um embaixo do
-  outro. Uma linha fina separa a faixa das fontes.
+  esquerda (7 de 12 colunas), parceria e links à direita (5 colunas). No celular (até 639 px) o rodapé é
+  compacto: marca e descrição em cima, e a parceria e os links **lado a lado** logo abaixo (a 390 px de largura, a
+  altura caiu de cerca de 635 px para cerca de 375 px; conferido de 320 a 639 px, nos dois modos, sem rolagem para o
+  lado). Uma linha fina
+  separa a faixa das fontes. A logo do **Diário do Rio é um link** para `https://diariodorio.com/`, abrindo em outra
+  aba (`rel="noopener noreferrer"`, com o aviso "abre o site do jornal em outra aba" para leitor de tela); a placa
+  branca continua igual, e ao passar o mouse ou focar com o teclado ela ganha um halo e um contorno amarelo.
 - **Movimento reduzido:** com "reduzir movimento", a ponta continua presa à rolagem (ela não se mexe
   sozinha) e não pulsa; nada entra com animação; os números aparecem prontos e as barras, já
   cheias; as abas trocam sem deslizar. Sem JavaScript, os marcadores ficam acesos e as duas listas
@@ -225,6 +256,17 @@ rodapé.
 - **Blocos da página da linha:** "Ônibus agora", "Nota da Prefeitura", "Rodou o que devia?" e
   "Ar-condicionado" ficam dentro do Spotlight Card (`CartaoLuz.astro`), o mesmo padrão dos cartões
   de gráfico.
+- **Frase dos períodos com pouco serviço** ("Rodou o que devia?", `CartaoLinha.astro` e relatório executivo): a
+  Prefeitura conta o serviço por "faixa horária", que é um bloco de horas de um dia (na linha 232, 28 dias × 16
+  faixas por dia = 448). A frase de antes ("Em 32 de 448 faixas de horário, rodou 60% ou menos do previsto") passou a
+  ser "Em **1 de cada 14 períodos do dia** (32 de 448), a linha rodou 60% ou menos do previsto: nessas horas,
+  passaram bem menos ônibus.", com uma linha menor embaixo ("Cada período é um bloco de horas do dia. Base de 28
+  dias, de … a …"). Vale para todas as linhas e é só outra forma de dizer a mesma fração, sem número novo:
+  `periodosComPoucoServico` (`lib/landing-comum.js`, testada em `tests/landing.test.mjs`) escreve "1 de cada N"
+  quando a conta fecha, "cerca de 1 de cada N" quando arredonda, "apenas X dos Y períodos do dia" quando a fração é
+  menor que 5%, "cerca de metade", "mais da metade" e "quase todos os períodos do dia" nos extremos, "nenhum dos Y
+  períodos do dia" quando é zero, e não escreve nada se os números não fazem sentido. Os números verdadeiros ficam
+  sempre entre parênteses.
 - **Números da cidade** ("Como andam os ônibus do Rio"): ficam num cartão de superfície própria,
   da largura toda, para a grade do fundo não se misturar com os fios e os números. A frase de
   abertura da seção fica numa linha só no computador.
@@ -254,7 +296,9 @@ rodapé.
   de embarques por hora da cidade. Regras em `docs/METODOLOGIA-LANDING.md`.
 - **Barra do topo no celular:** abaixo de 400 px, o botão diz só "Painel" e os espaços encolhem para
   o botão de tema não encostar na logo (conferido de 320 a 768 px). No painel, o menu de abas rola
-  para o lado e some aos poucos antes do botão de busca.
+  para o lado e some aos poucos antes do botão de busca. **Abaixo de 640 px o campo de busca de abas sai da barra
+  do topo do painel** (`.busca-gatilho` em `global.css`; o botão de tema fica no canto e o menu ganha o espaço);
+  Ctrl K e "/" continuam abrindo a busca para quem usa teclado.
 
 ## Modo escuro (landing e painel)
 
@@ -346,11 +390,15 @@ rodapé.
     Para desfazer, apagar essas duas regras.
   - *Cartões finais* ("Acompanhe os próximos painéis" e "Quer ver mais?", classe `.lp-destaque`): **vidro azul
     translúcido**, com degradê lento e **Border Glow** (`landing.css`, bloco "convite e encerramento").
-    - *Vidro:* o degradê de base é semitransparente (`--destaque-vidro` é a opacidade: 0,95 no claro e 0,52 no
-      escuro; as três cores são `--destaque-a/b/c`) e leva `backdrop-filter: blur(12px) saturate(160%)`, então a
-      página e a grade do cursor aparecem de leve por trás. No claro a opacidade é bem maior, porque o fundo é
-      branco e o texto branco precisa de contraste (com 0,93 o texto pequeno do convite ficava em 4,4:1, abaixo do
-      mínimo). Com `prefers-reduced-transparency: reduce` o vidro volta a ser sólido.
+    - *Vidro:* o degradê de base é semitransparente (`--destaque-vidro` é a opacidade: **0,82 no claro e 0,40 no
+      escuro**, rodada de 03/12/2026; antes eram 0,95 e 0,52; as três cores são `--destaque-a/b/c`) e leva
+      `backdrop-filter: blur(var(--destaque-desfoque)) saturate(160%) brightness(var(--destaque-escurecer))`:
+      desfoque de 8px (era 12px) e, só no claro, o fundo visto através do vidro fica a 60% do brilho
+      (`--destaque-escurecer: 0,6`; no escuro é 1). Esse escurecimento é o que deixa baixar a opacidade no claro sem
+      perder contraste: o fundo é branco e o texto branco precisa de contraste (com 0,93 e sem escurecer, o texto
+      pequeno do convite ficava em 4,4:1, abaixo do mínimo). A diferença é sutil de propósito ("um pouco mais
+      translúcido"): atrás dos cartões só há o fundo liso e a grade bem fraca, então o vidro tem pouco para mostrar.
+      Com `prefers-reduced-transparency: reduce`, ou num navegador sem `backdrop-filter`, o vidro volta a ser sólido.
     - *Degradê em movimento:* duas manchas desfocadas (ciano e azul) dentro de `.lp-destaque__fundo`, que andam
       com `transform` (ciclos de 21 s e 27 s, só sem "reduzir movimento").
     - *Border Glow* (`.lp-destaque__borda`): um fio ciano de 1,5px em volta do cartão, com os cantos mais acesos e
@@ -364,10 +412,11 @@ rodapé.
       marinho, campo branco. **Se mudar as cores, a opacidade ou o brilho das manchas, medir de novo o contraste:** o pior caso
       (texto pequeno sobre a parte mais clara) foi medido sobre o fundo real da página (a captura inclui o que
       aparece através do vidro), pausando a animação em 25 posições, em duas larguras e nos dois temas:
-      o pior ponto de cada configuração ficou em 5,1:1 (claro, 1440px), 6,9:1 (claro, 390px), 7,0:1 (escuro,
-      1440px) e 10,7:1 (escuro, 390px). Somando o véu do Border Glow no máximo (cursor exatamente sobre o ponto
-      mais claro), o mínimo geral é 4,6:1, ainda acima do mínimo AA de 4,5:1. No claro a margem é pequena de
-      propósito: é o preço de deixar o vidro translúcido sobre um fundo branco. O cartão não pode usar
+      o pior ponto de cada configuração ficou em 5,2:1 (claro, 1440px), 7,3:1 (claro, 390px), 7,4:1 (escuro,
+      1440px) e 11,2:1 (escuro, 390px). Somando o véu do Border Glow no máximo (cursor exatamente sobre o ponto
+      mais claro), o mínimo geral é 4,6:1 (claro, 1440px), ainda acima do mínimo AA de 4,5:1. No claro a margem é
+      pequena de propósito: é o preço de deixar o vidro translúcido sobre um fundo branco (o texto pequeno mais
+      apertado é o do consentimento do convite). O cartão não pode usar
       `overflow: clip`: o marcador da rota (`.parada`) fica um pouco para fora da borda esquerda.
 - **Rótulos pequenos** (lateral, cabeçalho de tabela, chamadas): caixa alta, peso 700, espaçamento 0,12em.
 - **Número longo nos cartões:** diminui até caber no cartão (`--caracteres`, passado por `ilhas/Indicadores.jsx`,

@@ -102,7 +102,10 @@ O repositório continua público (decisão do gabinete em 01/12/2026: "estamos u
   Source Sans 3. A Poppins fica só no nome "Painel de Transportes do Rio" da barra do topo
   (`--fonte-marca`). Detalhes em `docs/OPERACAO.md` ("Identidade visual do site", inclusive os botões
   do alto, os cartões finais em vidro translúcido com Border Glow e o gráfico em ciano).
-  Toda animação nova respeita `prefers-reduced-motion`.
+  Toda animação nova respeita `prefers-reduced-motion`. No celular (decisão de 03/12/2026): o rodapé da landing
+  é compacto, os cartões "Critério" dos rankings (página inicial e página da linha) começam recolhidos e o
+  campo de busca sai da barra do topo do painel; os cartões "Critério" e as listas dos rankings têm hover suave e
+  um Border Glow bem sutil (mais fraco que o dos cartões finais).
 - Os componentes ficam em `site/src/components/rb/` (cópia do React Bits, com as adaptações
   comentadas no código) e rodam como ilhas React; tabelas e gráficos continuam em HTML estático.
 - As ilustrações prontas dos componentes que mostram números de exemplo **não** são usadas.
@@ -166,7 +169,11 @@ O repositório continua público (decisão do gabinete em 01/12/2026: "estamos u
 - Página da linha (`/linha/<código>/`): leitura rápida, **sem** a seção "Como andam os ônibus do Rio" e sem
   nenhum "Como calculamos" (link, gatilho ou dica). "Compartilhar" e "Relatório executivo" ficam no alto
   (ver `docs/OPERACAO.md`, "Relatório executivo, compartilhamento e captação de contatos"). A frota mostrada
-  é a média de ônibus que rodaram por dia, não a frota cadastrada (que não é publicada por linha).
+  é a média de ônibus que rodaram por dia, não a frota cadastrada (que não é publicada por linha). O bloco
+  "Tempo entre um ônibus e outro" tem a troca "Manhã | Tarde" (decisão de 04/12/2026): manhã das 6h às 8h59, tarde
+  das 15h às 17h59 (a Prefeitura só informa o intervalo programado em blocos de 3 horas, então o pico segue um bloco
+  inteiro; não se corta no meio nem se estima). A tarde também está no relatório executivo, no cartão de compartilhar
+  e no texto do WhatsApp; o ranking e os números da cidade usam só a manhã.
 
 ### Segurança e publicação
 - Nunca peça, grave ou cole senhas, tokens ou chaves. O acesso ao Google Cloud é por federação

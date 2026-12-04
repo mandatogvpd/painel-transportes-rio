@@ -18,7 +18,7 @@ para listar.
 | `subsidio_valor_servico_dia` | `rj-smtr.dashboard_subsidio_sppo.viagens_remuneradas` | diária | 60 dias | Subsídio (valor apurado e glosa) |
 | `autuacoes_servico_dia` | `rj-smtr.monitoramento.autuacao_disciplinar_historico` | diária | 90 dias | Fiscalização, rankings |
 | `viagens_servico_dia` | `rj-smtr.monitoramento.viagem_valida` | diária | 15 dias | Fiscalização, Sistema Rio |
-| `regularidade_servico_dia` | `rj-smtr.planejamento.servico_planejado_faixa_horaria` + `rj-smtr.monitoramento.viagem_valida` | diária (desde 01/09/2026) | 15 dias | Landing: intervalo entre partidas registradas × planejado e partidas planejadas por faixa |
+| `regularidade_servico_dia` | `rj-smtr.planejamento.servico_planejado_faixa_horaria` + `rj-smtr.monitoramento.viagem_valida` | diária (desde 01/09/2026) | 15 dias | Landing: intervalo entre partidas registradas × planejado (picos da manhã e da tarde) e partidas planejadas por faixa |
 | `viagens_tipo_servico_dia` | `rj-smtr.dashboard_subsidio_sppo.viagens_remuneradas` | diária (desde 01/09/2026) | 60 dias | Landing: viagens com ar-condicionado (tipo de viagem do subsídio) |
 | `lacres` | `rj-smtr.monitoramento.veiculo_fiscalizacao_lacre` | retrato | — | Fiscalização |
 | `cadastro_servico_operadora` | `rj-smtr.cadastro.servico_operadora` + `operadoras` | retrato | — | Consórcio e empresa de cada linha |

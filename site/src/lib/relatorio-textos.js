@@ -2,7 +2,7 @@
 // (site/tests/relatorio.test.mjs). Nada é calculado de novo: só se escolhe e se escreve o que o robô já
 // entregou (landing/linhas.json, rankings.json, cidade.json e viagens/linhas.json); o que não tem dado
 // simplesmente não aparece. Um texto é uma lista de partes: string comum ou { b } (negrito azul).
-import { numero, pct, periodoBR, trimestreBR } from "./landing-comum.js";
+import { numero, pct, periodoBR, periodosComPoucoServico, trimestreBR } from "./landing-comum.js";
 
 const posTexto = (p) => (p ? `${p.posicao}º de ${numero(p.total)}` : null);
 const plano = (...itens) => itens.flat().filter((x) => x !== "" && x != null);
@@ -30,9 +30,19 @@ const SENTIDOS = [
   ["circular", "circular"],
 ];
 
-/** Sentidos da linha com dado de tempo entre ônibus: [{ rotulo, ...medidas }]. */
-export function sentidosDaLinha(linha) {
-  return SENTIDOS.filter(([c]) => linha.intervalo?.[c]).map(([c, rotulo]) => ({ chave: c, rotulo, ...linha.intervalo[c] }));
+/**
+ * Sentidos da linha com dado de tempo entre ônibus num pico ("manha", o padrão, ou "tarde"):
+ * [{ chave, rotulo, ...medidas }].
+ */
+export function sentidosDaLinha(linha, quando = "manha") {
+  const intervalo = quando === "tarde" ? linha.intervalo_tarde : linha.intervalo;
+  return SENTIDOS.filter(([c]) => intervalo?.[c]).map(([c, rotulo]) => ({ chave: c, rotulo, ...intervalo[c] }));
+}
+
+/** "4% das vezes na ida e 3% na volta": quanto dos intervalos passou do dobro do programado, por sentido. */
+function dobroPorSentido(sentidos) {
+  const partes = sentidos.map((s, i) => `${pct(s.pct_acima_do_dobro, 0)}${i === 0 ? " das vezes" : ""} na ${s.rotulo}`);
+  return partes.join(partes.length > 2 ? ", " : " e ");
 }
 
 /** Põe a primeira letra da primeira parte (se for texto) em maiúscula: "rodou..." -> "Rodou...". */
@@ -46,12 +56,20 @@ function capitalizar(partes) {
  * @param {{linha: object, posicoes: object, frota: object|null}} d
  */
 export function sumarioDaLinha({ linha, posicoes, frota }) {
-  const { nota, km, ar, intervalo } = linha;
+  const { nota, km, ar, intervalo, intervalo_tarde: tarde } = linha;
   const quem = plano(`A linha ${linha.codigo}`, linha.nome ? ` (${linha.nome})` : "");
   const itens = [];
   if (km?.pct != null) itens.push(plano("rodou ", { b: pct(km.pct) }, " do trajeto previsto"));
   if (ar?.pct_com_ar != null) itens.push(plano({ b: pct(ar.pct_com_ar) }, " das viagens foram em ônibus com ar-condicionado funcionando"));
-  if (typeof intervalo?.razao === "number") itens.push(plano("o tempo entre ônibus, de manhã, ficou ", { b: esperaPorExtenso(intervalo.razao) }));
+  const razaoManha = typeof intervalo?.razao === "number" ? intervalo.razao : null;
+  const razaoTarde = typeof tarde?.razao === "number" ? tarde.razao : null;
+  if (razaoManha != null && razaoTarde != null) {
+    itens.push(plano("o tempo entre ônibus ficou ", { b: esperaPorExtenso(razaoManha) }, " de manhã e ", { b: esperaPorExtenso(razaoTarde) }, " à tarde"));
+  } else if (razaoManha != null) {
+    itens.push(plano("o tempo entre ônibus, de manhã, ficou ", { b: esperaPorExtenso(razaoManha) }));
+  } else if (razaoTarde != null) {
+    itens.push(plano("o tempo entre ônibus, à tarde, ficou ", { b: esperaPorExtenso(razaoTarde) }));
+  }
   const pFrota = frota
     ? plano("Em média, ", { b: `${numero(Math.round(frota.veiculosDia))} ônibus` }, " diferentes fizeram viagens na linha por dia.")
     : [];
@@ -80,26 +98,44 @@ export function sumarioDaLinha({ linha, posicoes, frota }) {
  */
 export function achadosDaLinha({ linha, posicoes, frota }) {
   const lista = [];
-  const sentidos = sentidosDaLinha(linha);
-  if (typeof linha.intervalo?.razao === "number") {
-    const dobro = sentidos.map((s, i) => `${pct(s.pct_acima_do_dobro, 0)}${i === 0 ? " das vezes" : ""} na ${s.rotulo}`);
-    lista.push({
-      lead: "Tempo entre ônibus.",
-      partes: plano(
+  const manha = typeof linha.intervalo?.razao === "number";
+  const tarde = typeof linha.intervalo_tarde?.razao === "number";
+  if (manha || tarde) {
+    // Um item só: a manhã (com a posição no ranking, que só existe para ela) e, em seguida, a tarde.
+    const sentidosManha = sentidosDaLinha(linha);
+    const sentidosTarde = sentidosDaLinha(linha, "tarde");
+    const partes = [];
+    if (manha) {
+      partes.push(
         `De manhã, nos dias úteis, o tempo entre um ônibus e o seguinte ficou ${esperaPorExtenso(linha.intervalo.razao)}`,
         posicoes.intervalo ? ` (${posTexto(posicoes.intervalo)} linhas)` : "",
         ".",
-        dobro.length ? ` Demorou mais que o dobro do programado em ${dobro.join(dobro.length > 2 ? ", " : " e ")}.` : "",
-      ),
-    });
+        sentidosManha.length ? ` Demorou mais que o dobro do programado em ${dobroPorSentido(sentidosManha)}.` : "",
+      );
+    }
+    if (tarde && manha) {
+      partes.push(
+        ` À tarde, ficou ${esperaPorExtenso(linha.intervalo_tarde.razao)}`,
+        sentidosTarde.length ? ` e demorou mais que o dobro em ${dobroPorSentido(sentidosTarde)}` : "",
+        ".",
+      );
+    } else if (tarde) {
+      partes.push(
+        `À tarde, nos dias úteis, o tempo entre um ônibus e o seguinte ficou ${esperaPorExtenso(linha.intervalo_tarde.razao)}.`,
+        sentidosTarde.length ? ` Demorou mais que o dobro do programado em ${dobroPorSentido(sentidosTarde)}.` : "",
+      );
+    }
+    lista.push({ lead: "Tempo entre ônibus.", partes: plano(partes) });
   }
   if (linha.km) {
+    // Mesma frase da página da linha ("Em 1 de cada 14 períodos do dia (32 de 448), a linha rodou 60% ou menos do previsto…").
+    const pouco = periodosComPoucoServico(linha.km.faixas_ate_60, linha.km.faixas);
     lista.push({
       lead: "Trajeto rodado.",
       partes: plano(
         `Foram previstos ${numero(linha.km.km_planejada, 0)} km e rodados ${numero(linha.km.km_rodada_limitada, 0)} km, ${pct(linha.km.pct)} do previsto`,
         posicoes.km ? ` (${posTexto(posicoes.km)} linhas)` : "",
-        `. Em ${numero(linha.km.faixas_ate_60)} de ${numero(linha.km.faixas)} faixas de horário, rodou 60% ou menos do previsto.`,
+        pouco ? `. ${pouco.texto}` : ".",
       ),
     });
   }
@@ -148,7 +184,7 @@ export function fontesDaLinha({ linha, periodos, frota }) {
   const linhas = [];
   if (linha.nota) linhas.push(["Nota da Prefeitura", trimestreBR(linha.nota.trimestre), "Relatórios do IQT, SMTR"]);
   if (linha.km) linhas.push(["Trajeto rodado", periodoBR(periodos.km), "SMTR, subsídio por faixa horária"]);
-  if (linha.intervalo) linhas.push(["Tempo entre ônibus", periodoBR(periodos.intervalo), "SMTR, partidas registradas por GPS"]);
+  if (linha.intervalo || linha.intervalo_tarde) linhas.push(["Tempo entre ônibus", periodoBR(periodos.intervalo), "SMTR, partidas registradas por GPS"]);
   if (linha.ar) linhas.push(["Ar-condicionado", periodoBR(periodos.ar), "SMTR, viagens por tipo"]);
   if (frota) linhas.push(["Ônibus por dia", periodoBR(frota.periodo), "SMTR, viagens remuneradas"]);
   return linhas;
@@ -182,7 +218,7 @@ export function achadosDaCidade(c, f) {
   if (faixas?.pct_ate_60 != null) {
     lista.push({
       lead: "Trajeto rodado.",
-      partes: plano(`${pct(faixas.pct_ate_60)} das horas de serviço tiveram 60% ou menos do previsto (${f.inteiro(faixas.ate_60)} de ${f.inteiro(faixas.faixas)} faixas horárias, ${periodoBR(p.km)}).`),
+      partes: plano(`${pct(faixas.pct_ate_60)} das horas de serviço tiveram 60% ou menos do previsto (${f.inteiro(faixas.ate_60)} de ${f.inteiro(faixas.faixas)} períodos do dia, ${periodoBR(p.km)}).`),
     });
   }
   const ar = c.ar_viagens;

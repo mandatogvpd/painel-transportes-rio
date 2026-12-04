@@ -51,7 +51,7 @@ const itens = [
     rotulo:
       `das horas de serviço tiveram 60% ou menos dos ônibus previstos` +
       `${faixasUm ? ` (cerca de 1 em cada ${faixasUm})` : ""}: nessas horas, passou bem menos ônibus do que o previsto (${periodoBR(p.km)})`,
-    dica: `${inteiro(faixas.ate_60)} de ${inteiro(faixas.faixas)} faixas horárias, somando todas as linhas`,
+    dica: `${inteiro(faixas.ate_60)} de ${inteiro(faixas.faixas)} períodos do dia, somando todas as linhas`,
   },
   cidade.ar_pct_com_ar != null && {
     valor: pct(cidade.ar_pct_com_ar),

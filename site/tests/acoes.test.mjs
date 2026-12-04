@@ -27,20 +27,31 @@ const LINHA = {
   posKm: { posicao: 55, total: 405 },
   intervalo: { razao: 0.73 },
   posIntervalo: { posicao: 9, total: 310 },
+  intervaloTarde: { razao: 1.12 },
   frota: { veiculosDia: 25.4 },
   url: "https://exemplo.test/linha/249/",
 };
 
 test("métricas: cada número com a posição ao lado; sem dado, não aparece", () => {
   const m = metricasDaLinha(LINHA);
-  assert.deepEqual(m.map((x) => x.chave), ["nota", "ar", "km", "espera", "frota"]);
+  assert.deepEqual(m.map((x) => x.chave), ["nota", "ar", "km", "espera", "espera_tarde", "frota"]);
   assert.equal(m[0].valor, "0,94");
   assert.equal(m[0].posicao, "7º de 423");
+  assert.equal(m[3].rotulo, "Tempo entre ônibus, de manhã");
   assert.equal(m[3].valor, "−27%");
-  assert.equal(m[4].valor, "25");
+  assert.equal(m[3].posicao, "9º de 310");
+  // A tarde vem logo depois da manhã e não tem posição: o ranking é só da manhã.
+  assert.equal(m[4].rotulo, "Tempo entre ônibus, à tarde");
+  assert.equal(m[4].valor, "+12%");
   assert.equal(m[4].posicao, null);
-  const sem = metricasDaLinha({ ...LINHA, nota: null, ar: null, km: null, intervalo: null, frota: null });
+  assert.equal(m[5].valor, "25");
+  assert.equal(m[5].posicao, null);
+  const sem = metricasDaLinha({ ...LINHA, nota: null, ar: null, km: null, intervalo: null, intervaloTarde: null, frota: null });
   assert.deepEqual(sem, []);
+  // Só a tarde, ou dados antigos sem o campo da tarde.
+  assert.deepEqual(metricasDaLinha({ ...LINHA, intervalo: null }).map((x) => x.chave), ["nota", "ar", "km", "espera_tarde", "frota"]);
+  const { intervaloTarde: _tarde, ...antigo } = LINHA;
+  assert.deepEqual(metricasDaLinha(antigo).map((x) => x.chave), ["nota", "ar", "km", "espera", "frota"]);
 });
 
 test("texto do WhatsApp: humano, com posições e o link da linha no fim", () => {
@@ -48,12 +59,26 @@ test("texto do WhatsApp: humano, com posições e o link da linha no fim", () =>
   assert.match(t, /^Como está a linha 249 \(Água Santa - Carioca\)\?\n\n- Nota da Prefeitura/);
   assert.match(t, /Nota da Prefeitura: 0,94 de 1 \(7º de 423\)/);
   assert.match(t, /Ar-condicionado em 93,4% das viagens \(147º de 400\)/);
-  assert.match(t, /Espera entre ônibus 27% menor que a programada \(9º de 310\)/);
+  assert.match(t, /- Espera entre ônibus de manhã: 27% menor que a programada \(9º de 310\)\n/);
+  assert.match(t, /- Espera entre ônibus à tarde: 12% maior que a programada\n/);
+  assert.ok(!/à tarde: .*\(\d+º de/.test(t), "a tarde não tem posição no ranking");
   assert.match(t, /25 ônibus rodam nela por dia/);
   assert.ok(t.endsWith("https://exemplo.test/linha/249/"));
   const link = urlWhatsApp(t);
   assert.ok(link.startsWith("https://wa.me/?text="));
   assert.equal(decodeURIComponent(link.split("text=")[1]), t);
+});
+
+test("texto do WhatsApp: a espera à tarde sozinha, e a diferença de 0% dita como igual", () => {
+  const soTarde = textoWhatsAppDaLinha({ ...LINHA, intervalo: null, posIntervalo: null, intervaloTarde: { razao: 0.5 } });
+  assert.match(soTarde, /- Espera entre ônibus à tarde: 50% menor que a programada\n/);
+  assert.ok(!/de manhã/.test(soTarde));
+  const igual = textoWhatsAppDaLinha({ ...LINHA, intervalo: { razao: 1 }, intervaloTarde: { razao: 1.004 } });
+  assert.match(igual, /- Espera entre ônibus de manhã: igual à programada \(9º de 310\)\n/);
+  assert.match(igual, /- Espera entre ônibus à tarde: igual à programada\n/);
+  // Dados antigos, sem o campo da tarde: o texto de antes, só com a manhã.
+  const { intervaloTarde: _tarde, ...antigo } = LINHA;
+  assert.ok(!/à tarde/.test(textoWhatsAppDaLinha(antigo)));
 });
 
 test("WhatsApp: sem emoji, marcador estranho nem espaço especial; só letras do português e pontuação comum", () => {

@@ -3766,6 +3766,18 @@ a.ranking__item {
   }
 }
 
+/* Celular: o campo de busca sai da barra do topo (o menu fica com o espaço que sobra e o botão do tema
+   segue no canto). Ctrl K e "/" continuam abrindo a busca de abas para quem usa teclado. */
+@media (max-width: 639px) {
+  .busca-gatilho {
+    display: none;
+  }
+
+  .barra-topo__tema {
+    margin-left: auto;
+  }
+}
+
 /* Tela estreita: a lateral vira gaveta por cima do conteúdo, aberta pelo mesmo botão. */
 @media (max-width: 960px) {
   .painel,

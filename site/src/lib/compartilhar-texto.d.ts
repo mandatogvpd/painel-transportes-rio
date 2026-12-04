@@ -17,6 +17,8 @@ export interface DadosDaLinha {
   posKm: Posicao | null;
   intervalo: Intervalo | null;
   posIntervalo: Posicao | null;
+  /** Pico da tarde (sem posição: o ranking é só da manhã). Opcional: dados antigos não têm. */
+  intervaloTarde?: Intervalo | null;
   frota: { veiculosDia: number } | null;
   url: string;
 }

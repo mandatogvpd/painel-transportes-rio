@@ -3,7 +3,9 @@
 //      nela rolando para cima (a lista entra pelo alto da tela), as barras aparecem prontas ("pronto");
 //   2. abas no celular: as listas "melhores" e "piores" de cada ranking viram abas (tablist), uma
 //      visível por vez; no computador, as duas ficam lado a lado e as abas somem;
-// Sem JavaScript: barras cheias e as duas listas. O que é só do celular segue a
+//   3. cartões "Critério" no celular: vêm recolhidos (só o título) e o título abre e fecha o cartão; no
+//      computador, o cartão fica sempre aberto (quem decide é o CSS, landing.css).
+// Sem JavaScript: barras cheias, as duas listas e os cartões "Critério" abertos. O que é só do celular segue a
 // mesma largura do CSS (CELULAR) e se desfaz se a tela crescer.
 
 const CELULAR = "(max-width: 759px)";
@@ -82,8 +84,22 @@ function ligarAbas(abas: HTMLElement, celular: MediaQueryList) {
   aplicar();
 }
 
+/** Cartões "Critério": o título (botão, visível só no celular) abre e recolhe o cartão. O estado aberto é o
+ *  atributo data-aberto no cartão; sem ele, o CSS recolhe o cartão no celular. */
+function ligarCriterios() {
+  document.querySelectorAll<HTMLElement>(".passo__ficha-cartao").forEach((cartao) => {
+    const gatilho = cartao.querySelector<HTMLButtonElement>("[data-criterio-gatilho]");
+    if (!gatilho) return;
+    gatilho.addEventListener("click", () => {
+      const aberto = cartao.toggleAttribute("data-aberto");
+      gatilho.setAttribute("aria-expanded", String(aberto));
+    });
+  });
+}
+
 export function ligarRankings() {
   ligarBarras();
+  ligarCriterios();
   const celular = matchMedia(CELULAR);
   document.querySelectorAll<HTMLElement>("[data-abas]").forEach((a) => ligarAbas(a, celular));
 }

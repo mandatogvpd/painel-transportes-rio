@@ -1,12 +1,15 @@
-// Border Glow dos cartões de destaque da landing (.lp-destaque, "Quer ver mais?" e "Acompanhe os próximos
-// painéis"): a borda do cartão acende perto do cursor, do mesmo jeito que o "borderGlow" do Spotlight Card dos
-// gráficos (rb/SpotlightCard.jsx): a luz aparece quando o cursor chega perto da borda, fica forte dentro do
-// cartão e some aos poucos quando ele se afasta. Também acompanha o foco do teclado (o brilho vai para o
+// Border Glow dos cartões da landing: os cartões de destaque (.lp-destaque, "Quer ver mais?" e "Acompanhe os
+// próximos painéis", proximidade de 110px) e, bem mais leve, os cartões "Critério" e as listas dos rankings
+// (proximidade de 64px). A borda do cartão acende perto do cursor, do mesmo jeito que o "borderGlow" do Spotlight
+// Card dos gráficos (rb/SpotlightCard.jsx): a luz aparece quando o cursor chega perto da borda, fica forte dentro
+// do cartão e some aos poucos quando ele se afasta. Também acompanha o foco do teclado (o brilho vai para o
 // campo ou botão focado).
 //
 // O script só escreve três variáveis CSS no cartão (--glow-x e --glow-y, em px, e --glow-forca, de 0 a 1); o
-// desenho está em styles/landing.css (.lp-destaque__borda). Sem JavaScript ou em tela de toque, ficam o fio e o
-// halo parados. Com "reduzir movimento" o brilho segue o cursor na hora, sem suavização.
+// desenho está em styles/landing.css (.lp-destaque__borda nos cartões finais; ::before dos cartões "Critério" e
+// das listas, no bloco "Border Glow sutil"). Sem JavaScript ou em tela de toque, os finais ficam com o fio e o
+// halo parados e os sutis não mostram nada. Com "reduzir movimento" o brilho segue o cursor na hora, sem suavização.
+// Cada chamada de ligarBordaLuz cuida do seu grupo de cartões.
 //
 // A parte matemática é pura e fica exportada para os testes (tests/borda-luz.test.mjs).
 

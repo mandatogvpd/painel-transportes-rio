@@ -135,3 +135,16 @@ Para buscar dados no computador é preciso estar logado no Google Cloud
   do gráfico de embarques ficam ciano no escuro; os dois cartões finais da landing viram vidro azul translúcido,
   com degradê lento e Border Glow (a borda acende perto do cursor). Toda animação respeita "reduzir movimento"
   (detalhes em `docs/OPERACAO.md`).
+- **2026-12-03:** acabamento da landing e do painel, também sem mexer na estrutura: o hover dos cartões
+  "Critério" e das listas dos rankings ficou mais suave, com um Border Glow bem sutil; a logo do Diário do Rio
+  no rodapé é um link para o site do jornal; os dois cartões finais ficaram um pouco mais translúcidos (o contraste
+  do texto foi medido de novo); no celular, o rodapé ficou bem menor, os cartões "Critério" começam recolhidos (na
+  página inicial e na da linha) e o painel não mostra o campo de busca na barra do topo; na página da linha, a frase
+  das faixas com pouco serviço virou "Em 1 de cada 14 períodos do dia (32 de 448), a linha rodou 60% ou menos do
+  previsto…" (a mesma conta, em palavras mais simples) e "As melhores e as piores linhas" passou a entrar com
+  transição ao rolar a página (detalhes em `docs/OPERACAO.md`).
+- **2026-12-04:** na página da linha, o "Tempo entre um ônibus e outro" ganhou a troca "Manhã | Tarde": a manhã
+  segue das 6h às 8h59 e a tarde vai das 15h às 17h59, porque a Prefeitura planeja o dia em blocos de 3 horas e só
+  informa o intervalo programado por bloco (não dá para cortar das 16h às 20h sem estimar). A tarde também entra no
+  relatório executivo, no cartão de compartilhar e no texto do WhatsApp; o ranking e o resumo da cidade continuam
+  só com a manhã (regras em `docs/METODOLOGIA-LANDING.md`, item 3).

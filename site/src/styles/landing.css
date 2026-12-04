@@ -1068,19 +1068,6 @@ a.posicao:focus-visible {
   flex-basis: 100%;
 }
 
-.bloco__subtitulo--posicao {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.3rem 0.6rem;
-}
-
-.bloco__subtitulo--posicao .posicao {
-  letter-spacing: 0;
-  text-transform: none;
-}
-
 /* Frota da linha: no cartão "Ônibus agora", abaixo da consulta ao vivo. */
 .frota {
   margin-top: 1rem;
@@ -1096,6 +1083,14 @@ a.posicao:focus-visible {
   font-size: 0.88rem;
   line-height: 1.55;
   color: var(--cinza);
+}
+
+/* Linha de apoio sob a frase do bloco (de onde vem o número: "Base de 28 dias…"), menor que o texto. */
+.bloco__base {
+  display: block;
+  margin-top: 0.3rem;
+  font-size: 0.8rem;
+  line-height: 1.45;
 }
 
 .bloco__vazio {
@@ -1255,6 +1250,43 @@ a.posicao:focus-visible {
 .intervalos__acima {
   font-size: 0.8rem;
   color: var(--cinza);
+}
+
+/* Tempo entre um ônibus e outro (ilha IntervaloLinha): a troca "Manhã | Tarde" à esquerda e, na manhã, a
+   posição no ranking à direita. O painel só anima depois da primeira troca (opacidade e um deslize curto). */
+.intervalo-linha__topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 0.75rem;
+  margin: 0.1rem 0 0.7rem;
+}
+
+.intervalo-linha__topo:empty {
+  display: none;
+}
+
+.intervalo-linha__painel--entra {
+  animation: intervalo-troca 0.3s ease-out both;
+}
+
+@keyframes intervalo-troca {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intervalo-linha__painel--entra {
+    animation: none;
+  }
 }
 
 /* "Ônibus agora" */
@@ -1433,6 +1465,17 @@ a.posicao:focus-visible {
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 5%);
 }
 
+/* Corpo do cartão (regra, período, mínimo e quantidade de linhas), com o espaçamento que o cartão tinha. */
+.passo__ficha-miolo {
+  display: grid;
+  gap: 0.7rem;
+}
+
+/* Botão do título: só existe no celular (ver "Critério recolhido no celular", mais abaixo). */
+.passo__ficha-gatilho {
+  display: none;
+}
+
 .passo__ficha-cabeca {
   display: flex;
   align-items: center;
@@ -1488,6 +1531,98 @@ a.posicao:focus-visible {
 .passo__ficha dd {
   margin: 0;
   color: var(--tinta);
+}
+
+/* Critério recolhido no celular (menos de 760px, só com JavaScript; sem ele o cartão fica aberto): cada cartão
+   "Critério" vem só com o título e uma setinha (cerca de 44px de altura em vez de 250px) e abre com um toque
+   (src/lib/landing-rankings.ts põe e tira data-aberto). O corpo recolhe pela altura (grid de 0fr a 1fr) e sai da
+   leitura de tela quando fechado (visibility). No computador, o título é fixo e o cartão fica sempre aberto. */
+@media (max-width: 759px) {
+  .js .passo__ficha-cartao {
+    gap: 0;
+    padding: 0 1.1rem;
+  }
+
+  .js .passo__ficha-cabeca {
+    display: none;
+  }
+
+  .js .passo__ficha-gatilho {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    width: 100%;
+    min-height: 44px;
+    padding: 0;
+    font: inherit;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--marinho);
+    text-align: left;
+    cursor: pointer;
+    background: none;
+    border: 0;
+    border-radius: 12px;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .js .passo__ficha-gatilho:focus-visible {
+    outline: 2px solid var(--azul);
+    outline-offset: 2px;
+  }
+
+  .js .passo__ficha-gatilho svg {
+    flex-shrink: 0;
+    color: var(--azul);
+  }
+
+  .js .passo__ficha-gatilho span {
+    flex: 1;
+  }
+
+  .js .passo__ficha-gatilho .passo__ficha-seta {
+    color: var(--cinza);
+    transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .js .passo__ficha-cartao[data-aberto] .passo__ficha-seta {
+    transform: rotate(180deg);
+  }
+
+  .js .passo__ficha-corpo {
+    display: grid;
+    grid-template-rows: 0fr;
+    visibility: hidden;
+    transition:
+      grid-template-rows 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+      visibility 0s linear 0.35s;
+  }
+
+  .js .passo__ficha-cartao[data-aberto] .passo__ficha-corpo {
+    grid-template-rows: 1fr;
+    visibility: visible;
+    transition:
+      grid-template-rows 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+      visibility 0s;
+  }
+
+  .js .passo__ficha-miolo {
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  /* Folga só quando aberto (a margem fica dentro da parte que recolhe). */
+  .js .passo__ficha-miolo > :last-child {
+    margin-bottom: 1.05rem;
+  }
+}
+
+@media (max-width: 759px) and (prefers-reduced-motion: reduce) {
+  .js .passo__ficha-gatilho .passo__ficha-seta,
+  .js .passo__ficha-corpo,
+  .js .passo__ficha-cartao[data-aberto] .passo__ficha-corpo {
+    transition: none;
+  }
 }
 
 .passo__sua {
@@ -1554,14 +1689,8 @@ a.posicao:focus-visible {
 }
 
 /* Ao passar o mouse ou focar uma linha: só o fundo da linha muda, como nos rankings do painel (sem
-   apagar as outras barras nem acender a da linha). O valor continua escrito ao lado. */
-.passo .ranking__item {
-  transition: background-color 0.15s;
-}
-
-.passo .ranking__item:is(:hover, :focus-visible) {
-  background: var(--campo);
-}
+   apagar as outras barras nem acender a da linha). O valor continua escrito ao lado. A transição e a cor
+   suave desse fundo estão no bloco "Border Glow sutil e hover suave", mais abaixo. */
 
 /* Abas "melhores" / "piores" (só no celular, src/lib/landing-rankings.ts): o fundo branco desliza
    até a aba escolhida. */
@@ -1704,9 +1833,11 @@ a.posicao:focus-visible {
 /* ------------------------------------------------------------------ convite e encerramento
    As duas últimas seções são cartões de destaque (.lp-destaque): vidro azul translúcido, com o degradê em
    movimento e o Border Glow (rodada de 03/12/2026).
-   - Vidro: o degradê de base é semitransparente (--destaque-vidro, que é a opacidade) e leva um desfoque do que
-     passa por trás (backdrop-filter), então a página e a grade do cursor aparecem de leve através dele. No modo
-     claro a opacidade é maior, porque o fundo é branco e o texto branco precisa de contraste.
+   - Vidro: o degradê de base é semitransparente (--destaque-vidro, que é a opacidade: 0,82 no claro e 0,40 no
+     escuro) e leva um desfoque leve do que passa por trás (--destaque-desfoque, 8px), então a página e a grade do
+     cursor aparecem através dele. No modo claro o que passa por trás também é escurecido (--destaque-escurecer, o
+     brilho do fundo visto pelo vidro, de 0 a 1; 0,6 no claro): o fundo é branco e o texto branco precisa de
+     contraste, então é assim que o vidro fica mais transparente sem clarear demais. No escuro não precisa (1).
    - Movimento: dois brilhos (um ciano, um azul-médio) passeiam devagar por trás do texto, só com transform (leve
      para a GPU), dentro de .lp-destaque__fundo (que corta nos cantos arredondados; o cartão em si não corta,
      porque o marco do trilho fica na margem, fora dele).
@@ -1715,8 +1846,8 @@ a.posicao:focus-visible {
      --glow-forca (0 a 1) são escritos por esse script; sem ele, fica só o fio e o halo parados.
    O cartão é azul escuro nos dois modos, então o texto é sempre branco e os botões e o campo têm cor própria.
    Contraste conferido sobre o fundo real (página inclusa), em 25 posições da animação, nas duas larguras e nos
-   dois modos (números em docs/OPERACAO.md). Se mexer na opacidade do vidro, no brilho das manchas ou no véu do
-   Border Glow, meça de novo: no modo claro a margem é pequena (o fundo atrás do vidro é branco).
+   dois modos (números em docs/OPERACAO.md). Se mexer na opacidade do vidro, no escurecimento, no brilho das manchas
+   ou no véu do Border Glow, meça de novo: no modo claro a margem é pequena (o fundo atrás do vidro é branco).
    Reduzir movimento: os brilhos ficam parados e a borda acende sem suavização. Reduzir transparência: o vidro
    fica opaco, como era. O marco do trilho continua na margem, fora do cartão (--parada-recuo desconta o espaço
    interno). */
@@ -1724,7 +1855,9 @@ a.posicao:focus-visible {
 .lp-destaque {
   --destaque-recuo: clamp(22px, 4vw, 44px);
   --parada-recuo: calc(var(--destaque-recuo) + 1px);
-  --destaque-vidro: 0.95;
+  --destaque-vidro: 0.82;
+  --destaque-desfoque: 8px;
+  --destaque-escurecer: 0.6;
   --destaque-a: rgba(6, 31, 59, calc(var(--destaque-vidro) * 1));
   --destaque-b: rgba(10, 58, 105, calc(var(--destaque-vidro) * 0.96));
   --destaque-c: rgba(0, 80, 127, calc(var(--destaque-vidro) * 0.92));
@@ -1745,16 +1878,18 @@ a.posicao:focus-visible {
   padding: var(--destaque-recuo);
   color: #fff;
   background: linear-gradient(125deg, var(--destaque-a) 0%, var(--destaque-b) 46%, var(--destaque-c) 100%);
-  -webkit-backdrop-filter: blur(12px) saturate(160%);
-  backdrop-filter: blur(12px) saturate(160%);
+  -webkit-backdrop-filter: blur(var(--destaque-desfoque)) saturate(160%) brightness(var(--destaque-escurecer));
+  backdrop-filter: blur(var(--destaque-desfoque)) saturate(160%) brightness(var(--destaque-escurecer));
   border: 1px solid rgb(255 255 255 / 14%);
   border-radius: 28px;
   box-shadow: var(--destaque-sombra);
 }
 
-/* Modo escuro: sobre o fundo escuro o vidro pode ser bem mais translúcido. */
+/* Modo escuro: sobre o fundo escuro o vidro pode ser bem mais translúcido (e não precisa escurecer o que passa por
+   trás). */
 :root[data-theme="dark"] .lp-destaque {
-  --destaque-vidro: 0.52;
+  --destaque-vidro: 0.4;
+  --destaque-escurecer: 1;
   --destaque-sombra:
     inset 0 1px 0 rgb(255 255 255 / 12%),
     0 0 26px -8px rgba(var(--glow-rgb), calc(0.22 + 0.3 * var(--glow-forca))),
@@ -1777,6 +1912,15 @@ a.posicao:focus-visible {
     --destaque-vidro: 1;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
+  }
+}
+
+/* Navegador sem backdrop-filter (muito antigo): sem o escurecimento do fundo, o texto branco perderia contraste
+   sobre o vidro, então ele fica sólido. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .lp-destaque,
+  :root[data-theme="dark"] .lp-destaque {
+    --destaque-vidro: 1;
   }
 }
 
@@ -2140,19 +2284,49 @@ a.posicao:focus-visible {
 }
 
 /* Logo do Diário do Rio (ver Rodape.astro): preta e vermelha, fundo transparente. Fica numa placa
-   branca sobre o marinho do rodapé, igual nos dois temas, como o QR Code do cartão de compartilhar. */
+   branca sobre o marinho do rodapé, igual nos dois temas, como o QR Code do cartão de compartilhar. A placa é
+   um link para o site do jornal: ao passar o mouse ou focar, sobe um pouco e ganha um halo suave. */
 .lp-rodape__parceiro {
   display: inline-flex;
   align-items: center;
   padding: 10px 16px;
+  color: inherit;
+  text-decoration: none;
   background: #fff;
   border-radius: 14px;
+  box-shadow: 0 0 0 0 rgb(255 255 255 / 0%);
+  transition:
+    transform 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.3s ease;
 }
 
 .lp-rodape__parceiro img {
   display: block;
   width: auto;
   height: 58px;
+}
+
+.lp-rodape__parceiro:is(:hover, :focus-visible) {
+  box-shadow:
+    0 0 0 3px rgb(255 255 255 / 16%),
+    0 10px 24px -12px rgb(0 0 0 / 60%);
+}
+
+.lp-rodape__parceiro:focus-visible {
+  outline: 3px solid var(--amarelo);
+  outline-offset: 3px;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .lp-rodape__parceiro:hover {
+    transform: translateY(-2px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-rodape__parceiro {
+    transition: none;
+  }
 }
 
 .lp-rodape__links ul {
@@ -2203,6 +2377,68 @@ a.posicao:focus-visible {
 
   .lp-rodape__lado {
     grid-column: 8 / span 5;
+  }
+}
+
+/* Celular (menos de 640px): rodapé compacto. Marca e descrição em cima; a parceria e os links lado a lado (em
+   vez de um embaixo do outro); a faixa das fontes embaixo, em letra menor. Passou de cerca de 630px de altura
+   para cerca de 370px (390px de largura). */
+@media (max-width: 639px) {
+  .lp-rodape__dentro {
+    padding: 26px 16px 18px;
+  }
+
+  .lp-rodape__corpo {
+    gap: 18px;
+  }
+
+  .lp-rodape__marca {
+    gap: 0.6rem;
+  }
+
+  .lp-rodape__logo {
+    height: 34px;
+  }
+
+  .lp-rodape__marca p {
+    font-size: 0.86rem;
+    line-height: 1.5;
+  }
+
+  .lp-rodape__lado {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+  }
+
+  .lp-rodape__rotulo {
+    margin-bottom: 0.5rem !important;
+    font-size: 0.68rem;
+    letter-spacing: 0.16em;
+  }
+
+  .lp-rodape__parceiro {
+    padding: 7px 11px;
+    border-radius: 12px;
+  }
+
+  .lp-rodape__parceiro img {
+    height: 40px;
+  }
+
+  .lp-rodape__links ul {
+    gap: 0.4rem;
+  }
+
+  .lp-rodape__links a {
+    font-size: 0.84rem;
+  }
+
+  .lp-rodape__nota {
+    margin-top: 18px !important;
+    padding-top: 12px;
+    font-size: 0.72rem;
+    line-height: 1.45;
   }
 }
 
@@ -2764,16 +3000,116 @@ html:not(.js) .lp-rota .parada {
     transform: none;
   }
 
-  .lp .ranking__lista:hover,
   .lp .ranking__detalhe:hover,
   .lp .numeros:hover,
   .lp .spotlight-card.cartao-luz:hover,
-  .lp .passo__ficha-cartao:hover,
   .lp .tabela-rolagem:hover,
   .lp .tabela-interativa:hover,
   .lp .indicadores > li:hover {
     border-color: color-mix(in srgb, var(--azul) 16%, var(--borda));
     box-shadow: var(--sombra);
+  }
+
+  /* "Critério" e listas dos rankings: só a borda ganha um toque de azul (um pouco menos que antes) e a sombra não
+     muda aqui: quem acende o cartão, de leve, é o Border Glow sutil (bloco abaixo). */
+  .lp .passo .ranking__lista:hover,
+  .lp .passo .passo__ficha-cartao:hover {
+    border-color: color-mix(in srgb, var(--azul) 13%, var(--borda));
+  }
+}
+
+/* Border Glow sutil e hover suave nos cartões "Critério" e nas listas dos rankings (rodada de 03/12/2026).
+   - Acendimento mais suave: a borda e a sombra mudam devagar (0,6 s). Antes, na página inicial, a regra de entrada
+     ([data-entra]) tirava essas transições e a borda acendia de uma vez.
+   - Border Glow bem leve, bem menos que o dos cartões finais (.lp-destaque): sem fio fixo e sem halo parado; só
+     quando o cursor chega perto (a até 64px da borda, mesmo script: lib/borda-luz.js, mesma matemática) surge um
+     trecho fino da borda em ciano, com no máximo 50% de opacidade (42% no escuro), e um halo de 16% bem curto.
+   - O desenho é um ::before do próprio cartão (borda de 1px com máscara), então não há marcação a mais. O ::after
+     fica livre para a faixa de luz de entrada dos cartões (global.css). Sem toque, sem JavaScript ou fora do
+     cursor, nada aparece. Com "reduzir movimento" a luz segue o cursor na hora (o script já trata). */
+.passo .passo__ficha-cartao,
+.passo .ranking__lista {
+  --glow-rgb: 0, 188, 232;
+  --glow-forca: 0;
+  --glow-x: 50%;
+  --glow-y: 50%;
+  --glow-anel: 0.5;
+  --glow-halo: 0.16;
+  position: relative;
+  isolation: isolate;
+  transition:
+    border-color 0.6s ease,
+    box-shadow 0.35s ease,
+    opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1) var(--entra-atraso, var(--cartao-atraso, 0ms)),
+    transform 0.9s cubic-bezier(0.16, 1, 0.3, 1) var(--entra-atraso, var(--cartao-atraso, 0ms));
+}
+
+:root[data-theme="dark"] .passo .passo__ficha-cartao,
+:root[data-theme="dark"] .passo .ranking__lista {
+  --glow-anel: 0.42;
+  --glow-halo: 0.14;
+}
+
+.passo .ranking__lista {
+  box-shadow:
+    var(--sombra),
+    0 0 20px -8px rgba(var(--glow-rgb), calc(var(--glow-forca) * var(--glow-halo)));
+}
+
+.passo .passo__ficha-cartao {
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--papel) 85%, transparent),
+    0 0 20px -8px rgba(var(--glow-rgb), calc(var(--glow-forca) * var(--glow-halo)));
+}
+
+:root[data-theme="dark"] .passo .passo__ficha-cartao {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 5%),
+    0 0 20px -8px rgba(var(--glow-rgb), calc(var(--glow-forca) * var(--glow-halo)));
+}
+
+.passo .passo__ficha-cartao::before,
+.passo .ranking__lista::before {
+  position: absolute;
+  inset: -1px;
+  z-index: 1;
+  box-sizing: border-box;
+  padding: 1px;
+  pointer-events: none;
+  content: "";
+  border-radius: inherit;
+  background: radial-gradient(
+    150px circle at var(--glow-x) var(--glow-y),
+    rgba(var(--glow-rgb), calc(var(--glow-forca) * var(--glow-anel))) 0%,
+    rgba(var(--glow-rgb), calc(var(--glow-forca) * var(--glow-anel) * 0.36)) 50%,
+    rgba(var(--glow-rgb), 0) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+}
+
+/* Linhas dos rankings: o fundo da linha sob o cursor aparece e some devagar, e um pouco mais fraco. */
+.passo .ranking__item {
+  transition: background-color 0.4s ease;
+}
+
+.passo .ranking__item:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--campo) 72%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .passo .passo__ficha-cartao,
+  .passo .ranking__lista {
+    transition: border-color 0.2s ease;
+  }
+
+  .passo .ranking__item {
+    transition-duration: 0.15s;
   }
 }
 

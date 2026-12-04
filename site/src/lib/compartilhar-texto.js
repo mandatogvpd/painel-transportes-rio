@@ -10,7 +10,8 @@ const posicaoTexto = (p) => (p ? `${p.posicao}º de ${numero(p.total)}` : null);
 /**
  * Os números da linha que vão no cartão e no texto: cada item tem rótulo curto, valor grande e um
  * detalhe (onde a linha está no ranking geral, quando há).
- * @param {object} d  { nota, posNota, ar, posAr, km, posKm, intervalo, posIntervalo, frota }
+ * @param {object} d  { nota, posNota, ar, posAr, km, posKm, intervalo, posIntervalo, intervaloTarde, frota }
+ *   `intervalo` é o pico da manhã (o único com posição no ranking) e `intervaloTarde`, o da tarde.
  */
 export function metricasDaLinha(d) {
   const lista = [];
@@ -44,10 +45,19 @@ export function metricasDaLinha(d) {
   if (typeof d.intervalo?.razao === "number") {
     lista.push({
       chave: "espera",
-      rotulo: "Tempo entre ônibus",
+      rotulo: "Tempo entre ônibus, de manhã",
       valor: esperaComparada(d.intervalo.razao),
       unidade: "frente ao programado",
       posicao: posicaoTexto(d.posIntervalo),
+    });
+  }
+  if (typeof d.intervaloTarde?.razao === "number") {
+    lista.push({
+      chave: "espera_tarde",
+      rotulo: "Tempo entre ônibus, à tarde",
+      valor: esperaComparada(d.intervaloTarde.razao),
+      unidade: "frente ao programado",
+      posicao: null, // o ranking é só da manhã
     });
   }
   if (d.frota) {
@@ -85,6 +95,14 @@ export function textoSeguro(texto) {
     .trim();
 }
 
+/** "Espera entre ônibus de manhã: 27% menor que a programada" (ou "à tarde"; "igual à programada" sem diferença). */
+function fraseDaEspera(razao, quando) {
+  const dif = Math.round((razao - 1) * 100);
+  const abertura = `Espera entre ônibus ${quando === "tarde" ? "à tarde" : "de manhã"}`;
+  if (dif === 0) return `${abertura}: igual à programada`;
+  return `${abertura}: ${Math.abs(dif)}% ${dif > 0 ? "maior" : "menor"} que a programada`;
+}
+
 /** Texto pronto para o WhatsApp (e para copiar): curto, direto, com o link da linha no fim. */
 export function textoWhatsAppDaLinha(d) {
   const nome = d.nome ? ` (${d.nome})` : "";
@@ -94,11 +112,8 @@ export function textoWhatsAppDaLinha(d) {
   if (m.nota) linhas.push(`- ${com(m.nota, `Nota da Prefeitura: ${m.nota.valor} de 1`)}`);
   if (m.ar) linhas.push(`- ${com(m.ar, `Ar-condicionado em ${m.ar.valor} das viagens`)}`);
   if (m.km) linhas.push(`- ${com(m.km, `Rodou ${m.km.valor} do trajeto previsto`)}`);
-  if (m.espera) {
-    const dif = Math.round((d.intervalo.razao - 1) * 100);
-    const frase = dif === 0 ? "Ônibus passam no tempo programado" : `Espera entre ônibus ${Math.abs(dif)}% ${dif > 0 ? "maior" : "menor"} que a programada`;
-    linhas.push(`- ${com(m.espera, frase)}`);
-  }
+  if (m.espera) linhas.push(`- ${com(m.espera, fraseDaEspera(d.intervalo.razao, "manha"))}`);
+  if (m.espera_tarde) linhas.push(`- ${fraseDaEspera(d.intervaloTarde.razao, "tarde")}`);
   if (m.frota) linhas.push(`- ${m.frota.valor} ônibus rodam nela por dia`);
   const corpo = linhas.length ? `\n\n${linhas.join("\n")}` : "";
   return textoSeguro(`Como está a linha ${d.codigo}${nome}?${corpo}\n\nVeja a sua linha também: ${d.url}`);

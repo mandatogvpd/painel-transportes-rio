@@ -63,7 +63,10 @@ consórcio vem das viagens, do subsídio ou do IQT.
 - **Definição:** quilometragem que a linha rodou ÷ quilometragem planejada, somando todas as
   faixas horárias e os dois sentidos, com cada faixa limitada a 100% *(proposta: assim, sobra numa
   hora não esconde falta em outra)*. Junto, quantas faixas ficaram em 60% ou menos (regra de
-  penalidade da SMTR).
+  penalidade da SMTR). Na tela, a "faixa horária" aparece como "período do dia" (um bloco de horas de um dia): "Em
+  1 de cada 14 períodos do dia (32 de 448), a linha rodou 60% ou menos do previsto: nessas horas, passaram bem menos
+  ônibus." É a mesma fração com outras palavras (`periodosComPoucoServico`, `landing-comum.js`); os números de
+  verdade ficam entre parênteses.
 - **Fonte:** `rj-smtr.subsidio.percentual_operacao_faixa_horaria`. Já está no histórico
   (`subsidio_operacao_servico_dia`), mas sem o limite por faixa: a Fase 1 acrescenta essa coluna.
 - **Janela:** 28 dias até o último dia com dado. O subsídio chega com cerca de uma semana de
@@ -89,6 +92,20 @@ consórcio vem das viagens, do subsídio ou do IQT.
   planejadas do "ônibus agora" não dependem do GPS e seguem o dia mais recente de cada tipo.
 - **Amostra mínima:** 20 intervalos por sentido no período, só em faixas com pelo menos 2 partidas
   planejadas por hora (intervalo planejado de até 30 min) *(proposta)*.
+- **Pico da tarde (pedido do gabinete em 04/12/2026):** a SMTR planeja o dia em blocos fixos de 3 horas (6h,
+  9h, 12h, 15h e 18h; antes das 6h e depois das 21h, de hora em hora) e só informa o intervalo programado por
+  bloco, então o pico segue um bloco inteiro, sem cortar no meio (isso exigiria estimar). O gabinete pediu o pico
+  da tarde "das 16h às 20h"; como esse horário não bate com os blocos, a decisão foi usar o bloco das **15h às
+  17h59**. Ele é calculado como a manhã (mediana das medianas diárias, só dias úteis aceitos, planejado de até
+  30 min, 20 intervalos por sentido). Em 04/12/2026: 298 linhas têm a tarde (310 têm a manhã). O dado fica em
+  `intervalo_tarde` de cada linha (mesma estrutura de `intervalo`) e o horário em `criterios.pico_tarde`, em
+  `landing/linhas.json`. O Mapa de calor usa "pico da tarde" das 16h às 19h59 porque lá o dado é de embarques
+  por hora; aqui o dado vem em blocos, por isso os horários não coincidem.
+- **Na tela:** a página da linha mostra a tarde com a troca "Manhã | Tarde" no mesmo bloco (ilha
+  `IntervaloLinha.jsx`, mesmo seletor do movimento por horário; abre na manhã). O selo com a posição no ranking
+  só aparece na manhã. O relatório executivo (resumo, quadro de números, lista e uma tabela por pico), o cartão
+  de compartilhar (um quadro à tarde, sem posição) e o texto do WhatsApp também trazem a manhã e a tarde.
+  Ranking e números da cidade seguem só com a manhã.
 - **Cuidados:** viagem que o GPS não reconheceu não aparece e aumenta o intervalo; linhas
   circulares e trajetos alternativos pedem tratamento próprio. Por isso o texto fala em
   "intervalo entre partidas registradas", não em tempo de espera no ponto.
@@ -170,8 +187,8 @@ descrição e imagem `/linha/<código>.png` que trazem a data do dado ("Dados at
 recente entre os indicadores que a linha tem; sem indicador diário, o trimestre da nota).
 
 Em 02/12/2026, depois das consultas novas (rodadas no computador do gabinete, com login do Google
-Cloud), das 433 linhas: quilometragem limitada (405), ar-condicionado (400), intervalo (310),
-movimento por horário (425), nota (423) e partidas planejadas (428). As demais não atingem a
+Cloud), das 433 linhas: quilometragem limitada (405), ar-condicionado (400), intervalo (310; em
+04/12/2026, 263 também têm o pico da tarde), movimento por horário (425), nota (423) e partidas planejadas (428). As demais não atingem a
 amostra mínima e mostram "sem dado". Conferências feitas: a quilometragem limitada nunca passa da
 rodada nem da planejada; o total de viagens por tipo é igual ao total de viagens apuradas da fonte
 do subsídio; as partidas registradas de um dia completo batem com as viagens válidas.
@@ -180,11 +197,12 @@ do subsídio; as partidas registradas de um dia completo batem com as viagens v�
 
 | Ranking | Critério | Período | Amostra mínima *(proposta)* |
 |---|---|---|---|
-| Intervalo | intervalo registrado ÷ planejado no pico da manhã de dia útil, média dos sentidos (menor é melhor; abaixo de 1, os ônibus saíram mais vezes que o planejado). No site, aparece como diferença: 1,6 vira "+60%", 0,5 vira "−50%" (`esperaComparada` em `landing-comum.js`) | 28 dias | 20 intervalos por sentido |
+| Intervalo | intervalo registrado ÷ planejado no pico da manhã de dia útil, média dos sentidos (menor é melhor; abaixo de 1, os ônibus saíram mais vezes que o planejado). No site, aparece como diferença: 1,6 vira "+60%", 0,5 vira "−50%" (`esperaComparada` em `landing-comum.js`). Só a manhã: a tarde aparece na página da linha, sem ranking | 28 dias | 20 intervalos por sentido |
 | Cumprimento | porcentagem da quilometragem planejada cumprida (cada faixa limitada a 100%) | 28 dias com dado | 14 dias |
 | Ar-condicionado | porcentagem das viagens com ar | 28 dias | 100 viagens |
 
-Regras *(proposta)*: 10 melhores e 10 piores; critério e período sempre à vista; linha sem dado ou
+Regras *(proposta)*: 10 melhores e 10 piores; critério e período sempre disponíveis (no celular, o cartão
+"Critério" começa recolhido e abre com um toque); linha sem dado ou
 sem amostra não entra; empates aparecem como empate; consórcio ao lado do nome da linha; "Ver como
 calculamos". A landing não tem "Ver dados" nem "Baixar CSV" (isso fica no painel).
 
@@ -203,8 +221,10 @@ Como a Fase 2 mostra (`recortarRanking` em `site/src/lib/landing-comum.js`):
 - O ranking completo continua gerado em `/dados/landing/ranking-<critério>.csv`, mas a landing não
   tem mais link para ele (sem "Baixar CSV"; pedido do gabinete, dez/2026).
 - Os rankings da landing não têm "Ver como calculamos" (nem link, nem dica no celular; pedido do gabinete,
-  dez/2026): o cartão "Critério" fica à vista em qualquer tela. O único "Ver como calculamos" da landing
-  está no cartão "Quer ver mais?", no fim da página inicial (`Fechamento.astro`).
+  dez/2026): o cartão "Critério" fica no próprio ranking, sem link nem dica. No computador ele fica aberto; no
+  celular (até 759 px) começa recolhido, para não ocupar a tela, e abre com um toque (pedido do gabinete, 03/12/2026).
+  O único "Ver como calculamos" da landing está no cartão "Quer ver mais?", no fim da página inicial
+  (`Fechamento.astro`).
 - O cartão "Critério" de cada ranking mostra uma frase curta (texto em `RankingsPassos.astro`, com os
   números vindos dos critérios do robô), o período, o mínimo para entrar e a quantidade de linhas.
 - Na página de uma linha, cada passo diz a posição dela ("8º lugar entre 374") ou que ela não

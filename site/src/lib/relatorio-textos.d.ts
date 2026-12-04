@@ -25,7 +25,7 @@ export interface SentidoDaLinha {
   intervalos: number;
 }
 
-export declare function sentidosDaLinha(linha: LinhaLanding): SentidoDaLinha[];
+export declare function sentidosDaLinha(linha: LinhaLanding, quando?: "manha" | "tarde"): SentidoDaLinha[];
 export declare function sumarioDaLinha(d: { linha: LinhaLanding; posicoes: PosicoesDaLinha; frota: FrotaDaLinha | null }): Parte[];
 export declare function achadosDaLinha(d: { linha: LinhaLanding; posicoes: PosicoesDaLinha; frota: FrotaDaLinha | null }): Achado[];
 export declare function situacaoDaLinha(d: { positivos: string[]; atencao: string[] }): string;

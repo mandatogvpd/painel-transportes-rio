@@ -5,12 +5,14 @@
 import Base from "../layouts/Base.astro";
 import Chamada from "../components/Chamada.astro";
 import { lerLanding, periodoBR, trimestreBR } from "../lib/landing";
+import { horarioDoPico } from "../lib/landing-comum.js";
 import { CACHE_SEGUNDOS, JANELA_MINUTOS } from "../../../functions/_lib/agora.js";
 
 const { dados, rankings } = lerLanding();
 const c = dados?.criterios;
 const p = dados?.periodos;
-const pico = c ? `${c.pico_manha[0]}h às ${c.pico_manha[1] - 1}h59` : "pico da manhã";
+const pico = (c && horarioDoPico(c.pico_manha)) || "pico da manhã";
+const picoTarde = c ? horarioDoPico(c.pico_tarde) : "";
 const dias = c?.dias ?? "—";
 const tamanho = rankings?.intervalo.tamanho ?? "—";
 ---
@@ -65,6 +67,16 @@ const tamanho = rankings?.intervalo.tamanho ?? "—";
     {c?.intervalo_planejado_maximo_min ?? "—"} minutos, e cada sentido precisa de pelo menos
     {c?.intervalos_minimos ?? "—"} intervalos no período (proposta).
   </p>
+  {
+    picoTarde && (
+      <p>
+        Na página de cada linha, dá para ver também o pico da tarde: saídas das {picoTarde}, calculado do mesmo
+        jeito que o da manhã. A Prefeitura só informa o intervalo programado em blocos de 3 horas (6h, 9h, 12h, 15h
+        e 18h), então o pico segue um bloco inteiro, sem cortar no meio. Os rankings e os números da cidade usam só
+        a manhã.
+      </p>
+    )
+  }
   <p>
     É o intervalo entre saídas registradas pelo GPS, não o tempo de espera no ponto: viagem que o GPS
     não reconheceu aumenta o intervalo. Por isso a página não fala em pontualidade: as linhas de

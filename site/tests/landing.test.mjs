@@ -5,9 +5,11 @@ import { test } from "node:test";
 
 import {
   horaRio,
+  horarioDoPico,
   minutosRio,
   partidasPlanejadasAgora,
   periodoBR,
+  periodosComPoucoServico,
   posicaoNoRanking,
   recortarRanking,
   tipoDeDiaRio,
@@ -80,6 +82,57 @@ test("valores do ranking: porcentagem ou vezes o programado", () => {
   assert.equal(valorDoRanking("intervalo", 0.5), "−50%");
   assert.equal(valorDoRanking("intervalo", 1.004), "0%");
   assert.equal(valorDoRanking("intervalo", null), "—");
+});
+
+test("períodos do dia com pouco serviço: a frase simples e os números de verdade", () => {
+  const EFEITO = "nessas horas, passaram bem menos ônibus";
+  // Linha 232 (dados reais do período): 32 de 448 = 1 de cada 14, conta exata, sem "cerca de".
+  const l232 = periodosComPoucoServico(32, 448);
+  assert.equal(l232.destaque, "1 de cada 14 períodos do dia");
+  assert.equal(
+    l232.texto,
+    `Em 1 de cada 14 períodos do dia (32 de 448), a linha rodou 60% ou menos do previsto: ${EFEITO}.`,
+  );
+  // O texto completo é sempre "Em " + destaque + resto (a tela põe o destaque em negrito).
+  assert.equal(l232.texto, `Em ${l232.destaque}${l232.resto}`);
+  // Conta que não fecha: "cerca de".
+  assert.equal(
+    periodosComPoucoServico(48, 596).texto,
+    `Em cerca de 1 de cada 12 períodos do dia (48 de 596), a linha rodou 60% ou menos do previsto: ${EFEITO}.`,
+  );
+  // Fração grande: 1 de cada 3 (a metade para baixo entra em "cerca de metade").
+  assert.equal(periodosComPoucoServico(10, 30).destaque, "1 de cada 3 períodos do dia");
+  assert.equal(periodosComPoucoServico(5, 10).destaque, "cerca de metade dos períodos do dia");
+  assert.equal(periodosComPoucoServico(9, 20).destaque, "cerca de metade dos períodos do dia");
+  // Fração minúscula: "1 de cada 149" não ajuda; diz os números.
+  const pouquinho = periodosComPoucoServico(3, 448);
+  assert.equal(pouquinho.destaque, "apenas 3 dos 448 períodos do dia");
+  assert.equal(pouquinho.texto, `Em apenas 3 dos 448 períodos do dia, a linha rodou 60% ou menos do previsto: ${EFEITO}.`);
+  // Nenhum período: sem o "nessas horas", que não teria de quê falar.
+  assert.equal(
+    periodosComPoucoServico(0, 448).texto,
+    "Em nenhum dos 448 períodos do dia, a linha rodou 60% ou menos do previsto.",
+  );
+  // Mais da metade e quase tudo.
+  assert.equal(periodosComPoucoServico(60, 100).destaque, "mais da metade dos períodos do dia");
+  assert.equal(periodosComPoucoServico(95, 100).destaque, "quase todos os períodos do dia");
+  assert.equal(periodosComPoucoServico(100, 100).destaque, "quase todos os períodos do dia");
+  // Número com separador de milhar, como no resto do site.
+  assert.match(periodosComPoucoServico(1500, 16200).texto, /\(1\.500 de 16\.200\)/);
+  // Dado que não faz sentido: a tela não escreve nada em vez de escrever errado.
+  for (const [a, b] of [[null, 448], [32, null], [32, 0], [-1, 448], [500, 448], ["32", 448], [NaN, 448], [undefined, undefined]]) {
+    assert.equal(periodosComPoucoServico(a, b), null, `${a}/${b}`);
+  }
+});
+
+test("horário de um pico: a hora final do robô é exclusiva", () => {
+  assert.equal(horarioDoPico([6, 9]), "6h às 8h59");
+  // A tarde é o bloco de 3 horas da Prefeitura que começa às 15h.
+  assert.equal(horarioDoPico([15, 18]), "15h às 17h59");
+  // Dados antigos (sem o pico da tarde) ou fora de ordem: vazio, e a tela só mostra a manhã.
+  for (const ruim of [undefined, null, [], [15], [15, 21, 22], ["15", "21"], [15.5, 21], [21, 15], [15, 15], "15h"]) {
+    assert.equal(horarioDoPico(ruim), "", JSON.stringify(ruim));
+  }
 });
 
 test("horário e tipo de dia no fuso do Rio", () => {

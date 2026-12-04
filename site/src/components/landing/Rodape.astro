@@ -5,7 +5,9 @@
 // (7 de 12 colunas) e parceria e links à direita (5 de 12); no celular, um embaixo do outro.
 // A logo do Diário do Rio (public/parceiros/diario-do-rio.png, arquivo enviado pelo jornal) é preta e
 // vermelha sobre fundo transparente: por isso fica numa placa branca, igual nos temas claro e escuro
-// (o rodapé é marinho nos dois). Não mexer nas cores nem na proporção da logo.
+// (o rodapé é marinho nos dois). Não mexer nas cores nem na proporção da logo. A placa é um link para o
+// site do jornal (abre em outra aba).
+// Celular: o rodapé é compacto (marca e descrição em cima; parceria e links lado a lado; fontes embaixo).
 import Logo from "../marca/Logo.astro";
 
 interface Props {
@@ -30,7 +32,12 @@ const ano = new Date().getFullYear();
       <div class="lp-rodape__lado">
         <div class="lp-rodape__parceria">
           <p class="lp-rodape__rotulo">Em parceria com</p>
-          <div class="lp-rodape__parceiro">
+          <a
+            class="lp-rodape__parceiro"
+            href="https://diariodorio.com/"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
             <img
               src="/parceiros/diario-do-rio.png"
               alt="Diário do Rio"
@@ -39,7 +46,8 @@ const ano = new Date().getFullYear();
               loading="lazy"
               decoding="async"
             />
-          </div>
+            <span class="visualmente-oculto">(abre o site do jornal em outra aba)</span>
+          </a>
         </div>
 
         <nav class="lp-rodape__links" aria-labelledby="rodape-links">

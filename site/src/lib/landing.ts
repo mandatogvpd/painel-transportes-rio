@@ -62,7 +62,10 @@ export interface LinhaLanding {
   codigo_jae: string | null;
   km: Km | null;
   ar: Ar | null;
+  /** Pico da manhã (6h às 8h59), o que o ranking usa. */
   intervalo: Intervalo | null;
+  /** Pico da tarde (15h às 17h59), calculado como o da manhã. Só na página da linha, sem ranking. */
+  intervalo_tarde?: Intervalo | null;
   movimento: Movimento | null;
   nota: { trimestre: string; nota: number } | null;
   planejado: Planejado | null;
@@ -83,6 +86,7 @@ export interface Criterios {
   intervalos_minimos: number;
   intervalo_planejado_maximo_min: number;
   pico_manha: [number, number];
+  pico_tarde?: [number, number];
 }
 
 export interface DadosLinhas {
@@ -236,7 +240,7 @@ export function dataDoDado(linha: LinhaLanding | null, periodos: Periodos | null
   const fins = [
     (!linha || linha.km) && periodos.km?.fim,
     (!linha || linha.ar) && periodos.ar?.fim,
-    (!linha || linha.intervalo) && periodos.intervalo?.fim,
+    (!linha || linha.intervalo || linha.intervalo_tarde) && periodos.intervalo?.fim,
     (!linha || linha.movimento) && periodos.movimento?.fim,
   ].filter((f): f is string => typeof f === "string");
   return fins.length ? fins.sort().at(-1)! : null;
