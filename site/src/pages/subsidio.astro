@@ -118,7 +118,7 @@ const vel = (c: string, t: string) => tipoDia.find((x) => x.consorcio === c && x
               descricao="Por consórcio. 100% quer dizer que rodou tudo o que a Prefeitura previu. O mês mais recente pode estar incompleto."
               tabela={{ colunas: ["Mês", ...consorciosOper], linhas: mesesOper.map((m) => [mesCurto(m), ...consorciosOper.map((c) => { const r = razao(c, m); return r === null ? "—" : `${decimal(r * 100)}%`; })]) }}
             >
-              <Linhas client:visible rotulos={mesesOper.map(mesCurto)} series={consorciosOper.slice(0, 7).map((c) => ({ nome: c, valores: mesesOper.map((m) => razao(c, m)) }))} formato="percentual" referencia={{ valor: 1, rotulo: "100%" }} />
+              <Linhas client:visible rotulos={mesesOper.map(mesCurto)} series={consorciosOper.slice(0, 7).map((c) => ({ nome: c, valores: mesesOper.map((m) => razao(c, m)) }))} formato="percentual" referencia={{ valor: 1, rotulo: "100%" }} ajustar />
             </CartaoGrafico>
           </>
         )}

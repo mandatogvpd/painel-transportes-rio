@@ -471,6 +471,10 @@ const MagicBento = ({
   items = DEFAULT_ITEMS,
   columns = 4,
   rowHeight = 200,
+  // Adaptação do painel: largura mínima de cada cartão (px) para manter as colunas; abaixo disso a grade cai para 2
+  // colunas (minPair) ou 1. Os padrões são os do original (150 e 200).
+  minCell = MIN_CELL,
+  minPair = MIN_PAIR,
   gap = 12,
   radius = 20,
   theme = 'dark',
@@ -504,6 +508,8 @@ const MagicBento = ({
   const settings = {
     items,
     columns: Math.max(1, Math.round(columns)),
+    minCell,
+    minPair,
     gap: Math.max(0, gap),
     enableBorderGlow,
     enableSpotlight,
@@ -894,7 +900,7 @@ const MagicBento = ({
       const s = settingsRef.current;
       const width = root.clientWidth;
       const cell = count => (width - s.gap * (count - 1)) / count;
-      const next = cell(s.columns) >= MIN_CELL ? s.columns : s.columns >= 2 && cell(2) >= MIN_PAIR ? 2 : 1;
+      const next = cell(s.columns) >= s.minCell ? s.columns : s.columns >= 2 && cell(2) >= s.minPair ? 2 : 1;
       setCols(next);
       dirty = true;
       wake();

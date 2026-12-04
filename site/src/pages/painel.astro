@@ -6,10 +6,33 @@ import ResumoIQT from "../components/ResumoIQT.astro";
 import AbasInicio from "../components/ilhas/AbasInicio.jsx";
 import PixelCard from "../components/rb/PixelCard.jsx";
 import { grupos } from "../lib/navegacao";
+import { lerLanding } from "../lib/landing";
+import { lerMeta, dataBR } from "../lib/meta";
+import { lerServicos } from "../lib/iqt";
+import { trimestreCurto } from "../lib/linhas";
 
 const abas = grupos
   .filter((g) => g.titulo !== "Início")
   .flatMap((g) => g.abas.map((a) => ({ href: a.href, rotulo: a.rotulo, resumo: a.resumo, grupo: g.titulo })));
+
+// Números do alto da página, todos lidos dos dados do build (nada digitado à mão): sem o dado, o item some.
+const { cidade } = lerLanding();
+const meta = lerMeta();
+const fontes = meta ? (meta.iqt.ultimo ? 1 : 0) + meta.fontes.filter((f) => f.ultima_data || f.versao_de).length : 0;
+const indicadores = [
+  cidade?.total_de_linhas ? { valor: String(cidade.total_de_linhas), rotulo: "linhas de ônibus acompanhadas" } : null,
+  meta?.gerado_em ? { valor: dataBR(meta.gerado_em), rotulo: "última atualização dos dados" } : null,
+  fontes > 0 ? { valor: String(fontes), rotulo: "fontes oficiais da Prefeitura, lidas todo dia" } : null,
+].filter((i): i is { valor: string; rotulo: string } => i !== null);
+
+// Destaque do cartão largo da nota das linhas: quantos serviços o IQT avaliou no trimestre mais recente.
+const iqt = lerServicos();
+const ultimoIqt = iqt?.trimestres[iqt.trimestres.length - 1];
+const avaliados = iqt && ultimoIqt ? iqt.servicos.filter((s) => s.trimestre === ultimoIqt).length : 0;
+const destaques: Record<string, { valor: string; legenda: string }> =
+  avaliados > 0 && ultimoIqt
+    ? { "/qualidade/": { valor: String(avaliados), legenda: `serviços de ônibus avaliados no ${trimestreCurto(ultimoIqt)}` } }
+    : {};
 ---
 
 <Base titulo="Painel de Transportes do Rio">
@@ -36,17 +59,31 @@ const abas = grupos
       className="destaque-pixel__cartao"
     >
       <div class="destaque-pixel__conteudo">
-        <span class="selo selo--escuro">Dados abertos · atualizados todos os dias</span>
-        <p class="destaque-pixel__texto">
-          Os dados abertos da Prefeitura do Rio sobre ônibus, BRT, vans, metrô e VLT, num só lugar e
-          explicados para qualquer pessoa: a nota de qualidade de cada linha, onde e quando as
-          pessoas embarcam, quanto dinheiro público vai para cada linha e o que a fiscalização
-          encontrou.
-        </p>
-        <p class="destaque-pixel__acoes">
-          <a class="botao" href="/qualidade/">Ver a nota das linhas</a>
-          <a class="botao botao--claro" href="/sobre-os-dados/">De onde vêm os dados</a>
-        </p>
+        <div class="destaque-pixel__principal">
+          <span class="selo selo--escuro">Dados abertos · atualizados todos os dias</span>
+          <p class="destaque-pixel__texto">
+            Os dados abertos da Prefeitura do Rio sobre ônibus, BRT, vans, metrô e VLT, num só lugar e
+            explicados para qualquer pessoa: a nota de qualidade de cada linha, onde e quando as
+            pessoas embarcam, quanto dinheiro público vai para cada linha e o que a fiscalização
+            encontrou.
+          </p>
+          <p class="destaque-pixel__acoes">
+            <a class="botao" href="/qualidade/">Ver a nota das linhas</a>
+            <a class="botao botao--claro" href="/sobre-os-dados/">De onde vêm os dados</a>
+          </p>
+        </div>
+        {
+          indicadores.length > 0 && (
+            <ul class="destaque-pixel__indicadores" aria-label="O painel em números">
+              {indicadores.map((i) => (
+                <li>
+                  <strong>{i.valor}</strong>
+                  <span>{i.rotulo}</span>
+                </li>
+              ))}
+            </ul>
+          )
+        }
       </div>
     </PixelCard>
   </div>
@@ -61,7 +98,7 @@ const abas = grupos
   </Chamada>
 
   <h2 id="abas">O que dá para ver</h2>
-  <AbasInicio client:visible abas={abas} />
+  <AbasInicio client:visible abas={abas} destaques={destaques} />
 
   <ResumoIQT />
 

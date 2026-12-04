@@ -1,5 +1,6 @@
 // Menu principal: um botão por grupo; cada um abre um painel com as abas, ícone e resumo.
 // Animate UI (Base UI Navigation Menu): o painel desliza entre os grupos e as abas entram em cascata.
+import { useEffect } from 'react';
 import { NavigationMenu } from '@animate-ui/react/primitives/base-ui/navigation-menu';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowDown01Icon } from '@hugeicons/core-free-icons';
@@ -8,7 +9,34 @@ import { ICONE_ABA, ICONE_GRUPO } from '../../lib/icones';
 // Nomes curtos nos botões (cabem no celular); o nome completo fica no painel.
 const CURTO = { 'Dinheiro e fiscalização': 'Dinheiro', 'Entenda os dados': 'Sobre' };
 
+// No celular a faixa do menu rola para o lado (global.css, ".barra-topo .nav"). Aqui: ao carregar, a aba da seção atual
+// entra na área visível; e a faixa marca em data-borda (inicio | meio | fim | cabe) onde está, para o degradê indicar só
+// o lado em que ainda há abas escondidas.
+function acompanharRolagem() {
+  const faixa = document.querySelector('.barra-topo .nav');
+  if (!faixa) return undefined;
+  const marcar = () => {
+    const resto = faixa.scrollWidth - faixa.clientWidth;
+    faixa.dataset.borda = resto <= 2 ? 'cabe' : faixa.scrollLeft <= 2 ? 'inicio' : faixa.scrollLeft >= resto - 2 ? 'fim' : 'meio';
+  };
+  const ativo = faixa.querySelector('[data-ativo], [data-active]');
+  if (ativo && faixa.scrollWidth > faixa.clientWidth) {
+    const alvo = ativo.closest('li') ?? ativo;
+    // Posição real do item dentro da faixa (offsetLeft depende do ancestral posicionado, que não é a faixa).
+    faixa.scrollLeft = Math.max(0, faixa.scrollLeft + alvo.getBoundingClientRect().left - faixa.getBoundingClientRect().left - 36);
+  }
+  marcar();
+  faixa.addEventListener('scroll', marcar, { passive: true });
+  const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(marcar) : null;
+  ro?.observe(faixa);
+  return () => {
+    faixa.removeEventListener('scroll', marcar);
+    ro?.disconnect();
+  };
+}
+
 export default function MenuNavegacao({ grupos, atual }) {
+  useEffect(acompanharRolagem, []);
   const inicio = grupos.find(g => g.titulo === 'Início');
   const demais = grupos.filter(g => g.titulo !== 'Início');
   return (

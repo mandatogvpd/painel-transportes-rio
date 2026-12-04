@@ -1,6 +1,7 @@
 ---
 import Chamada from "./Chamada.astro";
-// Quadro "até quando vão os dados", lido do meta.json gerado pelo robô no build.
+// Quadro "até quando vão os dados", lido do meta.json gerado pelo robô no build. No celular (até 639px) cada fonte
+// vira um bloco (nome em cima; Desde / Até / Atualização embaixo, pelos data-rotulo), sem cortar texto nem esconder colunas.
 import { lerMeta, dataBR, trimestreBR } from "../lib/meta";
 
 const meta = lerMeta();
@@ -18,7 +19,7 @@ const comDados = meta?.fontes.filter((f) => f.ultima_data || f.versao_de) ?? [];
         </p>
       </Chamada>
     ) : (
-      <div class="tabela-rolagem">
+      <div class="tabela-rolagem tabela-empilha">
         <table>
           <caption>Período coberto por fonte (atualizado em {dataBR(meta.gerado_em)})</caption>
           <thead>
@@ -33,17 +34,17 @@ const comDados = meta?.fontes.filter((f) => f.ultima_data || f.versao_de) ?? [];
             {meta.iqt.ultimo && (
               <tr>
                 <th scope="row">Nota das linhas (IQT), relatórios da SMTR</th>
-                <td>{trimestreBR(meta.iqt.trimestres[0])}</td>
-                <td>{trimestreBR(meta.iqt.ultimo)}</td>
-                <td>trimestral</td>
+                <td data-rotulo="Desde">{trimestreBR(meta.iqt.trimestres[0])}</td>
+                <td data-rotulo="Até">{trimestreBR(meta.iqt.ultimo)}</td>
+                <td data-rotulo="Atualização">trimestral</td>
               </tr>
             )}
             {comDados.map((f) => (
               <tr>
                 <th scope="row">{f.descricao}</th>
-                <td>{f.tipo === "diaria" ? dataBR(f.primeira_data) : "—"}</td>
-                <td>{f.tipo === "diaria" ? dataBR(f.ultima_data) : `versão de ${dataBR(f.versao_de)}`}</td>
-                <td>{f.frequencia}</td>
+                <td data-rotulo="Desde">{f.tipo === "diaria" ? dataBR(f.primeira_data) : "—"}</td>
+                <td data-rotulo="Até">{f.tipo === "diaria" ? dataBR(f.ultima_data) : `versão de ${dataBR(f.versao_de)}`}</td>
+                <td data-rotulo="Atualização">{f.frequencia}</td>
               </tr>
             ))}
           </tbody>

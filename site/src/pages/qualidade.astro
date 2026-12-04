@@ -1,5 +1,6 @@
 ---
-import SpecularButton from "../components/rb/SpecularButton.jsx";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { Download04Icon } from "@hugeicons/core-free-icons";
 import SeletorFiltro from "../components/ilhas/SeletorFiltro.jsx";
 import Chamada from "../components/Chamada.astro";
 import Cartoes from "../components/Cartoes.astro";
@@ -267,7 +268,10 @@ const siglas = INDICADORES.map((c) => c.toUpperCase());
           <p id="contagem" aria-live="polite">
             {inicial.length} serviços em {trimestreCurto(ultimo)}.
           </p>
-          <SpecularButton client:visible id="baixar-csv" className="botao-marca" size="md" radius={18} tint="#0e2c4f" tintOpacity={1} textColor="#ffffff" lineColor="#7fd4f5" baseColor="#005a91" intensity={1} idleIntensity={0.35} glow={0.8} followMouse proximity={200}>Baixar tabela em CSV</SpecularButton>
+          <button type="button" id="baixar-csv" class="dados__botao dados__botao--csv">
+            <HugeiconsIcon icon={Download04Icon} size={15} strokeWidth={1.8} />
+            Baixar CSV
+          </button>
         </div>
 
         <div class="tabela-rolagem">
@@ -278,7 +282,7 @@ const siglas = INDICADORES.map((c) => c.toUpperCase());
                 {colunas.map((c) => (
                   <th scope="col" class={c.classe} aria-sort="none">
                     <button type="button" class="ordenar" data-chave={c.chave} title={c.nome ? `${c.nome}. Clique para ordenar.` : "Clique para ordenar."}>
-                      {c.nome && c.chave !== "variacao" ? <abbr title={c.nome}>{c.rotulo}</abbr> : <span>{c.rotulo}</span>}
+                      {c.nome && c.chave !== "variacao" ? <abbr title={c.nome} class:list={{ "abbr-palavra": c.chave === "empresas" }}>{c.rotulo}</abbr> : <span>{c.rotulo}</span>}
                     </button>
                   </th>
                 ))}

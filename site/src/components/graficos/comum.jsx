@@ -24,6 +24,25 @@ export function useLargura(ref, padrao = 720) {
   return largura;
 }
 
+/**
+ * Altura livre para o gráfico: quando o cartão é esticado pela grade (o vizinho é mais alto), a área do gráfico
+ * (`.grafico-ilha__area`, que cresce com o cartão) ganha a sobra, e o gráfico se redesenha com essa altura, em vez de
+ * deixar um vão em branco antes do rodapé. Devolve [ref da área, altura medida]; o gráfico usa max(altura natural, medida).
+ * A área tem altura mínima igual à natural e o SVG fica nela por posição absoluta, então a medida pode voltar a encolher.
+ */
+export function useAreaAltura() {
+  const area = useRef(null);
+  const [altura, setAltura] = useState(0);
+  useEffect(() => {
+    const el = area.current;
+    if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(([e]) => setAltura(Math.round(e.contentRect.height)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return [area, altura];
+}
+
 // Tema escuro: o hook mora em rb/temaPagina.js (os componentes animados também o usam).
 export { useTemaEscuro } from '../rb/temaPagina';
 

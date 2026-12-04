@@ -7,7 +7,7 @@
 // (linhaGuia={false} desliga); no modo "percentual" (todas as barras somam 100%) não aparece.
 // Barras com `destaque` (índices) ficam em vermelho de alerta, sempre com o texto explicando.
 import { motion } from 'motion/react';
-import { ConteudoDica, COR_ALERTA, Dica, Legenda, cor, escala, formatar, useDica, useEntrada, useLargura, viaTema } from './comum';
+import { ConteudoDica, COR_ALERTA, Dica, Legenda, cor, escala, formatar, useAreaAltura, useDica, useEntrada, useLargura, viaTema } from './comum';
 
 
 function topoArredondado(x, y0, larg, alt, r) {
@@ -20,6 +20,8 @@ function pontaDireita(x0, y, larg, alt, r) {
   const rr = Math.min(r, alt / 2, larg);
   return `M${x0},${y} H${x0 + larg - rr} Q${x0 + larg},${y} ${x0 + larg},${y + rr} V${y + alt - rr} Q${x0 + larg},${y + alt} ${x0 + larg - rr},${y + alt} H${x0} Z`;
 }
+
+const ABSOLUTO = { position: 'absolute', inset: 0, width: '100%', height: '100%' };
 
 export default function Barras({
   rotulos,
@@ -41,6 +43,7 @@ export default function Barras({
   const [ref, visto] = useEntrada();
   const { caixa, dica, mostrar, esconder } = useDica();
   const L = useLargura(caixa);
+  const [areaRef, livre] = useAreaAltura();
   const n = rotulos.length;
   const ns = series.length;
   const totais = rotulos.map((_, i) => series.reduce((s, se) => s + (se.valores[i] ?? 0), 0));
@@ -69,8 +72,10 @@ export default function Barras({
     );
 
   if (horizontal) {
-    const linha = 30;
-    const A = altura ?? n * linha + 24;
+    const naturalA = altura ?? n * 30 + 24;
+    const A = Math.max(naturalA, livre);
+    // Sobrou altura (cartão esticado pela grade): as linhas se afastam um pouco, até 46px, em vez de deixar vão embaixo.
+    const linha = Math.min(46, Math.max(30, (A - 24) / Math.max(n, 1)));
     // Coluna dos nomes: no máximo ~40% da largura do gráfico; nome maior que isso vira "…" (o nome
     // inteiro aparece na dica ao passar o mouse e na tabela "Ver dados"). Assim nada esbarra na borda.
     const larguraNome = Math.min(Math.max(120, L * fracaoNomes),Math.max(...rotulos.map(r => String(r).length)) * 7 + 16);
@@ -79,11 +84,12 @@ export default function Barras({
     const m = { esq: larguraNome, dir: rotuloValor ? 90 : 16, topo: 8 };
     const w = L - m.esq - m.dir;
     const xs = v => (v / fim) * w;
-    const alt = Math.min(18, linha - 8);
+    const alt = Math.min(18 + (linha - 30) * 0.8, linha - 8);
     return (
       <div className="grafico-ilha" ref={caixa}>
         <Legenda series={series.map((s, k) => ({ nome: s.nome, cor: viaTema(s.cor) ?? cor(k) }))} />
-        <svg ref={ref} viewBox={`0 0 ${L} ${A}`} role="presentation" onPointerLeave={esconder}>
+        <div className="grafico-ilha__area" ref={areaRef} style={{ minHeight: naturalA }}>
+        <svg ref={ref} viewBox={`0 0 ${L} ${A}`} style={ABSOLUTO} role="presentation" onPointerLeave={esconder}>
           {rotulos.map((r, i) => {
             const yb = m.topo + i * linha + (linha - alt) / 2;
             let acum = 0;
@@ -134,12 +140,14 @@ export default function Barras({
             );
           })}
         </svg>
+        </div>
         <Dica dica={dica} />
       </div>
     );
   }
 
-  const A = altura ?? 260;
+  const naturalV = altura ?? 260;
+  const A = Math.max(naturalV, livre);
   const larguraRotulo = Math.max(...ticks.map(t => formatar(t, fmt).length)) * 7 + 14;
   const m = { topo: rotulosTopo || (linhaGuia && !percentual) ? 30 : 14, dir: 8, base: 28, esq: Math.max(40, larguraRotulo) };
   const w = L - m.esq - m.dir;
@@ -170,7 +178,8 @@ export default function Barras({
   return (
     <div className="grafico-ilha" ref={caixa}>
       <Legenda series={series.map((s, k) => ({ nome: s.nome, cor: viaTema(s.cor) ?? cor(k) }))} />
-      <svg ref={ref} viewBox={`0 0 ${L} ${A}`} role="presentation" onPointerLeave={esconder}>
+      <div className="grafico-ilha__area" ref={areaRef} style={{ minHeight: naturalV }}>
+      <svg ref={ref} viewBox={`0 0 ${L} ${A}`} style={ABSOLUTO} role="presentation" onPointerLeave={esconder}>
         {ticks.map(t => (
           <g key={t}>
             <line x1={m.esq} x2={L - m.dir} y1={y(t)} y2={y(t)} className="grafico__grade" />
@@ -288,6 +297,7 @@ export default function Barras({
           ) : null
         )}
       </svg>
+      </div>
       <Dica dica={dica} />
     </div>
   );

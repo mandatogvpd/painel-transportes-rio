@@ -1009,7 +1009,7 @@ html.js .hm[data-hero-mapa] .hm__conteudo {
 
 .bloco__subtitulo {
   margin: 1.1rem 0 0.4rem;
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -1252,7 +1252,7 @@ a.posicao:focus-visible {
 }
 
 .intervalos__sentido {
-  font-size: 0.72rem;
+  font-size: 0.8rem;
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -1539,7 +1539,7 @@ a.posicao:focus-visible {
 }
 
 .passo__ficha dt {
-  font-size: 0.7rem;
+  font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -1833,16 +1833,13 @@ a.posicao:focus-visible {
   .passo {
     grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr);
     gap: 40px;
-    min-height: 92vh;
     align-items: start;
   }
 
-  /* Ranking ainda sem dado: nada para deixar parado ao lado, então sem a altura extra. */
-  .passo--vazio {
-    min-height: 0;
-  }
-
-  .passo__visual {
+  /* O passo tem a altura da lista (antes tinha 92vh de altura mínima, e sobravam 400px a 500px em branco abaixo dela
+     em 1920×1080). O texto com o "Critério" fica parado ao lado enquanto a lista passa, em vez de a lista ficar
+     parada à espera de um texto curto. */
+  .passo__texto {
     position: sticky;
     top: 84px;
   }
@@ -2091,6 +2088,13 @@ a.posicao:focus-visible {
   text-wrap: pretty;
 }
 
+@media (min-width: 1400px) {
+  .convite__texto p {
+    max-width: 42ch;
+    font-size: 1.125rem;
+  }
+}
+
 .convite__form {
   min-width: 0;
 }
@@ -2114,6 +2118,43 @@ a.posicao:focus-visible {
   /* É um parágrafo: sem a medida de texto (56ch), para os dois botões caberem lado a lado. */
   max-width: none !important;
   margin-top: 1.25rem !important;
+}
+
+/* Tela larga: o texto fica à esquerda e os botões à direita, na altura do bloco, em vez de tudo colado à esquerda com
+   mais da metade do cartão vazia. */
+@media (min-width: 1100px) {
+  .fechamento {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: clamp(2rem, 6vw, 7rem);
+    align-items: center;
+  }
+
+  .fechamento .lp-secao__titulo,
+  .fechamento > p:not(.fechamento__acoes) {
+    grid-column: 1;
+  }
+
+  .fechamento p {
+    max-width: 62ch;
+    font-size: 1.1875rem;
+  }
+
+  .fechamento__acoes {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    flex-direction: column;
+    align-items: stretch;
+    margin-top: 0 !important;
+  }
+
+  .fechamento .botao {
+    justify-content: space-between;
+    gap: 0.9rem;
+    min-width: 17.5rem;
+    height: 54px !important;
+    font-size: 1.0625rem !important;
+  }
 }
 
 .fechamento .botao {
@@ -2379,7 +2420,7 @@ a.posicao:focus-visible {
 .lp-rodape__nota {
   margin-top: 36px !important;
   padding-top: 18px;
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   border-top: 1px solid rgb(255 255 255 / 14%);
 }
 
@@ -2441,7 +2482,7 @@ a.posicao:focus-visible {
 
   .lp-rodape__rotulo {
     margin-bottom: 0.5rem !important;
-    font-size: 0.68rem;
+    font-size: 0.75rem;
     letter-spacing: 0.16em;
   }
 
@@ -2465,7 +2506,7 @@ a.posicao:focus-visible {
   .lp-rodape__nota {
     margin-top: 18px !important;
     padding-top: 12px;
-    font-size: 0.72rem;
+    font-size: 0.78rem;
     line-height: 1.45;
   }
 }
@@ -2855,6 +2896,27 @@ html:not(.js) .lp-rota .parada {
   }
 }
 
+/* Tela larga (1100px ou mais): os números ocupam duas colunas, em vez de uma coluna estreita à esquerda e metade do
+   cartão vazia à direita. Se a quantidade for ímpar, o último atravessa as duas. O texto cresce um pouco. */
+@media (min-width: 1100px) {
+  .numeros {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: clamp(2rem, 4vw, 4.5rem);
+  }
+
+  .numeros__item:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  .numeros__item:nth-last-child(2):nth-child(odd) {
+    border-bottom: 0;
+  }
+
+  .numeros__rotulo {
+    font-size: 1.0625rem;
+  }
+}
+
 /* Contagem (só com movimento): a barra parte do zero e corre no mesmo tempo e curva do número. */
 @media (prefers-reduced-motion: no-preference) {
   .numeros__medida--espera span {
@@ -3174,5 +3236,30 @@ html:not(.js) .lp-rota .parada {
 
   .lp-conteudo {
     padding-bottom: 32px;
+  }
+}
+
+/* Alvos de toque (pointer: coarse): topo e selos da página da linha com pelo menos 44px (40px nos selos de posição). */
+@media (pointer: coarse) {
+  .lp-topo__inicio,
+  .lp-topo__tema,
+  .lp-topo__painel {
+    min-height: 44px;
+  }
+
+  .lp-topo__tema {
+    min-width: 44px;
+  }
+
+  a.posicao {
+    align-items: center;
+    min-height: 40px;
+  }
+
+  .bloco__link,
+  .lp-trilha a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
   }
 }

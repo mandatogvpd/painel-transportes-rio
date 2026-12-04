@@ -110,19 +110,22 @@ export default function TabelaInterativa({
     <div className="tabela-interativa">
       <div className="tabela-interativa__controles">
         {busca && (
-          <label className="campo-busca">
-            <HugeiconsIcon icon={Search01Icon} size={15} strokeWidth={2} />
-            <input
-              type="search"
-              value={texto}
-              placeholder={busca.exemplo ?? 'Buscar'}
-              aria-label={busca.rotulo ?? 'Buscar'}
-              onChange={e => {
-                setTexto(e.target.value);
-                setPagina(1);
-              }}
-            />
-          </label>
+          <div className="seletor campo-busca-grupo">
+            <span className="seletor__rotulo">{busca.rotulo ?? 'Buscar'}</span>
+            <label className="campo-busca">
+              <HugeiconsIcon icon={Search01Icon} size={15} strokeWidth={2} />
+              <input
+                type="search"
+                value={texto}
+                placeholder={busca.exemplo ?? 'Buscar'}
+                aria-label={busca.rotulo ?? 'Buscar'}
+                onChange={e => {
+                  setTexto(e.target.value);
+                  setPagina(1);
+                }}
+              />
+            </label>
+          </div>
         )}
         {filtros.map(f => (
           <SeletorLista

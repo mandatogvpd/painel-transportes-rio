@@ -103,7 +103,7 @@
   --sombra: 0 0 0 1px rgb(14 44 79 / 4%), 0 1px 3px rgb(14 44 79 / 8%), 0 1px 2px -1px rgb(14 44 79 / 8%);
   --sombra-flutuante: 0 0 0 1px rgb(14 44 79 / 6%), 0 18px 40px -16px rgb(14 44 79 / 28%);
   --gradiente-marca: linear-gradient(90deg, var(--marinho), var(--azul) 45%, var(--ciano) 75%, var(--azul));
-  --largura-lateral: 264px;
+  --largura-lateral: 16.5rem; /* 264px na escala normal; acompanha o texto em telas grandes (ver "escala do painel") */
   --altura-topo: 64px;
   --largura-texto: 72ch;
   /* Limite do conteúdo do painel (era 1640px; 130% = 2132px em 04/12/2026): com a lateral aberta em 1920px o conteúdo já ocupa tudo
@@ -231,7 +231,7 @@ a:hover {
 }
 
 code {
-  font-size: 0.85em;
+  font-size: max(0.9em, 12px);
   padding: 0.05em 0.35em;
   background: var(--campo);
   border-radius: var(--raio-pequeno);
@@ -239,7 +239,7 @@ code {
 
 kbd {
   font-family: var(--fonte);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 500;
   padding: 0.05rem 0.4rem;
   color: var(--cinza);
@@ -362,7 +362,7 @@ html:not(.js) .split-parent {
   align-items: center;
   gap: 0.4rem;
   margin: 0 0 0.35rem 0.6rem;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -417,7 +417,7 @@ html:not(.js) .split-parent {
 
 .guia__grupo {
   margin: 0;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -568,7 +568,7 @@ html:not(.js) .split-parent {
 }
 
 .marca__gabinete {
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   font-weight: 700;
   line-height: 1.2;
   letter-spacing: 0.12em;
@@ -789,7 +789,7 @@ html:not(.js) .barra-topo__tema {
   align-items: center;
   gap: 0.4rem;
   margin: 0 0 0.5rem 0.5rem;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -1074,7 +1074,7 @@ dialog.busca::backdrop {
   display: flex;
   gap: 0.9rem;
   margin: 0 0 1.25rem;
-  padding: 18px 20px;
+  padding: 1.15rem 1.35rem;
   background: var(--papel);
   border: 1px solid var(--borda);
   border-radius: var(--raio-cartao);
@@ -1126,11 +1126,12 @@ dialog.busca::backdrop {
 
 /* Versão curta: resumo de uma frase e o "Saiba mais" no canto, que abre o texto completo. */
 .chamada--curta {
-  padding-right: 168px;
+  padding-right: 11rem;
 }
 
 .chamada__resumo p {
   margin: 0.15rem 0 0;
+  font-size: 1.05rem;
   color: var(--tinta);
 }
 
@@ -1208,8 +1209,8 @@ html:not(.js) .recolhivel__gatilho {
   flex-shrink: 0;
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 2.5rem;
+  height: 2.5rem;
   color: var(--ambar-icone);
   background: var(--campo);
   border-radius: var(--raio-interno);
@@ -1231,7 +1232,7 @@ html:not(.js) .recolhivel__gatilho {
 .chamada__rotulo {
   display: block;
   margin-bottom: 0.2rem;
-  font-size: 0.72rem;
+  font-size: 0.8rem;
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -1300,7 +1301,7 @@ html:not(.js) .recolhivel__gatilho {
    altura de letra (--caracteres vem de Indicadores.jsx). Valor curto fica no tamanho normal. */
 .indicador__valor {
   display: block;
-  font-size: clamp(1rem, 100cqi / (var(--caracteres, 1) * 0.5), clamp(1.85rem, 1.4rem + 1.2vw, 2.4rem));
+  font-size: clamp(1rem, 100cqi / (var(--caracteres, 1) * 0.5), clamp(1.85rem, 1.3rem + 1.5vw, 3rem));
   line-height: 1.05;
   color: var(--marinho);
 }
@@ -1337,7 +1338,7 @@ html:not(.js) .recolhivel__gatilho {
 
 .indicador__rotulo {
   display: block;
-  font-size: 0.82rem;
+  font-size: clamp(0.82rem, 0.74rem + 0.2vw, 0.95rem);
   line-height: 1.4;
   color: var(--cinza);
 }
@@ -1442,7 +1443,7 @@ td {
    cabeçalho azul das tabelas da Nota Técnica, sem pesar na tela). */
 thead th {
   background: var(--lateral);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -1475,10 +1476,19 @@ tbody td:first-child {
   vertical-align: middle;
 }
 
+/* Notebook (até 1360px, com a lateral aberta): células um pouco mais juntas, para as tabelas densas caberem sem rolar
+   para o lado (os cabeçalhos agora têm 12px). */
+@media (max-width: 1360px) {
+  .tabela-densa th,
+  .tabela-densa td {
+    padding-inline: 0.45rem;
+  }
+}
+
 .tabela-densa thead th {
   padding-block: 0.7rem;
-  font-size: 0.68rem;
-  letter-spacing: 0.08em;
+  font-size: 0.75rem;
+  letter-spacing: 0.02em;
   line-height: 1.3;
   white-space: normal;
 }
@@ -1581,7 +1591,8 @@ tbody td:first-child {
 }
 
 .paginacao__passo:disabled {
-  color: var(--borda-forte);
+  /* Desativado, mas legível: ~3:1 sobre o fundo nos dois temas (antes 1,4:1 no claro e 2,1:1 no escuro). */
+  color: color-mix(in srgb, var(--cinza) 62%, var(--papel));
   cursor: default;
 }
 
@@ -2118,8 +2129,10 @@ details.bloco > .corpo {
   stroke-dasharray: 2 4;
 }
 
+/* Textos dos gráficos: 11px/12px na escala normal (nunca abaixo de 11px) e, acima de 1440px, acompanham a base do painel
+   (13px/13,5px em 1920px). A medida do gráfico (lib dos gráficos) é em px, então o crescimento é de propósito menor. */
 .grafico__eixo {
-  font-size: 11px;
+  font-size: calc(11px + (1rem - 16px));
   fill: var(--cinza);
   font-family: var(--fonte);
 }
@@ -2152,6 +2165,37 @@ details.bloco > .corpo {
 .grafico-ilha {
   position: relative;
   margin-top: 0.75rem;
+}
+
+/* Cartão de gráfico esticado pela grade (o vizinho é mais alto): o gráfico ocupa a sobra (graficos/comum.jsx,
+   useAreaAltura) e o rodapé "Ver dados" fica embaixo, sem vão no meio. O SVG fica na área por posição absoluta. */
+.grade-graficos .spotlight-card.cartao-luz,
+.grade-radares .spotlight-card.cartao-luz {
+  display: flex;
+  flex-direction: column;
+}
+
+.cartao-luz .grafico {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.cartao-luz .grafico-ilha:has(> .grafico-ilha__area) {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+}
+
+.grafico-ilha__area {
+  position: relative;
+  flex: 1 1 auto;
+}
+
+.grafico-ilha__area > svg {
+  position: absolute;
+  inset: 0;
 }
 
 .grafico-ilha svg {
@@ -2192,7 +2236,7 @@ details.bloco > .corpo {
 }
 
 .grafico__topo {
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 600;
   fill: var(--marinho);
   pointer-events: none;
@@ -2220,13 +2264,13 @@ details.bloco > .corpo {
 
 .grafico__eixo--nome {
   fill: var(--tinta);
-  font-size: 12px;
+  font-size: calc(12px + (1rem - 16px) * 0.75);
 }
 
 .grafico__eixo--valor {
   fill: var(--marinho);
   font-weight: 600;
-  font-size: 12px;
+  font-size: calc(12px + (1rem - 16px) * 0.75);
 }
 
 .grafico__ponto:hover .grafico__eixo--nome {
@@ -2303,6 +2347,10 @@ details.bloco > .corpo {
   background: var(--borda);
 }
 
+.dados__botao[hidden] {
+  display: none;
+}
+
 .dados__botao--csv {
   color: var(--azul);
   background: transparent;
@@ -2316,7 +2364,7 @@ details.bloco > .corpo {
 
 .dados__contagem {
   padding: 0 0.4rem;
-  font-size: 0.7rem;
+  font-size: 0.8rem;
   line-height: 1.5;
   color: var(--cinza);
   background: var(--papel);
@@ -2402,7 +2450,7 @@ details.bloco > .corpo {
   align-items: center;
   gap: 0.4rem;
   padding: 0.15rem 0.6rem 0.15rem 0.5rem;
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   color: var(--tinta);
   background: var(--campo);
   border-radius: var(--raio-pilula);
@@ -2464,6 +2512,11 @@ abbr[data-dica] {
   text-decoration: underline dotted;
   text-underline-offset: 3px;
   cursor: help;
+}
+
+/* Cabeçalho que é uma palavra inteira (Empresa), não uma sigla: mantém a dica, sem o sublinhado pontilhado. */
+abbr.abbr-palavra {
+  text-decoration: none;
 }
 
 .dica__titulo {
@@ -2604,7 +2657,7 @@ abbr[data-dica] {
 }
 
 .radar__escala {
-  font-size: 9px;
+  font-size: 11px;
   opacity: 0.8;
 }
 
@@ -2808,7 +2861,7 @@ abbr[data-dica] {
 
 .seletor__rotulo {
   margin-left: 0.5rem;
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   font-weight: 500;
   color: var(--cinza);
 }
@@ -2936,6 +2989,12 @@ abbr[data-dica] {
   background: var(--papel);
   border: 1px solid var(--borda);
   border-radius: var(--raio-pilula);
+}
+
+.campo-busca input::placeholder,
+.filtros input::placeholder {
+  color: var(--cinza);
+  opacity: 0.85;
 }
 
 .campo-busca:focus-within {
@@ -3240,7 +3299,7 @@ abbr[data-dica] {
 }
 
 .comparar__chip-nota {
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   color: var(--cinza);
   font-variant-numeric: tabular-nums;
 }
@@ -3374,7 +3433,7 @@ abbr[data-dica] {
 }
 
 .ranking__pos {
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   font-weight: 600;
   color: var(--cinza);
   text-align: right;
@@ -3394,7 +3453,7 @@ abbr[data-dica] {
 
 .ranking__nome span {
   overflow: hidden;
-  font-size: 0.7rem;
+  font-size: 0.78rem;
   color: var(--cinza);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -3428,7 +3487,7 @@ abbr[data-dica] {
 
 .ranking__detalhe-rotulo {
   margin: 0.25rem 0 0;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -3645,10 +3704,277 @@ a.ranking__item {
 
 .magic-bento.abas-inicio {
   margin: 0.75rem 0 0;
+  /* Altura mínima dos cartões em rem: acompanha a escala do painel (10,5rem = 168px; 189px em 1920px). A altura
+     inline do Magic Bento é de 150px, por isso o !important. */
+  grid-auto-rows: minmax(10.5rem, auto) !important;
+  gap: clamp(0.75rem, 0.9vw, 1.1rem) !important;
 }
 
-.abas-inicio .magic-bento__icon {
-  color: var(--ambar-icone);
+.abas-inicio .magic-bento__content {
+  padding: clamp(1.05rem, 1.3vw, 1.5rem);
+}
+
+/* Tom discreto de cada grupo de abas (selo do ícone): Qualidade azul, Passageiros ciano, Dinheiro âmbar, Entenda os
+   dados cinza. No claro, os tons são fechados o bastante para o ícone passar de 3:1 sobre o selo; no escuro, tons
+   claros. O amarelo/âmbar dos títulos de seção não muda. */
+.abas-card {
+  --tom: var(--ambar);
+  --tom-fundo: var(--ambar-icone);
+}
+
+.abas-card[data-tom="qualidade"] {
+  --tom: var(--azul);
+  --tom-fundo: var(--azul);
+}
+
+.abas-card[data-tom="passageiros"] {
+  --tom: #007089;
+  --tom-fundo: #00a6c7;
+}
+
+.abas-card[data-tom="dados"] {
+  --tom: #4a5a6c;
+  --tom-fundo: #5b6b7d;
+}
+
+:root[data-theme="dark"] .abas-card {
+  --tom: var(--amarelo);
+  --tom-fundo: #ffda00;
+}
+
+:root[data-theme="dark"] .abas-card[data-tom="qualidade"] {
+  --tom: #8cc4f5;
+  --tom-fundo: #5aa5ea;
+}
+
+:root[data-theme="dark"] .abas-card[data-tom="passageiros"] {
+  --tom: #5ddcf5;
+  --tom-fundo: #00bce8;
+}
+
+:root[data-theme="dark"] .abas-card[data-tom="dados"] {
+  --tom: #b4c1d0;
+  --tom-fundo: #8ea0b4;
+}
+
+/* Miolo de cada cartão (ilhas/AbasInicio.jsx): em cima o selo do ícone, a categoria e a seta; embaixo o título e a
+   descrição. Tamanhos em rem: crescem com a escala do painel. */
+.abas-card {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1.1rem;
+  min-height: 0;
+  container: abas-card / inline-size;
+}
+
+.abas-card__topo {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-width: 0;
+}
+
+/* Selo do ícone: quadrado arredondado com fundo âmbar suave. No claro, âmbar fechado (--ambar-icone, 3:1 ou
+   mais); no escuro, o amarelo da marca. */
+.abas-card__icone {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  color: var(--tom);
+  background: color-mix(in srgb, var(--tom-fundo) 14%, var(--papel));
+  border-radius: 0.8rem;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tom-fundo) 28%, transparent);
+}
+
+.abas-card__icone svg {
+  width: 1.4rem;
+  height: 1.4rem;
+}
+
+:root[data-theme="dark"] .abas-card__icone {
+  background: color-mix(in srgb, var(--tom-fundo) 12%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tom-fundo) 28%, transparent);
+}
+
+.abas-card__categoria {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--cinza);
+}
+
+/* Seta de navegação: avisa que o cartão é um link e anda um pouco para o canto ao passar o mouse ou focar. */
+.abas-card__seta {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  margin-left: auto;
+  color: var(--azul);
+  border-radius: 999px;
+  background: var(--campo);
+  transition:
+    transform 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.abas-card__seta svg {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+.magic-bento__card:is(:hover, :focus-visible) .abas-card__seta {
+  color: var(--branco);
+  background: var(--azul);
+  transform: translate(2px, -2px);
+}
+
+:root[data-theme="dark"] .magic-bento__card:is(:hover, :focus-visible) .abas-card__seta {
+  color: #0e2c4f;
+  background: var(--amarelo);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .abas-card__seta {
+    transition: none;
+  }
+
+  .magic-bento__card:is(:hover, :focus-visible) .abas-card__seta {
+    transform: none;
+  }
+}
+
+.abas-card__corpo {
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1.25rem;
+}
+
+.abas-card__texto {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.abas-card__titulo {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  color: var(--marinho);
+}
+
+.abas-card__descricao {
+  margin: 0;
+  max-width: none;
+  font-size: 1rem;
+  line-height: 1.45;
+  color: var(--cinza);
+}
+
+/* Cartão largo: título maior e, à direita, o número real do módulo (Archivo condensada, como os números do painel). */
+.abas-card--largo .abas-card__titulo {
+  font-size: 1.6rem;
+}
+
+.abas-card--largo .abas-card__texto {
+  max-width: 34rem;
+}
+
+.abas-card__marca {
+  display: grid;
+  flex: none;
+  place-items: center;
+  align-self: center;
+  margin-right: 1rem;
+  color: var(--tom-fundo);
+  opacity: 0.22;
+}
+
+:root[data-theme="dark"] .abas-card__marca {
+  opacity: 0.3;
+}
+
+.abas-card__marca svg {
+  width: 6rem;
+  height: 6rem;
+}
+
+@media (max-width: 759px) {
+  .abas-card__marca {
+    display: none;
+  }
+}
+
+.abas-card__dado {
+  display: grid;
+  flex: none;
+  align-self: flex-end;
+  justify-items: end;
+  gap: 0.2rem;
+  margin: 0;
+  max-width: 15rem;
+  text-align: right;
+}
+
+.abas-card__dado strong {
+  font-family: var(--fonte-titulo);
+  font-size: 3.2rem;
+  font-weight: 900;
+  font-stretch: 78%;
+  line-height: 0.95;
+  color: var(--azul);
+  font-variant-numeric: tabular-nums;
+}
+
+.abas-card__dado span {
+  font-size: 0.9rem;
+  line-height: 1.3;
+  color: var(--cinza);
+}
+
+/* Cartão largo estreito (celular, ou 1280px com a lateral aberta): o número desce para baixo do texto, ao lado da
+   legenda, em vez de espremer a descrição numa coluna fina. */
+@container abas-card (max-width: 30rem) {
+  .abas-card__marca {
+    display: none;
+  }
+
+  .abas-card--largo .abas-card__corpo {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.9rem;
+  }
+
+  .abas-card--largo .abas-card__titulo {
+    font-size: 1.35rem;
+  }
+
+  .abas-card__dado {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: end;
+    align-self: stretch;
+    justify-items: start;
+    gap: 0.2rem 0.9rem;
+    max-width: none;
+    text-align: left;
+  }
+
+  .abas-card__dado strong {
+    font-size: 2.6rem;
+  }
 }
 
 .destaque-pixel {
@@ -3663,23 +3989,32 @@ a.ranking__item {
   user-select: text;
 }
 
-.destaque-pixel__conteudo > .selo {
+.destaque-pixel__conteudo .selo {
   justify-self: start;
+  padding: 0.25rem 0.8rem;
+  font-size: 0.82rem;
+  font-weight: 600;
 }
 
 .destaque-pixel__texto {
-  font-size: 1.05rem;
+  max-width: 62ch;
+  font-size: clamp(1.05rem, 0.98rem + 0.25vw, 1.3rem);
   line-height: 1.6;
 }
 
 .destaque-pixel__acoes {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-top: 0.25rem !important;
+  gap: 0.6rem;
+  margin-top: 0.5rem !important;
 }
 
 .destaque-pixel__acoes .botao {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.8rem;
+  padding-inline: 1.3rem;
+  font-size: 1rem;
   text-decoration: none;
 }
 
@@ -3697,19 +4032,110 @@ a.ranking__item {
   background: var(--borda);
 }
 
+/* Conteúdo do cartão, em todas as larguras, numa coluna só: selo → texto → botões → faixa com os três números do
+   painel (linhas acompanhadas, última atualização e fontes oficiais). A faixa vai de borda a borda do cartão. */
 .destaque-pixel__conteudo {
   position: relative;
   z-index: 1;
   display: grid;
-  gap: 0.75rem;
+  gap: clamp(1.25rem, 2vw, 2rem);
   width: 100%;
-  padding: clamp(1.25rem, 3vw, 2rem);
+  padding: clamp(1.25rem, 2.2vw, 2.5rem);
   text-align: left;
+}
+
+.destaque-pixel__principal {
+  display: grid;
+  align-content: start;
+  gap: 0.9rem;
+  min-width: 0;
 }
 
 .destaque-pixel__conteudo p {
   margin: 0;
   color: var(--cinza);
+}
+
+/* Faixa dos números: no celular, um embaixo do outro (número em cima, rótulo embaixo); a partir de 34rem de
+   largura do cartão, três colunas lado a lado, com um fio vertical entre elas. A data nunca quebra de linha. */
+.destaque-pixel__indicadores {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+  padding: clamp(1rem, 1.6vw, 1.5rem) 0 0;
+  list-style: none;
+  border-top: 1px solid var(--borda);
+}
+
+.destaque-pixel__indicadores li {
+  display: grid;
+  align-content: start;
+  gap: 0.3rem;
+  padding: 0.8rem 0;
+  border-top: 1px solid var(--borda);
+}
+
+.destaque-pixel__indicadores li:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.destaque-pixel__indicadores li:last-child {
+  padding-bottom: 0;
+}
+
+.destaque-pixel__indicadores strong {
+  font-family: var(--fonte-titulo);
+  font-size: clamp(1.9rem, 1.5rem + 1.1vw, 2.7rem);
+  font-weight: 900;
+  font-stretch: 78%;
+  line-height: 1;
+  text-transform: uppercase;
+  color: var(--azul);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.destaque-pixel__indicadores span {
+  font-size: clamp(0.95rem, 0.9rem + 0.15vw, 1.1rem);
+  line-height: 1.35;
+  color: var(--cinza);
+}
+
+/* O layout segue a largura do próprio cartão (container query), não a da tela: com a lateral aberta o cartão é
+   bem mais estreito que a tela. */
+.destaque-pixel {
+  container: destaque / inline-size;
+}
+
+@container destaque (min-width: 34rem) {
+  .destaque-pixel__indicadores {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .destaque-pixel__indicadores li,
+  .destaque-pixel__indicadores li:first-child,
+  .destaque-pixel__indicadores li:last-child {
+    padding: 0 clamp(1rem, 2.2vw, 2.25rem);
+    border-top: 0;
+    border-left: 1px solid var(--borda);
+  }
+
+  .destaque-pixel__indicadores li:first-child {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .destaque-pixel__indicadores li:last-child {
+    padding-right: 0;
+  }
+}
+
+/* Telas grandes: o texto ganha uma largura de leitura mais confortável. */
+@container destaque (min-width: 60rem) {
+  .destaque-pixel__texto {
+    max-width: 80ch;
+  }
 }
 
 /* ------------------------------------------------------------------ rodapé */
@@ -3840,8 +4266,30 @@ a.ranking__item {
     margin-right: 0.5rem;
     overflow-x: auto;
     scrollbar-width: none;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: 24px;
     -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
     mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+  }
+
+  .barra-topo .nav__lista > li {
+    scroll-snap-align: start;
+  }
+
+  /* Degradê só no lado onde ainda há abas escondidas (data-borda, marcado por ilhas/MenuNavegacao.jsx). */
+  .barra-topo .nav[data-borda="meio"] {
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 32px), transparent);
+    mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 32px), transparent);
+  }
+
+  .barra-topo .nav[data-borda="fim"] {
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 28px);
+    mask-image: linear-gradient(to right, transparent, #000 28px);
+  }
+
+  .barra-topo .nav[data-borda="cabe"] {
+    -webkit-mask-image: none;
+    mask-image: none;
   }
 
   .nav__gatilho {
@@ -3965,8 +4413,9 @@ a.ranking__item {
   --g7: #5ccb78;
   --g-outros: #8394a8;
   --g-alerta: #ff8a7d;
-  --g-azul-escuro: #7db4f0;
-  --g-azul-medio: #4f7fb5;
+  /* Escuro: os dois azuis das faixas de nota ficam bem separados (o claro mais claro, o médio mais fechado). */
+  --g-azul-escuro: #a9d0fb;
+  --g-azul-medio: #4676b0;
   --g-neutro: #4a5c75;
 }
 
@@ -4113,5 +4562,157 @@ a.ranking__item {
   h2[data-h2-entra=""] {
     opacity: 0;
     transform: translate3d(0, 14px, 0);
+  }
+}
+
+/* ------------------------------------------------------------------ escala do painel em telas grandes
+   O painel (páginas com a barra do topo e a lateral) tem a coluna de conteúdo larga em monitores grandes, e os
+   textos, ícones e espaços (todos em rem) ficavam pequenos perto dela. Acima de 1440px a base cresce de forma
+   contínua, de 16px até 18px em 1920px (e fica em 18px acima disso): tudo o que está em rem acompanha, inclusive
+   a lateral (16,5rem). Até 1440px nada muda. A landing e a página da linha não são afetadas. */
+:root:has(.barra-topo) {
+  font-size: clamp(16px, 16px + (100vw - 1440px) * 0.0042, 18px);
+}
+
+/* ================================================================== polimento de 04/12/2026 (crítica visual) */
+
+/* Tabela que vira blocos no celular (SituacaoDados): cada linha é um bloco, o nome da fonte em cima e, embaixo,
+   "Desde / Até / Atualização" com o rótulo de cada um (data-rotulo). Nada é cortado nem escondido. */
+@media (max-width: 639px) {
+  .tabela-empilha {
+    overflow-x: visible;
+  }
+
+  .tabela-empilha .realce {
+    display: none;
+  }
+
+  .tabela-empilha table,
+  .tabela-empilha tbody,
+  .tabela-empilha tr,
+  .tabela-empilha th,
+  .tabela-empilha td {
+    display: block;
+  }
+
+  .tabela-empilha caption {
+    display: block;
+    padding-bottom: 0.6rem;
+  }
+
+  .tabela-empilha thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .tabela-empilha tbody tr {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 0.2rem 0.9rem;
+    padding: 0.8rem 1rem;
+    border-top: 1px solid var(--borda);
+  }
+
+  .tabela-empilha tbody th,
+  .tabela-empilha tbody td {
+    padding: 0;
+    border: 0;
+  }
+
+  .tabela-empilha tbody th[scope="row"] {
+    grid-column: 1 / -1;
+    margin-bottom: 0.25rem;
+    font-size: 0.95rem;
+    line-height: 1.35;
+    color: var(--marinho);
+  }
+
+  .tabela-empilha tbody td::before {
+    content: attr(data-rotulo);
+    display: inline-block;
+    min-width: 5.5rem;
+    margin-right: 0.5rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--azul);
+  }
+
+  .tabela-empilha tbody td {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Alvos de toque (telas de toque, pointer: coarse): controles com pelo menos 44px de altura (40px nas opções de segmento,
+   que ficam lado a lado) e 44px de largura. Antes ficavam em 32px a 38px. */
+@media (pointer: coarse) {
+  .dados__botao,
+  .paginacao__passo,
+  .seletor__gatilho,
+  .nav__gatilho,
+  .barra-topo__alternar,
+  .barra-topo__tema,
+  .botao,
+  .lateral__aba {
+    min-height: 44px;
+  }
+
+  .barra-topo__alternar,
+  .barra-topo__tema {
+    min-width: 44px;
+  }
+
+  .segmentos__opcao {
+    min-width: 44px;
+    min-height: 40px;
+  }
+
+  .ordenar {
+    min-height: 40px;
+  }
+
+  .paginacao__passo {
+    min-width: 44px;
+  }
+
+  .recolhivel__gatilho,
+  .campo-busca,
+  .seletor-linhas__campo,
+  .comparar__chip {
+    min-height: 44px;
+  }
+
+  .paginacao__pagina {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .mapa-calor__zoom button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .nota-recolhida summary {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
+/* Celular: os cartões de número ficam do tamanho do conteúdo (a altura de linha da grade deixava um vão grande entre o
+   número e a legenda). */
+@media (max-width: 639px) {
+  .magic-bento.indicadores {
+    grid-auto-rows: auto !important;
+  }
+
+  .indicador {
+    justify-content: flex-start;
+    gap: 0.5rem;
   }
 }

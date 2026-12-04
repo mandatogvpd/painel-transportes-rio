@@ -29,6 +29,7 @@ function criar(pai: HTMLElement, classe: string): HTMLElement {
 
 /** Move a camada; se ela estava escondida, aparece já no lugar (sem deslizar do canto). */
 function mover(el: HTMLElement, x: number, y: number, w: number, h: number) {
+  window.clearTimeout(prazos.get(el));
   const escondida = !el.classList.contains("realce--visivel");
   if (escondida) el.classList.add("realce--instantaneo");
   el.style.transform = `translate(${x}px, ${y}px)`;
@@ -41,7 +42,29 @@ function mover(el: HTMLElement, x: number, y: number, w: number, h: number) {
   el.classList.add("realce--visivel");
 }
 
-const esconder = (...els: HTMLElement[]) => els.forEach((el) => el.classList.remove("realce--visivel"));
+// As camadas do realce são absolutas dentro da área de rolagem da tabela: mesmo invisíveis, o tamanho e a posição da
+// última passada do mouse contam para a largura rolável. Se a janela encolhia depois (ou a tabela mudava de largura), a
+// camada larga ficava lá e a tabela rolava para um espaço em branco, sem parar na última coluna. Por isso, depois de
+// escondida (e da transição de opacidade), a camada é "estacionada": tamanho zero no canto, sem ocupar espaço.
+const prazos = new WeakMap<HTMLElement, number>();
+
+function estacionar(el: HTMLElement) {
+  el.style.width = "0px";
+  el.style.height = "0px";
+  el.style.transform = "translate(0px, 0px)";
+}
+
+const esconder = (...els: HTMLElement[]) =>
+  els.forEach((el) => {
+    el.classList.remove("realce--visivel");
+    window.clearTimeout(prazos.get(el));
+    prazos.set(
+      el,
+      window.setTimeout(() => {
+        if (!el.classList.contains("realce--visivel")) estacionar(el);
+      }, 300),
+    );
+  });
 
 // ------------------------------------------------------------------ listas
 
@@ -130,6 +153,8 @@ export function ligarTabela(caixaTabela: HTMLElement) {
     pendente = e;
   });
   caixaTabela.addEventListener("pointerleave", () => esconder(...todas));
+  // A tabela mudou de largura (janela redimensionada, lateral aberta ou recolhida): some e libera o espaço.
+  new ResizeObserver(() => esconder(...todas)).observe(tabela);
   // Rolagem interna ou tabela redesenhada (filtros, página): some e reaparece no próximo movimento.
   caixaTabela.addEventListener("scroll", () => esconder(...todas), { passive: true });
   if (tabela.tBodies[0]) {

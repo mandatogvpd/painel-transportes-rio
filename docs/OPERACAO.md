@@ -593,6 +593,50 @@ rodapé.
   1254 px em 1280 e, de 1024 px para baixo, a mesma de antes. No painel, `--largura-pagina` foi de 1640 para 2132
   px: com a lateral aberta em 1920 o conteúdo já ocupava tudo o que sobra (1656 px); com ela recolhida passa a
   usar a tela toda (1903 px).
+- **Escala do painel em telas grandes (04/12/2026):** nas páginas com a barra do topo e a lateral, o tamanho-base do
+  texto cresce acima de 1440 px, de 16 px até 18 px em 1920 px (`:root:has(.barra-topo)` em `global.css`); tudo o que
+  está em rem acompanha (texto, espaços, ícones, a lateral em 16,5rem). Até 1440 px nada muda. Os textos dos gráficos
+  crescem pela metade disso. A landing e a página da linha não são afetadas.
+- **Visão geral do painel (`/painel/`):** o cartão de abertura é uma coluna só em todas as larguras: selo, texto, botões
+  e, embaixo, uma faixa com três números lidos dos dados no build (linhas acompanhadas, data da última atualização e
+  quantidade de fontes oficiais; sem o dado, o item some). Em cartão largo (34rem ou mais, container query) são três
+  colunas com fio vertical entre elas, sempre com número em cima e rótulo embaixo (a data nunca quebra de linha); no
+  celular, um embaixo do outro. A faixa "Como funciona" ganhou ícone, rótulo e texto maiores. Os cartões de temas
+  (`ilhas/AbasInicio.jsx`) têm selo com o ícone, categoria (rótulo curto: Dinheiro, Dados), seta que anda ao passar o
+  mouse, título e descrição maiores. O selo tem um tom discreto por grupo (`data-tom`: Qualidade azul, Passageiros
+  ciano, Dinheiro âmbar, Entenda os dados cinza; amarelo e âmbar dos títulos de seção não mudam). O corpo do cartão é
+  alinhado pelo topo (títulos na mesma altura da fileira). Só a nota das linhas (IQT) ocupa 2 colunas, com o número real
+  de serviços avaliados; quando o cartão largo fica estreito (30rem, container query) o número desce para baixo do
+  texto. A grade cai para 2 colunas abaixo de 215 px por cartão (`minCell`, adaptação do Magic Bento) e para 1 coluna
+  no celular.
+- **Polimento de 04/12/2026 (crítica visual):**
+  - *Texto:* nada abaixo de 12px em texto corrido, listas e tabelas (marca do topo 12px; rótulos de gráfico 11px no
+    mínimo, 13px em 1920px, o radar e os picos subiram de 9px/10,5px para 11px). Cabeçalhos das tabelas densas: 12px
+    com menos espaçamento entre letras; com a lateral aberta em 1280px as tabelas densas continuam sem rolar para o lado
+    (células mais juntas até 1360px).
+  - *Gráficos:* o gráfico preenche a altura do cartão quando a grade o estica (`useAreaAltura` em `graficos/comum.jsx`,
+    área `.grafico-ilha__area`), sem vão antes de "Ver dados". `Linhas.jsx`: nomes na ponta com bolinha da cor da série e
+    sem sobreposição (a referência entra na mesma fila); só há nomes na ponta em caixa de 520px ou mais (no celular, a
+    legenda basta); o rótulo da referência escolhe um canto livre ou some; os rótulos do eixo X nunca ficam a menos de
+    56px um do outro; a prop `ajustar` aproxima o eixo vertical dos dados (usada em "Quanto do trajeto previsto foi
+    rodado", de 80% a 120%). No escuro, os dois azuis das faixas de nota ficam mais separados.
+  - *Tabela "Situação dos dados":* até 639px, cada fonte vira um bloco (nome em cima; Desde / Até / Atualização com
+    rótulo embaixo; `data-rotulo`), sem cortar texto.
+  - *Landing em 1920px:* os números de "Como andam os ônibus do Rio" ficam em 2 colunas a partir de 1100px; "Quer ver
+    mais?" tem o texto à esquerda e os botões à direita; cada ranking ("passo") tem a altura da lista (antes 92vh, com
+    400px a 500px em branco) e o texto com o "Critério" fica parado ao lado da lista (sticky).
+  - *Celular:* a faixa de abas do topo rola com `scroll-snap`, abre já na aba da seção e mostra o degradê só do lado em que
+    há abas escondidas (`data-borda`); em telas de toque (`pointer: coarse`) os controles têm 44px (40px nas opções de
+    segmento); cartões de KPI sem o vão entre número e legenda.
+  - *Rolagem das tabelas (correção):* as camadas do realce (`lib/realce.ts`) ficam dentro da área de rolagem da tabela
+    e, mesmo invisíveis, guardavam o tamanho da última passada do mouse. Se a janela encolhia depois (redimensionar,
+    girar o aparelho, DevTools), a tabela rolava para um espaço em branco, além da última coluna (ex.: 1531px de rolagem
+    para uma tabela de 877px). Agora a camada escondida é "estacionada" (tamanho zero) e some quando a tabela muda de
+    largura. Vale para todas as tabelas com realce (Qualidade, Subsídio, Demanda, Rankings etc.); conferido nas 15
+    páginas do painel, em 1280, 768 e 425px, depois de passar o mouse em 1920px.
+  - *Acabamento:* "‹ Anterior" desativado com ~3:1; o botão de CSV da Qualidade usa o mesmo botão das outras tabelas;
+    "Empresa" no cabeçalho do IQT sem sublinhado pontilhado (siglas mantêm); campos "Buscar linha" com rótulo visível
+    (alinhados aos filtros) e placeholder mais legível.
 - **Modo escuro das tabelas:** o realce deslizante (`.realce`) usava `mix-blend-mode: multiply`, que some sobre
   fundo escuro; no escuro agora usa modo normal com véu azul-claro (`global.css`). Conferido: todas as
   transições e animações das tabelas têm o mesmo valor calculado nos dois temas.
