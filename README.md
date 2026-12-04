@@ -117,6 +117,10 @@ Para buscar dados no computador é preciso estar logado no Google Cloud
 - **2026-12-01:** formulário de contatos (Fase 3): só captação, sem envio de e-mails; e-mail
   opcional; contato para pedidos sobre os dados (LGPD): `equipemob.pd2026@gmail.com`, a confirmar
   pela assessoria jurídica.
+- **2026-12-04:** o formulário de contatos pede Nome e WhatsApp (obrigatórios) e e-mail (opcional), guarda
+  data/hora, origem e a linha vista, e pode enviar para uma planilha do Google Sheets além do banco D1 (como ligar:
+  `docs/OPERACAO.md`); o e-mail de exclusão saiu do texto do site. Também: relatório executivo sem páginas em
+  branco e com margens menores, entrada suave dos `<h2>` no celular e coluna do site 30% mais larga em 1920.
 - **2026-12-03:** o relatório executivo segue a Nota Técnica do gabinete (capa azul, fontes Archivo e
   Source Sans 3, A4 com cabeçalho e rodapé). A logo do Diário do Rio chegou: fica numa placa branca no
   rodapé do site e no cartão de compartilhar, que ganhou, sem mudar a estrutura, as cores e fontes do

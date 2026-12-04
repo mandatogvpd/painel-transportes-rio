@@ -164,7 +164,9 @@ O repositório continua público (decisão do gabinete em 01/12/2026: "estamos u
 - Formulário de contatos (Fase 3), decisões de 01/12/2026: **não haverá envio de e-mails**, só a
   captação dos contatos (sem confirmação por e-mail); e-mail volta a ser opcional; o contato para
   pedidos de acesso e exclusão de dados (LGPD) é `equipemob.pd2026@gmail.com`, a confirmar pela
-  assessoria jurídica.
+  assessoria jurídica; em 04/12/2026 o gabinete pediu para **tirar esse e-mail do texto do site** (o contato
+  segue anotado aqui só para a assessoria). Campos desde 04/12/2026: Nome e WhatsApp obrigatórios, e-mail
+  opcional; o cadastro guarda também data/hora, origem e a linha vista (revisão jurídica pendente).
 
 - Página da linha (`/linha/<código>/`): leitura rápida, **sem** a seção "Como andam os ônibus do Rio" e sem
   nenhum "Como calculamos" (link, gatilho ou dica). "Compartilhar" e "Relatório executivo" ficam no alto

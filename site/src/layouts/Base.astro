@@ -287,7 +287,10 @@ const irmas = ehInicio
       import { ligarDicas } from "../lib/dicas";
       import { ligarCartoes } from "../lib/cartoes";
       import { ligarTema } from "../lib/landing-moldura";
+      import { ligarEntradaDosTitulos } from "../lib/h2-entrada";
       ligarTema();
+      // No celular, os <h2> aparecem suavemente ao chegar na tela (src/lib/h2-entrada.ts).
+      ligarEntradaDosTitulos();
       ligarDicas();
       ligarCartoes(".cartao-luz, .indicadores > li, .tabela-rolagem, .tabela-interativa, .ranking__lista");
 

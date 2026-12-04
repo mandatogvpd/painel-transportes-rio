@@ -590,52 +590,69 @@ html.dialogo-aberto {
   border-radius: 12px;
 }
 
-/* Variante "faixa" (cartão do fim da página): campo e botão na mesma linha, o consentimento embaixo, tudo
-   na largura da coluna. Em tela estreita, empilha. */
-@media (min-width: 560px) {
-  .contato--faixa {
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: start;
+/* O layout segue a largura da PRÓPRIA caixa do formulário (container query), não a da tela: o cartão do fim
+   da página e a janela de compartilhar têm larguras diferentes em qualquer aparelho.
+   - estreita (celular): tudo em uma coluna, botão na largura toda;
+   - média (a partir de 440px): Nome | WhatsApp lado a lado, E-mail, autorização e botão embaixo;
+   - larga (faixa, a partir de 700px): Nome | WhatsApp | E-mail na primeira linha; na segunda, a autorização
+     (duas colunas) e o botão na terceira, até a ponta. */
+.contato-caixa {
+  container: contato / inline-size;
+}
+
+.contato__campo em {
+  font-style: normal;
+  font-weight: 400;
+  opacity: 0.85;
+}
+
+.contato__campo input[aria-invalid="true"] {
+  border-color: var(--alerta);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--alerta) 25%, transparent);
+}
+
+.contato--faixa .contato__acoes .botao {
+  justify-content: center;
+  width: 100%;
+  height: 48px;
+}
+
+@container contato (min-width: 440px) {
+  .contato {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.9rem 0.75rem;
   }
 
-  .contato--faixa .contato__campo {
-    grid-column: 1;
-    grid-row: 1;
-  }
-
-  .contato--faixa .contato__acoes {
-    grid-column: 2;
-    grid-row: 1;
-  }
-
-  .contato--faixa .contato__acoes .botao {
-    height: 48px;
-    padding: 0 1.6rem;
-  }
-
-  .contato--faixa .contato__consentimento,
-  .contato--faixa .contato__erro {
+  .contato__campo--email,
+  .contato__consentimento,
+  .contato__erro,
+  .contato__acoes {
     grid-column: 1 / -1;
+  }
+}
+
+@container contato (min-width: 700px) {
+  .contato--faixa {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .contato--faixa .contato__campo--email {
+    grid-column: auto;
   }
 
   .contato--faixa .contato__consentimento {
+    grid-column: 1 / span 2;
+    grid-row: 2;
+    align-self: center;
+  }
+
+  .contato--faixa .contato__acoes {
+    grid-column: 3;
     grid-row: 2;
   }
 
   .contato--faixa .contato__erro {
     grid-row: 3;
-  }
-}
-
-.contato--faixa .contato__acoes .botao {
-  justify-content: center;
-}
-
-@media (max-width: 559px) {
-  .contato--faixa .contato__acoes .botao {
-    width: 100%;
-    height: 48px;
   }
 }
 

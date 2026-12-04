@@ -120,9 +120,16 @@ function ligarRelatorio(dados: Dados) {
     void montar();
   });
 
-  imprimir.addEventListener("click", () => {
-    if (folhas.length === 0) return;
-    // Cópia só para imprimir: as folhas já montadas, sem o zoom da janela, como único conteúdo da impressão.
+  /** Desfaz a cópia de impressão (null quando não há impressão preparada). */
+  let desfazerImpressao: (() => void) | null = null;
+
+  /**
+   * Prepara a impressão: uma cópia só das folhas, sem o zoom da janela, como único conteúdo do papel (o resto da
+   * página some no @media print). Vale para o botão "Salvar em PDF" e também para Ctrl+P ou o menu do navegador com
+   * a janela do relatório aberta (evento beforeprint); sem isso, o navegador imprimiria a janela e a página toda.
+   */
+  const prepararImpressao = () => {
+    if (desfazerImpressao || folhas.length === 0) return;
     const copia = document.createElement("div");
     copia.className = "relatorio-impressao";
     copia.append(...folhas.map((f) => f.cloneNode(true)));
@@ -133,16 +140,24 @@ function ligarRelatorio(dados: Dados) {
     document.body.classList.add("imprimindo-relatorio");
     const titulo = document.title;
     document.title = `Relatório executivo - ${dados.titulo} - Painel de Transportes do Rio`;
-    const limpar = () => {
+    desfazerImpressao = () => {
       document.title = titulo;
       document.body.classList.remove("imprimindo-relatorio");
       copia.remove();
       pagina.remove();
-      window.removeEventListener("afterprint", limpar);
+      desfazerImpressao = null;
     };
-    window.addEventListener("afterprint", limpar);
+  };
+
+  imprimir.addEventListener("click", () => {
+    if (folhas.length === 0) return;
+    prepararImpressao();
     window.print();
   });
+  window.addEventListener("beforeprint", () => {
+    if (dialogo.open) prepararImpressao();
+  });
+  window.addEventListener("afterprint", () => desfazerImpressao?.());
 }
 
 // ------------------------------------------------------------------ compartilhar

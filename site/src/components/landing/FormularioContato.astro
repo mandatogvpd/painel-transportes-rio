@@ -1,34 +1,68 @@
 ---
-// Formulário de contato de quem quer acompanhar as atualizações deste painel e os novos painéis do mandato do
-// vereador Pedro Duarte. NÃO é aviso por linha: não pede nem guarda o número de linha. Usado na janela
-// "Compartilhar" (AcoesDaPagina.astro, variante "janela", com "Agora não") e no cartão do fim da página
-// (Convite.astro, variante "faixa": campo e botão lado a lado, ocupando a largura toda do cartão).
-// Envio e validação: src/lib/captacao.ts → /api/contato.
+// Formulário de cadastro de quem quer acompanhar as atualizações deste painel e os novos painéis do mandato do
+// vereador Pedro Duarte. NÃO é aviso por linha. Três campos (decisão de 04/12/2026): Nome (obrigatório),
+// Telefone/WhatsApp (obrigatório, com máscara) e E-mail (opcional). Usado na janela "Compartilhar"
+// (AcoesDaPagina.astro, variante "janela", com "Agora não") e no cartão "Acompanhe os próximos painéis" no fim da
+// página (Convite.astro, variante "faixa"). O layout se adapta à largura da própria caixa (container query em
+// acoes.css): 3 campos lado a lado na faixa larga, 2 + 1 na janela, 1 coluna no celular.
+// Envio e validação: src/lib/captacao.ts → /api/contato (a origem e a linha vão junto, para a planilha).
 // O texto de consentimento é rascunho: passa pela assessoria jurídica antes de publicar (a versão dele fica
-// guardada com o contato: VERSAO_CONSENTIMENTO em src/lib/contato.js; mudou o texto, muda a versão).
+// guardada com o cadastro: VERSAO_CONSENTIMENTO em src/lib/contato.js; mudou o texto, muda a versão).
 interface Props {
-  /** Onde o formulário está: "linha" ou "cidade" (janela de compartilhar) ou "pagina" (fim da página). */
-  origem: "linha" | "cidade" | "pagina";
-  /** "janela" (campo em cima, botões embaixo) ou "faixa" (campo e botão na mesma linha, em tela larga). */
+  /** Onde o formulário está: o cartão do fim da página ou a janela de compartilhar. */
+  origem: "card_acompanhe" | "pos_compartilhamento";
+  /** "janela" (campos em cima, botões embaixo) ou "faixa" (campos lado a lado, em caixa larga). */
   variante?: "janela" | "faixa";
   /** Mostra o botão "Agora não" (na janela de compartilhar). */
   dispensavel?: boolean;
+  /** Código da linha que a pessoa está vendo (só na página da linha); vai junto com o cadastro. */
+  linha?: string;
 }
-const { origem, variante = "janela", dispensavel = false } = Astro.props;
+const { origem, variante = "janela", dispensavel = false, linha } = Astro.props;
 ---
 
 <div class:list={["contato-caixa", `contato-caixa--${variante}`]} data-captacao>
-  <form class:list={["contato", `contato--${variante}`]} data-contato data-origem={origem} novalidate>
-    <label class="contato__campo">
-      <span class={variante === "faixa" ? "visualmente-oculto" : undefined}>Seu contato</span>
+  <form
+    class:list={["contato", `contato--${variante}`]}
+    data-contato
+    data-origem={origem}
+    data-linha={linha}
+    novalidate
+  >
+    <label class="contato__campo contato__campo--nome">
+      <span>Nome</span>
       <input
         type="text"
-        name="contato"
+        name="nome"
+        autocomplete="name"
+        placeholder="Seu nome"
+        maxlength="80"
+        required
+        aria-required="true"
+      />
+    </label>
+    <label class="contato__campo contato__campo--telefone">
+      <span>WhatsApp (com DDD)</span>
+      <input
+        type="tel"
+        name="telefone"
+        inputmode="tel"
+        autocomplete="tel"
+        placeholder="(21) 99999-9999"
+        maxlength="20"
+        required
+        aria-required="true"
+      />
+    </label>
+    <label class="contato__campo contato__campo--email">
+      <span>E-mail <em>(opcional)</em></span>
+      <input
+        type="email"
+        name="email"
         inputmode="email"
         autocomplete="email"
-        placeholder="WhatsApp ou e-mail"
+        placeholder="seu@email.com (opcional)"
         maxlength="120"
-        required
       />
     </label>
     <label class="contato__armadilha" aria-hidden="true">
@@ -38,8 +72,9 @@ const { origem, variante = "janela", dispensavel = false } = Astro.props;
     <label class="contato__consentimento">
       <input type="checkbox" name="consentimento" required />
       <span>
-        Autorizo o Gabinete do Vereador Pedro Duarte a usar este contato para me enviar atualizações do painel e
-        novos levantamentos de dados, conforme a LGPD. Posso pedir a exclusão em equipemob.pd2026@gmail.com.
+        Autorizo o Gabinete do Vereador Pedro Duarte a guardar meu nome, meu WhatsApp, meu e-mail (se eu
+        informar) e, se eu estiver vendo uma linha, o número dela, para me enviar atualizações do painel e
+        novos levantamentos de dados, conforme a LGPD.
       </span>
     </label>
     <p class="contato__erro" role="alert" data-erro hidden></p>
@@ -49,6 +84,6 @@ const { origem, variante = "janela", dispensavel = false } = Astro.props;
     </div>
   </form>
   <p class="compartilhar__agradecimento" data-agradecimento role="status" hidden>
-    Contato recebido. Obrigado por acompanhar!
+    Cadastro recebido. Obrigado por acompanhar!
   </p>
 </div>

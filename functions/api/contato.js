@@ -1,19 +1,63 @@
-// POST /api/contato: recebe o contato de quem quer acompanhar as atualizações do painel, os novos painéis e
-// os outros levantamentos de dados do mandato (Fase 3, Cloudflare Pages
-// Functions + banco D1). Decisões de 01/12/2026: só captação, sem envio de e-mails.
+// POST /api/contato: recebe o cadastro de quem quer acompanhar as atualizações do painel, os novos painéis e
+// os outros levantamentos de dados do mandato (Fase 3, Cloudflare Pages Functions). Decisões de 01/12/2026:
+// só captação, sem envio de e-mails. Decisão de 04/12/2026: nome e telefone (WhatsApp) obrigatórios, e-mail
+// opcional, e o cadastro guarda também a data e hora, de onde veio e, quando há, a linha que a pessoa via.
 // - Só aceita envio do próprio site (cabeçalho Origin igual ao endereço da página).
 // - Exige o consentimento marcado; guarda a versão do texto mostrado (LGPD).
-// - O contato NUNCA vai para o Git, para o robô nem para os artefatos do GitHub: fica só no banco.
-// - Sem o banco ligado (variável CONTATOS do Pages), responde 503 e nada é guardado: o formulário
-//   mostra que ainda não está recebendo. Como ligar: docs/OPERACAO.md, "Captação de contatos".
-import { VERSAO_CONSENTIMENTO, lerContato } from "../../site/src/lib/contato.js";
+// - Proteção simples contra robô: campo-armadilha, tempo mínimo de preenchimento e corpo pequeno.
+// - Destinos (os dois podem estar ligados ao mesmo tempo; basta um funcionar para o envio dar certo):
+//     1. banco D1, variável CONTATOS do Pages (fonte principal, sem duplicar o mesmo telefone);
+//     2. planilha do Google Sheets, por um Google Apps Script (variáveis SHEETS_URL e SHEETS_SEGREDO do
+//        Pages; script em infra/google-sheets-leads.gs). A chave nunca chega ao navegador.
+// - Os dados NUNCA vão para o Git, para o robô nem para os artefatos do GitHub.
+// - Sem nenhum destino ligado, responde 503 e nada é guardado: o formulário mostra que ainda não está
+//   recebendo. Como ligar: docs/OPERACAO.md, "Captação de contatos".
+import { ORIGENS, VERSAO_CONSENTIMENTO, lerCadastro, lerLinha } from "../../site/src/lib/contato.js";
 
 const CABECALHOS = { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" };
 const LIMITE_CORPO = 2048;
+/** Quem preenche e envia em menos que isto (milissegundos) é robô: finge que deu certo e não guarda. */
+const TEMPO_MINIMO_MS = 800;
+const PRAZO_PLANILHA_MS = 8000;
 
 const responder = (corpo, status = 200) => new Response(JSON.stringify(corpo), { status, headers: CABECALHOS });
 
-export async function receberContato({ request, env, agora = new Date() }) {
+/** Texto que começa com = + - @ vira fórmula em planilha: ganha um apóstrofo na frente (e o Sheets mostra texto). */
+const textoSeguro = (v) => (typeof v === "string" && /^[=+\-@\t\r]/.test(v) ? `'${v}` : v);
+
+async function guardarNoBanco(banco, c) {
+  await banco
+    .prepare(
+      "INSERT OR IGNORE INTO leads (criado_em, nome, telefone, email, origem, linha, consentimento_versao) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+    )
+    .bind(c.criado_em, c.nome, c.telefone, c.email, c.origem, c.linha, c.consentimento_versao)
+    .run();
+}
+
+async function enviarParaPlanilha(env, c, buscar) {
+  const r = await buscar(env.SHEETS_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      segredo: env.SHEETS_SEGREDO,
+      criado_em: c.criado_em,
+      nome: textoSeguro(c.nome),
+      telefone: c.telefone,
+      email: c.email ? textoSeguro(c.email) : "",
+      origem: c.origem,
+      linha: c.linha ?? "",
+      consentimento_versao: c.consentimento_versao,
+    }),
+    redirect: "follow",
+    signal: AbortSignal.timeout(PRAZO_PLANILHA_MS),
+  });
+  if (!r.ok) throw new Error(`planilha ${r.status}`);
+  // O script responde { ok: true }; qualquer outra coisa (ex.: página de login do Google) é falha.
+  const resposta = await r.json().catch(() => null);
+  if (!resposta?.ok) throw new Error("planilha recusou");
+}
+
+export async function receberContato({ request, env, agora = new Date(), buscar = fetch }) {
   const origem = request.headers.get("Origin");
   if (!origem || new URL(origem).host !== new URL(request.url).host) return responder({ erro: "origem" }, 403);
 
@@ -27,26 +71,33 @@ export async function receberContato({ request, env, agora = new Date() }) {
   }
   if (!corpo || typeof corpo !== "object") return responder({ erro: "json" }, 400);
 
-  // Campo-armadilha: robôs preenchem tudo. Finge que deu certo e não guarda nada.
+  // Campo-armadilha e tempo mínimo: robôs preenchem tudo e enviam na hora. Finge que deu certo e não guarda.
   if (corpo.site) return responder({ ok: true });
+  if (typeof corpo.tempoMs === "number" && corpo.tempoMs < TEMPO_MINIMO_MS) return responder({ ok: true });
 
   if (corpo.consentimento !== true) return responder({ erro: "consentimento" }, 400);
-  const contato = lerContato(corpo.contato);
-  if (!contato) return responder({ erro: "contato" }, 400);
-  // Só se guarda ONDE a pessoa deixou o contato (nada sobre qual linha ela olhava): "linha", "cidade"
-  // (janela de compartilhar) ou "pagina" (bloco no fim da página).
-  const origemDoPedido = ["linha", "cidade"].includes(corpo.origem) ? corpo.origem : "pagina";
+  const cadastro = lerCadastro(corpo);
+  if (!cadastro.ok) return responder({ erro: "campo", campo: cadastro.campo }, 400);
 
-  if (!env?.CONTATOS) return responder({ erro: "indisponivel" }, 503);
-  try {
-    await env.CONTATOS.prepare(
-      "INSERT OR IGNORE INTO contatos (criado_em, tipo, contato, origem, consentimento_versao) VALUES (?1, ?2, ?3, ?4, ?5)",
-    )
-      .bind(agora.toISOString(), contato.tipo, contato.valor, origemDoPedido, VERSAO_CONSENTIMENTO)
-      .run();
-  } catch {
-    return responder({ erro: "banco" }, 500);
-  }
+  const c = {
+    criado_em: agora.toISOString(),
+    nome: cadastro.nome,
+    telefone: cadastro.telefone,
+    email: cadastro.email,
+    // Onde a pessoa deixou o cadastro: "card_acompanhe" (bloco no fim da página) ou "pos_compartilhamento".
+    origem: ORIGENS.includes(corpo.origem) ? corpo.origem : "card_acompanhe",
+    // Linha que ela estava vendo, só quando há (página da linha); na página inicial fica vazio.
+    linha: lerLinha(corpo.linha),
+    consentimento_versao: VERSAO_CONSENTIMENTO,
+  };
+
+  const destinos = [];
+  if (env?.CONTATOS) destinos.push(guardarNoBanco(env.CONTATOS, c));
+  if (env?.SHEETS_URL && env?.SHEETS_SEGREDO) destinos.push(enviarParaPlanilha(env, c, buscar));
+  if (destinos.length === 0) return responder({ erro: "indisponivel" }, 503);
+
+  const resultados = await Promise.allSettled(destinos);
+  if (!resultados.some((r) => r.status === "fulfilled")) return responder({ erro: "destino" }, 500);
   return responder({ ok: true });
 }
 

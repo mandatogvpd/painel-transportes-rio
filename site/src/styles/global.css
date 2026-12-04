@@ -106,7 +106,9 @@
   --largura-lateral: 264px;
   --altura-topo: 64px;
   --largura-texto: 72ch;
-  --largura-pagina: 1640px;
+  /* Limite do conteúdo do painel (era 1640px; 130% = 2132px em 04/12/2026): com a lateral aberta em 1920px o conteúdo já ocupa tudo
+     o que sobra; com ela recolhida, passa a usar a tela inteira. */
+  --largura-pagina: 2132px;
 
   /* Compatibilidade com nomes antigos */
   --fundo: var(--tela);
@@ -685,6 +687,9 @@ html:not(.js) .barra-topo__tema {
   width: 100%;
   max-width: var(--largura-pagina);
   margin-inline: auto;
+  /* O canvas de brilho dos botões (SpecularButton) se estende 24px além do botão; perto da borda da tela ele
+     criava 1px de rolagem horizontal. "clip" corta o excesso sem virar contêiner de rolagem (o sticky segue). */
+  overflow-x: clip;
   padding: clamp(1.25rem, 3vw, 2.25rem) clamp(1rem, 3vw, 2.5rem) 2rem;
 }
 
@@ -4092,4 +4097,21 @@ a.ranking__item {
   --spotlight-card-surface: var(--papel) !important;
   --spotlight-card-border: var(--borda) !important;
   --spotlight-card-shadow: var(--sombra) !important;
+}
+
+/* ------------------------------------------------------------------ h2 no celular
+   Entrada suave dos títulos <h2> (src/lib/h2-entrada.ts, que só marca o que está abaixo da tela e ainda não tem
+   entrada própria): opacidade e leve subida, uma vez, com a mesma curva editorial da página inicial. Só opacity e
+   transform, sem mudar o espaço que o título ocupa. Com "reduzir movimento" nada é marcado e nada é escondido. */
+@media (max-width: 639px) and (prefers-reduced-motion: no-preference) {
+  h2[data-h2-entra] {
+    transition:
+      opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1) var(--entra-atraso, 0ms),
+      transform 0.8s cubic-bezier(0.16, 1, 0.3, 1) var(--entra-atraso, 0ms);
+  }
+
+  h2[data-h2-entra=""] {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
 }

@@ -129,6 +129,7 @@ const imagemAbsoluta = new URL(imagem, Astro.site);
       import { ligarDicas } from "../lib/dicas";
       import { ligarFundoDasSecoes, ligarTema, ligarTopoRecolhivel } from "../lib/landing-moldura";
       import { ligarEntrada } from "../lib/landing-entrada";
+      import { ligarEntradaDosTitulos } from "../lib/h2-entrada";
       import { ligarCartoes } from "../lib/cartoes";
       import { ligarBordaLuz } from "../lib/borda-luz";
       ligarDicas();
@@ -136,6 +137,8 @@ const imagemAbsoluta = new URL(imagem, Astro.site);
       ligarTopoRecolhivel();
       ligarFundoDasSecoes();
       ligarEntrada();
+      // No celular, os <h2> que ainda não têm entrada própria também aparecem suavemente (depois de ligarEntrada).
+      ligarEntradaDosTitulos();
       ligarCartoes(".cartao-luz, .numeros, .ranking__lista, .passo__ficha-cartao, .lp-destaque, .tabela-rolagem");
       // Border Glow dos cartões finais ("Quer ver mais?" e "Acompanhe os próximos painéis"): a borda acende perto do cursor.
       ligarBordaLuz(".lp-destaque");

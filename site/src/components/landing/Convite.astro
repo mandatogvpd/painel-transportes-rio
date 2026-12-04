@@ -3,11 +3,17 @@
 // novos painéis do mandato do vereador Pedro Duarte. É opcional e NÃO é aviso sobre a linha que a pessoa
 // pesquisou (Fase 3, captação de contatos de acordo com a LGPD: consentimento separado; textos e política
 // de privacidade passam pela assessoria jurídica antes de publicar). Texto curto à esquerda e o formulário
-// à direita (FormularioContato.astro, variante "faixa"), preenchendo o cartão até a ponta; no celular, tudo
-// empilha. O título é um marco do trilho de progresso (Rota.astro). O fundo é um vidro azul translúcido, com
+// à direita (FormularioContato.astro, variante "faixa": nome, WhatsApp e e-mail lado a lado), preenchendo o
+// cartão até a ponta; no celular, tudo empilha. O título é um marco do trilho de progresso (Rota.astro). O fundo é um vidro azul translúcido, com
 // um gradiente que se move devagar (.lp-destaque__fundo) e o Border Glow (.lp-destaque__borda, ligado por
 // lib/borda-luz.js); o estilo está em landing.css e o texto é sempre claro.
 import FormularioContato from "./FormularioContato.astro";
+
+interface Props {
+  /** Código da linha que a pessoa está vendo (só na página da linha); vai junto com o cadastro. */
+  linha?: string;
+}
+const { linha } = Astro.props;
 ---
 
 <section class="lp-secao lp-destaque convite" id="novidades" aria-labelledby="convite-titulo">
@@ -20,7 +26,7 @@ import FormularioContato from "./FormularioContato.astro";
     <p>Atualizações deste painel e novos levantamentos de dados do mandato do vereador Pedro Duarte. Opcional.</p>
   </div>
   <div class="convite__form">
-    <FormularioContato origem="pagina" variante="faixa" />
+    <FormularioContato origem="card_acompanhe" variante="faixa" linha={linha} />
   </div>
 </section>
 

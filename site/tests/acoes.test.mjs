@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { lerContato } from "../src/lib/contato.js";
+import { lerCadastro, lerEmail, lerLinha, lerNome, lerTelefone, mascararTelefone } from "../src/lib/contato.js";
 import {
   destaquesDaLinha,
   metricasDaLinha,
@@ -122,12 +122,61 @@ test("destaques: só 10 melhores, 10 piores e nota abaixo de 0,80", () => {
   assert.match(d.atencao.join(" "), /abaixo de 0,80/);
 });
 
-test("contato: e-mail e WhatsApp com DDD, normalizados", () => {
-  assert.deepEqual(lerContato("  Nome@Example.com "), { tipo: "email", valor: "nome@example.com" });
-  assert.deepEqual(lerContato("(21) 99999-0000"), { tipo: "whatsapp", valor: "5521999990000" });
-  assert.deepEqual(lerContato("+55 21 99999-0000"), { tipo: "whatsapp", valor: "5521999990000" });
-  assert.deepEqual(lerContato("21 2222-3333"), { tipo: "whatsapp", valor: "552122223333" });
-  for (const ruim of ["", "abc", "nome@", "99999", "(00) 99999-0000", "a@b.c", "x".repeat(130)]) assert.equal(lerContato(ruim), null, ruim);
+test("nome: obrigatório, só letras e sinais de nome, espaços arrumados", () => {
+  assert.equal(lerNome("  Maria   da Silva "), "Maria da Silva");
+  assert.equal(lerNome("João d'Ávila-Souza"), "João d'Ávila-Souza");
+  assert.equal(lerNome("Zé"), "Zé");
+  for (const ruim of ["", "   ", "A", "123", "Maria1", "<b>Maria</b>", "=SOMA(A1)", "x".repeat(81)]) assert.equal(lerNome(ruim), null, ruim);
+});
+
+test("telefone: WhatsApp com DDD, com ou sem +55, normalizado; e-mail e lixo não valem", () => {
+  assert.equal(lerTelefone("(21) 99999-0000"), "5521999990000");
+  assert.equal(lerTelefone("+55 21 99999-0000"), "5521999990000");
+  assert.equal(lerTelefone("21999990000"), "5521999990000");
+  assert.equal(lerTelefone("21 2222-3333"), "552122223333");
+  for (const ruim of ["", "abc", "99999", "(00) 99999-0000", "(21) 89999-0000", "a@example.com", "2199999000", "5".repeat(31)]) {
+    assert.equal(lerTelefone(ruim), null, ruim);
+  }
+});
+
+test("e-mail: opcional; em branco vale, preenchido precisa ter formato de e-mail", () => {
+  assert.deepEqual(lerEmail(""), { valor: null });
+  assert.deepEqual(lerEmail(null), { valor: null });
+  assert.deepEqual(lerEmail("  Nome@Example.com "), { valor: "nome@example.com" });
+  for (const ruim of ["nome@", "nome", "a@b.c", "x@y", "x".repeat(130) + "@example.com"]) assert.equal(lerEmail(ruim), null, ruim);
+});
+
+test("cadastro: nome e telefone obrigatórios, e-mail opcional; devolve o primeiro campo ruim", () => {
+  const bom = { nome: "Maria Souza", telefone: "(21) 99999-0000", email: "" };
+  assert.deepEqual(lerCadastro(bom), { ok: true, nome: "Maria Souza", telefone: "5521999990000", email: null });
+  assert.equal(lerCadastro({ ...bom, email: "maria@example.com" }).email, "maria@example.com");
+  assert.deepEqual(lerCadastro({ ...bom, nome: "" }), { ok: false, campo: "nome" });
+  assert.deepEqual(lerCadastro({ ...bom, telefone: "" }), { ok: false, campo: "telefone" });
+  assert.deepEqual(lerCadastro({ ...bom, email: "maria@" }), { ok: false, campo: "email" });
+  assert.deepEqual(lerCadastro({ nome: "", telefone: "" }), { ok: false, campo: "nome" });
+  assert.deepEqual(lerCadastro(), { ok: false, campo: "nome" });
+});
+
+test("máscara do telefone: celular, fixo, colado com +55 e limite de 11 dígitos", () => {
+  assert.equal(mascararTelefone(""), "");
+  assert.equal(mascararTelefone("2"), "(2");
+  assert.equal(mascararTelefone("21"), "(21");
+  assert.equal(mascararTelefone("219"), "(21) 9");
+  assert.equal(mascararTelefone("21999"), "(21) 999");
+  assert.equal(mascararTelefone("2199999"), "(21) 9999-9");
+  assert.equal(mascararTelefone("2122223333"), "(21) 2222-3333");
+  assert.equal(mascararTelefone("21999990000"), "(21) 99999-0000");
+  assert.equal(mascararTelefone("+55 (21) 99999-0000"), "(21) 99999-0000");
+  assert.equal(mascararTelefone("219999900001234"), "(21) 99999-0000");
+  // A máscara é idempotente e o resultado é aceito pela validação.
+  assert.equal(mascararTelefone("(21) 99999-0000"), "(21) 99999-0000");
+  assert.equal(lerTelefone(mascararTelefone("21999990000")), "5521999990000");
+});
+
+test("linha: só código de linha (letras, números, hífen)", () => {
+  assert.equal(lerLinha("369"), "369");
+  assert.equal(lerLinha(" SP803 "), "SP803");
+  for (const ruim of [null, "", "<script>", "a b", "x".repeat(13)]) assert.equal(lerLinha(ruim), null, String(ruim));
 });
 
 function pedido(corpo, { origem = "https://exemplo.test", url = "https://exemplo.test/api/contato" } = {}) {
@@ -142,37 +191,102 @@ function bancoFalso() {
     prepare: () => ({ bind: (...v) => ({ run: async () => guardados.push(v) }) }),
   };
 }
-const BOM = { contato: "(21) 99999-0000", consentimento: true, origem: "linha" };
+/** fetch falso da planilha: guarda o que foi enviado e responde como o Apps Script. */
+function planilhaFalsa({ ok = true, resposta = { ok: true } } = {}) {
+  const envios = [];
+  const buscar = async (url, init) => {
+    envios.push({ url, corpo: JSON.parse(init.body) });
+    return new Response(JSON.stringify(resposta), { status: ok ? 200 : 500 });
+  };
+  return { envios, buscar };
+}
+const BOM = { nome: "Maria Souza", telefone: "(21) 99999-0000", email: "", consentimento: true, origem: "card_acompanhe" };
+const AGORA = new Date("2026-12-04T15:00:00Z");
 
-test("/api/contato: guarda com consentimento e origem do próprio site", async () => {
+test("/api/contato: guarda nome, telefone, e-mail opcional, data/hora, origem e linha", async () => {
   const banco = bancoFalso();
-  const r = await receberContato({ request: pedido(BOM), env: { CONTATOS: banco }, agora: new Date("2026-12-03T12:00:00Z") });
+  const r = await receberContato({ request: pedido({ ...BOM, origem: "pos_compartilhamento", linha: "369" }), env: { CONTATOS: banco }, agora: AGORA });
   assert.equal(r.status, 200);
-  assert.equal(banco.guardados.length, 1);
-  assert.deepEqual(banco.guardados[0].slice(0, 5), ["2026-12-03T12:00:00.000Z", "whatsapp", "5521999990000", "linha", "2026-12-03-painel-rascunho-3"]);
-  // Sem origem conhecida, vale "pagina" (bloco no fim da página); nenhuma linha é guardada.
-  await receberContato({ request: pedido({ contato: "a@example.com", consentimento: true, linha: "249" }), env: { CONTATOS: banco } });
-  assert.equal(banco.guardados[1][3], "pagina");
-  assert.ok(!banco.guardados[1].includes("249"));
+  assert.deepEqual(banco.guardados[0], [
+    "2026-12-04T15:00:00.000Z",
+    "Maria Souza",
+    "5521999990000",
+    null,
+    "pos_compartilhamento",
+    "369",
+    "2026-12-04-painel-rascunho-5",
+  ]);
+  // E-mail preenchido é guardado em minúsculas; origem desconhecida vira "card_acompanhe"; linha ruim vira nada.
+  await receberContato({ request: pedido({ ...BOM, email: "Maria@Example.com", origem: "outra", linha: "<x>" }), env: { CONTATOS: banco }, agora: AGORA });
+  assert.deepEqual(banco.guardados[1].slice(3, 6), ["maria@example.com", "card_acompanhe", null]);
 });
 
-test("/api/contato: recusa sem consentimento, contato ruim, origem de fora e corpo inválido", async () => {
+test("/api/contato: recusa sem consentimento, sem nome, sem telefone, e-mail ruim, origem de fora e corpo inválido", async () => {
   const env = { CONTATOS: bancoFalso() };
-  const status = async (req) => (await receberContato({ request: req, env })).status;
-  assert.equal(await status(pedido({ ...BOM, consentimento: false })), 400);
-  assert.equal(await status(pedido({ ...BOM, contato: "oi" })), 400);
-  assert.equal(await status(pedido(BOM, { origem: "https://outro.test" })), 403);
-  assert.equal(await status(pedido(BOM, { origem: null })), 403);
-  assert.equal(await status(pedido("não é json")), 400);
-  assert.equal(await status(pedido({ ...BOM, extra: "x".repeat(3000) })), 413);
+  const resposta = async (req) => receberContato({ request: req, env });
+  assert.equal((await resposta(pedido({ ...BOM, consentimento: false }))).status, 400);
+  for (const [campo, valor] of [["nome", ""], ["telefone", ""], ["telefone", "oi"], ["email", "maria@"]]) {
+    const r = await resposta(pedido({ ...BOM, [campo]: valor }));
+    assert.equal(r.status, 400, `${campo}=${valor}`);
+    assert.deepEqual(await r.json(), { erro: "campo", campo });
+  }
+  assert.equal((await resposta(pedido(BOM, { origem: "https://outro.test" }))).status, 403);
+  assert.equal((await resposta(pedido(BOM, { origem: null }))).status, 403);
+  assert.equal((await resposta(pedido("não é json"))).status, 400);
+  assert.equal((await resposta(pedido({ ...BOM, extra: "x".repeat(3000) }))).status, 413);
   assert.equal(env.CONTATOS.guardados.length, 0);
 });
 
-test("/api/contato: campo-armadilha preenchido finge sucesso e não guarda; sem banco responde 503", async () => {
+test("/api/contato: campo-armadilha e envio rápido demais fingem sucesso e não guardam; sem destino responde 503", async () => {
   const banco = bancoFalso();
   const robo = await receberContato({ request: pedido({ ...BOM, site: "http://spam" }), env: { CONTATOS: banco } });
   assert.equal(robo.status, 200);
+  const rapido = await receberContato({ request: pedido({ ...BOM, tempoMs: 120 }), env: { CONTATOS: banco } });
+  assert.equal(rapido.status, 200);
   assert.equal(banco.guardados.length, 0);
-  const sem = await receberContato({ request: pedido(BOM), env: {} });
-  assert.equal(sem.status, 503);
+  const gente = await receberContato({ request: pedido({ ...BOM, tempoMs: 6500 }), env: { CONTATOS: banco } });
+  assert.equal(gente.status, 200);
+  assert.equal(banco.guardados.length, 1);
+  assert.equal((await receberContato({ request: pedido(BOM), env: {} })).status, 503);
+  // Só uma das duas variáveis da planilha não liga o destino.
+  assert.equal((await receberContato({ request: pedido(BOM), env: { SHEETS_URL: "https://script.example/exec" } })).status, 503);
+});
+
+test("/api/contato: manda para a planilha do Google com o segredo; fórmulas viram texto; falha de um destino não derruba o outro", async () => {
+  const planilha = planilhaFalsa();
+  const env = { SHEETS_URL: "https://script.example/exec", SHEETS_SEGREDO: "segredo-de-teste" };
+  const r = await receberContato({
+    request: pedido({ ...BOM, nome: "Maria Souza", linha: "369", origem: "pos_compartilhamento" }),
+    env,
+    agora: AGORA,
+    buscar: planilha.buscar,
+  });
+  assert.equal(r.status, 200);
+  assert.equal(planilha.envios.length, 1);
+  assert.equal(planilha.envios[0].url, "https://script.example/exec");
+  assert.deepEqual(planilha.envios[0].corpo, {
+    segredo: "segredo-de-teste",
+    criado_em: "2026-12-04T15:00:00.000Z",
+    nome: "Maria Souza",
+    telefone: "5521999990000",
+    email: "",
+    origem: "pos_compartilhamento",
+    linha: "369",
+    consentimento_versao: "2026-12-04-painel-rascunho-5",
+  });
+
+  // E-mail que começa com = vira texto na planilha (apóstrofo na frente), nunca fórmula.
+  const formula = planilhaFalsa();
+  await receberContato({ request: pedido({ ...BOM, email: "=x@example.com" }), env, buscar: formula.buscar });
+  assert.equal(formula.envios[0].corpo.email, "'=x@example.com");
+
+  // Planilha recusou ou caiu: sem banco ligado, o envio falha (500); com banco, dá certo.
+  const recusou = planilhaFalsa({ resposta: { ok: false } });
+  assert.equal((await receberContato({ request: pedido(BOM), env, buscar: recusou.buscar })).status, 500);
+  const caiu = planilhaFalsa({ ok: false });
+  assert.equal((await receberContato({ request: pedido(BOM), env, buscar: caiu.buscar })).status, 500);
+  const banco = bancoFalso();
+  const comBanco = await receberContato({ request: pedido(BOM), env: { ...env, CONTATOS: banco }, buscar: caiu.buscar });
+  assert.equal(comBanco.status, 200);
+  assert.equal(banco.guardados.length, 1);
 });

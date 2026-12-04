@@ -1,6 +1,7 @@
 /* Relatório executivo no padrão das Notas Técnicas do Gabinete do Vereador Pedro Duarte.
    Medidas, cores e hierarquia tiradas da "Nota Técnica: Taxa de Turismo no Rio de Janeiro" (PDF de
-   referência, dez/2026): página A4 com margem de 20 mm, capa azul com selo amarelo, título em caixa alta,
+   referência, dez/2026): página A4 com margem lateral de 14 mm (era 20 mm; reduzida em 04/12/2026 para o texto
+   aproveitar melhor a folha), capa azul com selo amarelo, título em caixa alta,
    marca à direita, faixa de metadados em 4 colunas, seções numeradas (01, 02...) com fio ciano, faixa de
    números grandes, listas numeradas e com marcador quadrado, tabelas com cabeçalho azul e linhas
    alternadas, quadros de destaque (claro e escuro), cabeçalho corrente a partir da página 2 e rodapé
@@ -22,6 +23,9 @@
   --nt-fundo: #f0f2f5;
   --nt-borda: #d0d8e4;
   --nt-titulo: "Archivo Variable", "Archivo", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  /* Margem lateral da folha (cabeçalho, texto e rodapé) e largura útil do texto: 210 mm - 2 × 14 mm = 182 mm. */
+  --nt-margem: 14mm;
+  --nt-largura: calc(210mm - 2 * var(--nt-margem));
   position: relative;
   box-sizing: border-box;
   /* A4 (210 × 297 mm) menos 0,4 mm: evita uma página em branco por arredondamento na hora de imprimir. */
@@ -70,12 +74,12 @@
   text-wrap: wrap;
 }
 
-/* Área do texto: 170 mm de largura (margem de 20 mm), do topo (20 mm) até pouco antes do rodapé. */
+/* Área do texto: 182 mm de largura (margem lateral de 14 mm), do topo (20 mm) até pouco antes do rodapé. */
 .nt-conteudo {
   position: absolute;
   top: 20mm;
-  left: 20mm;
-  width: 170mm;
+  left: var(--nt-margem);
+  width: var(--nt-largura);
   height: 257mm;
   overflow: hidden;
 }
@@ -88,8 +92,8 @@
 .nt-cab-corrente {
   position: absolute;
   top: 28pt;
-  right: 20mm;
-  left: 20mm;
+  right: var(--nt-margem);
+  left: var(--nt-margem);
   font-size: 6.5pt;
   line-height: 8pt;
   letter-spacing: 0.16em;
@@ -105,8 +109,8 @@
 .nt-rodape {
   position: absolute;
   top: 794pt;
-  right: 20mm;
-  left: 20mm;
+  right: var(--nt-margem);
+  left: var(--nt-margem);
   height: 40pt;
   border-top: 0.75pt solid var(--nt-ciano);
 }
@@ -470,6 +474,36 @@
   color: #fff;
 }
 
+/* Versão compacta: só os espaços verticais entre os blocos diminuem (o texto, as cores e as larguras são os mesmos).
+   O paginador (lib/relatorio-paginas.ts) usa quando a última folha ficaria quase vazia, para ela caber na anterior. */
+.nt-pagina--compacta .nt-h2 {
+  margin: 15pt 0 8pt;
+}
+
+.nt-pagina--compacta .nt-meta + .nt-h2 {
+  margin-top: 26pt;
+}
+
+.nt-pagina--compacta .nt-h3 {
+  margin: 13pt 0 5pt;
+}
+
+.nt-pagina--compacta .nt-kpis {
+  margin: 6pt 0 14pt;
+}
+
+.nt-pagina--compacta .nt-caixa {
+  margin: 14pt 0;
+}
+
+.nt-pagina--compacta .nt-p {
+  margin-bottom: 5pt;
+}
+
+.nt-pagina--compacta .nt-lista > li {
+  margin-bottom: 4pt;
+}
+
 /* ------------------------------------------------------------------ na janela (tela) */
 
 .relatorio-folha {
@@ -497,13 +531,17 @@
 /* ------------------------------------------------------------------ impressão / PDF */
 
 @media print {
+  /* Só o relatório sai no papel. Nada da página (topo, mapa de 300vh, rodapé, janela) pode sobrar com altura: é
+     isso que faz o navegador abrir páginas extras em branco. */
   body.imprimindo-relatorio > *:not(.relatorio-impressao) {
-    display: none;
+    display: none !important;
   }
 
-  /* A janela do relatório trava a rolagem da página (html.dialogo-aberto); na impressão isso não pode cortar as folhas. */
+  html,
   html.dialogo-aberto {
-    overflow: visible;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
   }
 
   html,
@@ -515,21 +553,41 @@
     print-color-adjust: exact;
   }
 
-  body.imprimindo-relatorio .relatorio-impressao {
+  body.imprimindo-relatorio {
     display: block;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    position: static;
   }
 
+  body.imprimindo-relatorio::before,
+  body.imprimindo-relatorio::after {
+    content: none;
+  }
+
+  body.imprimindo-relatorio .relatorio-impressao {
+    display: block;
+    width: 210mm;
+    margin: 0;
+    padding: 0;
+  }
+
+  /* Folha com 296 mm (o papel tem 297): sobra uma folga para arredondamento de qualquer navegador, que de outro
+     modo despeja uma lasca da folha numa página extra em branco. A quebra é ANTES de cada folha, menos a primeira,
+     então nunca há quebra forçada depois da última. */
   .relatorio-impressao .nt-pagina {
+    height: 296mm;
     margin: 0;
     box-shadow: none;
-    break-after: page;
-    page-break-after: always;
+    break-after: auto;
+    page-break-after: auto;
     break-inside: avoid;
     page-break-inside: avoid;
   }
 
-  .relatorio-impressao .nt-pagina:last-child {
-    break-after: auto;
-    page-break-after: auto;
+  .relatorio-impressao .nt-pagina + .nt-pagina {
+    break-before: page;
+    page-break-before: always;
   }
 }

@@ -11,6 +11,9 @@
 //   - data-tabela: vai inteira para a folha seguinte quando não cabe no que sobrou; só se uma tabela for maior
 //     que uma folha ela é dividida, linha por linha, com o cabeçalho repetido. As cores alternadas das linhas já
 //     vêm escritas (classe nt-zebra), então a alternância continua certa.
+// Folha final curta: se a última folha ficar com pouco conteúdo (uma caixa solta, por exemplo, que na impressão
+// parece uma página em branco), o relatório é montado de novo com os espaços verticais menores (classe
+// nt-pagina--compacta, em relatorio.css) e essa versão só vale se tiver menos folhas.
 // Cada folha ganha o cabeçalho corrente (a partir da 2ª) e o rodapé institucional com o número da página, como
 // na Nota Técnica. A medida é toda em mm/pt, então o que se vê na janela é o que sai no PDF.
 
@@ -19,6 +22,8 @@ const RODAPE = "Gabinete do Vereador Pedro Duarte · Câmara Municipal do Rio de
 const TOLERANCIA = 0.5;
 /** Folga (px) deixada no fim de cada folha, para o texto não encostar na borda da área útil. */
 const FOLGA = 1;
+/** Última folha com menos que esta fração da área útil preenchida conta como "curta" e tenta a versão compacta. */
+const FOLHA_CURTA = 0.3;
 
 type Recipiente = { raiz: HTMLElement; alvo: HTMLElement };
 
@@ -40,9 +45,9 @@ interface Folha {
   conteudo: HTMLElement;
 }
 
-function criarFolha(): Folha {
+function criarFolha(compacta: boolean): Folha {
   const pagina = document.createElement("div");
-  pagina.className = "nt-pagina";
+  pagina.className = compacta ? "nt-pagina nt-pagina--compacta" : "nt-pagina";
   pagina.setAttribute("role", "group");
   const conteudo = document.createElement("div");
   conteudo.className = "nt-conteudo";
@@ -104,14 +109,14 @@ function agrupar(raiz: HTMLElement): Grupo[] {
 }
 
 /** Distribui os blocos pelas folhas dentro da mesa de medição (fora da tela, sem zoom). */
-function paginar(raiz: HTMLElement, mesa: HTMLElement): Folha[] {
+function paginar(raiz: HTMLElement, mesa: HTMLElement, compacta: boolean): Folha[] {
   const folhas: Folha[] = [];
   let folha!: Folha;
   /** Títulos (data-junto) no fim da folha atual, à espera do bloco seguinte. */
   let cabecas: HTMLElement[] = [];
 
   const nova = () => {
-    folha = criarFolha();
+    folha = criarFolha(compacta);
     folhas.push(folha);
     mesa.append(folha.pagina);
   };
@@ -202,7 +207,8 @@ function paginar(raiz: HTMLElement, mesa: HTMLElement): Folha[] {
   };
 
   agrupar(raiz).forEach(colocarGrupo);
-  return folhas;
+  // Nunca sai folha vazia (seria uma página em branco no papel): descarta as que ficaram sem nenhum bloco.
+  return folhas.filter((f) => f.conteudo.childElementCount > 0);
 }
 
 /** Troca "{{emissao}}" pela data nos textos do relatório. */
@@ -245,6 +251,15 @@ async function esperarRecursos(raiz: HTMLElement) {
   await Promise.all([document.fonts?.ready, ...imagens]);
 }
 
+/** A última folha tem pouco conteúdo? (medida com a folha ainda na mesa de medição) */
+function ultimaFolhaCurta(folhas: Folha[]): boolean {
+  const ultima = folhas.at(-1);
+  const fim = ultima?.conteudo.lastElementChild;
+  if (folhas.length < 2 || !ultima || !fim) return false;
+  const area = ultima.conteudo.getBoundingClientRect();
+  return fim.getBoundingClientRect().bottom - area.top < area.height * FOLHA_CURTA;
+}
+
 /**
  * Monta as folhas A4 do relatório a partir do modelo (<template> com um <article data-nt>).
  * Devolve as folhas prontas, soltas (quem chama as coloca na janela ou na cópia de impressão).
@@ -252,25 +267,39 @@ async function esperarRecursos(raiz: HTMLElement) {
 export async function montarPaginas(modelo: HTMLTemplateElement, emissao: string): Promise<HTMLElement[]> {
   const artigo = modelo.content.querySelector<HTMLElement>("[data-nt]");
   if (!artigo) return [];
-  const raiz = artigo.cloneNode(true) as HTMLElement;
-  preencherEmissao(raiz, emissao);
 
   // Mesa de medição: fora da tela e sem zoom, com o mesmo CSS das folhas (.nt-pagina define fonte e tamanho).
   const mesa = document.createElement("div");
   mesa.setAttribute("aria-hidden", "true");
   mesa.style.cssText = "position:absolute;left:-10000px;top:0;width:210mm;visibility:hidden;pointer-events:none;zoom:1";
-  const palco = document.createElement("div");
-  palco.className = "nt-pagina";
-  palco.style.cssText = "height:auto;overflow:visible;margin:0";
-  palco.append(raiz);
-  mesa.append(palco);
   document.body.append(mesa);
 
-  try {
+  /** Uma montagem completa (do zero, com uma cópia nova do artigo): as folhas ficam na mesa. */
+  const montar = async (compacta: boolean): Promise<Folha[]> => {
+    const raiz = artigo.cloneNode(true) as HTMLElement;
+    preencherEmissao(raiz, emissao);
+    const palco = document.createElement("div");
+    palco.className = compacta ? "nt-pagina nt-pagina--compacta" : "nt-pagina";
+    palco.style.cssText = "height:auto;overflow:visible;margin:0";
+    palco.append(raiz);
+    mesa.append(palco);
     await esperarRecursos(palco);
     // Os blocos saem do palco e vão para as folhas, que também ficam na mesa enquanto se mede.
-    const folhas = paginar(raiz, mesa);
+    const folhas = paginar(raiz, mesa, compacta);
     palco.remove();
+    return folhas;
+  };
+
+  try {
+    let folhas = await montar(false);
+    if (ultimaFolhaCurta(folhas)) {
+      const compactas = await montar(true);
+      // Só vale se tirar alguma folha; senão fica a versão normal.
+      if (compactas.length < folhas.length) {
+        folhas.forEach((f) => f.pagina.remove());
+        folhas = compactas;
+      }
+    }
     decorar(folhas, artigo.dataset.cabecalho ?? "");
     return folhas.map((f) => f.pagina);
   } finally {

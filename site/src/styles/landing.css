@@ -9,6 +9,14 @@
 .lp {
   /* Altura da barra do topo (60px + linha de 1px). */
   --lp-topo-altura: 61px;
+  /* Largura da coluna de conteúdo (topo, seções, topo com o mapa e rodapé: uma só, para tudo alinhar). Era 1120px;
+     em 04/12/2026 passou a 1456px (130%) e, no mesmo dia, a 1600px (+10%), pensando em telas de 1920 x 1080. O respiro
+     lateral fora da coluna cresce de forma fluida com a tela: 0 até ~1070px (a coluna ocupa a tela toda), 22px em
+     1440px, 51px em 1920px, 64px a partir de ~2130px. Abaixo de 640px é o recuo de 16px de cada seção. A coluna é o
+     menor entre 1600px e a tela menos os dois respiros (o limite aparece a partir de ~1700px). */
+  --lp-largura: 1600px;
+  --lp-respiro: clamp(0px, 6vw - 64px, 64px);
+  --lp-coluna: min(var(--lp-largura), 100% - 2 * var(--lp-respiro));
   --lp-topo-fundo: rgb(255 255 255 / 74%);
   /* Fundo de destaque suave (a linha da página num ranking, por exemplo). */
   --lp-realce: #eaf2fb;
@@ -89,7 +97,7 @@ html.js .lp:has([data-fim-da-abertura]) .barra-progresso {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  max-width: 1120px;
+  max-width: var(--lp-coluna);
   min-height: 60px;
   margin: 0 auto;
   padding: 8px 16px;
@@ -252,7 +260,7 @@ html:not(.js) .lp-topo__tema {
 /* ------------------------------------------------------------------ conteúdo e seções */
 
 .lp-conteudo {
-  max-width: 1120px;
+  max-width: var(--lp-coluna);
   margin: 0 auto;
   padding: 0 16px 56px;
 }
@@ -510,7 +518,7 @@ html:not(.js) .lp-topo__tema {
 /* Sem quadros gerados: só a pergunta, na coluna de conteúdo. */
 .hm__palco {
   position: relative;
-  max-width: 1120px;
+  max-width: var(--lp-coluna);
   margin: 0 auto;
   padding: 0 16px;
 }
@@ -612,7 +620,8 @@ html.js .hm[data-hero-mapa].hm--desenhando .hm__quadro {
 /* Véu da cor do fundo atrás do texto: legível mesmo quando o mapa chega à esquerda (fim do vídeo e
    telas menos largas), e sem emenda em telas ultrawide. */
 .hm .hm__veu {
-  --hm-coluna: max(16px, 50% - 544px);
+  /* Onde começa o texto (borda da coluna + recuo de 16px), para o véu acompanhar a largura da coluna. */
+  --hm-coluna: max(16px, calc(50% - (var(--lp-coluna) - 32px) / 2));
   position: absolute;
   inset: 0;
   z-index: 10;
@@ -631,7 +640,7 @@ html.js .hm[data-hero-mapa].hm--desenhando .hm__quadro {
   display: grid;
   align-content: center;
   width: 100%;
-  max-width: 1120px;
+  max-width: var(--lp-coluna);
   margin: 0 auto;
   padding: 24px 16px 10vh; /* um pouco acima do centro: sobra espaço para a lista da busca */
 }
@@ -2147,7 +2156,17 @@ a.posicao:focus-visible {
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 70%);
 }
 
-/* Campo e consentimento do convite, sobre o azul: campo claro com texto marinho, foco em amarelo. */
+/* Rótulos, campo e consentimento do convite, sobre o azul: rótulo claro, campo claro com texto marinho, foco em
+   amarelo e erro em salmão (o vermelho do painel some sobre o azul). */
+.convite .contato__campo {
+  color: var(--destaque-texto);
+}
+
+.convite .contato__campo input[aria-invalid="true"] {
+  border-color: #ff9b8f;
+  box-shadow: 0 0 0 3px rgb(255 155 143 / 45%);
+}
+
 .convite .contato__campo input {
   color: #0e2c4f;
   background: rgb(255 255 255 / 96%);
@@ -2231,7 +2250,7 @@ a.posicao:focus-visible {
 }
 
 /* ------------------------------------------------------------------ rodapé com a parceria
-   Na mesma largura das seções (1120px). Celular: tudo empilhado. Computador: grade de 12 colunas,
+   Na mesma largura das seções (--lp-coluna). Celular: tudo empilhado. Computador: grade de 12 colunas,
    marca e descrição em 7 e, em 5, a parceria e os links lado a lado. Embaixo, separada por um fio
    na largura toda, a faixa das fontes. */
 
@@ -2242,7 +2261,7 @@ a.posicao:focus-visible {
 }
 
 .lp-rodape__dentro {
-  max-width: 1120px;
+  max-width: var(--lp-coluna);
   margin: 0 auto;
   padding: 44px 16px 28px;
 }

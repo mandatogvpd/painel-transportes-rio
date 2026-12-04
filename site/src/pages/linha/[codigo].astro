@@ -124,6 +124,6 @@ const whatsapp = urlWhatsApp(textoWhatsAppDaLinha({ ...base, codigo: linha.codig
 
   <CartaoLinha linha={linha} dados={dados!} rankings={rankings} />
   {rankings && <RankingsPassos rankings={rankings} criterios={dados!.criterios} linhaAtual={linha.codigo} />}
-  <Convite />
+  <Convite linha={linha.codigo} />
   <Fechamento semCalculo />
 </Landing>

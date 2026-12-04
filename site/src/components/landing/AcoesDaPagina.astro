@@ -138,10 +138,10 @@ const ehLinha = tipo === "linha";
         Acompanhe os próximos painéis
       </h3>
       <p class="dialogo__texto">
-        Deixe seu contato para receber atualizações deste painel e novos levantamentos de dados do mandato.
-        Opcional.
+        Deixe seu nome e WhatsApp para receber atualizações deste painel e novos levantamentos de dados do
+        mandato. O e-mail é opcional.
       </p>
-      <FormularioContato origem={tipo} dispensavel />
+      <FormularioContato origem="pos_compartilhamento" linha={codigo} dispensavel />
     </section>
   </div>
 </dialog>

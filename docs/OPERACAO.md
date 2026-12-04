@@ -541,17 +541,58 @@ rodapé.
 - **Posição da nota (IQT):** `posicaoDaNota` (`lib/landing.ts`) ordena as notas do último trimestre das linhas do
   painel (empate na mesma posição, como nos rankings). Os rankings de tempo, quilometragem e ar vêm do
   `rankings.json`.
-- **Captação de contatos (Fase 3):** depois de baixar, enviar, copiar ou abrir o WhatsApp, a janela mostra o
-  convite para acompanhar as atualizações do painel, os novos painéis e os outros levantamentos de dados do
-  mandato (**não** é aviso por linha: o formulário não pede nem guarda a linha); o mesmo formulário
-  (`FormularioContato.astro`, `lib/captacao.ts`) também está no bloco "Acompanhe os próximos painéis", no fim
-  da página inicial e da página da linha. Ele envia para `functions/api/contato.js`, que guarda só contato,
-  tipo, onde foi deixado (`linha`, `cidade` ou `pagina`), data e versão do consentimento no banco D1 `CONTATOS`. **Sem o banco ligado a função responde 503 e nada é guardado** (a tela avisa que não conseguiu).
-  Para ligar, uma vez: `npx wrangler d1 create painel-contatos`; no Pages, em Configurações → Funções →
-  Vínculos do D1, criar a variável `CONTATOS` apontando para esse banco; aplicar
-  `npx wrangler d1 execute painel-contatos --remote --file infra/contatos.sql`. Os contatos **nunca** vão para o
-  Git, o robô ou os artefatos do GitHub. O texto de consentimento (versão `2026-12-03-painel-rascunho-3`) e o e-mail de
-  exclusão (LGPD) precisam da revisão da assessoria jurídica antes de publicar.
+- **Captação de contatos (Fase 3), atualizada em 04/12/2026:** depois de baixar, enviar, copiar ou abrir o
+  WhatsApp, a janela mostra o convite para acompanhar as atualizações do painel e os novos levantamentos de
+  dados do mandato (**não** é aviso por linha); o mesmo formulário (`FormularioContato.astro`,
+  `lib/captacao.ts`) está no cartão "Acompanhe os próximos painéis", no fim da página inicial e da página da
+  linha. **Campos:** Nome (obrigatório), WhatsApp com DDD (obrigatório, com máscara `(21) 99999-9999`) e
+  E-mail (opcional, só é validado se preenchido). A validação é a mesma no navegador e no servidor
+  (`lib/contato.js`). O texto de autorização não traz mais o e-mail de exclusão. O layout segue a largura da
+  própria caixa (container query em `acoes.css`): 3 campos lado a lado no cartão largo, Nome | WhatsApp e
+  E-mail embaixo na janela, 1 coluna no celular.
+  **O que é guardado** (`functions/api/contato.js`): data e hora (ISO, UTC), nome, telefone (só dígitos, com
+  55), e-mail (ou vazio), **origem** (`card_acompanhe` ou `pos_compartilhamento`), **linha** vista no
+  momento (só na página da linha; vazio na inicial) e a versão do texto de autorização
+  (`2026-12-04-painel-rascunho-5`). Isso muda a decisão anterior de não guardar a linha: precisa da
+  revisão da assessoria jurídica (texto de autorização e política de privacidade).
+  **Proteção contra robô:** só aceita envio do próprio site (Origin), corpo de até 2 KB, campo-armadilha
+  escondido, tempo mínimo de 0,8 s entre mostrar o formulário e enviar, e o mesmo telefone não entra duas
+  vezes. Para ataque em volume, ligar no painel da Cloudflare uma regra de limite de taxa (WAF) em `/api/contato`.
+  **Destinos** (vale qualquer combinação; basta um funcionar). Sem nenhum ligado, a função responde 503 e a
+  tela avisa que não conseguiu guardar:
+  1. *Banco D1* (fonte principal): `npx wrangler d1 create painel-contatos`; no Pages, em Configurações →
+     Funções → Vínculos do D1, a variável `CONTATOS` apontando para ele; aplicar
+     `npx wrangler d1 execute painel-contatos --remote --file infra/contatos.sql` (cria a tabela `leads`; a
+     antiga `contatos` não é apagada, e o final do arquivo traz o comando para copiar os cadastros antigos).
+  2. *Planilha do Google Sheets* (para a equipe ver e filtrar): criar uma planilha **privada**, colar
+     `infra/google-sheets-leads.gs` em Extensões → Apps Script, definir a propriedade `SEGREDO` (texto
+     longo e aleatório), implantar como "App da Web" (executar como você, acesso "Qualquer pessoa") e, no
+     Pages, criar as variáveis **secretas** `SHEETS_URL` (endereço `/exec`) e `SHEETS_SEGREDO` (o mesmo
+     texto). A chave nunca chega ao navegador: quem chama o script é a função do Pages. O script cria a aba
+     "Leads" com as colunas Data e hora (Brasília), Nome, Telefone, E-mail, Origem, Linha pesquisada e
+     Versão do consentimento, grava tudo como texto (nada vira fórmula) e ignora telefone repetido.
+  Os cadastros **nunca** vão para o Git, o robô ou os artefatos do GitHub (nem a URL e o segredo da planilha).
+  O texto de autorização precisa da revisão da assessoria jurídica antes de publicar.
+- **Relatório executivo, diagramação (04/12/2026):** a margem lateral da folha caiu de 20 mm para 14 mm (texto de
+  170 para 182 mm, variável `--nt-margem` em `relatorio.css`). Impressão blindada contra páginas em branco: a
+  folha impressa tem 296 mm (papel de 297), a quebra de página é **antes** de cada folha (menos a primeira, nunca
+  depois da última), `html` e `body` perdem altura e rolagem na impressão e o paginador descarta folha vazia.
+  `Ctrl+P` ou o menu do navegador com a janela do relatório aberta também imprime só o relatório (evento
+  `beforeprint`, em `lib/acoes.ts`). Se a última folha ficar com menos de 30% de conteúdo (uma caixa solta que
+  parece página em branco), o paginador refaz a montagem em versão compacta (`.nt-pagina--compacta`: só os
+  espaços verticais diminuem) e a adota se tiver menos folhas. Auditoria feita no Chrome (PDF por
+  `emulateMedia('print')`, linhas 369, 950, SP803, 277, geral e 12 linhas sorteadas): zero páginas em branco.
+- **`<h2>` no celular:** até 639 px e com movimento, os títulos `<h2>` que ainda não tinham entrada própria
+  aparecem com opacidade e uma leve subida (`lib/h2-entrada.ts`, regra em `global.css`, mesma curva
+  `cubic-bezier(0.16, 1, 0.3, 1)`), uma vez, ao chegar na tela. Ficam de fora os que já animam
+  (`[data-entra]` da página inicial, `[data-revelar]` da página da linha) e os das janelas. Nunca esconde o que
+  já está à vista; títulos dentro de ilhas do React só são marcados depois de hidratadas.
+- **Largura (04/12/2026):** a coluna da landing e da página da linha passou de 1120 px para 1456 px em 1920
+  (130%): `--lp-coluna` em `landing.css`, usada pelo topo, pelas seções, pelo topo com o mapa e pelo rodapé.
+  Abaixo de ~1500 px a coluna cresce com a tela (respiro lateral `clamp(0px, 6vw - 64px, 64px)`): 1395 px em 1440,
+  1254 px em 1280 e, de 1024 px para baixo, a mesma de antes. No painel, `--largura-pagina` foi de 1640 para 2132
+  px: com a lateral aberta em 1920 o conteúdo já ocupava tudo o que sobra (1656 px); com ela recolhida passa a
+  usar a tela toda (1903 px).
 - **Modo escuro das tabelas:** o realce deslizante (`.realce`) usava `mix-blend-mode: multiply`, que some sobre
   fundo escuro; no escuro agora usa modo normal com véu azul-claro (`global.css`). Conferido: todas as
   transições e animações das tabelas têm o mesmo valor calculado nos dois temas.
