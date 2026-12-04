@@ -173,6 +173,56 @@ economia de dados ou sem JavaScript, o topo fica parado com o 1º quadro, e só 
     à direita).
   Os textos do topo ficam em `Pergunta.astro`. Depois de mudar, rodar `npm --prefix site run testar`.
 
+### Qualidade do vídeo do topo: diagnóstico e teste de acabamento (04/12/2026)
+
+**Como o vídeo chega ao navegador hoje** (números do `manifest.json`):
+
+| Formato | Quadros | Tamanho | Peso total | Peso por quadro | Bits por pixel |
+|---|---|---|---|---|---|
+| Paisagem, claro | 190 (24/s) | 1920×1080 | 19,6 MB | 106 KB | 0,42 |
+| Paisagem, escuro | 190 (24/s) | 1920×1080 | 26,8 MB | 145 KB | 0,57 |
+| Retrato, claro | 95 (12/s) | 638×1080 | 5,6 MB | 60 KB | 0,71 |
+| Retrato, escuro | 95 (12/s) | 638×1080 | 8,2 MB | 88 KB | 1,05 |
+
+Não há vídeo no navegador: o ffmpeg decodifica o MP4 original, e cada quadro vira WebP com perda
+(qualidade 80, esforço 5, cor "sharp YUV"). O que não dá para saber hoje: resolução exata, bitrate,
+CRF e codec do **MP4 original**, porque ele não fica no Git e não está nesta máquina
+(`site/src/raw-assets/` não existe aqui) e o script não grava esses dados. Só se sabe que ele tem pelo
+menos 1920×1080 (o script limita a 1920 de largura e saiu 1920). Para ver, com o MP4 em mãos:
+`ffprobe -v error -show_entries stream=codec_name,width,height,bit_rate -of default=nw=1 map-light.mp4`.
+
+O que as capturas mostram (Chrome, 1440×900 com densidade 2, e celular 390×844 com densidade 3):
+- Em tela de densidade 2 ou 3 o quadro é **ampliado** (1920 px de largura para até 2880 px de canvas, cerca
+  de 1,6×; no celular, retrato de 638 px para 780 px de canvas). É isso que deixa a imagem macia.
+- Há chiado de compressão (mosquito) nas linhas tracejadas e nas quinas dos prédios. Como o WebP não
+  recupera o que o MP4 já perdeu, o limite da qualidade está no **MP4 original**: a melhoria de maior
+  efeito é exportar de novo do gerador (Flow) na maior qualidade e rodar `npm --prefix site run frames`.
+- Subir a qualidade do WebP (de 80 para 85 ou 90) ajuda pouco (só tira o que o próprio WebP acrescenta) e
+  pesa mais (estimativa, não medida: de um terço a metade a mais). O peso atual já é alto para o celular.
+- Trocar o vídeo por um `<video>` com `currentTime` não deixaria a rolagem mais fluida (os saltos entre
+  quadros-chave travam, principalmente no Safari); a sequência de quadros no canvas segue sendo o certo.
+
+**Acabamento sobre o mapa (decidido em 04/12/2026, depois de comparar no navegador as opções
+Original, Blur, Noise e Blur + Noise).** Ficou **Blur + Noise**, com os valores em
+`HERO_MAPA.acabamento` (`site/src/lib/hero-mapa.js`):
+- `desfoquePx: 0.2`: desfoque (`filter: blur()`) só no canvas do mapa e no 1º quadro (regras em
+  `landing.css`), nunca no texto. O canvas ganha uma folga de 3× o desfoque além da tela (a cena corta
+  o excesso), senão a última coluna de pixels da borda esmaece (medido: sem a folga, 1 a 2 px de fio
+  claro ou escuro na beirada).
+- `ruido: { opacidade: 0.1, linhas: 0.3 }`: o `Noise` do React Bits (`site/src/components/rb/Noise.jsx`,
+  com a ilha `ilhas/HeroRuido.jsx`) dentro de `.hm__cena`, acima do canvas e **abaixo** do véu e do
+  texto (camadas 0, 10 e 20), com `pointer-events: none`, mistura `overlay`, 24 quadros por segundo,
+  sem cor, poeira, riscos nem cintilação. Com "reduzir movimento" o grão fica parado (o próprio
+  componente cuida disso). `opacidade: 0` desliga o grão; `desfoquePx: 0` desliga o desfoque.
+- A ilha carrega só no navegador (`client:only`), depois do resto da página: o grão aparece um instante
+  depois do mapa.
+- O exemplo da página do React Bits tem `colored="{false}"` e `contrast="{0.6}"`: no JSX, número e
+  booleano vão entre chaves (`colored={false}`); entre aspas viram texto, e texto conta como
+  verdadeiro. A ilha já usa a forma certa.
+- Para mudar a intensidade: editar só os números de `HERO_MAPA.acabamento` e rodar
+  `npm --prefix site run testar`. As linhas horizontais (`linhas`) são o que mais aparece sobre os
+  prédios escuros; se incomodarem, baixar esse valor antes de mexer no grão.
+
 ## Trilho de progresso e seções da landing (`/`)
 
 Abaixo do mapa, uma linha bem fina e quase transparente desce pela margem esquerda das seções.

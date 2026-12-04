@@ -25,6 +25,15 @@ test("ajustes do topo dentro de faixas que funcionam", () => {
   assert.ok(HERO_MAPA.limiteRetrato > 0.5 && HERO_MAPA.limiteRetrato < 1);
 });
 
+test("acabamento do mapa: desfoque leve e grão/linhas dentro de 0 a 1", () => {
+  const { desfoquePx, ruido } = HERO_MAPA.acabamento;
+  // Desfoque "bem leve": acima de ~1,2 px o mapa vira imagem fora de foco (comparado no navegador).
+  assert.ok(desfoquePx >= 0 && desfoquePx <= 1.2, "desfoque bem leve, em px CSS");
+  for (const [nome, v] of Object.entries(ruido)) {
+    assert.ok(typeof v === "number" && v >= 0 && v <= 1, `${nome} do ruído entre 0 e 1`);
+  }
+});
+
 test("progresso vai de 0 (topo da seção no palco) a 1 (fim do percurso) e não passa disso", () => {
   // Seção de 3000px, palco de 800px fixo a 61px do topo: percurso de 2200px.
   assert.equal(progressoDaSecao(61, 3000, 800, 61), 0);

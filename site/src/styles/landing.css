@@ -581,12 +581,21 @@ html.js .hm[data-hero-mapa] .hm__palco {
   background: var(--hm-fundo);
 }
 
+/* Desfoque leve só no mapa (1º quadro e canvas), nunca no texto: HERO_MAPA.acabamento.desfoquePx, que
+   o HeroMapa.astro grava em --hm-desfoque. O grão (Noise) é a ilha HeroRuido, dentro da cena. */
+.hm__quadro {
+  filter: blur(var(--hm-desfoque, 0px));
+}
+
+/* O desfoque esmaece a última coluna de pixels do canvas. A folga (--hm-folga) joga essa borda para
+   fora da cena, que corta o excesso (overflow: hidden): nada de fio claro ou escuro na beirada. */
 html.js .hm[data-hero-mapa] .hm__tela {
   position: absolute;
-  inset: 0;
+  inset: calc(-1 * var(--hm-folga, 0px));
   display: block;
-  width: 100%;
-  height: 100%;
+  width: calc(100% + 2 * var(--hm-folga, 0px));
+  height: calc(100% + 2 * var(--hm-folga, 0px));
+  filter: blur(var(--hm-desfoque, 0px));
   opacity: 0;
   pointer-events: none;
 }

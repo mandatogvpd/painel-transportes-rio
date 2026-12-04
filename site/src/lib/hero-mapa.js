@@ -27,6 +27,17 @@ export const HERO_MAPA = {
    * 1 = uma tela inteira de rolagem: a cortina cobre o mapa exatamente quando ele solta.
    */
   cortina: 1,
+  /**
+   * Acabamento sobre o mapa (escolhido pelo gabinete em 04/12/2026, comparando no navegador as opções
+   * original, blur, noise e blur + noise). Só age no mapa, nunca no texto:
+   * - `desfoquePx`: desfoque (CSS blur) no canvas do mapa e no 1º quadro, em px CSS (0 desliga);
+   * - `ruido`: grão e linhas finas por cima do mapa (Noise do React Bits, mistura "overlay"), abaixo do
+   *   véu e do texto. `opacidade` e `linhas` vão de 0 a 1 (0 em `opacidade` desliga o grão).
+   */
+  acabamento: {
+    desfoquePx: 0.2,
+    ruido: { opacidade: 0.1, linhas: 0.3 },
+  },
 };
 
 const limitar = (v, min = 0, max = 1) => Math.min(max, Math.max(min, v));

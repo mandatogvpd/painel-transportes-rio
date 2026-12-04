@@ -13,7 +13,10 @@
 // Celular em pé: quadros em retrato (mais leves). "Reduzir movimento" ou economia de dados: só o
 // 1º quadro, parado. Sem JavaScript: a <picture> com o 1º quadro. Sem quadros gerados (npm --prefix
 // site run frames): só a pergunta e a busca, como antes.
+// Acabamento sobre o mapa (HERO_MAPA.acabamento): desfoque leve no canvas e grão com linhas finas
+// (Noise do React Bits, ilhas/HeroRuido.jsx) dentro da cena, acima do mapa e abaixo do véu e do texto.
 import Pergunta from "./Pergunta.astro";
+import HeroRuido from "../ilhas/HeroRuido.jsx";
 import { HERO_MAPA } from "../../lib/hero-mapa.js";
 import { lerManifestoDosQuadros, quadrosIniciais } from "../../lib/hero-mapa-manifesto";
 
@@ -46,9 +49,14 @@ const sequencia = manifesto
     )
   : null;
 
+const { desfoquePx, ruido } = HERO_MAPA.acabamento;
+
 const estilo = [
   `--hm-altura: ${HERO_MAPA.alturaVh}vh`,
   `--hm-proporcao: ${HERO_MAPA.proporcaoMaxima}`,
+  `--hm-desfoque: ${desfoquePx}px`,
+  // Folga do canvas além da cena (que corta o excesso): o desfoque esmaece a última coluna de pixels.
+  `--hm-folga: ${Math.ceil(desfoquePx * 3)}px`,
   manifesto?.temas.light && `--hm-fundo-claro: ${manifesto.temas.light.fundo}`,
   manifesto?.temas.dark && `--hm-fundo-escuro: ${manifesto.temas.dark.fundo}`,
 ]
@@ -74,6 +82,7 @@ const estilo = [
             <img src={padrao.url} width={padrao.largura} height={padrao.altura} alt="" fetchpriority="high" />
           </picture>
           {sequencia && <canvas class="hm__tela" aria-hidden="true" />}
+          {ruido.opacidade > 0 && <HeroRuido client:only="react" opacidade={ruido.opacidade} linhas={ruido.linhas} />}
         </div>
       )
     }

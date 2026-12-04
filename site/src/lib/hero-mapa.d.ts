@@ -8,6 +8,12 @@ export declare const HERO_MAPA: {
   proporcaoMaxima: number;
   limiteRetrato: number;
   cortina: number;
+  acabamento: {
+    /** Desfoque do mapa, em px CSS (0 desliga). */
+    desfoquePx: number;
+    /** Grão e linhas finas por cima do mapa; `opacidade` 0 desliga. Ambos de 0 a 1. */
+    ruido: { opacidade: number; linhas: number };
+  };
 };
 
 export declare function progressoDaSecao(
