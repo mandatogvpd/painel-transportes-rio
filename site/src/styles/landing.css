@@ -3093,8 +3093,6 @@ html:not(.js) .lp-rota .parada {
   .lp .ranking__detalhe:hover,
   .lp .numeros:hover,
   .lp .spotlight-card.cartao-luz:hover,
-  .lp .tabela-rolagem:hover,
-  .lp .tabela-interativa:hover,
   .lp .indicadores > li:hover {
     border-color: color-mix(in srgb, var(--azul) 16%, var(--borda));
     box-shadow: var(--sombra);

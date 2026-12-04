@@ -634,6 +634,8 @@ rodapé.
     para uma tabela de 877px). Agora a camada escondida é "estacionada" (tamanho zero) e some quando a tabela muda de
     largura. Vale para todas as tabelas com realce (Qualidade, Subsídio, Demanda, Rankings etc.); conferido nas 15
     páginas do painel, em 1280, 768 e 425px, depois de passar o mouse em 1920px.
+  - *Tabelas ao passar o mouse:* sem borda azul, anel, brilho nem elevação em volta da tabela (e do contêiner dela, que
+    desenhava um segundo retângulo); ficam só a linha e a coluna realçadas por dentro (`lib/realce.ts`).
   - *Acabamento:* "‹ Anterior" desativado com ~3:1; o botão de CSV da Qualidade usa o mesmo botão das outras tabelas;
     "Empresa" no cabeçalho do IQT sem sublinhado pontilhado (siglas mantêm); campos "Buscar linha" com rótulo visível
     (alinhados aos filtros) e placeholder mais legível.

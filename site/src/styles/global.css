@@ -2037,7 +2037,9 @@ details.bloco > .corpo {
   }
 
   @media (hover: hover) {
-    .js [data-cartao="visivel"]:hover {
+    /* Tabelas ficam paradas ao passar o mouse (sem levantar, sem borda ou brilho em volta): só a linha e a coluna sob o
+       cursor são realçadas, por dentro (lib/realce.ts). */
+    .js [data-cartao="visivel"]:not(.tabela-rolagem, .tabela-interativa):hover {
       transform: translateY(-2px);
     }
   }
@@ -2090,8 +2092,6 @@ details.bloco > .corpo {
   .spotlight-card.cartao-luz:hover,
   .passo__ficha-cartao:hover,
   .lp-destaque:hover,
-  .tabela-rolagem:hover,
-  .tabela-interativa:hover,
   .indicadores > li:hover {
     border-color: color-mix(in srgb, var(--azul) 30%, var(--borda));
     box-shadow:
