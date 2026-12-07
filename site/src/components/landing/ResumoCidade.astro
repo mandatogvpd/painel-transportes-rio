@@ -40,7 +40,9 @@ const itens = [
     curto: "espera",
     rotulo:
       `dos intervalos entre um ônibus e o seguinte passaram do dobro do programado` +
-      `${esperaUm ? ` (1 em cada ${esperaUm} intervalos)` : ""}. Dias úteis, das 6h às 9h.`,
+      `${esperaUm ? ` (1 em cada ${esperaUm})` : ""}.`,
+    escopo: "Dias úteis, das 6h às 9h.",
+    sentido: "menor",
     dica: `${inteiro(espera.acima_do_dobro)} de ${inteiro(espera.intervalos)} intervalos entre ônibus`,
     periodo: periodoBR(p.intervalo),
   },
@@ -48,7 +50,8 @@ const itens = [
     valor: pct(cidade.km_pct),
     titulo: "Trajeto cumprido",
     curto: "trajeto",
-    rotulo: `do trajeto previsto foi rodado: a cada 10 km que deviam fazer, os ônibus fizeram ${numero(cidade.km_pct * 10, 0)}.`,
+    rotulo: `do trajeto previsto foi rodado: ${numero(cidade.km_pct * 10, 0)} km em cada 10.`,
+    sentido: "maior",
     periodo: periodoBR(p.km),
   },
   faixas?.pct_ate_60 != null && {
@@ -57,7 +60,8 @@ const itens = [
     curto: "horas",
     rotulo:
       `das horas de serviço tiveram 60% ou menos dos ônibus previstos` +
-      `${faixasUm ? ` (1 em cada ${faixasUm} horas)` : ""}.`,
+      `${faixasUm ? ` (1 em cada ${faixasUm})` : ""}.`,
+    sentido: "menor",
     dica: `${inteiro(faixas.ate_60)} de ${inteiro(faixas.faixas)} períodos do dia, somando todas as linhas`,
     periodo: periodoBR(p.km),
   },
@@ -66,6 +70,7 @@ const itens = [
     titulo: "Ar-condicionado em dia",
     curto: "ar-condicionado",
     rotulo: `das viagens foram em ônibus com ar-condicionado e sem multa por ar quebrado.`,
+    sentido: "maior",
     periodo: periodoBR(p.ar),
   },
   arProblema != null && {
@@ -73,6 +78,7 @@ const itens = [
     titulo: "Ar-condicionado com problema",
     curto: "ar-condicionado",
     rotulo: `das viagens foram em ônibus com ar-condicionado quebrado ou multado pela Prefeitura.`,
+    sentido: "menor",
     dica: `${inteiro(ar!.ar_com_problema)} de ${inteiro(ar!.viagens)} viagens`,
     periodo: periodoBR(p.ar),
   },
@@ -89,9 +95,21 @@ const itens = [
     titulo: "Nota da Prefeitura",
     curto: "nota",
     rotulo: `é a nota média que a Prefeitura deu às linhas, de 0 a 1. Linhas que rodam mais pesam mais.`,
+    sentido: "maior",
+    fracao: Math.max(0, Math.min(1, cidade.nota_media_ponderada_km)),
     periodo: trimestreBR(p.nota),
   },
-].filter(Boolean) as { valor: string; titulo: string; rotulo: string; dica?: string; periodo: string; curto: string }[];
+].filter(Boolean) as {
+  valor: string;
+  titulo: string;
+  rotulo: string;
+  escopo?: string;
+  sentido?: "maior" | "menor";
+  fracao?: number;
+  dica?: string;
+  periodo: string;
+  curto: string;
+}[];
 
 // Rodapé: uma linha só, com cada período uma vez e os números a que ele se refere (nomes curtos, sem repetir).
 const porPeriodo = new Map<string, Set<string>>();

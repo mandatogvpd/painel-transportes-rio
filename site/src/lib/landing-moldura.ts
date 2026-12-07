@@ -49,7 +49,8 @@ const COMECO = 40;
  * Na página com o mapa, a barra do topo aparece só em dois trechos: no começo da página (antes de a
  * pessoa rolar) e na última seção, a partir de "Quer ver mais?" ([data-fim-da-leitura]) até o
  * rodapé. Durante a leitura dos dados e dos rankings, fica escondida (data-oculto; o CSS a faz subir
- * e esmaecer). Com o foco do teclado dentro dela, aparece de qualquer jeito (CSS).
+ * e esmaecer), e volta enquanto a pessoa rola para cima. Com o foco do teclado dentro dela, aparece
+ * de qualquer jeito (CSS).
  * Dois IntersectionObserver, sem conta a cada rolagem: um olha uma faixa fina no alto da página
  * (o começo) e o outro, a última seção e o rodapé. Os dois são blocos com altura, então um salto
  * (tecla End, link para o fim) também os faz trocar de estado.
@@ -67,8 +68,27 @@ export function ligarTopoRecolhivel() {
   const fins = [...document.querySelectorAll<HTMLElement>("[data-fim-da-leitura], .lp-rodape")];
 
   let noComeco = true;
+  let paraCima = false;
   const noFim = new Set<Element>();
-  const aplicar = () => topo.toggleAttribute("data-oculto", !(noComeco || noFim.size > 0));
+  const aplicar = () => topo.toggleAttribute("data-oculto", !(noComeco || paraCima || noFim.size > 0));
+
+  // Rolando para cima, a barra volta (tema, início e painel à mão no meio da página); rolando para baixo,
+  // some de novo. Um ouvinte passivo que só compara a posição; ignora tremidas de menos de 8px.
+  let ultimoY = scrollY;
+  addEventListener(
+    "scroll",
+    () => {
+      const dy = scrollY - ultimoY;
+      if (Math.abs(dy) < 8) return;
+      ultimoY = scrollY;
+      const sobe = dy < 0;
+      if (sobe !== paraCima) {
+        paraCima = sobe;
+        aplicar();
+      }
+    },
+    { passive: true },
+  );
 
   new IntersectionObserver(([e]) => {
     noComeco = e.isIntersecting;

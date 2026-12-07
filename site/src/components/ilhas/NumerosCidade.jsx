@@ -63,7 +63,7 @@ export default function NumerosCidade({ itens }) {
   return (
     <ul className="numeros" ref={lista}>
       {itens.map((i, k) => {
-        const f = fracao(i.valor);
+        const f = i.fracao ?? fracao(i.valor);
         const chegou = k in atrasos;
         const medida = !animar ? '' : chegou ? ' numeros__medida--corre' : ' numeros__medida--espera';
         return (
@@ -81,8 +81,16 @@ export default function NumerosCidade({ itens }) {
               )}
             </span>
             <span className="numeros__rotulo">
-              {i.titulo && <strong className="numeros__titulo">{i.titulo}</strong>}
+              {i.titulo && (
+                <strong className="numeros__titulo">
+                  {i.titulo}
+                  {i.sentido && (
+                    <span className="numeros__sentido">{i.sentido === 'menor' ? 'quanto menor, melhor' : 'quanto maior, melhor'}</span>
+                  )}
+                </strong>
+              )}
               {i.rotulo}
+              {i.escopo && <span className="numeros__escopo"> {i.escopo}</span>}
             </span>
           </li>
         );
