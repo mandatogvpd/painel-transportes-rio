@@ -80,7 +80,10 @@ export default function NumerosCidade({ itens }) {
                 </span>
               )}
             </span>
-            <span className="numeros__rotulo">{i.rotulo}</span>
+            <span className="numeros__rotulo">
+              {i.titulo && <strong className="numeros__titulo">{i.titulo}</strong>}
+              {i.rotulo}
+            </span>
           </li>
         );
       })}

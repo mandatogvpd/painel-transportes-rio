@@ -36,42 +36,73 @@ const arProblema = ar && ar.viagens ? ar.ar_com_problema / ar.viagens : null;
 const itens = [
   espera?.pct_acima_do_dobro != null && {
     valor: pct(espera.pct_acima_do_dobro),
+    titulo: "Espera longa demais",
+    curto: "espera",
     rotulo:
-      `das vezes, o tempo entre um ônibus e o seguinte passou do dobro do que a Prefeitura ` +
-      `programou${esperaUm ? ` (cerca de 1 em cada ${esperaUm})` : ""}. Dias úteis, das 6h às 9h ` +
-      `(${periodoBR(p.intervalo)})`,
+      `dos intervalos entre um ônibus e o seguinte passaram do dobro do programado` +
+      `${esperaUm ? ` (1 em cada ${esperaUm} intervalos)` : ""}. Dias úteis, das 6h às 9h.`,
     dica: `${inteiro(espera.acima_do_dobro)} de ${inteiro(espera.intervalos)} intervalos entre ônibus`,
+    periodo: periodoBR(p.intervalo),
   },
   cidade.km_pct != null && {
     valor: pct(cidade.km_pct),
-    rotulo: `do trajeto previsto foi rodado: de cada 10 km que os ônibus deviam fazer, fizeram ${numero(cidade.km_pct * 10, 0)} (${periodoBR(p.km)})`,
+    titulo: "Trajeto cumprido",
+    curto: "trajeto",
+    rotulo: `do trajeto previsto foi rodado: a cada 10 km que deviam fazer, os ônibus fizeram ${numero(cidade.km_pct * 10, 0)}.`,
+    periodo: periodoBR(p.km),
   },
   faixas?.pct_ate_60 != null && {
     valor: pct(faixas.pct_ate_60),
+    titulo: "Horas com poucos ônibus",
+    curto: "horas",
     rotulo:
       `das horas de serviço tiveram 60% ou menos dos ônibus previstos` +
-      `${faixasUm ? ` (cerca de 1 em cada ${faixasUm})` : ""}: nessas horas, passou bem menos ônibus do que o previsto (${periodoBR(p.km)})`,
+      `${faixasUm ? ` (1 em cada ${faixasUm} horas)` : ""}.`,
     dica: `${inteiro(faixas.ate_60)} de ${inteiro(faixas.faixas)} períodos do dia, somando todas as linhas`,
+    periodo: periodoBR(p.km),
   },
   cidade.ar_pct_com_ar != null && {
     valor: pct(cidade.ar_pct_com_ar),
-    rotulo: `das viagens foram em ônibus com ar-condicionado e sem multa por ar quebrado (${periodoBR(p.ar)})`,
+    titulo: "Ar-condicionado em dia",
+    curto: "ar-condicionado",
+    rotulo: `das viagens foram em ônibus com ar-condicionado e sem multa por ar quebrado.`,
+    periodo: periodoBR(p.ar),
   },
   arProblema != null && {
     valor: pct(arProblema),
-    rotulo: `das viagens foram em ônibus com o ar-condicionado quebrado ou multado pela Prefeitura (${periodoBR(p.ar)})`,
+    titulo: "Ar-condicionado com problema",
+    curto: "ar-condicionado",
+    rotulo: `das viagens foram em ônibus com ar-condicionado quebrado ou multado pela Prefeitura.`,
     dica: `${inteiro(ar!.ar_com_problema)} de ${inteiro(ar!.viagens)} viagens`,
+    periodo: periodoBR(p.ar),
   },
   embarques?.dia_util != null && {
     valor: compacto(embarques.dia_util),
-    rotulo: `embarques num dia útil: cada vez que alguém passa o cartão ou o celular na catraca (${periodoBR(p.movimento)})`,
+    titulo: "Embarques por dia útil",
+    curto: "embarques",
+    rotulo: `embarques num dia útil: cada vez que alguém passa o cartão ou o celular na catraca.`,
     dica: `${inteiro(embarques.dia_util)} embarques por dia útil, em média`,
+    periodo: periodoBR(p.movimento),
   },
   cidade.nota_media_ponderada_km != null && {
     valor: numero(cidade.nota_media_ponderada_km, 2),
-    rotulo: `é a nota média que a Prefeitura deu às linhas, numa escala de 0 a 1 (${trimestreBR(p.nota)}). Linhas que rodam mais pesam mais`,
+    titulo: "Nota da Prefeitura",
+    curto: "nota",
+    rotulo: `é a nota média que a Prefeitura deu às linhas, de 0 a 1. Linhas que rodam mais pesam mais.`,
+    periodo: trimestreBR(p.nota),
   },
-].filter(Boolean) as { valor: string; rotulo: string; dica?: string }[];
+].filter(Boolean) as { valor: string; titulo: string; rotulo: string; dica?: string; periodo: string; curto: string }[];
+
+// Rodapé: uma linha só, com cada período uma vez e os números a que ele se refere (nomes curtos, sem repetir).
+const porPeriodo = new Map<string, Set<string>>();
+for (const i of itens) porPeriodo.set(i.periodo, (porPeriodo.get(i.periodo) ?? new Set()).add(i.curto));
+// Se todos os períodos terminam no mesmo ano (e nenhum vira o ano), o ano sai de cada um e vai uma vez só.
+const anos = new Set(itens.map((i) => i.periodo.match(/(\d{4})$/)?.[1]));
+const anoUnico = anos.size === 1 ? [...anos][0] : null;
+const periodos = [...porPeriodo].map(([periodo, nomes]) => ({
+  periodo: (anoUnico ? periodo.replace(` de ${anoUnico}`, "").replace(`/${anoUnico}`, "") : periodo).replace(/^de /, ""),
+  nomes: [...nomes].join(", "),
+}));
 
 const emConstrucao = [
   cidade.km_pct == null && "quilometragem rodada",
@@ -95,6 +126,19 @@ const porHora = cidade.embarques_por_hora_onibus;
   </p>
   <slot name="acoes" />
   <NumerosCidade client:idle itens={itens} />
+  {
+    periodos.length > 0 && (
+      <p class="lp-resumo__periodos">
+        Dados de {anoUnico ? `${anoUnico}: ` : ": "}
+        {periodos.map((x, k) => (
+          <>
+            {k > 0 && " · "}
+            {x.nomes} {x.periodo}
+          </>
+        ))}
+      </p>
+    )
+  }
   {
     fimDeSemana.length > 0 && (
       <p class="lp-secao__nota">

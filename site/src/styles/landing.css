@@ -292,6 +292,15 @@ html:not(.js) .lp-topo__tema {
   color: var(--cinza);
 }
 
+/* Períodos dos números da cidade: uma linha miúda por período, no rodapé da lista. */
+.lp-resumo__periodos {
+  max-width: none;
+  margin: 0.75rem 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--cinza);
+}
+
 .lp-secao__nota {
   max-width: none;
   margin: 0.9rem 0 0;
@@ -2880,6 +2889,17 @@ html:not(.js) .lp-rota .parada {
   line-height: 1.5;
   color: var(--cinza);
   text-wrap: pretty;
+}
+
+/* Rótulo de tema: guia a leitura antes da frase (caixa alta pequena, azul do gabinete). */
+.numeros__titulo {
+  display: block;
+  margin-bottom: 0.3rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--azul);
 }
 
 @media (min-width: 640px) {
