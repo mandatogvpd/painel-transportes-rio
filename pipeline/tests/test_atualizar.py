@@ -169,3 +169,38 @@ def test_registro_e_relatorio():
     assert registro["gb_lidos"] == 2.0
     texto = atualizar.relatorio_markdown([r], 0)
     assert "`f`" in texto and "a\\|b" in texto
+
+
+def _carga_com_dia_fraco(monkeypatch, fator, dias_atras):
+    """Carrega o histórico normal e relê com um dia antigo de volume alterado (fator)."""
+    monkeypatch.setattr(Fonte, "consulta", property(lambda self: "SELECT 1"))
+    atualizar.atualizar_diaria(fonte_teste(), ConsultorFalso(gerador_por_periodo()), HOJE)
+    ruim = HOJE - timedelta(days=dias_atras)
+
+    def gerar(sql, p):
+        t = gerador_por_periodo()(sql, p)
+        mascara = pc.equal(t["data"], pa.scalar(ruim, pa.date32()))
+        mudado = pc.divide(t["embarques"], 20) if fator < 1 else pc.multiply(t["embarques"], fator)
+        novos = pc.if_else(mascara, mudado, t["embarques"])
+        return t.set_column(2, "embarques", pc.cast(novos, pa.int64()))
+
+    # Leitura forçada de uma janela que inclui o dia ruim, mas termina bem depois dele.
+    inicio = ruim - timedelta(days=1)
+    return ruim, atualizar.atualizar_diaria(
+        fonte_teste(), ConsultorFalso(gerar), HOJE, inicio=inicio, fim=HOJE - timedelta(days=1)
+    )
+
+
+def test_fonte_incompleta_fora_da_janela_e_aviso_nao_erro(monkeypatch):
+    # Dia antigo com 5% do volume: a fonte veio incompleta; o robô não grava, mas não fica vermelho.
+    ruim, r = _carga_com_dia_fraco(monkeypatch, 0.05, 12)
+    assert r.retidos == [ruim.isoformat()]
+    assert r.situacao == "aviso"
+    assert any("fonte está incompleta" in m for m in r.mensagens)
+
+
+def test_volume_alto_demais_fora_da_janela_continua_erro(monkeypatch):
+    # Volume muito acima do normal pode ser duplicação nossa: continua pedindo olhar humano.
+    ruim, r = _carga_com_dia_fraco(monkeypatch, 20, 12)
+    assert r.retidos == [ruim.isoformat()]
+    assert r.situacao == "erro"

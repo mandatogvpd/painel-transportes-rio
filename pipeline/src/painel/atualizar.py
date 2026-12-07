@@ -90,6 +90,7 @@ def atualizar_diaria(
         return resultado
     resultado.periodo = f"{inicio.isoformat()} a {fim.isoformat()}"
     conjunto_existentes = set(existentes)
+    retidos_por_falta: set[str] = set()  # retidos porque a fonte veio muito abaixo do normal
     totais = _totais_existentes(fonte, existentes, inicio)
 
     for lote_inicio, lote_fim in _lotes(inicio, fim, fonte.lote_dias):
@@ -126,6 +127,8 @@ def atualizar_diaria(
                 volume = validacao.avaliar_volume(dia, total, totais)
                 if volume.anomalo and not aceitar_anomalias:
                     resultado.retidos.append(dia.isoformat())
+                    if volume.razao is not None and volume.razao < config.ANOMALIA_RAZAO_MINIMA:
+                        retidos_por_falta.add(dia.isoformat())
                     resultado.mensagens.append(
                         f"{dia}: volume fora do normal ({volume.descrever()})"
                     )
@@ -142,9 +145,20 @@ def atualizar_diaria(
                 resultado.iguais += 1
             dia += timedelta(days=1)
 
-    # Retido num dia que não será relido amanhã: precisa de alguém olhando.
+    # Retido num dia que não será relido amanhã: precisa de alguém olhando, a menos que a causa seja
+    # a fonte vir incompleta (volume muito abaixo do normal, como a SMTR fez em novembro de 2026).
+    # Isso não é defeito do robô e não se resolve mexendo nele: vira aviso (a execução não fica
+    # vermelha todo dia) e o dia é lido de novo sozinho enquanto estiver na janela de releitura.
     limite_releitura = fim - timedelta(days=fonte.janela_revisao_dias - 1)
-    if any(date.fromisoformat(d) < limite_releitura for d in resultado.retidos):
+    fora = sorted(d for d in resultado.retidos if date.fromisoformat(d) < limite_releitura)
+    if fora and all(d in retidos_por_falta for d in fora):
+        resultado.situacao = "aviso"
+        resultado.mensagens.append(
+            f"a fonte está incompleta em {len(fora)} dia(s) fora da janela de releitura "
+            f"({fora[0]} a {fora[-1]}): o volume veio muito abaixo do normal e o robô não gravou. "
+            "Se a fonte corrigir, rode de novo com --inicio para esses dias."
+        )
+    elif fora:
         resultado.situacao = "erro"
         resultado.mensagens.append(
             "há dias retidos fora da janela de releitura: confira e rode de novo com "

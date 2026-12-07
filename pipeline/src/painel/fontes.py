@@ -204,6 +204,10 @@ FONTES: tuple[Fonte, ...] = (
         ),
         chaves=("data", "servico", "sentido", "faixa_inicio"),
         obrigatorias=("data", "servico", "sentido", "faixa_inicio", "partidas_planejadas"),
+        # Volume conferido = partidas planejadas (sem GPS): todo dia entra, e os horários
+        # planejados seguem o dia mais recente. Dia em que a viagem_valida veio incompleta fica com
+        # partidas registradas baixas; a landing o ignora nos intervalos (usa só os dias aceitos
+        # em viagens_servico_dia).
         coluna_volume="partidas_planejadas",
         # Só o necessário para a janela de 28 dias da landing, com folga.
         inicio=date(2026, 9, 1),
