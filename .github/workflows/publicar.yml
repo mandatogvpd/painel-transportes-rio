@@ -66,6 +66,8 @@ jobs:
         if: steps.cfg.outputs.habilitado == 'true' && steps.cfg.outputs.build != ''
         env:
           BUILD: ${{ steps.cfg.outputs.build }}
+          # Chave PÚBLICA do captcha Turnstile (não é segredo). Vazia = formulário sem captcha.
+          PUBLIC_TURNSTILE_SITEKEY: ${{ vars.PUBLIC_TURNSTILE_SITEKEY }}
         run: |
           if [ -f package-lock.json ]; then npm ci; elif [ -f package.json ]; then npm install; fi
           bash -c "$BUILD"
