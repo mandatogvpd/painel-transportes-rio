@@ -1,10 +1,11 @@
 // Decodificador mínimo de GTFS-Realtime (protobuf) para o feed VehiclePositions da SMTR.
-// Sem dependências: lê só o que o mapa usa. A placa (license_plate, campo 3 do VehicleDescriptor)
-// nunca é lida: o decodificador a pula.
+// Sem dependências: lê só o que o mapa usa. Do VehicleDescriptor lê apenas o `id` (campo 1: o código
+// do veículo no GPS da Prefeitura). A placa (license_plate, campo 3) nunca é lida: é pulada.
 //
 // Campos do GTFS-RT usados:
 //   FeedMessage: 1 header (3 timestamp), 2 entity      FeedEntity: 4 vehicle
 //   VehiclePosition: 1 trip, 2 position, 5 timestamp   TripDescriptor: 5 route_id, 6 direction_id
+//   VehicleDescriptor (8 da VehiclePosition): 1 id
 //   Position: 1 latitude, 2 longitude, 3 bearing (float32)
 
 const texto = new TextDecoder("utf-8");
@@ -53,6 +54,16 @@ function lerPosicao(s, fim, v) {
   }
 }
 
+function lerVeiculo(s, fim, v) {
+  while (s.p < fim) {
+    const tag = varint(s);
+    const campo = tag >>> 3;
+    const tipo = tag & 7;
+    if (campo === 1 && tipo === 2) v.ordem = lerTexto(s);
+    else pular(s, tipo); // inclui a placa (campo 3)
+  }
+}
+
 function lerViagem(s, fim, v) {
   while (s.p < fim) {
     const tag = varint(s);
@@ -65,19 +76,20 @@ function lerViagem(s, fim, v) {
 }
 
 function lerVehiclePosition(s, fim) {
-  const v = { rota: "", sentido: -1, lat: NaN, lon: NaN, rumo: 0, ts: 0 };
+  const v = { rota: "", ordem: "", sentido: -1, lat: NaN, lon: NaN, rumo: 0, ts: 0 };
   while (s.p < fim) {
     const tag = varint(s);
     const campo = tag >>> 3;
     const tipo = tag & 7;
-    if (tipo === 2 && (campo === 1 || campo === 2)) {
+    if (tipo === 2 && (campo === 1 || campo === 2 || campo === 8)) {
       const n = varint(s);
       const f = s.p + n;
       if (campo === 1) lerViagem(s, f, v);
-      else lerPosicao(s, f, v);
+      else if (campo === 2) lerPosicao(s, f, v);
+      else lerVeiculo(s, f, v);
       s.p = f;
     } else if (campo === 5 && tipo === 0) v.ts = varint(s);
-    else pular(s, tipo); // inclui o descritor do veículo (campo 8), com a placa
+    else pular(s, tipo);
   }
   return v;
 }

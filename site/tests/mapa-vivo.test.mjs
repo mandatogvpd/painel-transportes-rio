@@ -6,6 +6,7 @@ import { test } from "node:test";
 import {
   contarDaLinha,
   decodificarPolilinha,
+  avisoDoFeed,
   lerEstadoDoEndereco,
   limitesDe,
   montarBusca,
@@ -109,21 +110,48 @@ test("pontosGeoJson não repete o ponto e respeita o sentido", () => {
 });
 
 test("estado do endereço: aceita linha e sentido válidos e ignora o resto", () => {
-  assert.deepEqual(lerEstadoDoEndereco("?linha=636&sentido=1"), { linha: "636", sentido: 1 });
-  assert.deepEqual(lerEstadoDoEndereco("?linha=VLT-Linha%201"), { linha: "VLT-Linha 1", sentido: null });
-  assert.deepEqual(lerEstadoDoEndereco("?linha=../../x&sentido=7"), { linha: null, sentido: null });
-  assert.deepEqual(lerEstadoDoEndereco(""), { linha: null, sentido: null });
+  assert.deepEqual(lerEstadoDoEndereco("?linha=636&sentido=1"), { linha: "636", sentido: 1, ponto: null });
+  assert.deepEqual(lerEstadoDoEndereco("?linha=VLT-Linha%201"), { linha: "VLT-Linha 1", sentido: null, ponto: null });
+  assert.deepEqual(lerEstadoDoEndereco("?linha=../../x&sentido=7"), { linha: null, sentido: null, ponto: null });
+  assert.deepEqual(lerEstadoDoEndereco(""), { linha: null, sentido: null, ponto: null });
 });
 
 test("montarBusca devolve o endereço que lerEstadoDoEndereco entende", () => {
   assert.equal(montarBusca({ linha: null, sentido: null }), "");
   assert.equal(montarBusca({ linha: "636", sentido: null }), "?linha=636");
-  const busca = montarBusca({ linha: "VLT-Linha 1", sentido: 0 });
-  assert.deepEqual(lerEstadoDoEndereco(busca), { linha: "VLT-Linha 1", sentido: 0 });
+  const busca = montarBusca({ linha: "VLT-Linha 1", sentido: 0, ponto: null });
+  assert.deepEqual(lerEstadoDoEndereco(busca), { linha: "VLT-Linha 1", sentido: 0, ponto: null });
 });
 
 test("textoIdade", () => {
   assert.equal(textoIdade(35.4), "35 s");
   assert.equal(textoIdade(120), "2 min");
   assert.equal(textoIdade(-5), "0 s");
+});
+
+test("o endereço guarda e lê o ponto com a célula H3", () => {
+  const e = lerEstadoDoEndereco("?ponto=4122O00302C0&cel=88a8a02101fffff");
+  assert.deepEqual(e.ponto, { id: "4122O00302C0", cel: "88a8a02101fffff" });
+  assert.equal(lerEstadoDoEndereco("?ponto=x").ponto, null); // sem célula
+  assert.equal(lerEstadoDoEndereco("?ponto=../x&cel=88a8a02101fffff").ponto, null);
+  assert.equal(montarBusca({ ponto: e.ponto }), "?ponto=4122O00302C0&cel=88a8a02101fffff");
+  assert.equal(montarBusca({ linha: "636", sentido: null, ponto: e.ponto }), "?linha=636"); // linha vence
+});
+
+test("avisoDoFeed: em dia não avisa; oscilação, atraso e feed parado avisam com texto", () => {
+  const agora = Date.parse("2026-12-08T20:10:00Z");
+  const base = { gerado_em: "2026-12-08T20:09:40Z", feeds: { onibus: { dado_em: "2026-12-08T20:09:30Z" } }, feeds_fora_do_ar: [] };
+  assert.equal(avisoDoFeed(base, agora), null);
+  assert.equal(avisoDoFeed(null, agora), null);
+  const osc = avisoDoFeed({ ...base, oscilou: true, gerado_em: "2026-12-08T20:07:00Z" }, agora);
+  assert.equal(osc.tipo, "oscilou");
+  assert.match(osc.texto, /oscilou.*3 min/);
+  const parado = avisoDoFeed({ ...base, feeds: { onibus: { dado_em: "2026-12-08T20:00:00Z" } } }, agora);
+  assert.equal(parado.tipo, "atrasado");
+  assert.match(parado.texto, /ônibus há 10 min/);
+  const atrasado = avisoDoFeed({ ...base, gerado_em: "2026-12-08T20:05:00Z" }, agora);
+  assert.equal(atrasado.tipo, "atrasado");
+  const parcial = avisoDoFeed({ ...base, feeds_fora_do_ar: ["brt"] }, agora);
+  assert.equal(parcial.tipo, "parcial");
+  assert.match(parcial.texto, /BRT/);
 });

@@ -58,13 +58,13 @@ export function veiculosGeoJson(vivo, { linha = null, sentido = null, deslocamen
   if (vivo?.v) {
     const indice = linha === null ? -1 : vivo.linhas.indexOf(linha);
     if (linha === null || indice >= 0) {
-      for (const [i, s, lat, lon, rumo, idade] of vivo.v) {
+      for (const [i, s, lat, lon, rumo, idade, ordem] of vivo.v) {
         if (linha !== null && i !== indice) continue;
         if (sentido !== null && s !== sentido) continue;
         features.push({
           type: "Feature",
           geometry: { type: "Point", coordinates: [lon, lat] },
-          properties: { linha: vivo.linhas[i], sentido: s, rumo, idade: idade + deslocamentoS },
+          properties: { linha: vivo.linhas[i], sentido: s, rumo, idade: idade + deslocamentoS, ordem: ordem ?? "" },
         });
       }
     }
@@ -120,22 +120,38 @@ export function pontosGeoJson(dadosLinha, sentidoEscolhido = null) {
   return { type: "FeatureCollection", features };
 }
 
-/** Lê o estado do endereço: ?linha=249&sentido=0. Valores inválidos viram null. */
+const FORMATO_PONTO = /^[A-Za-z0-9_-]{1,40}$/;
+const FORMATO_CELULA = /^[0-9a-f]{15}$/;
+
+/**
+ * Lê o estado do endereço: ?linha=249&sentido=0 ou ?ponto=<id>&cel=<célula H3>. Valores inválidos
+ * viram null. (A célula vai junto porque o arquivo de pontos é por célula: sem ela não há como
+ * achar o ponto sem baixar a cidade toda.)
+ */
 export function lerEstadoDoEndereco(busca) {
   const p = new URLSearchParams(busca);
   const linha = (p.get("linha") ?? "").trim();
   const sentido = p.get("sentido");
+  const ponto = (p.get("ponto") ?? "").trim();
+  const cel = (p.get("cel") ?? "").trim();
   return {
     linha: FORMATO_LINHA.test(linha) ? linha : null,
     sentido: sentido === "0" ? 0 : sentido === "1" ? 1 : null,
+    ponto: FORMATO_PONTO.test(ponto) && FORMATO_CELULA.test(cel) ? { id: ponto, cel } : null,
   };
 }
 
-/** Monta o ?linha=...&sentido=... do endereço (vazio se não há linha). */
-export function montarBusca({ linha, sentido }) {
-  if (!linha) return "";
-  const p = new URLSearchParams({ linha });
-  if (sentido === 0 || sentido === 1) p.set("sentido", String(sentido));
+/** Monta o endereço do estado (vazio se não há linha nem ponto). A linha tem prioridade. */
+export function montarBusca({ linha, sentido, ponto = null }) {
+  if (!linha && !ponto) return "";
+  const p = new URLSearchParams();
+  if (linha) {
+    p.set("linha", linha);
+    if (sentido === 0 || sentido === 1) p.set("sentido", String(sentido));
+  } else {
+    p.set("ponto", ponto.id);
+    p.set("cel", ponto.cel);
+  }
   return `?${p.toString()}`;
 }
 
@@ -144,4 +160,51 @@ export function textoIdade(segundos) {
   const s = Math.max(0, Math.round(segundos));
   if (s < 90) return `${s} s`;
   return `${Math.round(s / 60)} min`;
+}
+
+export const ATRASO_AVISO_S = 120; // retrato mais velho que isso já merece aviso
+export const FEED_PARADO_S = 5 * 60; // o próprio feed da Prefeitura sem atualizar por tanto tempo
+
+/**
+ * Aviso de confiabilidade do retrato: null quando está tudo em dia. `agoraMs` em milissegundos.
+ * Devolve { tipo: "oscilou" | "parcial" | "atrasado", idadeS, texto }; sempre com texto, para o aviso
+ * não depender só de cor.
+ */
+export function avisoDoFeed(vivo, agoraMs) {
+  if (!vivo) return null;
+  const idadeS = Math.max(0, (agoraMs - Date.parse(vivo.gerado_em)) / 1000);
+  if (vivo.oscilou) {
+    return {
+      tipo: "oscilou",
+      idadeS,
+      texto: `O GPS da Prefeitura oscilou e veio incompleto. O mapa mostra a última leitura completa, de há ${textoIdade(idadeS)}.`,
+    };
+  }
+  const velhos = Object.entries(vivo.feeds ?? {}).filter(
+    ([, f]) => f.dado_em && (agoraMs - Date.parse(f.dado_em)) / 1000 > FEED_PARADO_S,
+  );
+  if (velhos.length) {
+    const [nome, f] = velhos[0];
+    const idadeFeed = (agoraMs - Date.parse(f.dado_em)) / 1000;
+    return {
+      tipo: "atrasado",
+      idadeS: idadeFeed,
+      texto: `A Prefeitura não atualiza o GPS ${nome === "brt" ? "do BRT" : "dos ônibus"} há ${textoIdade(idadeFeed)}. A última leitura íntegra é dessa hora.`,
+    };
+  }
+  if (vivo.feeds_fora_do_ar?.length) {
+    return {
+      tipo: "parcial",
+      idadeS,
+      texto: `Sem dado ${vivo.feeds_fora_do_ar.includes("brt") ? "do BRT" : "dos ônibus"} agora. O restante está no mapa (leitura de há ${textoIdade(idadeS)}).`,
+    };
+  }
+  if (idadeS > ATRASO_AVISO_S) {
+    return {
+      tipo: "atrasado",
+      idadeS,
+      texto: `A atualização está atrasada: a última leitura íntegra é de há ${textoIdade(idadeS)}.`,
+    };
+  }
+  return null;
 }

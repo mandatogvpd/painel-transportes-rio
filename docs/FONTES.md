@@ -239,3 +239,17 @@ divisão dos serviços compartilhados.
 - `operadora` vem mascarada pela SMTR quando o operador é pessoa física (vans).
 - O acesso público a cada tabela é confirmado pelo fluxo **Testar acesso**. Registre aqui se
   alguma não abrir.
+
+### GTFS no BigQuery x ZIP da SMTR (verificação pendente, 08/12/2026)
+
+Não foi possível comparar: neste computador não há projeto do Google Cloud configurado para cobrar
+consultas (`GCP_PROJECT` vazio, `gcloud` sem conta). Para conferir, com a conta do gabinete:
+
+```sql
+-- custo baixo: lê só a tabela de metadados do feed
+SELECT MAX(feed_start_date) AS mais_recente, MAX(feed_end_date) AS fim
+FROM `rj-smtr.gtfs.feed_info`;
+```
+
+Compare com o `Last-Modified` do ZIP (`dados.mobilidade.rio/gtfs/schedule`, junho/2026). Se o BigQuery for
+mais novo, o `painel preparar-mapa` passa a ler dele, sempre filtrando por `feed_start_date`.

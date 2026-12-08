@@ -144,7 +144,18 @@ feeds GTFS-RT ──► /api/vivo (função, cache de 30 s) ──► retrato co
 ```
 
 - `functions/_lib/gtfsrt.js` decodifica o protobuf; `functions/_lib/vivo.js` liga cada veículo à linha do
-  painel e devolve só linha, sentido, posição, rumo e idade do sinal (sem placa, ordem nem viagem).
+  painel e devolve linha, sentido, posição, rumo, idade do sinal e o código do veículo no GPS da
+  Prefeitura (decisão D3, 08/12/2026). Placa e identificador de viagem nunca saem (teste cobre).
+- **Blindagem contra oscilação do feed (Sprint 2):** a última leitura boa fica no cache (chave interna
+  `/api/vivo-bom`, 10 min). Se uma leitura nova trouxer menos de 40% dos veículos dela, ou a Prefeitura
+  não responder, a função serve a leitura boa com `oscilou: true` e `retrato_de`; o mapa mostra uma faixa
+  com ícone e texto dizendo a idade. Sem leitura boa guardada, a leitura baixa vale como está.
+- **Perto de mim:** `site/scripts/gerar-pontos-h3.mjs` (roda no build, depois do `npm ci`) agrupa os
+  pontos das linhas por célula H3 (resolução 8) em `dados/vivo/pontos/<célula>.json`. O navegador baixa a
+  célula da pessoa e as 6 vizinhas; a localização nunca sai do aparelho. O bloco (`PertoDeMim.jsx`) e o
+  `h3-js` são um pedaço de JS à parte, baixado só quando a pessoa abre "Ônibus chegando perto de você".
+  Distância e pontos que faltam saem do traçado oficial (`src/lib/mapa-pontos.js`); não há minutos
+  estimados. Casa, Trabalho e linhas favoritas ficam no `localStorage`. Endereço do ponto: `?ponto=<id>&cel=<célula>`.
 - A ilha `MapaVivo.jsx` é `client:only` e só existe em `/mapa/`: as outras páginas não carregam o MapLibre.
 - Mapa base: OpenFreeMap (estilos `positron` e `dark`), sem chave. O MapLibre 6 precisa do arquivo do
   worker informado à mão (`setWorkerUrl`), senão o mapa fica em branco.

@@ -221,7 +221,7 @@
 .mv-busca__campo input {
   flex: 1;
   min-width: 0;
-  height: 42px;
+  height: 44px;
   border: 0;
   outline: 0;
   background: transparent;
@@ -416,7 +416,250 @@
 }
 
 /* ------------------------------------------------------------------ celular: gaveta embaixo */
+/* --- aviso de confiabilidade do retrato (ícone + texto, nunca só cor) --------------------------- */
+.mv-faixa {
+  position: absolute;
+  top: 16px;
+  left: 412px;
+  right: 72px;
+  z-index: 3;
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 0;
+  padding: 10px 14px;
+  background: var(--aviso-fundo);
+  border: 1px solid var(--aviso-borda);
+  border-radius: var(--raio-interno);
+  color: var(--aviso-tinta);
+  font-size: 0.88rem;
+  line-height: 1.35;
+  box-shadow: var(--sombra-flutuante);
+  box-sizing: border-box;
+}
+.mv-faixa svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+/* --- linhas favoritas, código do veículo --------------------------------------------------------- */
+.mv-favoritas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  font-size: 0.88rem;
+  color: var(--cinza);
+}
+.mv-favoritas button {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--raio-pilula);
+  background: var(--papel);
+  color: var(--marinho);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.mv-estrela[aria-pressed="true"] {
+  background: var(--marinho);
+  color: var(--amarelo);
+  border-color: var(--marinho);
+}
+.mv-estrela[aria-pressed="true"] svg path {
+  fill: currentColor;
+}
+.mv-linha__topo {
+  gap: 8px;
+}
+.mv-codigo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.mv-codigo small {
+  color: var(--cinza);
+  font-size: 0.8rem;
+  line-height: 1.35;
+}
+
+/* --- "Chegando perto de você" -------------------------------------------------------------------- */
+.mv-perto {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.mv-perto .mv-subtitulo {
+  margin: 0;
+}
+.mv-atalhos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.mv-atalho {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--raio-pilula);
+  background: var(--papel);
+  color: var(--marinho);
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.mv-atalho small {
+  color: var(--cinza);
+  font-size: 0.75rem;
+}
+.mv-atalho--principal,
+.mv-atalho[aria-pressed="true"] {
+  background: var(--marinho);
+  border-color: var(--marinho);
+  color: var(--papel);
+  font-weight: 600;
+}
+.mv-atalho:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+.mv-lugar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.mv-lugar__salvar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  font-size: 0.88rem;
+  color: var(--cinza);
+}
+.mv-lugar__salvar button,
+.mv-lugar__esquecer {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--raio-pilula);
+  background: var(--papel);
+  color: var(--marinho);
+  font: inherit;
+  cursor: pointer;
+}
+.mv-lugar__esquecer {
+  align-self: flex-start;
+}
+.mv-pontos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.mv-pontos button {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 12px;
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--raio-interno);
+  background: var(--papel);
+  color: var(--tinta);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.mv-pontos button span {
+  font-size: 0.82rem;
+  color: var(--cinza);
+}
+.mv-ponto {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.mv-ponto__topo {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: flex-start;
+}
+.mv-ponto__topo h3 {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.25;
+}
+
+/* Letreiro: fundo marinho e número em amarelo, nos dois temas (o amarelo só vale sobre o marinho). */
+.mv-letreiro {
+  list-style: none;
+  margin: 0;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: #0e2c4f;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: var(--raio-interno);
+  color: #ffffff;
+}
+.mv-letreiro__linha {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 8px 6px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+}
+.mv-letreiro__linha:last-child {
+  border-bottom: 0;
+}
+.mv-letreiro__codigo {
+  flex: none;
+  min-width: 64px;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 1px solid rgba(255, 218, 0, 0.5);
+  border-radius: 8px;
+  background: transparent;
+  color: #ffda00;
+  font-family: var(--fonte-titulo);
+  font-weight: 800;
+  font-size: 1.5rem;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+}
+.mv-letreiro__texto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.88rem;
+  line-height: 1.35;
+  min-width: 0;
+}
+.mv-letreiro__destino {
+  font-weight: 600;
+}
+.mv-letreiro__veiculo,
+.mv-letreiro__vazio {
+  color: #d3deea;
+  font-size: 0.8rem;
+}
+
 @media (max-width: 760px) {
+  .mv-faixa {
+    top: 12px;
+    left: 12px;
+    right: 64px;
+  }
   .mapa-topo__gabinete {
     display: none;
   }
@@ -454,4 +697,13 @@
   .mv .maplibregl-ctrl-top-right {
     top: 8px;
   }
+}
+
+.mv-perto__lugar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.mv-perto__lugar[hidden] {
+  display: none;
 }

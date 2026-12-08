@@ -98,10 +98,11 @@ test("decodificarFeed lê linha, sentido, posição, rumo e horário", () => {
   assert.equal(v.ts, AGORA_S - 40);
 });
 
-test("decodificarFeed não expõe placa, número de ordem nem viagem", () => {
+test("decodificarFeed lê o código do veículo, mas não expõe placa nem viagem", () => {
   const f = decodificarFeed(feed([veiculo({ rota: "O0636AAA0A", sentido: 0, lat: -22.9, lon: -43.2 })]));
+  assert.equal(f.veiculos[0].ordem, "ordem-secreta");
   const texto = JSON.stringify(f);
-  for (const proibido of ["ABC1D23", "ordem-secreta", "viagem-secreta"]) {
+  for (const proibido of ["ABC1D23", "viagem-secreta"]) {
     assert.ok(!texto.includes(proibido), `o decodificador não pode devolver ${proibido}`);
   }
 });
@@ -130,7 +131,7 @@ test("montarRetrato liga veículos às linhas, arredonda e conta o que ficou de 
   assert.equal(r.sem_correspondencia, 1);
   assert.equal(r.sinais_antigos_ou_invalidos, 2);
   assert.equal(r.v.length, 3);
-  const [linha, sentido, lat, lon, rumo, idade] = r.v[0];
+  const [linha, sentido, lat, lon, rumo, idade, ordem] = r.v[0];
   assert.equal(linha, 0);
   assert.equal(sentido, 0);
   // O feed grava float32 (~7 dígitos): o esperado parte do valor já reduzido a float32.
@@ -138,13 +139,15 @@ test("montarRetrato liga veículos às linhas, arredonda e conta o que ficou de 
   assert.equal(lon, Math.round(Math.fround(-43.987654321) * 1e5) / 1e5);
   assert.equal(rumo, 5); // 365 graus vira 5
   assert.equal(idade, 40);
+  assert.equal(ordem, "ordem-secreta");
   assert.equal(r.feeds.onibus.veiculos, 6);
 });
 
-test("montarRetrato não traz identificadores", () => {
+test("montarRetrato traz o código do veículo, sem placa nem viagem", () => {
   const dec = decodificarFeed(feed([veiculo({ rota: "O0636AAA0A", sentido: 0, lat: -22.9, lon: -43.2 })]));
   const texto = JSON.stringify(montarRetrato({ feeds: { onibus: dec }, rotas: ROTAS, agoraMs: AGORA }));
-  for (const proibido of ["ABC1D23", "ordem-secreta", "viagem-secreta", "O0636AAA0A"]) {
+  assert.ok(texto.includes("ordem-secreta"));
+  for (const proibido of ["ABC1D23", "viagem-secreta", "O0636AAA0A"]) {
     assert.ok(!texto.includes(proibido), `o retrato não pode trazer ${proibido}`);
   }
 });
@@ -225,4 +228,75 @@ test("responderVivo avisa quando a lista de linhas do GTFS não existe", async (
   });
   assert.equal(resposta.status, 503);
   assert.equal((await resposta.json()).situacao, "sem_rotas");
+});
+
+// --- retenção do último retrato bom -------------------------------------------------------------
+function veiculosEm(n, agoraMs) {
+  return Array.from({ length: n }, (_, i) =>
+    veiculo({ rota: "O0636AAA0A", sentido: i % 2, lat: -22.9 - i * 1e-4, lon: -43.2, ts: agoraMs / 1000 - 30 }),
+  );
+}
+
+async function rodada(cache, agoraMs, quantos, { fora = false } = {}) {
+  const { buscar } = buscaFalsa(
+    fora ? {} : { [URL_ONIBUS]: feed(veiculosEm(quantos, agoraMs), agoraMs / 1000 - 10), [URL_BRT]: feed([]) },
+  );
+  const esperas = [];
+  const r = await responderVivo({
+    request: new Request("https://site.test/api/vivo"),
+    cache,
+    buscar,
+    esperar: (p) => esperas.push(p),
+    carregarRotas: async () => ROTAS,
+    agoraMs,
+  });
+  await Promise.all(esperas);
+  return { status: r.status, corpo: await r.json() };
+}
+
+test("queda abrupta do feed mantém o último retrato bom e avisa", async () => {
+  const cache = cacheFalso();
+  const bom = await rodada(cache, AGORA, 100);
+  assert.equal(bom.corpo.total, 100);
+  assert.equal(bom.corpo.oscilou, undefined);
+  // 60 s depois (o cache de 30 s já expirou no CDN real): o feed vem com 5 veículos.
+  cache.guardado.delete("https://site.test/api/vivo");
+  const queda = await rodada(cache, AGORA + 60_000, 5);
+  assert.equal(queda.status, 200);
+  assert.equal(queda.corpo.total, 100);
+  assert.equal(queda.corpo.oscilou, true);
+  assert.equal(queda.corpo.retrato_de, bom.corpo.gerado_em);
+  assert.equal(queda.corpo.leitura_recusada, 5);
+  assert.match(queda.corpo.mensagem, /oscilou/);
+});
+
+test("variação normal não aciona a retenção", async () => {
+  const cache = cacheFalso();
+  await rodada(cache, AGORA, 100);
+  cache.guardado.delete("https://site.test/api/vivo");
+  const r = await rodada(cache, AGORA + 60_000, 70);
+  assert.equal(r.corpo.total, 70);
+  assert.equal(r.corpo.oscilou, undefined);
+});
+
+test("depois da janela de retenção a leitura nova vale, mesmo baixa", async () => {
+  const cache = cacheFalso();
+  await rodada(cache, AGORA, 100);
+  cache.guardado.delete("https://site.test/api/vivo");
+  const r = await rodada(cache, AGORA + 11 * 60_000, 5);
+  assert.equal(r.corpo.total, 5);
+  assert.equal(r.corpo.oscilou, undefined);
+});
+
+test("com a Prefeitura fora do ar, serve o último retrato bom; sem ele, dá 502", async () => {
+  const cache = cacheFalso();
+  const sem = await rodada(cache, AGORA, 0, { fora: true });
+  assert.equal(sem.status, 502);
+  cache.guardado.delete("https://site.test/api/vivo");
+  await rodada(cache, AGORA, 100);
+  cache.guardado.delete("https://site.test/api/vivo");
+  const com = await rodada(cache, AGORA + 90_000, 0, { fora: true });
+  assert.equal(com.status, 200);
+  assert.equal(com.corpo.total, 100);
+  assert.equal(com.corpo.oscilou, true);
 });

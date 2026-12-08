@@ -17,4 +17,6 @@ uv run --project pipeline --locked python -m painel preparar-site
 uv run --project pipeline --locked python -m painel preparar-mapa
 cd site
 npm ci --no-audit --no-fund
+# Pontos do mapa ao vivo agrupados por célula H3 (precisa do h3-js, instalado acima).
+node scripts/gerar-pontos-h3.mjs
 npm run build

@@ -3,8 +3,12 @@
 // O navegador nunca chama a Prefeitura direto (os feeds não liberam CORS e não podemos repassar
 // cada leitor para eles). Esta função busca os feeds de ônibus e de BRT, liga cada veículo à linha do
 // painel pelo `route_id` do GTFS, guarda o resultado por 30 s e devolve um retrato compacto da
-// cidade. Nenhuma placa, número de ordem ou identificador de viagem sai daqui: só linha, sentido,
-// posição, rumo e a idade do sinal. Regras em docs/PLANO-MAPA-AO-VIVO.md.
+// cidade. Nenhuma placa ou identificador de viagem sai daqui: só linha, sentido, posição, rumo, a
+// idade do sinal e o código do veículo no GPS da Prefeitura (decisão D3 do gabinete, 08/12/2026).
+//
+// O feed oficial às vezes oscila e devolve só uma fração dos veículos (observado: 120 contra ~3.000).
+// Por isso a última leitura boa fica guardada e, numa queda abrupta, é ela que vai para o mapa, com
+// `oscilou: true` e `retrato_de` dizendo de quando é. Regras em docs/PLANO-MAPA-AO-VIVO.md.
 
 import { decodificarFeed } from "./gtfsrt.js";
 
@@ -19,7 +23,23 @@ export const CACHE_SEGUNDOS = 30;
 export const CACHE_ERRO_SEGUNDOS = 15;
 const CLIENTE_SEGUNDOS = 10; // o navegador reaproveita a resposta por pouco tempo
 const TEMPO_LIMITE_MS = 8_000;
-export const COLUNAS = ["linha", "sentido", "lat", "lon", "rumo", "idade"];
+export const COLUNAS = ["linha", "sentido", "lat", "lon", "rumo", "idade", "ordem"];
+// Retenção do último retrato bom: queda para menos de 40% dele, com o retrato bom de até 10 min.
+export const QUEDA_ANORMAL = 0.4;
+export const RETENCAO_SEGUNDOS = 10 * 60;
+const CHAVE_BOM = "/api/vivo-bom"; // só no cache interno, nunca exposta
+
+/** Decide se `novo` é uma queda anormal em relação a `bom`. Puro, para testar. */
+export function ehQuedaAnormal(novo, bom, agoraMs) {
+  return Boolean(novo && bomRetido(bom, agoraMs) && novo.total < bom.total * QUEDA_ANORMAL);
+}
+
+/** O retrato bom só vale por RETENCAO_SEGUNDOS; depois disso a leitura nova é aceita como está. */
+export function bomRetido(bom, agoraMs) {
+  if (!bom || !(bom.total > 0)) return null;
+  const idadeS = (agoraMs - Date.parse(bom.gerado_em)) / 1000;
+  return idadeS >= 0 && idadeS <= RETENCAO_SEGUNDOS ? bom : null;
+}
 
 export const MENSAGENS = {
   ok: "",
@@ -89,6 +109,7 @@ export function montarRetrato({ feeds, rotas, agoraMs }) {
         arredondar(x.lon, 5),
         Math.round(((x.rumo % 360) + 360) % 360),
         Math.max(0, idade),
+        x.ordem || "",
       ]);
     }
   }
@@ -162,8 +183,32 @@ export async function responderVivo({ request, cache, buscar, esperar, carregarR
     return json({ situacao: "sem_rotas", mensagem: MENSAGENS.sem_rotas }, 503, CACHE_ERRO_SEGUNDOS);
   }
   const { status, corpo } = await consultarVivo({ rotas, agoraMs, buscar });
+  const chaveBom = new Request(`${url.origin}${CHAVE_BOM}`);
+  const bomResp = await cache.match(chaveBom);
+  const bom = bomResp ? await bomResp.json().catch(() => null) : null;
+  const bomValido = bomRetido(bom, agoraMs);
+
+  if (status !== 200 && bomValido) {
+    const servido = comoRetidoDeUmBom(bomValido, "A Prefeitura não respondeu agora; o mapa mostra a última leitura completa.");
+    esperar(cache.put(chave, json(servido, 200, CACHE_ERRO_SEGUNDOS)));
+    return json(servido, 200, CACHE_ERRO_SEGUNDOS, Math.min(CACHE_ERRO_SEGUNDOS, CLIENTE_SEGUNDOS));
+  }
+  if (status === 200 && ehQuedaAnormal(corpo, bomValido, agoraMs)) {
+    const servido = comoRetidoDeUmBom(
+      bomValido,
+      `O GPS da Prefeitura oscilou e veio com só ${corpo.total} veículos; o mapa mostra a última leitura completa.`,
+    );
+    servido.leitura_recusada = corpo.total;
+    esperar(cache.put(chave, json(servido, 200, CACHE_ERRO_SEGUNDOS)));
+    return json(servido, 200, CACHE_ERRO_SEGUNDOS, Math.min(CACHE_ERRO_SEGUNDOS, CLIENTE_SEGUNDOS));
+  }
   const segundos = status === 200 ? CACHE_SEGUNDOS : CACHE_ERRO_SEGUNDOS;
   // O cache guarda a resposta pelo tempo cheio; o navegador recebe uma validade curta.
   esperar(cache.put(chave, json(corpo, status, segundos)));
+  if (status === 200) esperar(cache.put(chaveBom, json(corpo, 200, RETENCAO_SEGUNDOS)));
   return json(corpo, status, segundos, Math.min(segundos, CLIENTE_SEGUNDOS));
+}
+
+function comoRetidoDeUmBom(bom, mensagem) {
+  return { ...bom, oscilou: true, retrato_de: bom.gerado_em, mensagem };
 }
