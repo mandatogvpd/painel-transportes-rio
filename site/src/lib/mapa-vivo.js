@@ -53,7 +53,7 @@ export function limitesDe(coordenadas) {
  * Veículos do retrato de /api/vivo como GeoJSON. `linha` (código) e `sentido` (0 ou 1) filtram;
  * sem filtro, vêm todos. `deslocamentoS` soma o tempo desde que o retrato foi gerado à idade do sinal.
  */
-export function veiculosGeoJson(vivo, { linha = null, sentido = null, deslocamentoS = 0 } = {}) {
+export function veiculosGeoJson(vivo, { linha = null, sentido = null, deslocamentoS = 0, modos = null } = {}) {
   const features = [];
   if (vivo?.v) {
     const indice = linha === null ? -1 : vivo.linhas.indexOf(linha);
@@ -61,10 +61,12 @@ export function veiculosGeoJson(vivo, { linha = null, sentido = null, deslocamen
       for (const [i, s, lat, lon, rumo, idade, ordem] of vivo.v) {
         if (linha !== null && i !== indice) continue;
         if (sentido !== null && s !== sentido) continue;
+        const modo = vivo.modos?.[i] ?? "onibus";
+        if (modos && !modos.has(modo)) continue;
         features.push({
           type: "Feature",
           geometry: { type: "Point", coordinates: [lon, lat] },
-          properties: { linha: vivo.linhas[i], sentido: s, rumo, idade: idade + deslocamentoS, ordem: ordem ?? "" },
+          properties: { linha: vivo.linhas[i], modo, sentido: s, rumo, idade: idade + deslocamentoS, ordem: ordem ?? "" },
         });
       }
     }

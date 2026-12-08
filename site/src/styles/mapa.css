@@ -707,3 +707,188 @@
 .mv-perto__lugar[hidden] {
   display: none;
 }
+
+/* --- camadas (ônibus, BRT, VLT, metrô, trem, barcas, pontos) --- */
+.mv-camadas {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.mv-camadas__botao {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--raio-pilula);
+  background: var(--papel);
+  color: var(--tinta);
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.mv-camadas__botao[aria-expanded="true"] {
+  border-color: var(--marinho);
+}
+.mv-camadas__lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 6px;
+}
+.mv-camada {
+  width: 100%;
+  min-height: 44px;
+  display: grid;
+  grid-template-columns: 28px 1fr auto;
+  grid-template-areas: "s n e" "s t e";
+  column-gap: 10px;
+  align-items: center;
+  padding: 4px 12px;
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--raio-interno);
+  background: var(--papel);
+  color: var(--tinta);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.mv-camada[aria-checked="true"] {
+  border-color: var(--marinho);
+  box-shadow: inset 3px 0 0 var(--marinho);
+}
+.mv-camada[aria-checked="false"] .mv-camada__nome {
+  text-decoration: line-through;
+  color: var(--cinza);
+}
+.mv-camada__simbolo {
+  grid-area: s;
+  width: 28px;
+  height: 10px;
+}
+.mv-camada__simbolo--neutro {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--tinta);
+}
+.mv-camada__nome {
+  grid-area: n;
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+.mv-camada__nota {
+  grid-area: t;
+  font-size: 0.78rem;
+  color: var(--cinza);
+}
+.mv-camada__estado {
+  grid-area: e;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.mv-trilho {
+  padding: 10px 12px;
+  background: var(--realce-2);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-interno);
+  font-size: 0.88rem;
+}
+.mv-trilho p {
+  margin: 4px 0 0;
+}
+.mv-trilho__topo {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: center;
+}
+.mv-trilho__modo {
+  font-weight: 600;
+}
+
+/* --- alertas e "Ver dados" --- */
+.mv-alertas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.mv-alerta {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  background: var(--aviso-fundo);
+  border: 1px solid var(--aviso-borda);
+  border-radius: var(--raio-interno);
+  color: var(--aviso-tinta);
+  font-size: 0.88rem;
+}
+.mv-alerta strong {
+  display: block;
+}
+.mv-dados {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.mv-dados__filtro input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--raio-pilula);
+  background: var(--papel);
+  color: var(--tinta);
+  font: inherit;
+}
+.mv-dados__rolagem {
+  overflow-x: auto;
+}
+.mv-dados__tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+.mv-dados__tabela th,
+.mv-dados__tabela td {
+  padding: 4px 8px;
+  text-align: left;
+  border-bottom: 1px solid var(--borda);
+}
+.mv-dados__tabela .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.mv-dados__linha {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: var(--azul);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.mv-dados__rodape {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  font-size: 0.85rem;
+}
+.mv-dados__rodape button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.mv-alerta svg {
+  flex: none;
+}

@@ -110,7 +110,7 @@ function LugarBotao({ rotulo, icone, salvo, onUsar }) {
   );
 }
 
-export default function PertoDeMim({ vivo, deslocamentoS, ponto, aoPonto, aoMapa, voarPara, escolhaRef, cliquePontoRef, aoAbrirLinha }) {
+export default function PertoDeMim({ vivo, deslocamentoS, ponto, aoPonto, aoMapa, voarPara, escolhaRef, cliquePontoRef, aoAbrirLinha, origemInicial }) {
   const [origem, setOrigem] = useState(null); // { lat, lon, fonte }
   const [geo, setGeo] = useState({ estado: 'ocioso', texto: '' });
   const [escolhendo, setEscolhendo] = useState(false);
@@ -242,6 +242,14 @@ export default function PertoDeMim({ vivo, deslocamentoS, ponto, aoPonto, aoMapa
     [aoPonto, escolhaRef, voarPara],
   );
 
+  // Origem vinda de fora (o centro de um bairro escolhido na busca): usada uma vez por pedido.
+  const origemUsada = useRef(null);
+  useEffect(() => {
+    if (!origemInicial || origemUsada.current === origemInicial.em) return;
+    origemUsada.current = origemInicial.em;
+    usarOrigem({ lat: origemInicial.lat, lon: origemInicial.lon, fonte: origemInicial.fonte });
+  }, [origemInicial, usarOrigem]);
+
   const pedirLocalizacao = () => {
     const interno = ehNavegadorInterno(navigator.userAgent);
     if (!navigator.geolocation) {
@@ -277,7 +285,7 @@ export default function PertoDeMim({ vivo, deslocamentoS, ponto, aoPonto, aoMapa
 
   const visiveis = useMemo(() => (chegadas ? (verTodas ? chegadas : chegadas.slice(0, LINHAS_INICIAIS)) : []), [chegadas, verTodas]);
   const distanciaAoPonto = origem && pontoSel ? distanciaReta(origem.lat, origem.lon, pontoSel.lat, pontoSel.lon) : null;
-  const rotuloOrigem = { gps: 'sua localização', mapa: 'o ponto que você escolheu no mapa', casa: 'Casa', trabalho: 'Trabalho' };
+  const rotuloOrigem = { gps: 'sua localização', mapa: 'o ponto que você escolheu no mapa', bairro: 'o centro do bairro escolhido', casa: 'Casa', trabalho: 'Trabalho' };
 
   return (
     <section className="mv-perto" aria-labelledby="mv-perto-titulo">

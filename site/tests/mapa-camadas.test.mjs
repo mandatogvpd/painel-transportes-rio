@@ -1,0 +1,76 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { avisoDoModo, camadasPadrao, contarPorModo, trilhosLigados, veiculosLigados } from "../src/lib/mapa-camadas.js";
+import { veiculosGeoJson } from "../src/lib/mapa-vivo.js";
+
+const vivo = {
+  linhas: ["636", "10", "VLT-Linha 1"],
+  modos: ["onibus", "brt", "vlt"],
+  v: [
+    [0, 0, -22.9, -43.2, 0, 5, "A1"],
+    [1, 1, -22.8, -43.3, 0, 5, "B1"],
+    [2, 0, -22.7, -43.4, 0, 5, "114"],
+  ],
+};
+
+test("todas as camadas começam ligadas e cada modo é contado", () => {
+  assert.ok(Object.values(camadasPadrao()).every(Boolean));
+  assert.deepEqual(contarPorModo(vivo), { onibus: 1, brt: 1, vlt: 1 });
+});
+
+test("desligar um modo tira os veículos dele do mapa", () => {
+  const camadas = { ...camadasPadrao(), brt: false, vlt: false };
+  const f = veiculosGeoJson(vivo, { modos: veiculosLigados(camadas) }).features;
+  assert.deepEqual(f.map((x) => x.properties.linha), ["636"]);
+  assert.equal(veiculosGeoJson(vivo).features.length, 3);
+  assert.equal(veiculosGeoJson(vivo).features[2].properties.modo, "vlt");
+});
+
+test("retrato antigo, sem `modos`, segue tudo como ônibus", () => {
+  const { modos, ...velho } = vivo;
+  assert.equal(veiculosGeoJson(velho, { modos: new Set(["onibus"]) }).features.length, 3);
+});
+
+test("trilhos ligados seguem a ordem do painel", () => {
+  assert.deepEqual(trilhosLigados({ ...camadasPadrao(), trem: false }), ["vlt", "metro", "barcas"]);
+});
+
+test("metrô, trem e barcas avisam que não há GPS em tempo real; o VLT não", () => {
+  for (const m of ["metro", "trem", "barcas"]) assert.match(avisoDoModo(m), /não abre a posição/);
+  assert.doesNotMatch(avisoDoModo("vlt"), /não abre/);
+  assert.equal(avisoDoModo("xyz"), null);
+});
+
+import { buscarNoMapa, indexarBairros, indexarEstacoes } from "../src/lib/mapa-camadas.js";
+
+const bairros = indexarBairros({
+  bairros: [
+    { id: "1", nome: "Saúde", regiao: "Centro", poligonos: [[[[-43.18, -22.89], [-43.19, -22.89], [-43.19, -22.9], [-43.18, -22.9], [-43.18, -22.89]]]] },
+    { id: "2", nome: "Santa Teresa", poligonos: [[[-43.2, -22.91], [-43.21, -22.91], [-43.21, -22.92], [-43.2, -22.92]]] },
+    { id: "3", nome: "Vazio", poligonos: [] },
+  ],
+});
+
+test("os bairros ganham caixa e centro; sem geometria, ficam de fora (os dois formatos de polígono)", () => {
+  assert.equal(bairros.length, 2);
+  assert.deepEqual(bairros[0].caixa, [-43.19, -22.9, -43.18, -22.89]);
+  assert.ok(Math.abs(bairros[0].centro[0] - -43.185) < 1e-9);
+});
+
+test("a busca acha bairro sem acento, estação e linha, tudo local", () => {
+  const estacoes = indexarEstacoes({ estacoes: { features: [{ properties: { nome: "Carioca", modo: "metro" }, geometry: { coordinates: [-43.17, -22.91] } }] } });
+  const r = buscarNoMapa("saude", { linhas: [["636", "Alfa - Beta"]], bairros, estacoes });
+  assert.deepEqual(r.bairros.map((b) => b.nome), ["Saúde"]);
+  assert.equal(r.estacoes.length, 0);
+  assert.deepEqual(buscarNoMapa("carioca", { estacoes }).estacoes[0].modo, "metro");
+  assert.deepEqual(buscarNoMapa("636", { linhas: [["636", "Alfa"]] }).linhas, [["636", "Alfa"]]);
+  assert.deepEqual(buscarNoMapa("  ", { bairros }), { linhas: [], bairros: [], estacoes: [] });
+});
+
+test("nome que começa com o texto vem antes do que só contém", () => {
+  const b = indexarBairros({ bairros: [
+    { id: "a", nome: "Vila Santa Cruz", poligonos: [[[[0, 0], [1, 0], [1, 1], [0, 0]]]] },
+    { id: "b", nome: "Santa Cruz", poligonos: [[[[0, 0], [1, 0], [1, 1], [0, 0]]]] },
+  ] });
+  assert.equal(buscarNoMapa("santa", { bairros: b }).bairros[0].nome, "Santa Cruz");
+});

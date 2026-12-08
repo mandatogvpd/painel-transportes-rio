@@ -49,9 +49,14 @@ import {
   veiculosGeoJson,
 } from '../../lib/mapa-vivo.js';
 import { alternarFavorita, lerFavoritas } from '../../lib/mapa-pontos.js';
+import { COR_DO_MODO, NOMES_DO_MODO, buscarNoMapa, camadasPadrao, contarPorModo, indexarBairros, indexarEstacoes, trilhosLigados, veiculosLigados } from '../../lib/mapa-camadas.js';
+import CamadasMapa from './CamadasMapa.jsx';
+import { useMovimentoSuave } from './useMovimentoSuave.js';
+import { alertasDaLinha, tracadosPreparados } from '../../lib/mapa-alertas.js';
 
 // O "perto de mim" (e o h3-js) só são baixados quando a pessoa abre esse bloco.
 const PertoDeMim = lazy(() => import('./PertoDeMim.jsx'));
+const DadosAoVivo = lazy(() => import('./DadosAoVivo.jsx'));
 
 maplibregl.setWorkerUrl(urlDoWorker);
 
@@ -62,8 +67,8 @@ const ESTILOS = {
 // Cores do mapa por tema. Azul e marinho da identidade; no escuro, azul-claro e amarelo (o amarelo
 // só sobre fundo escuro, como no resto do site). O ciano não é usado em texto.
 const CORES = {
-  claro: { seta: '#005a91', destaque: '#0e2c4f', contorno: '#ffffff', tracado: '#005a91', aro: '#ffffff' },
-  escuro: { seta: '#9ecbf7', destaque: '#ffda00', contorno: '#0f1724', tracado: '#9ecbf7', aro: '#0f1724' },
+  claro: { modos: COR_DO_MODO.claro, trilhoContorno: '#0e2c4f', seta: '#005a91', destaque: '#0e2c4f', contorno: '#ffffff', tracado: '#005a91', aro: '#ffffff' },
+  escuro: { modos: COR_DO_MODO.escuro, trilhoContorno: '#ffffff', seta: '#9ecbf7', destaque: '#ffda00', contorno: '#0f1724', tracado: '#9ecbf7', aro: '#0f1724' },
 };
 const CENTRO_RIO = [-43.2, -22.92];
 const LIMITES_RIO = [
@@ -116,15 +121,26 @@ function criarSeta(cor, contorno) {
 function instalarCamadas(map, cores) {
   // Idempotente: o "style.load" pode vir mais de uma vez quando o tema troca depressa.
   if (map.getSource('v-cidade')) return;
-  for (const nome of ['seta', 'seta-destaque']) if (map.hasImage(nome)) map.removeImage(nome);
+  for (const nome of ['seta', 'seta-destaque', 'seta-vlt']) if (map.hasImage(nome)) map.removeImage(nome);
   map.addImage('seta', criarSeta(cores.seta, cores.contorno), { pixelRatio: 2 });
   map.addImage('seta-destaque', criarSeta(cores.destaque, cores.contorno), { pixelRatio: 2 });
+  map.addImage('seta-vlt', criarSeta(cores.modos.vlt, cores.contorno), { pixelRatio: 2 });
   const vazio = { type: 'FeatureCollection', features: [] };
   map.addSource('v-cidade', { type: 'geojson', data: vazio, cluster: true, clusterMaxZoom: 12, clusterRadius: 44 });
   map.addSource('v-linha', { type: 'geojson', data: vazio });
   map.addSource('trac', { type: 'geojson', data: vazio });
   map.addSource('pts', { type: 'geojson', data: vazio });
   map.addSource('perto', { type: 'geojson', data: vazio });
+  map.addSource('tril', { type: 'geojson', data: vazio });
+  map.addSource('bairro', { type: 'geojson', data: vazio });
+  map.addLayer({ id: 'bairro-fundo', type: 'fill', source: 'bairro', paint: { 'fill-color': cores.tracado, 'fill-opacity': 0.08 } });
+  map.addLayer({ id: 'bairro-borda', type: 'line', source: 'bairro', paint: { 'line-color': cores.tracado, 'line-width': 2.5, 'line-dasharray': [1.5, 1.5] } });
+  const corDoModo = ['match', ['get', 'modo'], 'metro', cores.modos.metro, 'trem', cores.modos.trem, 'vlt', cores.modos.vlt, cores.modos.barcas];
+  // Metrô e VLT em traço cheio, trem tracejado: o modo não depende só da cor.
+  map.addLayer({ id: 'tril-l', type: 'line', source: 'tril', filter: ['all', ['==', ['geometry-type'], 'LineString'], ['!=', ['get', 'modo'], 'trem']], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': corDoModo, 'line-width': ['match', ['get', 'modo'], 'vlt', 3, 4], 'line-opacity': 0.9 } });
+  map.addLayer({ id: 'tril-l-trem', type: 'line', source: 'tril', filter: ['all', ['==', ['geometry-type'], 'LineString'], ['==', ['get', 'modo'], 'trem']], layout: { 'line-join': 'round' }, paint: { 'line-color': corDoModo, 'line-width': 3.5, 'line-dasharray': [3, 2], 'line-opacity': 0.9 } });
+  map.addLayer({ id: 'tril-e', type: 'circle', source: 'tril', minzoom: 10.5, filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10.5, 3.5, 16, 7], 'circle-color': corDoModo, 'circle-stroke-color': cores.trilhoContorno, 'circle-stroke-width': 1.5 } });
+  map.addLayer({ id: 'tril-e-nome', type: 'symbol', source: 'tril', minzoom: 13.5, filter: ['==', ['geometry-type'], 'Point'], layout: { 'text-field': ['get', 'nome'], 'text-font': FONTE_MAPA, 'text-size': 12, 'text-offset': [0, 1.2], 'text-anchor': 'top', 'text-max-width': 9 }, paint: { 'text-color': cores.tracado, 'text-halo-color': cores.aro, 'text-halo-width': 1.5 } });
 
   map.addLayer({
     id: 'trac-contorno',
@@ -223,7 +239,7 @@ function instalarCamadas(map, cores) {
     type: 'symbol',
     source: 'v-cidade',
     filter: ['!', ['has', 'point_count']],
-    layout: seta('seta'),
+    layout: seta(['match', ['get', 'modo'], 'vlt', 'seta-vlt', 'seta']),
     paint: { 'icon-opacity': opacidade },
   });
   map.addLayer({
@@ -237,60 +253,74 @@ function instalarCamadas(map, cores) {
 
 function usarEstadoNoMapa(map, e) {
   const fonte = (id) => map.getSource(id);
-  const filtro = e.linha ? { linha: e.linha, sentido: e.sentido, deslocamentoS: e.deslocamentoS } : { deslocamentoS: e.deslocamentoS };
+  const modos = veiculosLigados(e.camadas);
+  const filtro = e.linha ? { linha: e.linha, sentido: e.sentido, deslocamentoS: e.deslocamentoS, modos } : { deslocamentoS: e.deslocamentoS, modos };
+  const vazio = { type: 'FeatureCollection', features: [] };
+  const trilhos = trilhosLigados(e.camadas);
+  fonte('tril')?.setData(e.trilhos ? { type: 'FeatureCollection', features: [...e.trilhos.linhas.features, ...e.trilhos.estacoes.features].filter((f) => trilhos.includes(f.properties.modo)) } : vazio);
   // Com uma linha escolhida, só os ônibus dela aparecem (os outros saem do mapa).
   fonte('v-cidade')?.setData(e.linha ? { type: 'FeatureCollection', features: [] } : veiculosGeoJson(e.vivo, filtro));
   fonte('v-linha')?.setData(e.linha ? veiculosGeoJson(e.vivo, filtro) : { type: 'FeatureCollection', features: [] });
   fonte('trac')?.setData(e.dadosLinha ? tracadosGeoJson(e.dadosLinha, e.sentido) : { type: 'FeatureCollection', features: [] });
-  fonte('pts')?.setData(e.dadosLinha ? pontosGeoJson(e.dadosLinha, e.sentido) : { type: 'FeatureCollection', features: [] });
+  fonte('pts')?.setData(e.dadosLinha && e.camadas.pontos ? pontosGeoJson(e.dadosLinha, e.sentido) : { type: 'FeatureCollection', features: [] });
   fonte('perto')?.setData(e.perto ?? { type: 'FeatureCollection', features: [] });
+  fonte('bairro')?.setData(e.bairro ? { type: 'Feature', properties: {}, geometry: { type: 'MultiPolygon', coordinates: e.bairro.poligonos.map((anel) => [anel]) } } : vazio);
 }
 
 function Icone({ icone, tamanho = 18 }) {
   return <HugeiconsIcon icon={icone} size={tamanho} strokeWidth={1.8} aria-hidden="true" />;
 }
 
-function Busca({ indice, onEscolher }) {
+function Busca({ indice, bairros, estacoes, onEscolher, onBairro, onEstacao, aoDigitar }) {
   const [texto, setTexto] = useState('');
-  const resultados = useMemo(() => {
-    const q = normalizar(texto.trim());
-    if (!q || !indice) return [];
-    return indice
-      .filter(([codigo, nome]) => normalizar(codigo).startsWith(q) || normalizar(nome).includes(q))
-      .slice(0, 8);
-  }, [texto, indice]);
+  const r = useMemo(() => buscarNoMapa(texto, { linhas: indice ?? [], bairros: bairros ?? [], estacoes: estacoes ?? [] }), [texto, indice, bairros, estacoes]);
+  const total = r.linhas.length + r.bairros.length + r.estacoes.length;
+  const limpar = () => setTexto('');
   return (
     <div className="mv-busca">
       <label className="mv-busca__campo">
         <Icone icone={Search01Icon} />
-        <span className="visualmente-oculto">Buscar linha por número ou nome</span>
+        <span className="visualmente-oculto">Buscar linha, bairro ou estação</span>
         <input
           type="search"
           value={texto}
-          placeholder="Número ou nome da linha"
+          placeholder="Linha, bairro ou estação"
           autoComplete="off"
-          onChange={(ev) => setTexto(ev.target.value)}
+          onChange={(ev) => {
+            setTexto(ev.target.value);
+            aoDigitar?.();
+          }}
         />
       </label>
-      {resultados.length > 0 && (
+      {total > 0 && (
         <ul className="mv-busca__lista">
-          {resultados.map(([codigo, nome]) => (
-            <li key={codigo}>
-              <button
-                type="button"
-                onClick={() => {
-                  setTexto('');
-                  onEscolher(codigo);
-                }}
-              >
+          {r.linhas.map(([codigo, nome]) => (
+            <li key={`l${codigo}`}>
+              <button type="button" onClick={() => { limpar(); onEscolher(codigo); }}>
                 <strong>{codigo}</strong>
-                <span>{nome}</span>
+                <span>Linha · {nome}</span>
+              </button>
+            </li>
+          ))}
+          {r.bairros.map((b) => (
+            <li key={`b${b.id}`}>
+              <button type="button" onClick={() => { limpar(); onBairro(b); }}>
+                <strong>{b.nome}</strong>
+                <span>Bairro{b.regiao ? ` · ${b.regiao}` : ''}</span>
+              </button>
+            </li>
+          ))}
+          {r.estacoes.map((e, k) => (
+            <li key={`e${k}${e.nome}`}>
+              <button type="button" onClick={() => { limpar(); onEstacao(e); }}>
+                <strong>{e.nome}</strong>
+                <span>Estação · {NOMES_DO_MODO[e.modo]}</span>
               </button>
             </li>
           ))}
         </ul>
       )}
-      {texto.trim() && indice && resultados.length === 0 && <p className="mv-nota">Nenhuma linha encontrada.</p>}
+      {texto.trim() && indice && total === 0 && <p className="mv-nota">Nenhuma linha, bairro ou estação encontrada.</p>}
     </div>
   );
 }
@@ -394,9 +424,16 @@ export default function MapaVivo() {
   const [pertoGeo, setPertoGeo] = useState(null);
   const [favoritas, setFavoritas] = useState([]);
   const [agora, setAgora] = useState(() => Date.now());
+  const [camadas, setCamadas] = useState(camadasPadrao);
+  const [trilhos, setTrilhos] = useState(null);
+  const [trilhoSel, setTrilhoSel] = useState(null);
+  const [bairros, setBairros] = useState(null); // índice local dos bairros, baixado quando a pessoa digita
+  const [bairroSel, setBairroSel] = useState(null);
+  const [origemInicial, setOrigemInicial] = useState(null);
+  const [dadosAbertos, setDadosAbertos] = useState(false);
 
   const deslocamentoS = vivo ? Math.max(0, (Date.now() - Date.parse(vivo.gerado_em)) / 1000) : 0;
-  estado.current = { vivo, linha, sentido, dadosLinha, deslocamentoS, perto: pertoGeo };
+  estado.current = { vivo, linha, sentido, dadosLinha, deslocamentoS, perto: pertoGeo, camadas, trilhos, bairro: bairroSel };
 
   // --- posições ao vivo -------------------------------------------------------------------------
   const buscarVivo = useCallback(async () => {
@@ -560,6 +597,14 @@ export default function MapaVivo() {
       const p = ev.features[0].properties;
       setVeiculo({ linha: p.linha, sentido: Number(p.sentido), idade: Number(p.idade), ordem: p.ordem || '', em: Date.now() });
     };
+    const clicouTrilho = (estacao) => (ev) => {
+      if (escolhaRef.current) return;
+      const p = ev.features[0].properties;
+      setTrilhoSel({ modo: p.modo, nome: p.nome, estacao });
+    };
+    map.on('click', 'tril-e', clicouTrilho(true));
+    map.on('click', 'tril-l', clicouTrilho(false));
+    map.on('click', 'tril-l-trem', clicouTrilho(false));
     map.on('click', 'v-cidade', clicouVeiculo);
     map.on('click', 'v-linha', clicouVeiculo);
     map.on('click', 'perto-pts', (ev) => {
@@ -581,7 +626,7 @@ export default function MapaVivo() {
       conteudo.append(nome);
       new maplibregl.Popup({ closeButton: true, offset: 10 }).setLngLat(ev.features[0].geometry.coordinates).setDOMContent(conteudo).addTo(map);
     });
-    for (const id of ['v-cluster', 'v-cidade', 'v-linha', 'pts', 'perto-pts']) {
+    for (const id of ['v-cluster', 'v-cidade', 'v-linha', 'pts', 'perto-pts', 'tril-e', 'tril-l', 'tril-l-trem']) {
       map.on('mouseenter', id, () => (map.getCanvas().style.cursor = 'pointer'));
       map.on('mouseleave', id, () => (map.getCanvas().style.cursor = ''));
     }
@@ -590,6 +635,19 @@ export default function MapaVivo() {
       mapaRef.current = null;
     };
   }, []);
+
+  // Movimento suave entre duas leituras, pelo traçado (zoom 13+, só o que está na tela).
+  useMovimentoSuave({
+    mapaRef,
+    estado,
+    vivo,
+    mapaPronto,
+    semMovimento,
+    redesenhar: () => {
+      const map = mapaRef.current;
+      if (map) usarEstadoNoMapa(map, estado.current);
+    },
+  });
 
   // Troca de tema: o estilo inteiro é trocado e as camadas voltam no "style.load".
   useEffect(() => {
@@ -607,7 +665,20 @@ export default function MapaVivo() {
     // Sem `isStyleLoaded()`: ele fica falso enquanto os tiles carregam e os dados se perderiam.
     // usarEstadoNoMapa ignora fontes que ainda não existem (troca de tema em andamento).
     if (map && mapaPronto) usarEstadoNoMapa(map, estado.current);
-  }, [vivo, linha, sentido, dadosLinha, pertoGeo, mapaPronto]);
+  }, [vivo, linha, sentido, dadosLinha, pertoGeo, mapaPronto, camadas, trilhos, bairroSel]);
+
+  // Traçado e estações do metrô, trem, VLT e barcas: só baixam depois do mapa pronto (~11 KB).
+  useEffect(() => {
+    if (!mapaPronto || trilhos) return;
+    let vivo = true;
+    fetch('/dados/vivo/trilhos.json')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => vivo && d && setTrilhos(d))
+      .catch(() => {});
+    return () => {
+      vivo = false;
+    };
+  }, [mapaPronto, trilhos]);
 
   // Ao carregar uma linha, enquadra o traçado (ou, sem traçado, os ônibus dela).
   useEffect(() => {
@@ -627,6 +698,32 @@ export default function MapaVivo() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dadosLinha, estadoLinha, mapaPronto, linha]);
 
+  const estacoesBusca = useMemo(() => (trilhos ? indexarEstacoes(trilhos) : []), [trilhos]);
+  const carregarBairros = useCallback(() => {
+    if (bairros) return;
+    setBairros([]); // marca "carregando" para não pedir de novo
+    fetch('/dados/mapa/bairros.json')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => d && setBairros(indexarBairros(d)))
+      .catch(() => setBairros(null));
+  }, [bairros]);
+  const escolherBairro = (b) => {
+    setBairroSel(b);
+    setTrilhoSel(null);
+    const map = mapaRef.current;
+    if (!map) return;
+    const pequena = telaPequena();
+    map.fitBounds([[b.caixa[0], b.caixa[1]], [b.caixa[2], b.caixa[3]]], {
+      padding: { top: 70, bottom: pequena ? Math.round(innerHeight * 0.45) : 50, left: pequena ? 30 : 420, right: 60 },
+      maxZoom: 15.5,
+      animate: !semMovimento(),
+    });
+  };
+  const escolherEstacao = (e) => {
+    setBairroSel(null);
+    setTrilhoSel({ modo: e.modo, nome: e.nome, estacao: true });
+    voarPara(e.centro[1], e.centro[0], 15);
+  };
   const voarPara = useCallback((lat, lon, zoom) => {
     const map = mapaRef.current;
     if (!map) return;
@@ -642,6 +739,13 @@ export default function MapaVivo() {
   // --- textos do cartão -------------------------------------------------------------------------
   const resumoLinha = linha && vivo ? contarDaLinha(vivo, linha) : null;
   const nomeLinha = dadosLinha?.nome ?? indice?.find(([c]) => c === linha)?.[1] ?? '';
+  const alertas = useMemo(() => {
+    if (!linha || !vivo || estadoLinha === 'carregando') return [];
+    const i = vivo.linhas.indexOf(linha);
+    const veiculos = vivo.v.filter((x) => x[0] === i).map((x) => ({ sentido: x[1], lat: x[2], lon: x[3] }));
+    const faixas = partidasPlanejadasAgora(dadosLinha?.cartao?.planejado, tipoDeDiaRio(agora), minutosRio(agora));
+    return alertasDaLinha({ veiculos, tracados: tracadosPreparados(dadosLinha), faixas });
+  }, [linha, vivo, dadosLinha, estadoLinha, agora]);
   const destinoDe = (id) => dadosLinha?.sentidos.find((s) => s.id === id)?.destino;
 
   useEffect(() => {
@@ -694,7 +798,44 @@ export default function MapaVivo() {
 
         <div className="mv-painel__corpo">
           <p className="visualmente-oculto" role="status" aria-live="polite">{anuncio}</p>
-          <Busca indice={indice} onEscolher={abrirLinha} />
+          <Busca
+            indice={indice}
+            bairros={bairros}
+            estacoes={estacoesBusca}
+            onEscolher={abrirLinha}
+            onBairro={escolherBairro}
+            onEstacao={escolherEstacao}
+            aoDigitar={carregarBairros}
+          />
+          <CamadasMapa
+            camadas={camadas}
+            onMudar={(id, ligada) => setCamadas((c) => ({ ...c, [id]: ligada }))}
+            contagem={vivo ? { ...contarPorModo(vivo) } : undefined}
+            tema={escuro ? 'escuro' : 'claro'}
+            selecionado={trilhoSel}
+            onFecharSelecionado={() => setTrilhoSel(null)}
+          />
+          {bairroSel && !linha && (
+            <div className="mv-trilho" role="status">
+              <div className="mv-trilho__topo">
+                <strong>{bairroSel.nome}</strong>
+                <button type="button" className="mv-fechar" onClick={() => setBairroSel(null)} aria-label="Tirar o contorno do bairro">
+                  <Icone icone={Cancel01Icon} />
+                </button>
+              </div>
+              <p>Bairro{bairroSel.regiao ? ` · ${bairroSel.regiao}` : ''}. O contorno é o limite oficial da Prefeitura.</p>
+              <button
+                type="button"
+                className="mv-botao"
+                onClick={() => {
+                  setOrigemInicial({ lat: bairroSel.centro[1], lon: bairroSel.centro[0], fonte: 'bairro', em: Date.now() });
+                  setPertoAberto(true);
+                }}
+              >
+                <Icone icone={Location01Icon} tamanho={16} /> Ônibus e pontos perto do centro do bairro
+              </button>
+            </div>
+          )}
 
           {erroVivo && (
             <p className="mv-aviso" role="alert">
@@ -750,6 +891,7 @@ export default function MapaVivo() {
                     escolhaRef={escolhaRef}
                     cliquePontoRef={cliquePontoRef}
                     aoAbrirLinha={abrirLinha}
+                    origemInicial={origemInicial}
                   />
                 </Suspense>
               ) : (
@@ -757,7 +899,19 @@ export default function MapaVivo() {
                   <Icone icone={Location01Icon} tamanho={16} /> Ônibus chegando perto de você
                 </button>
               )}
-              <p className="mv-nota">Busque uma linha ou toque num ônibus. Metrô, trem e barcas ainda não estão no mapa, e não há posição ao vivo aberta para eles.</p>
+              {vivo && (
+                <div className="mv-dados-bloco">
+                  <button type="button" className="mv-botao mv-botao--claro" aria-expanded={dadosAbertos} onClick={() => setDadosAbertos((d) => !d)}>
+                    {dadosAbertos ? 'Esconder os dados' : 'Ver dados'}
+                  </button>
+                  {dadosAbertos && (
+                    <Suspense fallback={<p className="mv-nota">Carregando…</p>}>
+                      <DadosAoVivo vivo={vivo} onAbrirLinha={abrirLinha} />
+                    </Suspense>
+                  )}
+                </div>
+              )}
+              <p className="mv-nota">Busque uma linha, um bairro ou uma estação, ou toque num ônibus. Metrô, trem e barcas aparecem só com o traçado e as estações: as concessionárias não abrem a posição ao vivo deles.</p>
             </div>
           )}
 
@@ -817,6 +971,20 @@ export default function MapaVivo() {
                 {resumoLinha?.total === 0 && vivo && !agoraApi && <p className="mv-nota">Nenhum ônibus desta linha no mapa agora.</p>}
                 <p className="mv-nota">GPS ligado não quer dizer que há passageiros.</p>
               </div>
+
+              {alertas.length > 0 && (
+                <ul className="mv-alertas" aria-label="Alertas desta linha">
+                  {alertas.map((a) => (
+                    <li key={a.id} className="mv-alerta">
+                      <Icone icone={Alert02Icon} />
+                      <span>
+                        <strong>{a.tipo === 'vao' ? 'Trecho sem ônibus' : 'Sem sinal'}</strong>
+                        {a.texto}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
 
               {veiculo && veiculo.linha === linha && (
                 <div className="mv-veiculo">

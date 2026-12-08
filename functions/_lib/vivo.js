@@ -16,6 +16,9 @@ export const FEEDS = {
   onibus: "https://dados.mobilidade.rio/gtfs/realtime/onibus/vehicle-positions",
   brt: "https://dados.mobilidade.rio/gtfs/realtime/brt/vehicle-positions",
 };
+// O VLT não está no GTFS-RT: vem da API Centralizada da Prefeitura (modo=vlt), a posição mais recente
+// de cada trem nos últimos minutos. O código da linha já vem pronto ("VLT-Linha 1").
+export const API_VLT = "https://its.mobilidade.rio/v1/geolocalizacao/veiculos";
 export const FONTE = "GPS da Prefeitura do Rio (GTFS-RT, dados.mobilidade.rio)";
 export const JANELA_SEGUNDOS = 5 * 60; // sinal mais velho que isso não aparece no mapa
 const TOLERANCIA_FUTURO_S = 2 * 60; // relógio de equipamento adiantado
@@ -70,6 +73,7 @@ export function montarRetrato({ feeds, rotas, agoraMs }) {
   const agoraS = Math.floor(agoraMs / 1000);
   const indices = new Map();
   const linhas = [];
+  const modos = []; // 'onibus' | 'brt' | 'vlt', na mesma ordem de `linhas`
   const v = [];
   let semCorrespondencia = 0;
   let velhos = 0;
@@ -91,7 +95,7 @@ export function montarRetrato({ feeds, rotas, agoraMs }) {
         velhos += 1;
         continue;
       }
-      const codigo = rotas[x.rota];
+      const codigo = x.codigo || rotas[x.rota];
       if (!codigo) {
         semCorrespondencia += 1;
         continue;
@@ -101,6 +105,7 @@ export function montarRetrato({ feeds, rotas, agoraMs }) {
         i = linhas.length;
         indices.set(codigo, i);
         linhas.push(codigo);
+        modos.push(nome);
       }
       v.push([
         i,
@@ -120,6 +125,7 @@ export function montarRetrato({ feeds, rotas, agoraMs }) {
     feeds: resumo,
     colunas: COLUNAS,
     linhas,
+    modos,
     total: v.length,
     sem_correspondencia: semCorrespondencia,
     sinais_antigos_ou_invalidos: velhos,
@@ -127,10 +133,63 @@ export function montarRetrato({ feeds, rotas, agoraMs }) {
   };
 }
 
+/** Posições do VLT no minuto `minuto` (ISO, UTC), já no formato dos veículos dos outros feeds. */
+async function buscarVlt(buscar, agoraMs) {
+  const minutos = [agoraMs - 60_000, agoraMs].map((ms) =>
+    new Date(Math.floor(ms / 60_000) * 60_000).toISOString().replace(".000Z", "Z"),
+  );
+  const respostas = await Promise.allSettled(
+    minutos.map(async (minuto) => {
+      const url = new URL(API_VLT);
+      url.searchParams.set("modo", "vlt");
+      url.searchParams.set("minuto_utc", minuto);
+      url.searchParams.set("limit", "2000");
+      const controle = new AbortController();
+      const relogio = setTimeout(() => controle.abort(), TEMPO_LIMITE_MS);
+      try {
+        const r = await buscar(url.toString(), {
+          signal: controle.signal,
+          headers: { Accept: "application/json" },
+        });
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        const dados = await r.json();
+        if (!dados || !Array.isArray(dados.data)) throw new Error("resposta fora do formato");
+        return dados.data;
+      } finally {
+        clearTimeout(relogio);
+      }
+    }),
+  );
+  const boas = respostas.filter((r) => r.status === "fulfilled");
+  if (!boas.length) throw new Error("API Centralizada fora do ar");
+  const ultimos = new Map();
+  for (const { value } of boas) {
+    for (const p of value) {
+      const ms = Date.parse(p?.datetime ?? "");
+      if (!Number.isFinite(ms) || !p.id_veiculo || !p.servico) continue;
+      const anterior = ultimos.get(p.id_veiculo);
+      if (!anterior || ms > anterior.ms) ultimos.set(p.id_veiculo, { ms, p });
+    }
+  }
+  const veiculos = [...ultimos.values()].map(({ ms, p }) => ({
+    ts: Math.floor(ms / 1000),
+    lat: Number(p.latitude),
+    lon: Number(p.longitude),
+    rumo: Number.isFinite(Number(p.direcao)) && p.direcao !== null ? Number(p.direcao) : 0,
+    sentido: p.sentido === "ida" ? 0 : p.sentido === "volta" ? 1 : -1,
+    codigo: String(p.servico),
+    ordem: String(p.id_veiculo),
+  }));
+  const timestamp = veiculos.reduce((m, v) => Math.max(m, v.ts), 0);
+  return { timestamp, veiculos };
+}
+
 /** Busca os feeds em paralelo. Basta um responder; só quando todos falham a resposta é erro. */
 export async function consultarVivo({ rotas, agoraMs, buscar }) {
-  const nomes = Object.keys(FEEDS);
-  const tentativas = await Promise.allSettled(nomes.map((n) => buscarFeed(buscar, FEEDS[n])));
+  const nomes = [...Object.keys(FEEDS), "vlt"];
+  const tentativas = await Promise.allSettled(
+    nomes.map((n) => (n === "vlt" ? buscarVlt(buscar, agoraMs) : buscarFeed(buscar, FEEDS[n]))),
+  );
   const feeds = {};
   const falhas = [];
   tentativas.forEach((t, i) => {

@@ -73,6 +73,13 @@ function buscaFalsa(porUrl) {
   const pedidas = [];
   const buscar = async (url) => {
     pedidas.push(url);
+    // O VLT (API Centralizada) responde vazio, salvo se o teste der `vlt` (JSON) ou `vlt: false`.
+    if (url.startsWith("https://its.mobilidade.rio/")) {
+      if (porUrl.vlt === false || Object.keys(porUrl).length === 0) {
+        return new Response("erro", { status: 500 });
+      }
+      return new Response(porUrl.vlt ?? JSON.stringify({ data: [] }), { status: 200 });
+    }
     const corpo = porUrl[url];
     if (!corpo) return new Response("erro", { status: 500 });
     return new Response(corpo, { status: 200 });
@@ -204,11 +211,11 @@ test("responderVivo guarda no cache e a segunda chamada não vai à Prefeitura",
   assert.equal(primeira.status, 200);
   assert.equal(primeira.headers.get("Cache-Control"), "public, max-age=10");
   assert.equal((await primeira.json()).total, 1);
-  assert.equal(pedidas.length, 2);
+  assert.equal(pedidas.length, 4); // 2 feeds GTFS-RT + 2 minutos do VLT
 
   const segunda = await responderVivo(opcoes);
   assert.equal(segunda.status, 200);
-  assert.equal(pedidas.length, 2); // nenhuma chamada nova
+  assert.equal(pedidas.length, 4); // nenhuma chamada nova
   assert.equal(segunda.headers.get("Cache-Control"), "public, max-age=10"); // validade curta no navegador
   assert.equal((await segunda.json()).total, 1);
   // No cache, a resposta guarda o tempo cheio (30 s).
@@ -299,4 +306,43 @@ test("com a Prefeitura fora do ar, serve o último retrato bom; sem ele, dá 502
   assert.equal(com.status, 200);
   assert.equal(com.corpo.total, 100);
   assert.equal(com.corpo.oscilou, true);
+});
+
+test("o VLT entra no retrato com a linha, o sentido e o número do trem, sem duplicar", async () => {
+  const dt = (s) => new Date(AGORA - s * 1000).toISOString();
+  const trem = (id, servico, sentido, s, lat) => ({
+    id_veiculo: id, servico, sentido, latitude: lat, longitude: -43.2, datetime: dt(s), direcao: null,
+    id_equipamento: "EQUIP-SECRETO",
+  });
+  const { buscar } = buscaFalsa({
+    [URL_ONIBUS]: feed([]),
+    [URL_BRT]: feed([]),
+    vlt: JSON.stringify({
+      data: [
+        trem("114", "VLT-Linha 1", "ida", 50, -22.89),
+        trem("114", "VLT-Linha 1", "ida", 10, -22.9),
+        trem("130", "VLT-Linha 3", "volta", 20, -22.8),
+      ],
+    }),
+  });
+  const { corpo } = await consultarVivo({ rotas: ROTAS, agoraMs: AGORA, buscar });
+  assert.equal(corpo.total, 2);
+  assert.deepEqual(corpo.linhas.sort(), ["VLT-Linha 1", "VLT-Linha 3"]);
+  const linha1 = corpo.v.find((v) => corpo.linhas[v[0]] === "VLT-Linha 1");
+  assert.equal(linha1[1], 0);
+  assert.equal(linha1[2], -22.9); // a leitura mais nova
+  assert.equal(linha1[6], "114");
+  assert.ok(!JSON.stringify(corpo).includes("EQUIP-SECRETO"));
+  assert.equal(corpo.feeds.vlt.veiculos, 2);
+});
+
+test("VLT fora do ar não derruba o mapa e é avisado", async () => {
+  const { buscar } = buscaFalsa({
+    [URL_ONIBUS]: feed([veiculo({ rota: "O0636AAA0A", sentido: 0, lat: -22.9, lon: -43.2 })]),
+    [URL_BRT]: feed([]),
+    vlt: false,
+  });
+  const { status, corpo } = await consultarVivo({ rotas: ROTAS, agoraMs: AGORA, buscar });
+  assert.equal(status, 200);
+  assert.deepEqual(corpo.feeds_fora_do_ar, ["vlt"]);
 });

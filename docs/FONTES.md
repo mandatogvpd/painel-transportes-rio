@@ -240,16 +240,28 @@ divisão dos serviços compartilhados.
 - O acesso público a cada tabela é confirmado pelo fluxo **Testar acesso**. Registre aqui se
   alguma não abrir.
 
-### GTFS no BigQuery x ZIP da SMTR (verificação pendente, 08/12/2026)
+### GTFS no BigQuery x ZIP da SMTR (verificado em 08/12/2026)
 
-Não foi possível comparar: neste computador não há projeto do Google Cloud configurado para cobrar
-consultas (`GCP_PROJECT` vazio, `gcloud` sem conta). Para conferir, com a conta do gabinete:
+O acesso ao BigQuery funciona neste computador (credencial do `gcloud` e `GCP_PROJECT=painel-transporte-rio`).
+Resultado: o `rj-smtr.gtfs.feed_info` tem versões até `feed_start_date = 2026-12-05` (`feed_version`
+2026-12-07 15:55); o ZIP público traz `feed_start_date` 2024-01-01 (cadastro bem mais velho). Usando o BigQuery,
+as linhas do painel **sem traçado caíram de 29 para 5** (901, 915, SN805, SP324, SVB901) e 527 linhas ganharam
+traçado.
 
-```sql
--- custo baixo: lê só a tabela de metadados do feed
-SELECT MAX(feed_start_date) AS mais_recente, MAX(feed_end_date) AS fim
-FROM `rj-smtr.gtfs.feed_info`;
-```
+`painel preparar-mapa` agora escolhe sozinho (`mapa.escolher_gtfs`): se `GCP_PROJECT` está definido e o
+`feed_start_date` mais novo do BigQuery é maior que o do ZIP, monta um GTFS a partir de `routes`, `trips`,
+`shapes`, `stops`, `stop_times` e `feed_info`, **sempre com `WHERE feed_start_date = @feed`** (coluna de partição;
+~140 MB lidos por geração, dentro do limite de custo do `ClienteBigQuery`). Se falhar ou não houver credencial,
+mantém o ZIP e diz o motivo no registro. `--so-zip` força o ZIP.
 
-Compare com o `Last-Modified` do ZIP (`dados.mobilidade.rio/gtfs/schedule`, junho/2026). Se o BigQuery for
-mais novo, o `painel preparar-mapa` passa a ler dele, sempre filtrando por `feed_start_date`.
+**Atenção:** o build da publicação (Cloudflare) não tem credencial do Google, então lá o mapa continua usando o
+ZIP. Para publicar o traçado do BigQuery é preciso que o robô (que tem a federação de identidade) gere os
+arquivos do mapa e os entregue ao build; decisão pendente do gabinete.
+
+### Histórico de GPS no BigQuery (verificado em 08/12/2026)
+
+`rj-smtr.monitoramento.gps_15_minutos_*` está **parado** (SPPO até 08/2026, Conecta até 04/2026, Cittati até
+03/2026): não serve. As tabelas vivas são `gps_onibus_conecta`, `gps_onibus_zirix`,
+`gps_v2_onibus_conecta_sistema_rio` e `gps_v2_onibus_maxtrack` (partição `data`; ~0,5 GB por dia). Elas trazem
+`id_veiculo` (identifica o veículo: nunca sair do robô), `status` e posição. Não foi criada fonte nova: ver
+`docs/METODOLOGIA-MAPA.md` (alerta "frota abaixo do normal") para o motivo.

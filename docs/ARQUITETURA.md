@@ -185,3 +185,17 @@ feeds GTFS-RT ──► /api/vivo (função, cache de 30 s) ──► retrato co
   série histórica, fichas por linha e por bairro.
 - **Fase 3:** Sistema Rio (IDT, quando publicado), avaliação de GPS em tempo quase real,
   domínio próprio.
+
+## Mapa ao vivo: camadas, trilhos, busca local, movimento e alertas (sprint 3)
+
+- `/api/vivo` junta ônibus e BRT (GTFS-RT) e o **VLT** (API Centralizada, `modo=vlt`, posição mais recente de cada
+  trem em 2 minutos). Resposta traz `modos` (`onibus`/`brt`/`vlt`, paralelo a `linhas`). Se o VLT cair, vai em
+  `feeds_fora_do_ar` e o resto segue.
+- `site/scripts/gerar-trilhos.mjs` (no `construir-site.sh`) gera `dados/vivo/trilhos.json` (traçado e estações de
+  metrô, trem, VLT e barcas, camadas `pgeo3`; ~11 KB gzip) fora do Git; falha de rede não derruba o build.
+- `src/lib/mapa-camadas.js`: camadas, cores por modo, avisos "sem GPS ao vivo", busca local (linhas, bairros de
+  `dados/mapa/bairros.json`, estações). O arquivo de bairros só baixa quando a pessoa digita.
+- `src/lib/mapa-movimento.js` + `ilhas/useMovimentoSuave.js`: movimento entre duas leituras pelo traçado.
+- `src/lib/mapa-alertas.js` + `ilhas/DadosAoVivo.jsx` (carregado sob demanda): alertas, "Ver dados", "Baixar CSV".
+- Regras de cada alerta: `docs/METODOLOGIA-MAPA.md`.
+

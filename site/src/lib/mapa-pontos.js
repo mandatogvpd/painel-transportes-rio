@@ -137,6 +137,25 @@ export function posicaoDoVeiculo(t, lat, lon, alongAlvo) {
 }
 
 /**
+ * Posições (metros desde o início) em que um veículo pode estar no traçado: as do trecho mais
+ * perto dele e as de trechos quase tão perto (linha que passa duas vezes pelo mesmo lugar).
+ * Vazio se ele está longe do traçado.
+ */
+export function posicoesPossiveis(t, lat, lon) {
+  const x = lon * t.kx;
+  const y = lat * t.ky;
+  const todos = [];
+  let minimo = Infinity;
+  for (let i = 0; i < t.pts.length - 1; i++) {
+    const r = projetarNoSegmento(t, i, x, y);
+    todos.push(r);
+    if (r.dist < minimo) minimo = r.dist;
+  }
+  if (minimo > FORA_DO_TRACADO_M) return [];
+  return todos.filter((r) => r.dist <= minimo + FOLGA_AMBIGUIDADE_M).map((r) => r.along);
+}
+
+/**
  * Veículos de um sentido que ainda vão passar por um ponto, do mais perto ao mais longe.
  * `veiculos`: [{lat, lon, idade, ordem}]. `alongPontos`: posição de cada ponto da sequência.
  * `indiceAlvo`: posição do ponto na sequência (0 = primeiro). Devolve
