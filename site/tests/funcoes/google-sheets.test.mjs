@@ -120,3 +120,40 @@ test("/api/contato com Turnstile e planilha: sem token válido nada é gravado; 
   assert.equal(aceito.status, 200);
   assert.ok(g.chamadas.some((x) => x.url.includes(":append")));
 });
+
+test("limite por IP: 8 tentativas por hora, depois 429; outro IP e a hora seguinte liberam", async () => {
+  const { contarTentativa, MAXIMO_POR_JANELA, JANELA_SEGUNDOS } = await import("../../../functions/_lib/limite.js");
+  const mapa = new Map();
+  const cache = {
+    match: async (r) => (mapa.has(r.url) ? new Response(mapa.get(r.url)) : undefined),
+    put: async (r, resp) => void mapa.set(r.url, await resp.text()),
+  };
+  const t0 = Date.parse("2026-12-08T12:00:00Z");
+  for (let i = 0; i < MAXIMO_POR_JANELA; i++) assert.equal((await contarTentativa("1.2.3.4", { cache, agoraMs: t0 + i * 1000 })).liberado, true);
+  const bloqueado = await contarTentativa("1.2.3.4", { cache, agoraMs: t0 + 60_000 });
+  assert.equal(bloqueado.liberado, false);
+  assert.ok(bloqueado.esperar > 3000 && bloqueado.esperar <= JANELA_SEGUNDOS);
+  assert.equal((await contarTentativa("5.6.7.8", { cache, agoraMs: t0 + 60_000 })).liberado, true);
+  assert.equal((await contarTentativa("1.2.3.4", { cache, agoraMs: t0 + (JANELA_SEGUNDOS + 1) * 1000 })).liberado, true);
+  assert.ok([...mapa.keys()].every((k) => !k.includes("1.2.3.4"))); // o IP não é guardado
+  assert.equal((await contarTentativa(null, { cache })).liberado, true);
+});
+
+test("/api/contato devolve 429 com Retry-After quando o IP estourou o limite", async () => {
+  const { MAXIMO_POR_JANELA } = await import("../../../functions/_lib/limite.js");
+  const mapa = new Map();
+  const cache = {
+    match: async (r) => (mapa.has(r.url) ? new Response(mapa.get(r.url)) : undefined),
+    put: async (r, resp) => void mapa.set(r.url, await resp.text()),
+  };
+  const pedido = () =>
+    new Request("https://exemplo.test/api/contato", {
+      method: "POST",
+      headers: { Origin: "https://exemplo.test", "CF-Connecting-IP": "9.9.9.9" },
+      body: "{}",
+    });
+  for (let i = 0; i < MAXIMO_POR_JANELA; i++) assert.equal((await receberContato({ request: pedido(), env: {}, cache })).status, 400);
+  const r = await receberContato({ request: pedido(), env: {}, cache });
+  assert.equal(r.status, 429);
+  assert.ok(Number(r.headers.get("Retry-After")) > 0);
+});

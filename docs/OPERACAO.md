@@ -557,7 +557,9 @@ rodapé.
   revisão da assessoria jurídica (texto de autorização e política de privacidade).
   **Proteção contra robô:** só aceita envio do próprio site (Origin), corpo de até 6 KB, campo-armadilha
   escondido, tempo mínimo de 0,8 s entre mostrar o formulário e enviar, e o mesmo telefone não entra duas
-  vezes. Para ataque em volume, ligar no painel da Cloudflare uma regra de limite de taxa (WAF) em `/api/contato`.
+  vezes. Limite por IP no código (`functions/_lib/limite.js`): 8 tentativas por hora, depois 429 com `Retry-After`; usa o Cache API
+  da Cloudflare (grátis, sem configurar), guarda só o hash do IP e não é global nem exato (vale por data center).
+  No plano gratuito não há regra de limite de taxa útil no WAF; em plano pago, somar uma regra em `/api/contato`.
   **Destinos** (vale qualquer combinação; basta um funcionar). Sem nenhum ligado, a função responde 503 e a
   tela avisa que não conseguiu guardar:
   1. *Banco D1* (fonte principal): `npx wrangler d1 create painel-contatos`; no Pages, em Configurações →

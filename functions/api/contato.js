@@ -3,6 +3,7 @@
 // só captação, sem envio de e-mails. Decisão de 04/12/2026: nome e telefone (WhatsApp) obrigatórios, e-mail
 // opcional, e o cadastro guarda também a data e hora, de onde veio e, quando há, a linha que a pessoa via.
 // - Só aceita envio do próprio site (cabeçalho Origin igual ao endereço da página).
+// - Limite de 8 tentativas por IP por hora (functions/_lib/limite.js; o plano gratuito da Cloudflare não tem WAF útil).
 // - Exige o consentimento marcado; guarda a versão do texto mostrado (LGPD).
 // - Proteção simples contra robô: campo-armadilha, tempo mínimo de preenchimento e corpo pequeno.
 // - Destinos (os dois podem estar ligados ao mesmo tempo; basta um funcionar para o envio dar certo):
@@ -18,6 +19,7 @@
 //   recebendo. Como ligar: docs/OPERACAO.md, "Captação de contatos".
 import { ORIGENS, VERSAO_CONSENTIMENTO, lerCadastro, lerLinha } from "../../site/src/lib/contato.js";
 import { gravarNaPlanilha } from "../_lib/google-sheets.js";
+import { contarTentativa } from "../_lib/limite.js";
 import { conferirTurnstile } from "../_lib/turnstile.js";
 
 const CABECALHOS = { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" };
@@ -63,9 +65,17 @@ async function enviarParaPlanilha(env, c, buscar) {
   if (!resposta?.ok) throw new Error("planilha recusou");
 }
 
-export async function receberContato({ request, env, agora = new Date(), buscar = fetch }) {
+export async function receberContato({ request, env, agora = new Date(), buscar = fetch, cache }) {
   const origem = request.headers.get("Origin");
   if (!origem || new URL(origem).host !== new URL(request.url).host) return responder({ erro: "origem" }, 403);
+
+  // Limite por IP (8 tentativas por hora); o IP só vira hash, nunca é guardado.
+  const limite = await contarTentativa(request.headers.get("CF-Connecting-IP"), cache ? { cache } : {});
+  if (!limite.liberado)
+    return new Response(JSON.stringify({ erro: "muitas" }), {
+      status: 429,
+      headers: { ...CABECALHOS, "Retry-After": String(limite.esperar) },
+    });
 
   const texto = await request.text();
   if (texto.length > LIMITE_CORPO) return responder({ erro: "grande" }, 413);
