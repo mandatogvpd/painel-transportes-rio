@@ -7,15 +7,21 @@
 // - Proteção simples contra robô: campo-armadilha, tempo mínimo de preenchimento e corpo pequeno.
 // - Destinos (os dois podem estar ligados ao mesmo tempo; basta um funcionar para o envio dar certo):
 //     1. banco D1, variável CONTATOS do Pages (fonte principal, sem duplicar o mesmo telefone);
-//     2. planilha do Google Sheets, por um Google Apps Script (variáveis SHEETS_URL e SHEETS_SEGREDO do
+//     2a. planilha do Google Sheets pela API, com conta de serviço (GOOGLE_SA_EMAIL, GOOGLE_SA_CHAVE e SHEETS_ID,
+//         todas secretas; functions/_lib/google-sheets.js). É o caminho recomendado;
+//     2b. (alternativa antiga) planilha do Google Sheets, por um Google Apps Script (variáveis SHEETS_URL e SHEETS_SEGREDO do
 //        Pages; script em infra/google-sheets-leads.gs). A chave nunca chega ao navegador.
+// - Captcha Cloudflare Turnstile: se a variável secreta TURNSTILE_SECRET existir, o token do formulário é
+//   conferido aqui no servidor (functions/_lib/turnstile.js); sem o token válido, nada é guardado.
 // - Os dados NUNCA vão para o Git, para o robô nem para os artefatos do GitHub.
 // - Sem nenhum destino ligado, responde 503 e nada é guardado: o formulário mostra que ainda não está
 //   recebendo. Como ligar: docs/OPERACAO.md, "Captação de contatos".
 import { ORIGENS, VERSAO_CONSENTIMENTO, lerCadastro, lerLinha } from "../../site/src/lib/contato.js";
+import { gravarNaPlanilha } from "../_lib/google-sheets.js";
+import { conferirTurnstile } from "../_lib/turnstile.js";
 
 const CABECALHOS = { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" };
-const LIMITE_CORPO = 2048;
+const LIMITE_CORPO = 6144; // o token do Turnstile sozinho pode passar de 2 KB
 /** Quem preenche e envia em menos que isto (milissegundos) é robô: finge que deu certo e não guarda. */
 const TEMPO_MINIMO_MS = 800;
 const PRAZO_PLANILHA_MS = 8000;
@@ -75,6 +81,19 @@ export async function receberContato({ request, env, agora = new Date(), buscar 
   if (corpo.site) return responder({ ok: true });
   if (typeof corpo.tempoMs === "number" && corpo.tempoMs < TEMPO_MINIMO_MS) return responder({ ok: true });
 
+  if (env?.TURNSTILE_SECRET) {
+    const humano = await conferirTurnstile(
+      {
+        segredo: env.TURNSTILE_SECRET,
+        token: corpo.turnstile,
+        ip: request.headers.get("CF-Connecting-IP"),
+        host: new URL(request.url).hostname,
+      },
+      buscar,
+    );
+    if (!humano) return responder({ erro: "captcha" }, 403);
+  }
+
   if (corpo.consentimento !== true) return responder({ erro: "consentimento" }, 400);
   const cadastro = lerCadastro(corpo);
   if (!cadastro.ok) return responder({ erro: "campo", campo: cadastro.campo }, 400);
@@ -93,6 +112,8 @@ export async function receberContato({ request, env, agora = new Date(), buscar 
 
   const destinos = [];
   if (env?.CONTATOS) destinos.push(guardarNoBanco(env.CONTATOS, c));
+  if (env?.GOOGLE_SA_EMAIL && env?.GOOGLE_SA_CHAVE && env?.SHEETS_ID)
+    destinos.push(gravarNaPlanilha(env, c, buscar));
   if (env?.SHEETS_URL && env?.SHEETS_SEGREDO) destinos.push(enviarParaPlanilha(env, c, buscar));
   if (destinos.length === 0) return responder({ erro: "indisponivel" }, 503);
 

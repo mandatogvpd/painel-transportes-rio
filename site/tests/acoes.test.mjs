@@ -233,7 +233,7 @@ test("/api/contato: recusa sem consentimento, sem nome, sem telefone, e-mail rui
   assert.equal((await resposta(pedido(BOM, { origem: "https://outro.test" }))).status, 403);
   assert.equal((await resposta(pedido(BOM, { origem: null }))).status, 403);
   assert.equal((await resposta(pedido("não é json"))).status, 400);
-  assert.equal((await resposta(pedido({ ...BOM, extra: "x".repeat(3000) }))).status, 413);
+  assert.equal((await resposta(pedido({ ...BOM, extra: "x".repeat(7000) }))).status, 413);
   assert.equal(env.CONTATOS.guardados.length, 0);
 });
 

@@ -18,6 +18,8 @@ interface Props {
   /** Código da linha que a pessoa está vendo (só na página da linha); vai junto com o cadastro. */
   linha?: string;
 }
+// Chave PÚBLICA do Turnstile (não é segredo). Sem ela, o formulário funciona sem captcha.
+const chaveTurnstile = import.meta.env.PUBLIC_TURNSTILE_SITEKEY;
 const { origem, variante = "janela", dispensavel = false, linha } = Astro.props;
 ---
 
@@ -77,6 +79,7 @@ const { origem, variante = "janela", dispensavel = false, linha } = Astro.props;
         novos levantamentos de dados, conforme a LGPD.
       </span>
     </label>
+    {chaveTurnstile && <div class="cf-turnstile" data-sitekey={chaveTurnstile} data-appearance="interaction-only" />}
     <p class="contato__erro" role="alert" data-erro hidden></p>
     <div class="contato__acoes">
       <button type="submit" class="botao acoes__botao" data-enviar>Acompanhar</button>

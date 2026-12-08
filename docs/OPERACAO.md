@@ -555,7 +555,7 @@ rodapé.
   momento (só na página da linha; vazio na inicial) e a versão do texto de autorização
   (`2026-12-04-painel-rascunho-5`). Isso muda a decisão anterior de não guardar a linha: precisa da
   revisão da assessoria jurídica (texto de autorização e política de privacidade).
-  **Proteção contra robô:** só aceita envio do próprio site (Origin), corpo de até 2 KB, campo-armadilha
+  **Proteção contra robô:** só aceita envio do próprio site (Origin), corpo de até 6 KB, campo-armadilha
   escondido, tempo mínimo de 0,8 s entre mostrar o formulário e enviar, e o mesmo telefone não entra duas
   vezes. Para ataque em volume, ligar no painel da Cloudflare uma regra de limite de taxa (WAF) em `/api/contato`.
   **Destinos** (vale qualquer combinação; basta um funcionar). Sem nenhum ligado, a função responde 503 e a
@@ -564,13 +564,27 @@ rodapé.
      Funções → Vínculos do D1, a variável `CONTATOS` apontando para ele; aplicar
      `npx wrangler d1 execute painel-contatos --remote --file infra/contatos.sql` (cria a tabela `leads`; a
      antiga `contatos` não é apagada, e o final do arquivo traz o comando para copiar os cadastros antigos).
-  2. *Planilha do Google Sheets* (para a equipe ver e filtrar): criar uma planilha **privada**, colar
-     `infra/google-sheets-leads.gs` em Extensões → Apps Script, definir a propriedade `SEGREDO` (texto
-     longo e aleatório), implantar como "App da Web" (executar como você, acesso "Qualquer pessoa") e, no
-     Pages, criar as variáveis **secretas** `SHEETS_URL` (endereço `/exec`) e `SHEETS_SEGREDO` (o mesmo
-     texto). A chave nunca chega ao navegador: quem chama o script é a função do Pages. O script cria a aba
-     "Leads" com as colunas Data e hora (Brasília), Nome, Telefone, E-mail, Origem, Linha pesquisada e
-     Versão do consentimento, grava tudo como texto (nada vira fórmula) e ignora telefone repetido.
+  2. *Planilha do Google Sheets pela API, com conta de serviço* (recomendado; para a equipe ver e filtrar;
+     código em `functions/_lib/google-sheets.js`). Passo a passo, feito uma vez por quem administra o Google Cloud:
+     1. No Google Cloud, ativar a **Google Sheets API** e criar uma **conta de serviço** (IAM → Contas de serviço).
+        Em Chaves, criar uma chave JSON. Esse arquivo é uma senha: **nunca** vai para o Git, e-mail ou chat.
+     2. Criar uma planilha nova, **privada**, com uma aba chamada exatamente `Leads`. Compartilhar como
+        **Editor** só com o e-mail da conta de serviço (termina em `.iam.gserviceaccount.com`) e com a equipe
+        que precisa ver os contatos. Nada de "qualquer pessoa com o link".
+     3. No Pages (Configurações → Variáveis e segredos), criar três variáveis do tipo **Secreto**:
+        `GOOGLE_SA_EMAIL` (campo `client_email` do JSON), `GOOGLE_SA_CHAVE` (campo `private_key`, inteiro, com
+        `-----BEGIN…`) e `SHEETS_ID` (trecho do endereço da planilha entre `/d/` e `/edit`). Depois apagar o JSON
+        do computador.
+     A função cria o cabeçalho (Data e hora em Brasília, Nome, Telefone, E-mail, Origem, Linha pesquisada,
+     Versão do consentimento) na primeira gravação, grava tudo como texto (`RAW`: nada vira fórmula) e ignora
+     telefone repetido. Trocar a chave: criar outra no Google Cloud, atualizar `GOOGLE_SA_CHAVE` e apagar a antiga.
+  3. *(Alternativa antiga)* Google Apps Script: `infra/google-sheets-leads.gs`, variáveis `SHEETS_URL` e
+     `SHEETS_SEGREDO`. Continua funcionando, mas o caminho 2 é mais seguro (sem URL pública de gravação).
+  **Captcha (Cloudflare Turnstile, gratuito):** no painel da Cloudflare, Turnstile → adicionar site (modo
+  "Gerenciado", domínio `mapatransportes.com`). A **chave do site** (pública) entra como variável de build
+  `PUBLIC_TURNSTILE_SITEKEY` (variável do GitHub Actions/Pages usada no build; o formulário só mostra o widget,
+  invisível na maioria dos casos, se ela existir). A **chave secreta** entra no Pages como segredo
+  `TURNSTILE_SECRET`: com ela, a função recusa (403) qualquer envio sem token válido. Ligue as duas juntas.
   Os cadastros **nunca** vão para o Git, o robô ou os artefatos do GitHub (nem a URL e o segredo da planilha).
   O texto de autorização precisa da revisão da assessoria jurídica antes de publicar.
 - **Relatório executivo, diagramação (04/12/2026):** a margem lateral da folha caiu de 20 mm para 14 mm (texto de

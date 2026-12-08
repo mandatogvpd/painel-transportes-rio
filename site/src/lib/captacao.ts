@@ -45,6 +45,15 @@ export function ligarCaptacao(caixa: HTMLElement, { aoDispensar, aoEnviar }: Opc
     }
   };
 
+  // Captcha Turnstile (só se o site foi construído com PUBLIC_TURNSTILE_SITEKEY): carrega o script uma vez.
+  if (form.querySelector(".cf-turnstile") && !document.querySelector("script[data-turnstile]")) {
+    const script = document.createElement("script");
+    script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js";
+    script.async = true;
+    script.dataset.turnstile = "";
+    document.head.append(script);
+  }
+
   // Máscara: (21) 99999-9999 enquanto digita ou cola (com +55, espaços e traços).
   campo("telefone").addEventListener("input", (e) => {
     const i = e.target as HTMLInputElement;
@@ -85,6 +94,7 @@ export function ligarCaptacao(caixa: HTMLElement, { aoDispensar, aoEnviar }: Opc
           consentimento: true,
           origem: form.dataset.origem ?? "card_acompanhe",
           linha: form.dataset.linha ?? null,
+          turnstile: campos.get("cf-turnstile-response"),
           tempoMs: Math.round(performance.now() - apareceuEm),
         }),
       });
@@ -94,6 +104,7 @@ export function ligarCaptacao(caixa: HTMLElement, { aoDispensar, aoEnviar }: Opc
       aoEnviar?.();
     } catch {
       mostrarErro("Não conseguimos guardar o seu cadastro agora. Tente de novo mais tarde.");
+      (window as unknown as { turnstile?: { reset: () => void } }).turnstile?.reset(); // o token vale uma vez só
       enviar.disabled = false;
       enviar.textContent = ROTULO;
     }
