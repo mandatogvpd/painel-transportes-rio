@@ -297,6 +297,20 @@ def cmd_preparar_mapa(args: argparse.Namespace) -> int:
     destino = Path(args.destino) if args.destino else config.SITE_DADOS / "vivo"
     try:
         gtfs = Path(args.gtfs) if args.gtfs else mapa.baixar_gtfs()
+        if not args.so_zip:
+            cliente = None
+            if config.PROJETO_GCP:
+                try:
+                    from painel.bigquery import ClienteBigQuery
+
+                    cliente = ClienteBigQuery()
+                except Exception as erro:  # noqa: BLE001 - sem credencial: segue com o ZIP
+                    print(f"AVISO: BigQuery indisponível ({erro})")
+            gtfs, fonte = mapa.escolher_gtfs(gtfs, cliente)
+            print(
+                f"GTFS: {fonte['fonte']} (ZIP {fonte['zip_inicio']}; "
+                f"BigQuery {fonte.get('bigquery_inicio')}) - {fonte['motivo']}"
+            )
         indice = config.SITE_DADOS / "landing" / "indice.json"
         codigos = None
         if indice.exists():
@@ -393,6 +407,7 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("preparar-mapa", help="gera traçados e pontos do mapa ao vivo (GTFS)")
     p.add_argument("--gtfs", help="ZIP do GTFS já baixado (padrão: baixa o da SMTR)")
     p.add_argument("--destino", help="pasta de saída (padrão: site/public/dados/vivo)")
+    p.add_argument("--so-zip", action="store_true", help="não consulta o BigQuery")
     p.add_argument("--obrigatorio", action="store_true", help="falha se não gerar")
     p.set_defaults(func=cmd_preparar_mapa)
 

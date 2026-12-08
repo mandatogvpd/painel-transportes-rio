@@ -72,6 +72,93 @@ def baixar_gtfs(destino: Path = CACHE_GTFS) -> Path:
     return destino
 
 
+# --- GTFS pelo BigQuery (rj-smtr.gtfs.*) ---------------------------------------------------------
+CACHE_GTFS_BQ = config.RAIZ / ".cache" / "gtfs-bigquery.zip"
+
+# Cada consulta lê UMA versão do feed: o filtro por `feed_start_date` (coluna de partição) é
+# obrigatório e mantém a leitura em poucas dezenas de MB.
+_SQL_GTFS = {
+    "feed_info.txt": "SELECT @feed AS feed_start_date, CAST(NULL AS STRING) AS feed_end_date, "
+    "MAX(feed_version) AS feed_version FROM `rj-smtr.gtfs.feed_info` "
+    "WHERE feed_start_date = @feed",
+    "routes.txt": "SELECT route_id, route_short_name, route_long_name "
+    "FROM `rj-smtr.gtfs.routes` WHERE feed_start_date = @feed",
+    "trips.txt": "SELECT trip_id, route_id, trip_headsign, direction_id, shape_id "
+    "FROM `rj-smtr.gtfs.trips` WHERE feed_start_date = @feed",
+    "shapes.txt": "SELECT shape_id, shape_pt_sequence, shape_pt_lat, shape_pt_lon "
+    "FROM `rj-smtr.gtfs.shapes` WHERE feed_start_date = @feed",
+    "stops.txt": "SELECT stop_id, stop_name, stop_lat, stop_lon "
+    "FROM `rj-smtr.gtfs.stops` WHERE feed_start_date = @feed",
+    "stop_times.txt": "SELECT trip_id, stop_sequence, stop_id "
+    "FROM `rj-smtr.gtfs.stop_times` WHERE feed_start_date = @feed",
+}
+
+
+def ultima_versao_bigquery(cliente) -> str | None:
+    """Data (AAAA-MM-DD) do `feed_start_date` mais novo no BigQuery, ou None se não houver."""
+    tabela = cliente.consultar(
+        "SELECT MAX(feed_start_date) AS inicio FROM `rj-smtr.gtfs.feed_info`", {}
+    )
+    valor = tabela.column("inicio")[0].as_py()
+    return valor.isoformat() if valor else None
+
+
+def _inicio_do_zip(caminho: Path) -> str | None:
+    """`feed_start_date` do ZIP, normalizado para AAAA-MM-DD (o ZIP traz AAAAMMDD)."""
+    with zipfile.ZipFile(caminho) as zf:
+        bruto = _versao(zf).get("inicio")
+    if bruto and len(bruto) == 8 and bruto.isdigit():
+        return f"{bruto[:4]}-{bruto[4:6]}-{bruto[6:]}"
+    return bruto
+
+
+def gtfs_do_bigquery(cliente, inicio: str, destino: Path = CACHE_GTFS_BQ) -> Path:
+    """Monta um ZIP no formato GTFS com a versão `inicio` do BigQuery (sempre filtrada por data)."""
+    from datetime import date
+
+    feed = date.fromisoformat(inicio)
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    temporario = destino.with_suffix(".parcial")
+    with zipfile.ZipFile(temporario, "w", zipfile.ZIP_DEFLATED) as zf:
+        for nome, sql in _SQL_GTFS.items():
+            tabela = cliente.consultar(sql, {"feed": feed})
+            saida = io.StringIO(newline="")
+            escritor = csv.writer(saida)
+            escritor.writerow(tabela.column_names)
+            colunas = [c.to_pylist() for c in tabela.columns]
+            for linha in zip(*colunas, strict=True):
+                escritor.writerow(
+                    "" if v is None else (v.strftime("%Y%m%d") if hasattr(v, "strftime") else v)
+                    for v in linha
+                )
+            zf.writestr(nome, saida.getvalue())
+    temporario.replace(destino)
+    return destino
+
+
+def escolher_gtfs(zip_local: Path, cliente=None) -> tuple[Path, dict]:
+    """Escolhe a fonte do GTFS: BigQuery se tiver versão mais nova que o ZIP, senão o ZIP.
+
+    Devolve o caminho e um relatório (`fonte`, `zip_inicio`, `bigquery_inicio`, `motivo`).
+    Qualquer falha do BigQuery mantém o ZIP, sem derrubar o build.
+    """
+    relatorio: dict = {"fonte": "zip", "zip_inicio": _inicio_do_zip(zip_local)}
+    if cliente is None:
+        relatorio["motivo"] = "sem acesso ao BigQuery (GCP_PROJECT vazio): ZIP mantido"
+        return zip_local, relatorio
+    try:
+        novo = ultima_versao_bigquery(cliente)
+        relatorio["bigquery_inicio"] = novo
+        if novo and (relatorio["zip_inicio"] is None or novo > relatorio["zip_inicio"]):
+            caminho = gtfs_do_bigquery(cliente, novo)
+            relatorio.update(fonte="bigquery", motivo="BigQuery tem versão mais nova que o ZIP")
+            return caminho, relatorio
+        relatorio["motivo"] = "o ZIP está tão atual quanto o BigQuery"
+    except Exception as erro:  # noqa: BLE001 - rede, permissão ou limite de custo
+        relatorio["motivo"] = f"BigQuery falhou ({type(erro).__name__}: {erro}); ZIP mantido"
+    return zip_local, relatorio
+
+
 def _versao(zf: zipfile.ZipFile) -> dict:
     try:
         info = next(iter(_ler(zf, "feed_info.txt")))

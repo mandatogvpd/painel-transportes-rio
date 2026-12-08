@@ -166,3 +166,51 @@ def test_cartao_da_linha_leva_so_os_campos_do_mapa(tmp_path):
     )
     rotas = json.loads((destino / "rotas.json").read_text(encoding="utf-8"))
     assert rotas["periodos"] == {"nota": "2026T3"}
+
+
+class _ClienteFalso:
+    """Cliente de BigQuery de mentira: devolve a data mais nova ou falha."""
+
+    def __init__(self, inicio=None, erro=None):
+        self.inicio, self.erro = inicio, erro
+
+    def consultar(self, sql, parametros):
+        import pyarrow as pa
+
+        if self.erro:
+            raise self.erro
+        from datetime import date
+
+        return pa.table({"inicio": [date.fromisoformat(self.inicio) if self.inicio else None]})
+
+
+def test_escolher_gtfs_sem_bigquery_mantem_o_zip(tmp_path):
+    zip_local = _gtfs(tmp_path / "g.zip")
+    caminho, rel = mapa.escolher_gtfs(zip_local, None)
+    assert caminho == zip_local and rel["fonte"] == "zip" and rel["zip_inicio"] == "2026-01-01"
+
+
+def test_escolher_gtfs_bigquery_igual_ou_mais_velho_mantem_o_zip(tmp_path):
+    zip_local = _gtfs(tmp_path / "g.zip")
+    caminho, rel = mapa.escolher_gtfs(zip_local, _ClienteFalso("2026-01-01"))
+    assert caminho == zip_local and rel["fonte"] == "zip"
+
+
+def test_escolher_gtfs_falha_do_bigquery_mantem_o_zip(tmp_path):
+    zip_local = _gtfs(tmp_path / "g.zip")
+    caminho, rel = mapa.escolher_gtfs(zip_local, _ClienteFalso(erro=RuntimeError("sem acesso")))
+    assert caminho == zip_local and "falhou" in rel["motivo"]
+
+
+def test_escolher_gtfs_bigquery_mais_novo_e_usado(tmp_path, monkeypatch):
+    zip_local = _gtfs(tmp_path / "g.zip")
+    novo = _gtfs(tmp_path / "bq.zip")
+    pedidos = []
+    monkeypatch.setattr(mapa, "gtfs_do_bigquery", lambda c, i, *a: pedidos.append(i) or novo)
+    caminho, rel = mapa.escolher_gtfs(zip_local, _ClienteFalso("2026-12-05"))
+    assert caminho == novo and pedidos == ["2026-12-05"] and rel["fonte"] == "bigquery"
+
+
+def test_toda_consulta_de_gtfs_filtra_por_feed_start_date():
+    for sql in mapa._SQL_GTFS.values():
+        assert "feed_start_date = @feed" in sql
