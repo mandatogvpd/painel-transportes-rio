@@ -1,0 +1,457 @@
+/* Mapa ao vivo (/mapa/). Só tokens de global.css: tudo vale nos dois temas (claro e escuro).
+   Alvos de toque de 44 px ou mais; foco visível; movimento só sem "reduzir movimento". */
+
+.mapa-corpo {
+  margin: 0;
+  background: var(--tela);
+  color: var(--tinta);
+  font-family: var(--fonte);
+  overflow: hidden;
+}
+
+.mapa-topo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: var(--altura-topo);
+  padding: 0 16px;
+  background: var(--topo-fundo);
+  border-bottom: 1px solid var(--borda);
+  box-sizing: border-box;
+}
+.mapa-topo__voltar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px 0 10px;
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--raio-pilula);
+  color: var(--marinho);
+  background: var(--papel);
+  font-weight: 600;
+  text-decoration: none;
+}
+.mapa-topo__titulo {
+  display: flex;
+  flex-direction: column;
+  margin: 0 auto 0 4px;
+  line-height: 1.15;
+  min-width: 0;
+}
+.mapa-topo__gabinete {
+  font-size: 0.72rem;
+  color: var(--cinza);
+  letter-spacing: 0.02em;
+}
+.mapa-topo__nome {
+  font-family: var(--fonte-marca);
+  font-weight: 700;
+  color: var(--marinho);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mapa-topo__tema {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--raio-pilula);
+  background: var(--papel);
+  color: var(--marinho);
+  cursor: pointer;
+}
+.mapa-topo__sol,
+:root[data-theme="dark"] .mapa-topo__lua {
+  display: none;
+}
+:root[data-theme="dark"] .mapa-topo__sol {
+  display: block;
+}
+
+.mapa-main {
+  position: relative;
+  height: calc(100vh - var(--altura-topo));
+  height: calc(100dvh - var(--altura-topo));
+}
+.mapa-sem-js {
+  max-width: 44rem;
+  margin: 3rem auto;
+  padding: 0 1rem;
+}
+
+.mapa-corpo :focus-visible {
+  outline: 2px solid var(--azul);
+  outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------------ mapa e controles */
+.mv {
+  position: relative;
+  height: 100%;
+}
+/* `.mv >`: o MapLibre põe `maplibregl-map` (position: relative) no mesmo elemento e, carregado depois,
+   venceria um seletor de uma classe só, deixando o mapa com altura 0. */
+.mv > .mv__mapa {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--mapa-fundo);
+}
+.mv .maplibregl-ctrl-group button {
+  width: 44px;
+  height: 44px;
+}
+.mv .maplibregl-ctrl-group {
+  border-radius: var(--raio-interno);
+  overflow: hidden;
+}
+.mv .maplibregl-popup-content {
+  font-family: var(--fonte);
+  color: #1c2733;
+  border-radius: var(--raio-interno);
+}
+
+/* ------------------------------------------------------------------ painel flutuante */
+.mv-painel {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  width: 380px;
+  max-height: calc(100% - 32px);
+  background: var(--papel);
+  color: var(--tinta);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-cartao);
+  box-shadow: var(--sombra-flutuante);
+  box-sizing: border-box;
+}
+.mv-painel__alternar {
+  display: none;
+}
+.mv-painel__corpo {
+  overflow-y: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.mv-titulo {
+  margin: 0;
+  font-family: var(--fonte-titulo);
+  font-size: 1.5rem;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  color: var(--titulo-secao);
+  line-height: 1.1;
+}
+.mv-subtitulo {
+  margin: 4px 0 0;
+  font-family: var(--fonte-titulo);
+  font-size: 1rem;
+  text-transform: uppercase;
+  color: var(--titulo-secao);
+}
+.mv-nota,
+.mv-fonte {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--cinza);
+  line-height: 1.4;
+}
+.mv-fonte {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+}
+.mv-fonte svg {
+  flex: none;
+  margin-top: 2px;
+}
+.mv-numero {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0;
+}
+.mv-numero strong {
+  font-family: var(--fonte-titulo);
+  font-size: 2.2rem;
+  line-height: 1;
+  color: var(--marinho);
+}
+.mv-numero span {
+  font-size: 0.9rem;
+  color: var(--tinta);
+  line-height: 1.3;
+}
+.mv-resumo,
+.mv-linha,
+.mv-agora {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.mv-agora {
+  gap: 8px;
+}
+
+/* busca */
+.mv-busca {
+  position: relative;
+}
+.mv-busca__campo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  background: var(--campo);
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--raio-pilula);
+  color: var(--cinza);
+}
+.mv-busca__campo input {
+  flex: 1;
+  min-width: 0;
+  height: 42px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--tinta);
+  font: inherit;
+}
+.mv-busca__campo:focus-within {
+  outline: 2px solid var(--azul);
+  outline-offset: 2px;
+}
+.mv-busca__lista {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 4px;
+  background: var(--papel);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-interno);
+}
+.mv-busca__lista button {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: var(--raio-pequeno);
+  background: transparent;
+  color: var(--tinta);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.mv-busca__lista button:hover {
+  background: var(--hover-linha);
+}
+.mv-busca__lista strong {
+  min-width: 3.2em;
+  color: var(--marinho);
+}
+
+/* linha escolhida */
+.mv-linha__topo {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: flex-start;
+}
+.mv-linha__nome {
+  margin: 4px 0 0;
+  font-size: 0.9rem;
+  color: var(--cinza);
+}
+.mv-fechar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--raio-pilula);
+  background: var(--papel);
+  color: var(--marinho);
+  cursor: pointer;
+}
+.mv-sentidos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.mv-sentidos button {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--raio-pilula);
+  background: var(--papel);
+  color: var(--tinta);
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.mv-sentidos button[aria-pressed="true"] {
+  background: var(--marinho);
+  border-color: var(--marinho);
+  color: var(--papel);
+  font-weight: 600;
+}
+
+.mv-qualidade {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+}
+.mv-qualidade > div {
+  padding: 10px 12px;
+  background: var(--realce-2);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-interno);
+}
+.mv-qualidade dt {
+  font-size: 0.78rem;
+  color: var(--cinza);
+}
+.mv-qualidade dd {
+  margin: 2px 0 0;
+  font-size: 0.9rem;
+}
+.mv-qualidade strong {
+  font-family: var(--fonte-titulo);
+  font-size: 1.25rem;
+  color: var(--marinho);
+}
+.mv-par {
+  display: block;
+}
+
+.mv-veiculo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  background: var(--realce);
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--raio-interno);
+  font-size: 0.9rem;
+}
+
+.mv-aviso {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 0;
+  padding: 10px 12px;
+  background: var(--aviso-fundo);
+  border: 1px solid var(--aviso-borda);
+  border-radius: var(--raio-interno);
+  color: var(--aviso-tinta);
+  font-size: 0.88rem;
+}
+.mv-aviso span {
+  flex: 1 1 12rem;
+}
+.mv-aviso button {
+  min-height: 44px;
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  padding: 0 14px;
+  border: 1px solid var(--aviso-borda);
+  border-radius: var(--raio-pilula);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.mv-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.mv-botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--marinho);
+  border-radius: var(--raio-pilula);
+  background: var(--marinho);
+  color: var(--papel);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.mv-botao--claro {
+  background: var(--papel);
+  color: var(--marinho);
+  border-color: var(--borda-forte);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mv-botao,
+  .mv-sentidos button,
+  .mv-busca__lista button {
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+  }
+}
+
+/* ------------------------------------------------------------------ celular: gaveta embaixo */
+@media (max-width: 760px) {
+  .mapa-topo__gabinete {
+    display: none;
+  }
+  .mv-painel {
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: auto;
+    max-height: 52%;
+    border-radius: var(--raio-cartao) var(--raio-cartao) 0 0;
+    border-bottom: 0;
+  }
+  .mv-painel__alternar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 44px;
+    border: 0;
+    border-bottom: 1px solid var(--borda);
+    border-radius: var(--raio-cartao) var(--raio-cartao) 0 0;
+    background: transparent;
+    color: var(--cinza);
+    font: inherit;
+    font-size: 0.85rem;
+    cursor: pointer;
+  }
+  .mv-painel--recolhido .mv-painel__corpo {
+    display: none;
+  }
+  .mv-painel--recolhido .mv-painel__alternar {
+    border-bottom: 0;
+  }
+  .mv .maplibregl-ctrl-top-right {
+    top: 8px;
+  }
+}

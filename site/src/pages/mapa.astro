@@ -1,0 +1,20 @@
+---
+// Mapa ao vivo dos ônibus e do BRT do Rio (/mapa/). A ilha só carrega aqui (client:only), então as
+// outras páginas não baixam a biblioteca de mapa. Plano: docs/PLANO-MAPA-AO-VIVO.md.
+import Mapa from "../layouts/Mapa.astro";
+import MapaVivo from "../components/ilhas/MapaVivo.jsx";
+---
+
+<Mapa
+  titulo="Mapa ao vivo"
+  descricao="Onde estão os ônibus e os BRTs do Rio agora, com a nota oficial e o ar-condicionado de cada linha. Dados abertos da Prefeitura."
+>
+  <MapaVivo client:only="react" />
+  <noscript>
+    <div class="mapa-sem-js">
+      <h1>Mapa ao vivo</h1>
+      <p>O mapa precisa de JavaScript. Sem ele, veja a lista de todas as linhas e a nota de cada uma.</p>
+      <p><a href="/linhas/">Ver todas as linhas</a></p>
+    </div>
+  </noscript>
+</Mapa>

@@ -1,0 +1,228 @@
+// Testes do mapa ao vivo (functions/_lib/gtfsrt.js e vivo.js) com feeds fictícios montados aqui.
+// Rodar: npm --prefix site run testar
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { decodificarFeed } from "../../../functions/_lib/gtfsrt.js";
+import {
+  COLUNAS,
+  consultarVivo,
+  montarRetrato,
+  responderVivo,
+} from "../../../functions/_lib/vivo.js";
+
+// --- codificador protobuf mínimo, só para os testes ---------------------------------------------
+function varint(n) {
+  const bytes = [];
+  let r = n;
+  while (r >= 128) {
+    bytes.push((r % 128) | 0x80);
+    r = Math.floor(r / 128);
+  }
+  bytes.push(r);
+  return bytes;
+}
+const tag = (campo, tipo) => varint(campo * 8 + tipo);
+const texto = (campo, s) => {
+  const b = [...new TextEncoder().encode(s)];
+  return [...tag(campo, 2), ...varint(b.length), ...b];
+};
+const mensagem = (campo, bytes) => [...tag(campo, 2), ...varint(bytes.length), ...bytes];
+const numero = (campo, n) => [...tag(campo, 0), ...varint(n)];
+const flutuante = (campo, x) => {
+  const b = new Uint8Array(4);
+  new DataView(b.buffer).setFloat32(0, x, true);
+  return [...tag(campo, 5), ...b];
+};
+
+const AGORA = Date.parse("2026-12-08T20:00:00Z");
+const AGORA_S = AGORA / 1000;
+
+function veiculo({ rota, sentido, lat, lon, rumo = 90, ts = AGORA_S - 40, placa = "ABC1D23" }) {
+  const viagem = [...texto(1, "viagem-secreta"), ...texto(5, rota), ...numero(6, sentido)];
+  const posicao = [...flutuante(1, lat), ...flutuante(2, lon), ...flutuante(3, rumo)];
+  const descritor = [...texto(1, "ordem-secreta"), ...texto(3, placa)];
+  const vp = [
+    ...mensagem(1, viagem),
+    ...mensagem(2, posicao),
+    ...numero(5, ts),
+    ...mensagem(8, descritor),
+  ];
+  return mensagem(2, [...texto(1, "id"), ...mensagem(4, vp)]);
+}
+
+function feed(veiculos, timestamp = AGORA_S - 10) {
+  const cabecalho = [...texto(1, "2.0"), ...numero(2, 0), ...numero(3, timestamp)];
+  return new Uint8Array([...mensagem(1, cabecalho), ...veiculos.flat()]);
+}
+
+const ROTAS = { O0636AAA0A: "636", O0006AAA0A: "006", "20000101130": "10" };
+
+function cacheFalso() {
+  const guardado = new Map();
+  return {
+    guardado,
+    match: async (req) => guardado.get(req.url)?.clone(),
+    put: async (req, resp) => {
+      guardado.set(req.url, resp);
+    },
+  };
+}
+
+function buscaFalsa(porUrl) {
+  const pedidas = [];
+  const buscar = async (url) => {
+    pedidas.push(url);
+    const corpo = porUrl[url];
+    if (!corpo) return new Response("erro", { status: 500 });
+    return new Response(corpo, { status: 200 });
+  };
+  return { buscar, pedidas };
+}
+
+const URL_ONIBUS = "https://dados.mobilidade.rio/gtfs/realtime/onibus/vehicle-positions";
+const URL_BRT = "https://dados.mobilidade.rio/gtfs/realtime/brt/vehicle-positions";
+
+// --- decodificador ------------------------------------------------------------------------------
+test("decodificarFeed lê linha, sentido, posição, rumo e horário", () => {
+  const f = decodificarFeed(
+    feed([veiculo({ rota: "O0636AAA0A", sentido: 1, lat: -22.9, lon: -43.2, rumo: 270 })]),
+  );
+  assert.equal(f.timestamp, AGORA_S - 10);
+  assert.equal(f.veiculos.length, 1);
+  const [v] = f.veiculos;
+  assert.equal(v.rota, "O0636AAA0A");
+  assert.equal(v.sentido, 1);
+  assert.ok(Math.abs(v.lat - -22.9) < 1e-4 && Math.abs(v.lon - -43.2) < 1e-4);
+  assert.equal(v.rumo, 270);
+  assert.equal(v.ts, AGORA_S - 40);
+});
+
+test("decodificarFeed não expõe placa, número de ordem nem viagem", () => {
+  const f = decodificarFeed(feed([veiculo({ rota: "O0636AAA0A", sentido: 0, lat: -22.9, lon: -43.2 })]));
+  const texto = JSON.stringify(f);
+  for (const proibido of ["ABC1D23", "ordem-secreta", "viagem-secreta"]) {
+    assert.ok(!texto.includes(proibido), `o decodificador não pode devolver ${proibido}`);
+  }
+});
+
+test("decodificarFeed aceita feed vazio e recusa lixo", () => {
+  assert.equal(decodificarFeed(feed([])).veiculos.length, 0);
+  assert.throws(() => decodificarFeed(new Uint8Array([0x0b, 0xff])));
+});
+
+// --- retrato ------------------------------------------------------------------------------------
+test("montarRetrato liga veículos às linhas, arredonda e conta o que ficou de fora", () => {
+  const dec = decodificarFeed(
+    feed([
+      veiculo({ rota: "O0636AAA0A", sentido: 0, lat: -22.123456789, lon: -43.987654321, rumo: 365 }),
+      veiculo({ rota: "O0636AAA0A", sentido: 1, lat: -22.2, lon: -43.2 }),
+      veiculo({ rota: "O0006AAA0A", sentido: 0, lat: -22.3, lon: -43.3 }),
+      veiculo({ rota: "O9999AAA0A", sentido: 0, lat: -22.4, lon: -43.4 }), // sem par no GTFS
+      veiculo({ rota: "O0636AAA0A", sentido: 0, lat: -22.5, lon: -43.5, ts: AGORA_S - 6 * 60 }), // velho
+      veiculo({ rota: "O0636AAA0A", sentido: 0, lat: -22.6, lon: -43.6, ts: AGORA_S + 10 * 60 }), // futuro
+    ]),
+  );
+  const r = montarRetrato({ feeds: { onibus: dec }, rotas: ROTAS, agoraMs: AGORA });
+  assert.deepEqual(r.colunas, COLUNAS);
+  assert.deepEqual(r.linhas, ["636", "006"]);
+  assert.equal(r.total, 3);
+  assert.equal(r.sem_correspondencia, 1);
+  assert.equal(r.sinais_antigos_ou_invalidos, 2);
+  assert.equal(r.v.length, 3);
+  const [linha, sentido, lat, lon, rumo, idade] = r.v[0];
+  assert.equal(linha, 0);
+  assert.equal(sentido, 0);
+  // O feed grava float32 (~7 dígitos): o esperado parte do valor já reduzido a float32.
+  assert.equal(lat, Math.round(Math.fround(-22.123456789) * 1e5) / 1e5);
+  assert.equal(lon, Math.round(Math.fround(-43.987654321) * 1e5) / 1e5);
+  assert.equal(rumo, 5); // 365 graus vira 5
+  assert.equal(idade, 40);
+  assert.equal(r.feeds.onibus.veiculos, 6);
+});
+
+test("montarRetrato não traz identificadores", () => {
+  const dec = decodificarFeed(feed([veiculo({ rota: "O0636AAA0A", sentido: 0, lat: -22.9, lon: -43.2 })]));
+  const texto = JSON.stringify(montarRetrato({ feeds: { onibus: dec }, rotas: ROTAS, agoraMs: AGORA }));
+  for (const proibido of ["ABC1D23", "ordem-secreta", "viagem-secreta", "O0636AAA0A"]) {
+    assert.ok(!texto.includes(proibido), `o retrato não pode trazer ${proibido}`);
+  }
+});
+
+// --- consulta e cache ---------------------------------------------------------------------------
+test("consultarVivo junta ônibus e BRT", async () => {
+  const { buscar } = buscaFalsa({
+    [URL_ONIBUS]: feed([veiculo({ rota: "O0636AAA0A", sentido: 0, lat: -22.9, lon: -43.2 })]),
+    [URL_BRT]: feed([veiculo({ rota: "20000101130", sentido: 1, lat: -22.8, lon: -43.3 })]),
+  });
+  const { status, corpo } = await consultarVivo({ rotas: ROTAS, agoraMs: AGORA, buscar });
+  assert.equal(status, 200);
+  assert.equal(corpo.situacao, "ok");
+  assert.equal(corpo.total, 2);
+  assert.deepEqual(corpo.linhas.sort(), ["10", "636"]);
+  assert.deepEqual(corpo.feeds_fora_do_ar, []);
+});
+
+test("consultarVivo segue com um feed só e avisa qual caiu", async () => {
+  const { buscar } = buscaFalsa({
+    [URL_ONIBUS]: feed([veiculo({ rota: "O0636AAA0A", sentido: 0, lat: -22.9, lon: -43.2 })]),
+  });
+  const { status, corpo } = await consultarVivo({ rotas: ROTAS, agoraMs: AGORA, buscar });
+  assert.equal(status, 200);
+  assert.equal(corpo.total, 1);
+  assert.deepEqual(corpo.feeds_fora_do_ar, ["brt"]);
+  assert.match(corpo.mensagem, /brt/);
+});
+
+test("consultarVivo devolve 502 quando todos os feeds falham", async () => {
+  const { buscar } = buscaFalsa({});
+  const { status, corpo } = await consultarVivo({ rotas: ROTAS, agoraMs: AGORA, buscar });
+  assert.equal(status, 502);
+  assert.equal(corpo.situacao, "fonte_fora_do_ar");
+});
+
+test("responderVivo guarda no cache e a segunda chamada não vai à Prefeitura", async () => {
+  const cache = cacheFalso();
+  const { buscar, pedidas } = buscaFalsa({
+    [URL_ONIBUS]: feed([veiculo({ rota: "O0636AAA0A", sentido: 0, lat: -22.9, lon: -43.2 })]),
+    [URL_BRT]: feed([]),
+  });
+  const esperas = [];
+  const opcoes = {
+    request: new Request("https://site.test/api/vivo"),
+    cache,
+    buscar,
+    esperar: (p) => esperas.push(p),
+    carregarRotas: async () => ROTAS,
+    agoraMs: AGORA,
+  };
+  const primeira = await responderVivo(opcoes);
+  await Promise.all(esperas);
+  assert.equal(primeira.status, 200);
+  assert.equal(primeira.headers.get("Cache-Control"), "public, max-age=10");
+  assert.equal((await primeira.json()).total, 1);
+  assert.equal(pedidas.length, 2);
+
+  const segunda = await responderVivo(opcoes);
+  assert.equal(segunda.status, 200);
+  assert.equal(pedidas.length, 2); // nenhuma chamada nova
+  assert.equal(segunda.headers.get("Cache-Control"), "public, max-age=10"); // validade curta no navegador
+  assert.equal((await segunda.json()).total, 1);
+  // No cache, a resposta guarda o tempo cheio (30 s).
+  assert.equal([...cache.guardado.values()][0].headers.get("Cache-Control"), "public, max-age=30");
+});
+
+test("responderVivo avisa quando a lista de linhas do GTFS não existe", async () => {
+  const resposta = await responderVivo({
+    request: new Request("https://site.test/api/vivo"),
+    cache: cacheFalso(),
+    buscar: async () => {
+      throw new Error("não deveria buscar");
+    },
+    esperar: () => {},
+    carregarRotas: async () => null,
+    agoraMs: AGORA,
+  });
+  assert.equal(resposta.status, 503);
+  assert.equal((await resposta.json()).situacao, "sem_rotas");
+});

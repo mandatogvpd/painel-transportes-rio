@@ -61,6 +61,12 @@ export const grupos: Grupo[] = [
     titulo: "Passageiros",
     abas: [
       {
+        rotulo: "Mapa ao vivo",
+        href: "/mapa/",
+        resumo: "Onde estão os ônibus e os BRTs agora, com a nota e o ar-condicionado de cada linha.",
+        pronta: true,
+      },
+      {
         rotulo: "Mapa de calor",
         href: "/mapa-de-calor/",
         resumo: "Onde as pessoas embarcam na cidade, por horário do dia.",

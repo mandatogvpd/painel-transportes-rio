@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import sys
 from datetime import date, datetime, timedelta
@@ -285,6 +286,39 @@ def cmd_preparar_site(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_preparar_mapa(args: argparse.Namespace) -> int:
+    """Gera os dados fixos do mapa ao vivo (traçados e pontos) a partir do GTFS da SMTR.
+
+    Se o GTFS não puder ser baixado, o build NÃO falha (as outras páginas seguem): o mapa fica sem
+    traçados e o aviso aparece no registro. Com `--obrigatorio`, a falha derruba o comando.
+    """
+    from painel import mapa
+
+    destino = Path(args.destino) if args.destino else config.SITE_DADOS / "vivo"
+    try:
+        gtfs = Path(args.gtfs) if args.gtfs else mapa.baixar_gtfs()
+        indice = config.SITE_DADOS / "landing" / "indice.json"
+        codigos = None
+        if indice.exists():
+            dados = json.loads(indice.read_text(encoding="utf-8"))
+            posicao = dados["colunas"].index("codigo")
+            codigos = [linha[posicao] for linha in dados["linhas"]]
+        cartoes = periodos = None
+        arquivo_linhas = config.SITE_DADOS / "landing" / "linhas.json"
+        if arquivo_linhas.exists():
+            landing = json.loads(arquivo_linhas.read_text(encoding="utf-8"))
+            cartoes, periodos = landing.get("linhas"), landing.get("periodos")
+        resumo = mapa.gerar(destino, gtfs, codigos, cartoes, periodos)
+    except Exception as erro:  # noqa: BLE001 - qualquer falha de rede ou de formato
+        print(f"AVISO: mapa sem traçados ({type(erro).__name__}: {erro})")
+        return 1 if args.obrigatorio else 0
+    print(f"gerado: {resumo['linhas']} linhas com traçado (GTFS {resumo['gtfs']})")
+    if resumo["painel_sem_tracado"]:
+        lista = ", ".join(resumo["painel_sem_tracado"])
+        print(f"AVISO: {len(resumo['painel_sem_tracado'])} linhas do painel sem traçado: {lista}")
+    return 0
+
+
 def cmd_interno(args: argparse.Namespace) -> int:
     """USO INTERNO: busca os dados por veículo. Nunca grava dentro de `dados/`."""
     from painel import interno
@@ -355,6 +389,12 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("preparar-site", help="gera site/public/dados a partir do histórico")
     p.add_argument("--destino", help="pasta de saída (padrão: site/public/dados)")
     p.set_defaults(func=cmd_preparar_site)
+
+    p = sub.add_parser("preparar-mapa", help="gera traçados e pontos do mapa ao vivo (GTFS)")
+    p.add_argument("--gtfs", help="ZIP do GTFS já baixado (padrão: baixa o da SMTR)")
+    p.add_argument("--destino", help="pasta de saída (padrão: site/public/dados/vivo)")
+    p.add_argument("--obrigatorio", action="store_true", help="falha se não gerar")
+    p.set_defaults(func=cmd_preparar_mapa)
 
     p = sub.add_parser("interno", help="USO INTERNO: busca dados por veículo (fora do Git)")
     p.add_argument("--saida", help="pasta de saída (padrão: dados-sensiveis/frota)")

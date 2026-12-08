@@ -41,6 +41,28 @@ todas as fontes acima marcadas "Landing", mais `jae_linha_hora_dia` (movimento p
 IQT (nota); o resumo da cidade e os rankings usam as mesmas, somadas. Toda página e toda imagem de
 compartilhamento trazem a data do dado.
 
+## Mapa ao vivo: GTFS-RT e GTFS da SMTR (testado em 08/12/2026)
+
+Usado pela página `/mapa/`. Plano completo em [PLANO-MAPA-AO-VIVO.md](PLANO-MAPA-AO-VIVO.md).
+
+| Item | O que encontramos |
+|---|---|
+| APIs antigas | Em 07/10/2026 a SMTR descontinuou `/gps/sppo`, `/gps/brt` e as APIs de Zirix e Sistema RIO. Em 08/12/2026 `/gps/sppo` devolve 404; `/gps/brt` ainda responde, mas vai sair. **Não usar** |
+| Feed de ônibus | `GET https://dados.mobilidade.rio/gtfs/realtime/onibus/vehicle-positions` (GTFS-RT VehiclePositions, protobuf, ~364 KB, `max-age=30`, beta, CC BY 4.0 segundo o catálogo data.rio). Sem CORS |
+| Feed do BRT | `GET https://dados.mobilidade.rio/gtfs/realtime/brt/vehicle-positions` (~45 KB, mesma regra) |
+| O que traz | `route_id` e `direction_id` (0 ou 1) já casados com a viagem do GTFS, posição, rumo, horário. A placa vem no `vehicle` e **nunca é lida** (`functions/_lib/gtfsrt.js` pula o campo) |
+| Limites documentados | 5 requisições por segundo e 60 por minuto. A função `/api/vivo` faz ~2 por consulta e guarda 30 s |
+| Idade dos sinais | mediana de 54 s no feed de ônibus e 36 s no BRT (medido em 08/12). O mapa mostra ~1 a 1,5 min atrás |
+| **Cuidado: o feed oscila** | às 20h57 UTC de 08/12 o feed de ônibus veio com só 120 veículos; minutos antes e depois tinha 2.881 e 3.394. O mapa mostra o que o feed trouxe naquele minuto. Os veículos sem viagem válida somem do feed (a SMTR casa viagem e veículo) |
+| GTFS estático | `GET https://dados.mobilidade.rio/gtfs/schedule` (ZIP de 25 MB, 494 rotas, CC BY 4.0). `Last-Modified` de 10/06/2026: **defasado**. 29 linhas do painel não têm traçado nele (`014`, `109`, `391`, `LECD152`, `SV774`, entre outras) e ~2% dos veículos ao vivo vêm de rotas que ele não conhece |
+| Código da linha | o código do painel é o `route_short_name` do GTFS (mantém os zeros: `006`) |
+| Fora do mapa | metrô, trem e barcas não têm posição aberta; o VLT só aparece na API `its.mobilidade.rio`, que o mapa ainda não usa. Vans: nenhum GPS aberto |
+| Pendente | confirmar com a SMTR a unidade da velocidade (m/s ou km/h; o mapa **não mostra velocidade**) e o texto de atribuição exigido |
+
+Os traçados e pontos saem do GTFS pelo comando `painel preparar-mapa` (módulo `pipeline/src/painel/mapa.py`),
+que o `scripts/construir-site.sh` roda depois do `preparar-site`. Se o download falhar, o build segue e o
+mapa fica sem traçados (aviso no registro). Arquivos em `site/public/dados/vivo/` (fora do Git).
+
 ## GPS ao vivo: API its.mobilidade.rio (testada em 01/12/2026; usada no "ônibus agora" da landing)
 
 Levantamento da Fase 0 da landing com o Diário do Rio (branch `landing-diario-do-rio`). As medidas

@@ -3345,3 +3345,17 @@ html:not(.js) .lp-rota .parada {
     min-height: 44px;
   }
 }
+
+/* Link do cartão da linha para o mapa ao vivo (/mapa/?linha=...). */
+.agora__mapa {
+  margin: 0.75rem 0 0;
+}
+.agora__mapa a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+  color: var(--azul);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

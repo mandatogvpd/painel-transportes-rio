@@ -1,0 +1,169 @@
+// "Mapa ao vivo": camada de cache entre o leitor e os feeds GTFS-RT da Prefeitura.
+//
+// O navegador nunca chama a Prefeitura direto (os feeds não liberam CORS e não podemos repassar
+// cada leitor para eles). Esta função busca os feeds de ônibus e de BRT, liga cada veículo à linha do
+// painel pelo `route_id` do GTFS, guarda o resultado por 30 s e devolve um retrato compacto da
+// cidade. Nenhuma placa, número de ordem ou identificador de viagem sai daqui: só linha, sentido,
+// posição, rumo e a idade do sinal. Regras em docs/PLANO-MAPA-AO-VIVO.md.
+
+import { decodificarFeed } from "./gtfsrt.js";
+
+export const FEEDS = {
+  onibus: "https://dados.mobilidade.rio/gtfs/realtime/onibus/vehicle-positions",
+  brt: "https://dados.mobilidade.rio/gtfs/realtime/brt/vehicle-positions",
+};
+export const FONTE = "GPS da Prefeitura do Rio (GTFS-RT, dados.mobilidade.rio)";
+export const JANELA_SEGUNDOS = 5 * 60; // sinal mais velho que isso não aparece no mapa
+const TOLERANCIA_FUTURO_S = 2 * 60; // relógio de equipamento adiantado
+export const CACHE_SEGUNDOS = 30;
+export const CACHE_ERRO_SEGUNDOS = 15;
+const CLIENTE_SEGUNDOS = 10; // o navegador reaproveita a resposta por pouco tempo
+const TEMPO_LIMITE_MS = 8_000;
+export const COLUNAS = ["linha", "sentido", "lat", "lon", "rumo", "idade"];
+
+export const MENSAGENS = {
+  ok: "",
+  fonte_fora_do_ar: "Sem dado agora: o GPS da Prefeitura não respondeu.",
+  sem_rotas: "O mapa ainda não tem a lista de linhas do GTFS.",
+};
+
+async function buscarFeed(buscar, url) {
+  const controle = new AbortController();
+  const relogio = setTimeout(() => controle.abort(), TEMPO_LIMITE_MS);
+  try {
+    const resposta = await buscar(url, { signal: controle.signal });
+    if (!resposta.ok) throw new Error(`HTTP ${resposta.status}`);
+    return decodificarFeed(new Uint8Array(await resposta.arrayBuffer()));
+  } finally {
+    clearTimeout(relogio);
+  }
+}
+
+const arredondar = (x, casas) => Math.round(x * 10 ** casas) / 10 ** casas;
+
+/**
+ * Monta o retrato a partir dos feeds já decodificados.
+ * `feeds`: { onibus: {timestamp, veiculos}, brt: ... } (só os que responderam).
+ * `rotas`: { route_id: código da linha do painel }.
+ */
+export function montarRetrato({ feeds, rotas, agoraMs }) {
+  const agoraS = Math.floor(agoraMs / 1000);
+  const indices = new Map();
+  const linhas = [];
+  const v = [];
+  let semCorrespondencia = 0;
+  let velhos = 0;
+  const resumo = {};
+  for (const [nome, feed] of Object.entries(feeds)) {
+    resumo[nome] = {
+      veiculos: feed.veiculos.length,
+      dado_em: feed.timestamp ? new Date(feed.timestamp * 1000).toISOString() : null,
+    };
+    for (const x of feed.veiculos) {
+      const idade = agoraS - x.ts;
+      if (
+        !x.ts ||
+        idade > JANELA_SEGUNDOS ||
+        idade < -TOLERANCIA_FUTURO_S ||
+        !Number.isFinite(x.lat) ||
+        !Number.isFinite(x.lon)
+      ) {
+        velhos += 1;
+        continue;
+      }
+      const codigo = rotas[x.rota];
+      if (!codigo) {
+        semCorrespondencia += 1;
+        continue;
+      }
+      let i = indices.get(codigo);
+      if (i === undefined) {
+        i = linhas.length;
+        indices.set(codigo, i);
+        linhas.push(codigo);
+      }
+      v.push([
+        i,
+        x.sentido === 0 || x.sentido === 1 ? x.sentido : -1,
+        arredondar(x.lat, 5),
+        arredondar(x.lon, 5),
+        Math.round(((x.rumo % 360) + 360) % 360),
+        Math.max(0, idade),
+      ]);
+    }
+  }
+  return {
+    fonte: FONTE,
+    gerado_em: new Date(agoraMs).toISOString(),
+    janela_segundos: JANELA_SEGUNDOS,
+    feeds: resumo,
+    colunas: COLUNAS,
+    linhas,
+    total: v.length,
+    sem_correspondencia: semCorrespondencia,
+    sinais_antigos_ou_invalidos: velhos,
+    v,
+  };
+}
+
+/** Busca os feeds em paralelo. Basta um responder; só quando todos falham a resposta é erro. */
+export async function consultarVivo({ rotas, agoraMs, buscar }) {
+  const nomes = Object.keys(FEEDS);
+  const tentativas = await Promise.allSettled(nomes.map((n) => buscarFeed(buscar, FEEDS[n])));
+  const feeds = {};
+  const falhas = [];
+  tentativas.forEach((t, i) => {
+    if (t.status === "fulfilled") feeds[nomes[i]] = t.value;
+    else falhas.push(nomes[i]);
+  });
+  if (!Object.keys(feeds).length) {
+    return {
+      status: 502,
+      corpo: { situacao: "fonte_fora_do_ar", mensagem: MENSAGENS.fonte_fora_do_ar },
+    };
+  }
+  const corpo = montarRetrato({ feeds, rotas, agoraMs });
+  corpo.situacao = "ok";
+  corpo.mensagem = falhas.length
+    ? `Sem dado de: ${falhas.join(", ")}. O restante está no mapa.`
+    : MENSAGENS.ok;
+  corpo.feeds_fora_do_ar = falhas;
+  return { status: 200, corpo };
+}
+
+function json(corpo, status, segundosCache, segundosCliente = segundosCache) {
+  return new Response(JSON.stringify(corpo), {
+    status,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": `public, max-age=${segundosCliente}`,
+      "X-Cache-Max-Age": String(segundosCache),
+    },
+  });
+}
+
+/**
+ * Atende GET /api/vivo. `cache` segue a Cache API (match/put); `buscar` é o fetch; `esperar` recebe
+ * promessas que podem terminar depois da resposta; `carregarRotas` devolve { route_id: código } (ou
+ * null, se a lista do GTFS não existir).
+ */
+export async function responderVivo({ request, cache, buscar, esperar, carregarRotas, agoraMs }) {
+  const url = new URL(request.url);
+  const chave = new Request(`${url.origin}/api/vivo`);
+  const guardada = await cache.match(chave);
+  if (guardada) {
+    // O cache guarda o tempo cheio; o navegador recebe a validade curta, como numa resposta nova.
+    const cabecalhos = new Headers(guardada.headers);
+    cabecalhos.set("Cache-Control", `public, max-age=${CLIENTE_SEGUNDOS}`);
+    return new Response(guardada.body, { status: guardada.status, headers: cabecalhos });
+  }
+  const rotas = await carregarRotas();
+  if (!rotas) {
+    return json({ situacao: "sem_rotas", mensagem: MENSAGENS.sem_rotas }, 503, CACHE_ERRO_SEGUNDOS);
+  }
+  const { status, corpo } = await consultarVivo({ rotas, agoraMs, buscar });
+  const segundos = status === 200 ? CACHE_SEGUNDOS : CACHE_ERRO_SEGUNDOS;
+  // O cache guarda a resposta pelo tempo cheio; o navegador recebe uma validade curta.
+  esperar(cache.put(chave, json(corpo, status, segundos)));
+  return json(corpo, status, segundos, Math.min(segundos, CLIENTE_SEGUNDOS));
+}

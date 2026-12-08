@@ -132,7 +132,27 @@ Formulário de contatos (Fase 3) ──► função ──► banco na Cloudflar
 - **Hospedagem:** as funções usam o formato padrão de servidor web (`fetch`), que também roda num
   servidor próprio (VPS) se o gabinete migrar.
 
-## Onda futura (não implementada): mapa linha a linha
+## Mapa ao vivo (`/mapa/`)
+
+**Primeira versão feita na branch `mapa-ao-vivo` (08/12/2026), ainda não publicada.** Plano e decisões em
+[PLANO-MAPA-AO-VIVO.md](PLANO-MAPA-AO-VIVO.md); fontes em [FONTES.md](FONTES.md).
+
+```
+GTFS da SMTR ──► painel preparar-mapa ──► site/public/dados/vivo/{rotas.json, linhas/<código>.json}   (build)
+feeds GTFS-RT ──► /api/vivo (função, cache de 30 s) ──► retrato compacto da cidade                      (ao vivo)
+/mapa/ (MapLibre, só nesta página) ──► lê os dois e desenha; o cartão da linha junta nota, ar e planejado
+```
+
+- `functions/_lib/gtfsrt.js` decodifica o protobuf; `functions/_lib/vivo.js` liga cada veículo à linha do
+  painel e devolve só linha, sentido, posição, rumo e idade do sinal (sem placa, ordem nem viagem).
+- A ilha `MapaVivo.jsx` é `client:only` e só existe em `/mapa/`: as outras páginas não carregam o MapLibre.
+- Mapa base: OpenFreeMap (estilos `positron` e `dark`), sem chave. O MapLibre 6 precisa do arquivo do
+  worker informado à mão (`setWorkerUrl`), senão o mapa fica em branco.
+- Plano gratuito da Cloudflare: a função faz decodificação em cada chamada sem cache; a CPU de 10 ms por
+  execução **não foi medida na Cloudflare** (teste em `infra/worker-teste-gtfs-rt/`). Se estourar, ver o
+  plano, seção 4.2.
+
+## Onda futura (histórico): mapa linha a linha
 
 - **Dados que a Fase 1 já prepara:** traçado de cada sentido (`gtfs.shapes_geom`), pontos em
   ordem (`gtfs.stops` com `stop_times`), bairros por onde a linha passa

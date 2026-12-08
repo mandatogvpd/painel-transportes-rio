@@ -1,0 +1,9 @@
+# Worker de TESTE do mapa ao vivo (fase 0). Ver LEIA-ME.md. Não é o site: o site é publicado por
+# `wrangler pages deploy` a partir da raiz do repositório e não usa este arquivo.
+name = "teste-gtfs-rt"
+main = "index.js"
+compatibility_date = "2026-12-01"
+
+# Descomente só para o teste opcional do agendamento a cada 1 min (passo 5 do LEIA-ME.md).
+# [triggers]
+# crons = ["* * * * *"]

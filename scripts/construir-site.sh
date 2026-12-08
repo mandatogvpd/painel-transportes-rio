@@ -13,6 +13,8 @@ if ! command -v uv >/dev/null 2>&1; then
 fi
 
 uv run --project pipeline --locked python -m painel preparar-site
+# Traçados e pontos do mapa ao vivo (GTFS da SMTR). Se o download falhar, o build segue sem eles.
+uv run --project pipeline --locked python -m painel preparar-mapa
 cd site
 npm ci --no-audit --no-fund
 npm run build

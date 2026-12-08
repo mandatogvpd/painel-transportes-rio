@@ -1,0 +1,168 @@
+"""Dados fixos do mapa ao vivo (GTFS -> traçados, pontos e correspondência de linhas)."""
+
+from __future__ import annotations
+
+import json
+import zipfile
+from pathlib import Path
+
+import pytest
+
+from painel import cli, config, mapa
+
+
+def _gtfs(caminho: Path) -> Path:
+    """GTFS fictício: a linha 636 (ida e volta), a 006 só de ida e a 999 sem viagens com traçado."""
+    arquivos = {
+        "feed_info.txt": "feed_start_date,feed_end_date,feed_version\n20260101,20261231,v1\n",
+        "routes.txt": (
+            "route_id,route_short_name,route_long_name\n"
+            "O0636AAA0A,636,Alfa - Beta\n"
+            "O0006AAA0A,006,Gama - Delta\n"
+            "O0999AAA0A,999,Sem traçado\n"
+        ),
+        "trips.txt": (
+            "trip_id,route_id,service_id,trip_headsign,direction_id,shape_id\n"
+            "t1,O0636AAA0A,U,Beta,0,s1\n"
+            "t2,O0636AAA0A,U,Beta,0,s1\n"
+            "t3,O0636AAA0A,U,Beta,0,s1b\n"
+            "t4,O0636AAA0A,U,Alfa,1,s2\n"
+            "t5,O0006AAA0A,U,Delta,0,s3\n"
+            "t6,O0999AAA0A,U,Nada,0,\n"
+        ),
+        "shapes.txt": (
+            "shape_id,shape_pt_sequence,shape_pt_lat,shape_pt_lon\n"
+            "s1,1,-22.90000,-43.20000\ns1,0,-22.90100,-43.20100\ns1,2,-22.89900,-43.19900\n"
+            "s1b,0,-22.0,-43.0\ns1b,1,-22.1,-43.1\n"
+            "s2,0,-22.89900,-43.19900\ns2,1,-22.90100,-43.20100\n"
+            "s3,0,-22.80000,-43.10000\ns3,1,-22.80100,-43.10100\n"
+        ),
+        "stops.txt": (
+            "stop_id,stop_name,stop_lat,stop_lon\n"
+            "p1,Ponto Um,-22.90100,-43.20100\n"
+            "p2,Ponto Dois,-22.89900,-43.19900\n"
+            "p3,Ponto Três,-22.80000,-43.10000\n"
+        ),
+        "stop_times.txt": (
+            "trip_id,stop_sequence,stop_id\nt1,2,p2\nt1,1,p1\nt4,1,p2\nt4,2,p1\nt5,1,p3\n"
+        ),
+    }
+    with zipfile.ZipFile(caminho, "w") as zf:
+        for nome, texto in arquivos.items():
+            zf.writestr(nome, texto)
+    return caminho
+
+
+def test_polilinha_bate_com_o_exemplo_publico_do_formato():
+    pontos = [(38.5, -120.2), (40.7, -120.95), (43.252, -126.453)]
+    assert mapa._polilinha(pontos) == "_p~iF~ps|U_ulLnnqC_mqNvxq`@"
+
+
+def test_gera_linhas_com_tracado_pontos_em_ordem_e_destino(tmp_path):
+    destino = tmp_path / "vivo"
+    resumo = mapa.gerar(destino, _gtfs(tmp_path / "g.zip"))
+
+    assert resumo["linhas"] == 2  # a 999 não tem traçado
+    assert resumo["gtfs"]["versao"] == "v1"
+    linha = json.loads((destino / "linhas" / "636.json").read_text(encoding="utf-8"))
+    assert linha["nome"] == "Alfa - Beta"
+    ida, volta = linha["sentidos"]
+    assert (ida["id"], ida["destino"], volta["id"], volta["destino"]) == (0, "Beta", 1, "Alfa")
+    # Pontos na ordem de stop_sequence, e não na ordem do arquivo.
+    assert ida["pontos"] == ["p1", "p2"]
+    assert volta["pontos"] == ["p2", "p1"]
+    assert {p["id"] for p in linha["pontos"]} == {"p1", "p2"}
+    assert isinstance(ida["tracado"], str) and ida["tracado"]
+    # Traçado mais usado vence (s1 tem 2 viagens; s1b, 1): longe do Rio seria o s1b.
+    assert "-22.0" not in json.dumps(linha)
+
+
+def test_zeros_a_esquerda_do_codigo_vem_do_gtfs(tmp_path):
+    destino = tmp_path / "vivo"
+    mapa.gerar(destino, _gtfs(tmp_path / "g.zip"))
+    assert (destino / "linhas" / "006.json").exists()
+    rotas = json.loads((destino / "rotas.json").read_text(encoding="utf-8"))
+    assert rotas["rotas"]["O0006AAA0A"] == "006"
+    assert rotas["rotas"]["O0636AAA0A"] == "636"
+
+
+def test_cobertura_lista_linhas_do_painel_sem_tracado(tmp_path):
+    destino = tmp_path / "vivo"
+    mapa.gerar(destino, _gtfs(tmp_path / "g.zip"), ["636", "006", "999", "014"])
+    cobertura = json.loads((destino / "rotas.json").read_text(encoding="utf-8"))["cobertura"]
+    assert cobertura["painel_sem_tracado"] == ["014", "999"]
+    assert cobertura["linhas_com_tracado"] == 2
+    assert cobertura["linhas_do_painel"] == 4
+
+
+def test_comando_nao_derruba_o_build_quando_o_gtfs_nao_baixa(monkeypatch, capsys):
+    def falha():
+        raise ConnectionError("sem rede")
+
+    monkeypatch.setattr(mapa, "baixar_gtfs", falha)
+    assert cli.main(["preparar-mapa"]) == 0
+    assert "AVISO: mapa sem traçados" in capsys.readouterr().out
+
+
+def test_comando_obrigatorio_falha_quando_o_gtfs_nao_baixa(monkeypatch):
+    def falha():
+        raise ConnectionError("sem rede")
+
+    monkeypatch.setattr(mapa, "baixar_gtfs", falha)
+    assert cli.main(["preparar-mapa", "--obrigatorio"]) == 1
+
+
+def test_comando_le_os_codigos_do_painel_e_avisa_quem_ficou_sem_tracado(tmp_path, capsys):
+    indice = config.SITE_DADOS / "landing" / "indice.json"
+    indice.parent.mkdir(parents=True)
+    indice.write_text(
+        json.dumps({"colunas": ["codigo", "nome"], "linhas": [["636", "x"], ["014", "y"]]}),
+        encoding="utf-8",
+    )
+    gtfs = _gtfs(tmp_path / "g.zip")
+    assert cli.main(["preparar-mapa", "--gtfs", str(gtfs), "--obrigatorio"]) == 0
+    saida = capsys.readouterr().out
+    assert "1 linhas do painel sem traçado: 014" in saida
+    assert (config.SITE_DADOS / "vivo" / "linhas" / "636.json").exists()
+
+
+def test_gtfs_que_nao_e_zip_e_recusado(tmp_path, monkeypatch):
+    class Resposta:
+        def raise_for_status(self):
+            pass
+
+        def iter_content(self, _tamanho):
+            yield b"<html>Requisicao Negada</html>"
+
+    monkeypatch.setattr(mapa.requests, "get", lambda *a, **k: Resposta())
+    with pytest.raises(ValueError, match="ZIP"):
+        mapa.baixar_gtfs(tmp_path / "x.zip")
+    assert not (tmp_path / "x.zip").exists()
+
+
+def test_cartao_da_linha_leva_so_os_campos_do_mapa(tmp_path):
+    destino = tmp_path / "vivo"
+    registro = {
+        "codigo": "636",
+        "nome": "Alfa - Beta",
+        "consorcio": "Transcarioca",
+        "sistema": "SPPO",
+        "nota": {"trimestre": "2026T3", "nota": 0.74},
+        "ar": {"pct_com_ar": 0.9, "viagens": 100},
+        "movimento": {"dia_util": [1] * 24},  # pesado e inútil para o mapa: não entra
+    }
+    mapa.gerar(
+        destino,
+        _gtfs(tmp_path / "g.zip"),
+        cartoes={"636": registro},
+        periodos={"nota": "2026T3"},
+    )
+    linha = json.loads((destino / "linhas" / "636.json").read_text(encoding="utf-8"))
+    assert linha["cartao"]["nota"] == {"trimestre": "2026T3", "nota": 0.74}
+    assert linha["cartao"]["consorcio"] == "Transcarioca"
+    assert "movimento" not in linha["cartao"]
+    assert (
+        json.loads((destino / "linhas" / "006.json").read_text(encoding="utf-8"))["cartao"] is None
+    )
+    rotas = json.loads((destino / "rotas.json").read_text(encoding="utf-8"))
+    assert rotas["periodos"] == {"nota": "2026T3"}

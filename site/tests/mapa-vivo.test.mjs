@@ -1,0 +1,129 @@
+// Testes das peças puras do mapa ao vivo (src/lib/mapa-vivo.js).
+// Rodar: npm --prefix site run testar
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import {
+  contarDaLinha,
+  decodificarPolilinha,
+  lerEstadoDoEndereco,
+  limitesDe,
+  montarBusca,
+  pontosGeoJson,
+  textoIdade,
+  tracadosGeoJson,
+  veiculosGeoJson,
+} from "../src/lib/mapa-vivo.js";
+
+// Exemplo público do formato (o mesmo usado no teste do robô, em pipeline/tests/test_mapa.py).
+const EXEMPLO = "_p~iF~ps|U_ulLnnqC_mqNvxq`@";
+
+const VIVO = {
+  linhas: ["636", "006"],
+  v: [
+    [0, 0, -22.9, -43.2, 90, 20],
+    [0, 1, -22.8, -43.1, 180, 200],
+    [0, -1, -22.7, -43.0, 0, 10],
+    [1, 0, -22.6, -42.9, 45, 30],
+  ],
+};
+
+test("decodificarPolilinha lê o exemplo público do formato (em [lon, lat])", () => {
+  assert.deepEqual(decodificarPolilinha(EXEMPLO), [
+    [-120.2, 38.5],
+    [-120.95, 40.7],
+    [-126.453, 43.252],
+  ]);
+  assert.deepEqual(decodificarPolilinha(""), []);
+});
+
+test("limitesDe devolve a caixa dos pontos", () => {
+  assert.deepEqual(
+    limitesDe([
+      [-43.2, -22.9],
+      [-43.1, -22.95],
+      [-43.3, -22.8],
+    ]),
+    [
+      [-43.3, -22.95],
+      [-43.1, -22.8],
+    ],
+  );
+  assert.equal(limitesDe([]), null);
+});
+
+test("veiculosGeoJson filtra por linha e sentido e soma o atraso à idade", () => {
+  assert.equal(veiculosGeoJson(VIVO).features.length, 4);
+  const linha = veiculosGeoJson(VIVO, { linha: "636" });
+  assert.equal(linha.features.length, 3);
+  const ida = veiculosGeoJson(VIVO, { linha: "636", sentido: 0, deslocamentoS: 15 });
+  assert.equal(ida.features.length, 1);
+  assert.deepEqual(ida.features[0].geometry.coordinates, [-43.2, -22.9]); // [lon, lat]
+  assert.equal(ida.features[0].properties.idade, 35);
+  assert.equal(veiculosGeoJson(VIVO, { linha: "999" }).features.length, 0);
+  assert.equal(veiculosGeoJson(null).features.length, 0);
+});
+
+test("contarDaLinha separa ida, volta e sem sentido", () => {
+  assert.deepEqual(contarDaLinha(VIVO, "636"), { 0: 1, 1: 1, sem: 1, total: 3 });
+  assert.deepEqual(contarDaLinha(VIVO, "006"), { 0: 1, 1: 0, sem: 0, total: 1 });
+  assert.deepEqual(contarDaLinha(VIVO, "999"), { 0: 0, 1: 0, sem: 0, total: 0 });
+});
+
+const LINHA = {
+  sentidos: [
+    { id: 0, destino: "Beta", tracado: EXEMPLO, pontos: ["p1", "p2"] },
+    { id: 1, destino: "Alfa", tracado: EXEMPLO, pontos: ["p2", "p3"] },
+  ],
+  pontos: [
+    { id: "p1", nome: "Um", lat: -22.9, lon: -43.2 },
+    { id: "p2", nome: "Dois", lat: -22.8, lon: -43.1 },
+    { id: "p3", nome: "Três", lat: -22.7, lon: -43.0 },
+  ],
+};
+
+test("tracadosGeoJson marca o sentido escolhido", () => {
+  const todos = tracadosGeoJson(LINHA);
+  assert.deepEqual(
+    todos.features.map((f) => f.properties.selecionado),
+    [1, 1],
+  );
+  const so1 = tracadosGeoJson(LINHA, 1);
+  assert.deepEqual(
+    so1.features.map((f) => f.properties.selecionado),
+    [0, 1],
+  );
+  assert.equal(so1.features[1].properties.destino, "Alfa");
+});
+
+test("pontosGeoJson não repete o ponto e respeita o sentido", () => {
+  assert.deepEqual(
+    pontosGeoJson(LINHA).features.map((f) => f.properties.id),
+    ["p1", "p2", "p3"],
+  );
+  assert.deepEqual(
+    pontosGeoJson(LINHA, 1).features.map((f) => f.properties.id),
+    ["p2", "p3"],
+  );
+  assert.equal(pontosGeoJson(LINHA).features[0].properties.ordem, 1);
+});
+
+test("estado do endereço: aceita linha e sentido válidos e ignora o resto", () => {
+  assert.deepEqual(lerEstadoDoEndereco("?linha=636&sentido=1"), { linha: "636", sentido: 1 });
+  assert.deepEqual(lerEstadoDoEndereco("?linha=VLT-Linha%201"), { linha: "VLT-Linha 1", sentido: null });
+  assert.deepEqual(lerEstadoDoEndereco("?linha=../../x&sentido=7"), { linha: null, sentido: null });
+  assert.deepEqual(lerEstadoDoEndereco(""), { linha: null, sentido: null });
+});
+
+test("montarBusca devolve o endereço que lerEstadoDoEndereco entende", () => {
+  assert.equal(montarBusca({ linha: null, sentido: null }), "");
+  assert.equal(montarBusca({ linha: "636", sentido: null }), "?linha=636");
+  const busca = montarBusca({ linha: "VLT-Linha 1", sentido: 0 });
+  assert.deepEqual(lerEstadoDoEndereco(busca), { linha: "VLT-Linha 1", sentido: 0 });
+});
+
+test("textoIdade", () => {
+  assert.equal(textoIdade(35.4), "35 s");
+  assert.equal(textoIdade(120), "2 min");
+  assert.equal(textoIdade(-5), "0 s");
+});
