@@ -152,6 +152,21 @@ export function esperaComparada(razao) {
   return `${dif > 0 ? "+" : "−"}${Math.abs(dif)}%`;
 }
 
+/**
+ * Quando um número da landing é "ruim" e passa a aparecer em vermelho (cor `--alerta`, sempre com o texto
+ * ao lado dizendo o que é). Regra única do site, para a barra e o número ficarem de acordo:
+ *  - "maior é melhor" (trajeto rodado, viagens com ar): ruim abaixo de 70%;
+ *  - "menor é melhor" (espera longa, horas com poucos ônibus, ar com problema): ruim acima de 25%.
+ * Ajustar aqui muda o site inteiro.
+ */
+export const LIMITE_RUIM = { maior: 0.7, menor: 0.25 };
+
+/** @param {unknown} fracao  0 a 1; @param {"maior"|"menor"} sentido */
+export function numeroRuim(fracao, sentido) {
+  if (typeof fracao !== "number" || !Number.isFinite(fracao)) return false;
+  return sentido === "menor" ? fracao > LIMITE_RUIM.menor : fracao < LIMITE_RUIM.maior;
+}
+
 /** Horário de um pico pelo par do robô (hora inicial e hora final, esta exclusiva): [15, 18] → "15h às 17h59".
  *  Devolve "" se o par não é de horas inteiras em ordem (por exemplo, dados antigos sem o pico da tarde). */
 export function horarioDoPico(par) {

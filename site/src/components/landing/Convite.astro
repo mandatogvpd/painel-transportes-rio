@@ -21,9 +21,11 @@ const { linha } = Astro.props;
   <span class="lp-destaque__borda" aria-hidden="true"></span>
   <div class="convite__texto">
     <h2 id="convite-titulo" class="lp-secao__titulo">
-      <span class="parada" data-parada aria-hidden="true"></span>Acompanhe os próximos painéis
+      <span class="parada" data-parada aria-hidden="true"></span>{linha
+        ? `Acompanhe as novidades da linha ${linha}`
+        : "Acompanhe as novidades dos ônibus do Rio"}
     </h2>
-    <p>Atualizações deste painel e novos levantamentos de dados do mandato do vereador Pedro Duarte. Opcional.</p>
+    <p>Deixe seu contato para receber as atualizações do painel. Opcional.</p>
   </div>
   <div class="convite__form">
     <FormularioContato origem="card_acompanhe" variante="faixa" linha={linha} />

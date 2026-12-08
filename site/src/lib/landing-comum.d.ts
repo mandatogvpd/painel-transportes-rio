@@ -39,6 +39,8 @@ export declare function posicaoNoRanking(
 export declare function valorDoRanking(chave: string, valor: unknown): string;
 export declare function esperaComparada(razao: unknown): string;
 export declare function horarioDoPico(par: unknown): string;
+export declare const LIMITE_RUIM: { maior: number; menor: number };
+export declare function numeroRuim(fracao: unknown, sentido: "maior" | "menor"): boolean;
 export declare function periodosComPoucoServico(
   ate60: unknown,
   total: unknown,

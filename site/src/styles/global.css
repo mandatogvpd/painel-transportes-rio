@@ -4365,6 +4365,13 @@ a.ranking__item {
 /* Painel: azul-ardósia em degraus bem separados (tela → lateral → cartão → campo), para os cartões se
    destacarem do fundo sem ficar claros demais. A landing guarda o azul-noite do vídeo do mapa (bloco
    ":root[data-theme="dark"] .lp" em landing.css), que precisa casar com o fundo do vídeo. */
+/* Troca de tema (landing-moldura.ts, ligarTema): esmaecer curto e suave entre o claro e o escuro. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.32s;
+  animation-timing-function: ease-in-out;
+}
+
 :root[data-theme="dark"] {
   color-scheme: dark;
   --marinho: #eef3fa;

@@ -18,11 +18,10 @@ import OnibusAgora from "../ilhas/OnibusAgora.jsx";
 import CartaoLuz from "../CartaoLuz.astro";
 import MovimentoLinha from "../ilhas/MovimentoLinha.jsx";
 import IntervaloLinha from "../ilhas/IntervaloLinha.jsx";
-import { CORES, COR_OUTROS } from "../graficos/comum.jsx";
 import { NOTA_DE_ALERTA } from "../../lib/linhas";
 import { lerFrotaPorLinha, numero, pct, periodoBR, posicaoDaNota, trimestreBR } from "../../lib/landing";
 import type { DadosLinhas, LinhaLanding, Rankings } from "../../lib/landing";
-import { horarioDoPico, periodosComPoucoServico, posicaoNoRanking } from "../../lib/landing-comum.js";
+import { horarioDoPico, numeroRuim, periodosComPoucoServico, posicaoNoRanking } from "../../lib/landing-comum.js";
 
 interface Props {
   linha: LinhaLanding;
@@ -53,16 +52,19 @@ const frota = lerFrotaPorLinha().get(linha.codigo) ?? null;
 // "Em 1 de cada 14 períodos do dia (32 de 448), a linha rodou 60% ou menos do previsto..." (landing-comum.js).
 const pouco = linha.km ? periodosComPoucoServico(linha.km.faixas_ate_60, linha.km.faixas) : null;
 
-// Ar-condicionado: as quatro classes das viagens, em ordem fixa (cores da paleta validada do painel;
-// o nome de cada parte vem sempre escrito ao lado).
+// Ar-condicionado: as quatro classes das viagens, em ordem fixa. O que é bom é verde e o que é ruim é
+// vermelho (o "sem ar" com listras, para não se confundir com o "quebrado" sem depender só da cor; o nome
+// de cada parte vem sempre escrito ao lado). Cores da paleta validada do painel (--g7, --g-alerta).
 const partesAr = linha.ar
   ? [
-      { nome: "Com ar", valor: linha.ar.com_ar, cor: CORES[0] },
-      { nome: "Ar quebrado ou multado", valor: linha.ar.ar_com_problema, cor: CORES[1] },
-      { nome: "Sem ar", valor: linha.ar.sem_ar, cor: CORES[2] },
-      { nome: "Outras", valor: linha.ar.outros, cor: COR_OUTROS },
+      { nome: "Com ar", valor: linha.ar.com_ar, cor: "var(--g7)", marca: "" },
+      { nome: "Ar quebrado ou multado", valor: linha.ar.ar_com_problema, cor: "var(--g-alerta)", marca: "" },
+      { nome: "Sem ar", valor: linha.ar.sem_ar, cor: "var(--g-alerta)", marca: "parte--listrada" },
+      { nome: "Outras", valor: linha.ar.outros, cor: "var(--g-outros)", marca: "" },
     ].map((p) => ({ ...p, fracao: linha.ar!.viagens ? p.valor / linha.ar!.viagens : 0 }))
   : [];
+const kmRuim = numeroRuim(linha.km?.pct, "maior");
+const arRuim = numeroRuim(linha.ar?.pct_com_ar, "maior");
 const notaBaixa = linha.nota !== null && linha.nota.nota < NOTA_DE_ALERTA;
 ---
 
@@ -111,7 +113,7 @@ const notaBaixa = linha.nota !== null && linha.nota.nota < NOTA_DE_ALERTA;
                   <b>{posNota.posicao}º</b> de {numero(posNota.total)}
                 </span>
               )}
-              <span class="medida__legenda">de 1, no {trimestreBR(linha.nota.trimestre)}</span>
+              <span class="medida__legenda">(de 0 a 1), no {trimestreBR(linha.nota.trimestre)}</span>
             </p>
             {notaBaixa && (
               <p class="bloco__alerta">
@@ -162,7 +164,10 @@ const notaBaixa = linha.nota !== null && linha.nota.nota < NOTA_DE_ALERTA;
         estadoKm === "ok" && linha.km && (
           <>
             <p class="medida">
-              <strong>{pct(linha.km.pct)}</strong>
+              <strong class:list={{ "nota--baixa": kmRuim }}>
+                {kmRuim && <span aria-hidden="true">⚠ </span>}
+                {pct(linha.km.pct)}
+              </strong>
               {posKm && (
                 <a class="posicao" data-posicao="cumprimento" href="#ranking-cumprimento">
                   <span class="visualmente-oculto">Posição no ranking geral: </span>
@@ -171,7 +176,7 @@ const notaBaixa = linha.nota !== null && linha.nota.nota < NOTA_DE_ALERTA;
               )}
               <span class="medida__legenda">do trajeto previsto foi rodado</span>
             </p>
-            <div class="barra-medida" aria-hidden="true">
+            <div class:list={["barra-medida", { "barra-medida--ruim": kmRuim }]} aria-hidden="true">
               <span style={`--valor: ${Math.min(1, linha.km.pct ?? 0)}`} />
             </div>
             <p class="bloco__texto">
@@ -237,7 +242,10 @@ const notaBaixa = linha.nota !== null && linha.nota.nota < NOTA_DE_ALERTA;
         estadoAr === "ok" && linha.ar && (
           <>
             <p class="medida">
-              <strong>{pct(linha.ar.pct_com_ar)}</strong>
+              <strong class:list={{ "nota--baixa": arRuim }}>
+                {arRuim && <span aria-hidden="true">⚠ </span>}
+                {pct(linha.ar.pct_com_ar)}
+              </strong>
               {posAr && (
                 <a class="posicao" data-posicao="ar" href="#ranking-ar">
                   <span class="visualmente-oculto">Posição no ranking geral: </span>
@@ -248,13 +256,13 @@ const notaBaixa = linha.nota !== null && linha.nota.nota < NOTA_DE_ALERTA;
             </p>
             <div class="barra-partes" aria-hidden="true">
               {partesAr.filter((p) => p.fracao > 0).map((p) => (
-                <span style={`--parte: ${p.fracao}; --cor: ${p.cor}`} />
+                <span class={p.marca} style={`--parte: ${p.fracao}; --cor: ${p.cor}`} />
               ))}
             </div>
             <ul class="legenda-partes">
               {partesAr.map((p) => (
                 <li>
-                  <i style={`background: ${p.cor}`} aria-hidden="true" />
+                  <i class={p.marca} style={`--cor: ${p.cor}`} aria-hidden="true" />
                   {p.nome}: <strong>{pct(p.fracao)}</strong>
                 </li>
               ))}

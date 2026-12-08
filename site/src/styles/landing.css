@@ -814,6 +814,17 @@ html.js .hm[data-hero-mapa] .hm__conteudo {
     translate: 0 calc(-80px * min(0.5, var(--hm-saida, 0)));
   }
 
+  /* Busca aberta (hero-mapa-motor.ts): o conteúdo sobe o que a lista precisa e a lista usa o espaço até
+     a borda da tela. A rolagem da página fica parada enquanto a lista está aberta. */
+  html.js .hm[data-hero-mapa][data-busca-aberta] .hm__conteudo {
+    translate: 0 calc(-1 * var(--hm-subir, 0px));
+    transition: translate 0.2s ease-out;
+  }
+
+  html.js .hm[data-hero-mapa][data-busca-aberta]:has(.hm__quadro) .busca-linha .seletor-linhas__lista {
+    max-height: var(--hm-lista-max, min(30vh, 340px));
+  }
+
   html.js .hm[data-hero-mapa].hm--coberta .hm__conteudo {
     pointer-events: none;
   }
@@ -1203,6 +1214,17 @@ a.posicao:focus-visible {
   transform-origin: left center;
 }
 
+/* Número ruim: a barra fica vermelha (regra em lib/landing-comum.js, numeroRuim). */
+.barra-medida--ruim span {
+  background: var(--alerta);
+}
+
+/* "Sem ar" é vermelho com listras, para não se confundir com "ar quebrado" só pela cor. */
+.barra-partes .parte--listrada,
+.legenda-partes i.parte--listrada {
+  background: repeating-linear-gradient(135deg, var(--cor) 0 4px, color-mix(in srgb, var(--cor) 45%, #fff) 4px 8px);
+}
+
 .barra-partes {
   display: flex;
   gap: 2px;
@@ -1237,6 +1259,7 @@ a.posicao:focus-visible {
 }
 
 .legenda-partes i {
+  background: var(--cor);
   width: 10px;
   height: 10px;
   border-radius: 3px;
@@ -2898,6 +2921,15 @@ html:not(.js) .lp-rota .parada {
   border-radius: 2px;
   transform: scaleX(var(--fracao));
   transform-origin: left center;
+}
+
+/* Porcentagem ruim: barra e número em vermelho (o texto ao lado diz o que é). */
+.numeros__item--ruim .numeros__medida span {
+  background: var(--alerta);
+}
+
+.numeros__item--ruim .indicador__valor {
+  color: var(--alerta);
 }
 
 .numeros__rotulo {

@@ -35,7 +35,14 @@ export function ligarTema() {
     } catch {
       // Navegador sem armazenamento (janela privada etc.): a troca vale só nesta página.
     }
-    aplicar(novo);
+    // Troca com um esmaecer curto entre as duas aparências (View Transitions). Sem suporte do navegador
+    // ou com "reduzir movimento", a troca é imediata, como antes. O estilo está em global.css.
+    const semMovimento = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!semMovimento && typeof document.startViewTransition === "function") {
+      document.startViewTransition(() => aplicar(novo));
+    } else {
+      aplicar(novo);
+    }
   });
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", (e) => {
     if (!temaGuardado()) aplicar(e.matches ? "dark" : "light");

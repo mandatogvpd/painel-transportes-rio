@@ -14,6 +14,7 @@
 import { useEffect, useRef, useState } from 'react';
 import NumeroAnimado from './NumeroAnimado';
 import { lerNumero } from './Indicadores';
+import { numeroRuim } from '../../lib/landing-comum.js';
 
 /** Intervalo entre as linhas que chegam na tela juntas (segundos). */
 const ESCALONAR = 0.09;
@@ -64,10 +65,13 @@ export default function NumerosCidade({ itens }) {
     <ul className="numeros" ref={lista}>
       {itens.map((i, k) => {
         const f = i.fracao ?? fracao(i.valor);
+        // Porcentagem ruim (regra única do site, lib/landing-comum.js): barra e número ficam vermelhos.
+        // A nota da Prefeitura (que traz `fracao`) tem a regra própria dela, abaixo de 0,80.
+        const ruim = i.fracao === undefined && i.sentido && numeroRuim(f, i.sentido);
         const chegou = k in atrasos;
         const medida = !animar ? '' : chegou ? ' numeros__medida--corre' : ' numeros__medida--espera';
         return (
-          <li className="numeros__item" key={k}>
+          <li className={`numeros__item${ruim ? ' numeros__item--ruim' : ''}`} key={k}>
             <span className="numeros__valor">
               <NumeroAnimado valor={i.valor} dica={i.dica} animar={animar} comecar={chegou} atraso={atrasos[k] ?? 0} />
               {f !== null && (

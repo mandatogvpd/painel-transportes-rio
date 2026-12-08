@@ -294,6 +294,76 @@ export function ligarHeroMapa(secao: HTMLElement) {
     attributeFilter: ["data-theme"],
   });
 
+  // ------------------------------------------------------------------ busca aberta
+
+  // Enquanto a pessoa digita e a lista de linhas está aberta (e a animação está ligada), o hero fica
+  // parado: a rolagem da página não anda (só a da própria lista), e o campo sobe o quanto precisar
+  // para a lista ter espaço na tela. Esc, clique fora ou escolher uma linha fecham a lista e soltam
+  // a rolagem. O estado vem do próprio campo (aria-expanded + texto digitado); a marca é
+  // data-busca-aberta na seção, e o CSS usa --hm-subir e --hm-lista-max.
+  const LISTA_MINIMA = 300; // px que a lista deve ter, se couber
+  const FOLGA_BAIXO = 16;
+  let buscaAberta = false;
+  let subir = 0;
+
+  function medirBusca() {
+    const campo = secao.querySelector<HTMLElement>(".busca-linha .seletor-linhas__campo");
+    if (!campo) return;
+    const topoBarra = document.querySelector<HTMLElement>(".lp-topo")?.offsetHeight ?? 0;
+    const r = campo.getBoundingClientRect();
+    // Posição do campo sem a subida (a que está valendo agora, mesmo no meio da transição).
+    const conteudo = secao.querySelector<HTMLElement>(".hm__conteudo");
+    const deslocado = parseFloat(getComputedStyle(conteudo!).translate.split(" ")[1] ?? "0") || 0;
+    const base = r.top - deslocado;
+    const espaco = innerHeight - (base + r.height) - FOLGA_BAIXO;
+    const precisa = Math.max(0, LISTA_MINIMA - espaco);
+    const podeSubir = Math.max(0, base - (topoBarra + 12));
+    subir = Math.round(Math.min(precisa, podeSubir));
+    secao.style.setProperty("--hm-subir", `${subir}px`);
+    secao.style.setProperty(
+      "--hm-lista-max",
+      `${Math.max(120, Math.round(innerHeight - (base - subir + r.height) - FOLGA_BAIXO))}px`,
+    );
+  }
+
+  function atualizarBusca() {
+    const campo = secao.querySelector<HTMLInputElement>('input[role="combobox"]');
+    const aberta =
+      animando() && !!campo && campo.getAttribute("aria-expanded") === "true" && campo.value.trim() !== "";
+    if (aberta === buscaAberta) {
+      if (aberta) medirBusca();
+      return;
+    }
+    buscaAberta = aberta;
+    secao.toggleAttribute("data-busca-aberta", aberta);
+    if (aberta) medirBusca();
+    else {
+      subir = 0;
+      secao.style.removeProperty("--hm-subir");
+      secao.style.removeProperty("--hm-lista-max");
+    }
+  }
+
+  const dentroDaLista = (alvo: EventTarget | null) =>
+    alvo instanceof Element && !!alvo.closest(".seletor-linhas__lista");
+  const TECLAS_DE_ROLAGEM = ["PageDown", "PageUp", "Home", "End"];
+  addEventListener("wheel", (e) => buscaAberta && !dentroDaLista(e.target) && e.preventDefault(), {
+    passive: false,
+  });
+  addEventListener("touchmove", (e) => buscaAberta && !dentroDaLista(e.target) && e.cancelable && e.preventDefault(), {
+    passive: false,
+  });
+  addEventListener("keydown", (e) => {
+    if (buscaAberta && TECLAS_DE_ROLAGEM.includes(e.key)) e.preventDefault();
+  });
+  for (const tipo of ["input", "focusin", "focusout"]) secao.addEventListener(tipo, atualizarBusca);
+  new MutationObserver(atualizarBusca).observe(secao, {
+    attributes: true,
+    attributeFilter: ["aria-expanded"],
+    subtree: true,
+  });
+  addEventListener("resize", atualizarBusca);
+
   secao.dataset.tema = tema;
   iniciar();
 }
