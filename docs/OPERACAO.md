@@ -58,7 +58,7 @@ O que é: a função `/api/agora?linha=XXX` (pasta `functions/`), que consulta a
 Prefeitura e devolve quantos ônibus da linha mandaram posição nos últimos 5 minutos, por sentido.
 Vai ao ar junto com o site, pelo mesmo fluxo de publicação; não tem senha nem configuração.
 
-- **Conferir se está funcionando:** abrir `https://painel-transportes-rio.pages.dev/api/agora?linha=249`.
+- **Conferir se está funcionando:** abrir `https://mapatransportes.com/api/agora?linha=249`.
   Deve vir `"situacao":"ok"` e um horário recente em `dado_mais_recente`. "fonte_fora_do_ar" quer
   dizer que a API da Prefeitura não respondeu (a landing mostra "sem dado agora").
 - **Para o administrador da Cloudflare (opcional):** (1) em Settings → Functions do projeto,
@@ -102,7 +102,7 @@ Vai ao ar junto com o site, pelo mesmo fluxo de publicação; não tem senha nem
   credencial fica no computador, fora do repositório) e, dentro de `pipeline/`, rodar
   `GCP_PROJECT=painel-transporte-rio uv run python -m painel atualizar --fontes <nomes>` e depois
   `uv run python -m painel preparar-site`. O robô da `main` faz o mesmo todo dia.
-- **Conferir uma imagem de compartilhamento:** abrir `https://painel-transportes-rio.pages.dev/linha/249.png`.
+- **Conferir uma imagem de compartilhamento:** abrir `https://mapatransportes.com/linha/249.png`.
   As redes sociais guardam a imagem por um tempo; para forçar a atualização, use a ferramenta de
   depuração de cada rede.
 

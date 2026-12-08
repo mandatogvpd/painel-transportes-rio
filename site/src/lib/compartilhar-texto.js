@@ -188,7 +188,7 @@ export function urlWhatsApp(texto) {
   return `https://wa.me/?text=${encodeURIComponent(textoSeguro(texto))}`;
 }
 
-/** Endereço sem "https://" e sem a barra final: "painel-transportes-rio.pages.dev/linha/249". */
+/** Endereço sem "https://" e sem a barra final: "mapatransportes.com/linha/249". */
 export function urlCurta(url) {
   return String(url).replace(/^https?:\/\//, "").replace(/\/+$/, "");
 }

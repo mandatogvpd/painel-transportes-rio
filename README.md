@@ -74,8 +74,8 @@ Para buscar dados no computador é preciso estar logado no Google Cloud
 
 - **Build:** `bash scripts/construir-site.sh`
 - **Saída:** `site/dist`
-- **Endereço:** <https://painel-transportes-rio.pages.dev> (arquivo `publicar.json`, padrão do
-  Mandato GVPD). Se o fluxo de publicação mostrar outro endereço, ele é o definitivo.
+- **Endereço:** <https://mapatransportes.com> (domínio próprio ligado ao projeto na Cloudflare Pages; o `publicar.json`, padrão do
+  Mandato GVPD, segue com o nome `painel-transportes-rio`, e o endereço antigo `painel-transportes-rio.pages.dev` continua funcionando).
 - **Situação:** publicado em 01/12/2026, com aprovação do gabinete. Cada commit na `main`
   (inclusive os do robô de dados) atualiza o site. Acompanhe em **Actions**, no fluxo
   "Publicar na Cloudflare Pages".
