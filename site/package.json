@@ -8,9 +8,10 @@
   },
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "build": "astro build && node scripts/gerar-sitemap.mjs",
     "preview": "astro preview",
     "conferir": "astro check",
+    "links": "node scripts/verificar-links.mjs",
     "testar": "node --test \"tests/**/*.test.mjs\"",
     "frames": "node scripts/extrair-frames-mapa.mjs",
     "e2e": "node --test --test-concurrency=1 --test-timeout=240000 \"tests-e2e/*.test.mjs\""

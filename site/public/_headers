@@ -1,5 +1,26 @@
 # Cabeçalhos da Cloudflare Pages (https://developers.cloudflare.com/pages/configuration/headers/).
+# Segurança em todas as páginas (checklist de pré-lançamento, docs/OPERACAO.md):
+# - HSTS: o navegador só fala com o site por HTTPS (2 anos). Não entra "preload" sem o gabinete decidir.
+# - CSP: só o que o site usa de verdade. 'unsafe-inline' é necessário porque o Astro coloca os scripts e
+#   estilos das ilhas dentro da página; worker-src blob: é o worker do MapLibre; tiles.openfreemap.org é o
+#   mapa-base; challenges.cloudflare.com é o Turnstile (só se a chave estiver no build); o beacon da
+#   Cloudflare é a medição de visitas sem cookies (só se o token estiver no build).
+# - Sem permissão de câmera, microfone etc.; geolocalização só para o próprio site (botão do mapa).
+/*
+  Strict-Transport-Security: max-age=63072000; includeSubDomains
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: SAMEORIGIN
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: geolocation=(self), camera=(), microphone=(), payment=(), usb=(), interest-cohort=()
+  Cross-Origin-Opener-Policy: same-origin
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tiles.openfreemap.org; font-src 'self' data:; connect-src 'self' https://tiles.openfreemap.org https://cloudflareinsights.com https://challenges.cloudflare.com; worker-src 'self' blob:; child-src 'self' blob:; frame-src https://challenges.cloudflare.com; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; upgrade-insecure-requests
 # Quadros do mapa do topo da landing: guardados por um ano no navegador. O nome dos arquivos não
 # muda ao reprocessar os vídeos, por isso o site sempre pede os quadros com ?v=<versão do manifesto>.
 /frames/*
   Cache-Control: public, max-age=31536000, immutable
+# Arquivos do build com o código no nome (o nome muda quando o conteúdo muda): cache longo.
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable
+# API: fora dos buscadores (cada função define o próprio cache).
+/api/*
+  X-Robots-Tag: noindex

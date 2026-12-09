@@ -16,6 +16,7 @@ import "../styles/global.css";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Bus01Icon, Search01Icon, DatabaseIcon, SidebarLeftIcon, Moon02Icon, Sun03Icon } from "@hugeicons/core-free-icons";
 import Logo from "../components/marca/Logo.astro";
+import CabecaComum from "../components/CabecaComum.astro";
 import { grupos, abaAtual, todasAsAbas } from "../lib/navegacao";
 import { ICONE_ABA } from "../lib/icones";
 import MenuNavegacao from "../components/ilhas/MenuNavegacao.jsx";
@@ -27,9 +28,11 @@ import GradientText from "../components/rb/GradientText.jsx";
 interface Props {
   titulo: string;
   descricao?: string;
+  /** Página de erro (404): sem endereço canônico, para os buscadores não indexarem /404/. */
+  semCanonico?: boolean;
 }
 
-const { titulo, descricao } = Astro.props;
+const { titulo, descricao, semCanonico = false } = Astro.props;
 const atual = abaAtual(Astro.url.pathname);
 const grupoAtual = grupos.find((g) => g.abas.some((a) => a.href === atual?.href));
 const nomeSite = "Painel de Transportes do Rio";
@@ -62,16 +65,14 @@ const irmas = ehInicio
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{tituloCompleto}</title>
     <meta name="description" content={resumo} />
-    <link rel="canonical" href={canonico} />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <meta name="theme-color" content="#0E2C4F" />
+    {!semCanonico && <link rel="canonical" href={canonico} />}
+    <CabecaComum titulo={tituloCompleto} descricao={resumo} imagem={imagemDoLink.href} />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="pt_BR" />
     <meta property="og:site_name" content={nomeSite} />
     <meta property="og:title" content={tituloCompleto} />
     <meta property="og:description" content={resumo} />
-    <meta property="og:url" content={canonico} />
+    {!semCanonico && <meta property="og:url" content={canonico} />}
     <meta property="og:image" content={imagemDoLink} />
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
@@ -243,6 +244,9 @@ const irmas = ehInicio
           <p>
             Dados abertos da Prefeitura do Rio (SMTR e Escritório de Dados). Veja de onde vem cada
             número em <a href="/sobre-os-dados/">Sobre os dados</a>.
+          </p>
+          <p class="rodape__legal">
+            <a href="/privacidade/">Política de Privacidade</a> · <a href="/termos/">Termos de Uso</a>
           </p>
         </footer>
       </main>

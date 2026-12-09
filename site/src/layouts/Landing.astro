@@ -27,6 +27,7 @@ import "../styles/landing.css";
 import "../styles/acoes.css";
 import "../styles/relatorio.css";
 import Logo from "../components/marca/Logo.astro";
+import CabecaComum from "../components/CabecaComum.astro";
 import BarraProgresso from "../components/ilhas/BarraProgresso.jsx";
 import GradeCursor from "../components/ilhas/GradeCursor.jsx";
 import Rodape from "../components/landing/Rodape.astro";
@@ -57,9 +58,7 @@ const imagemAbsoluta = new URL(imagem, Astro.site);
     <title>{titulo}</title>
     <meta name="description" content={descricao} />
     <link rel="canonical" href={canonico} />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <meta name="theme-color" content="#0E2C4F" />
+    <CabecaComum titulo={titulo} descricao={descricao} imagem={imagemAbsoluta.href} />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="pt_BR" />
     <meta property="og:site_name" content="Painel de Transportes do Rio" />
@@ -106,6 +105,7 @@ const imagemAbsoluta = new URL(imagem, Astro.site);
             <HugeiconsIcon icon={Sun03Icon} size={18} strokeWidth={1.8} aria-hidden="true" className="lp-topo__sol" />
             <span class="visualmente-oculto">Modo escuro</span>
           </button>
+          <a class="lp-topo__painel" href="/mapa/">Mapa<span class="lp-topo__painel-mais">&nbsp;ao vivo</span></a>
           <a class="lp-topo__painel" href="/painel/">Painel<span class="lp-topo__painel-mais">&nbsp;completo</span></a>
         </div>
       </div>

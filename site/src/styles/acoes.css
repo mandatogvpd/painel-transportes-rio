@@ -773,3 +773,11 @@ html.dialogo-aberto {
     transition: none;
   }
 }
+
+/* Pré-lançamento: no toque, a linha inteira do consentimento é o alvo (a caixinha sozinha tem 20 px). */
+@media (pointer: coarse) {
+  .contato__consentimento {
+    align-items: center;
+    min-height: 44px;
+  }
+}

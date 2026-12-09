@@ -107,6 +107,10 @@ jobs:
           BUILD: ${{ steps.cfg.outputs.build }}
           # Chave PÚBLICA do captcha Turnstile (não é segredo). Vazia = formulário sem captcha.
           PUBLIC_TURNSTILE_SITEKEY: ${{ vars.PUBLIC_TURNSTILE_SITEKEY }}
+          # Medição de visitas sem cookies (Cloudflare Web Analytics): token PÚBLICO do site. Vazio = sem medição.
+          PUBLIC_CF_ANALYTICS_TOKEN: ${{ vars.PUBLIC_CF_ANALYTICS_TOKEN }}
+          # Canal público para pedidos de privacidade (LGPD): e-mail ou endereço. Vazio = texto sem contato direto.
+          PUBLIC_CONTATO_LGPD: ${{ vars.PUBLIC_CONTATO_LGPD }}
         run: |
           if [ -f package-lock.json ]; then npm ci; elif [ -f package.json ]; then npm install; fi
           bash -c "$BUILD"

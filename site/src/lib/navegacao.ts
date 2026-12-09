@@ -130,6 +130,18 @@ export const grupos: Grupo[] = [
         resumo: "Como a página “Como está a sua linha?” calcula cada número e os rankings.",
         pronta: true,
       },
+      {
+        rotulo: "Política de Privacidade",
+        href: "/privacidade/",
+        resumo: "O que o site guarda sobre você (quase nada), o cadastro opcional e como pedir a exclusão.",
+        pronta: true,
+      },
+      {
+        rotulo: "Termos de Uso",
+        href: "/termos/",
+        resumo: "Regras simples de uso, a licença dos dados abertos e os limites das informações.",
+        pronta: true,
+      },
     ],
   },
 ];

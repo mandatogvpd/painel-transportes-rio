@@ -78,6 +78,9 @@ export const esquecerToken = () => {
   guardado = null;
 };
 
+/** Texto que começa com = + - @ vira fórmula quando alguém exporta a planilha para CSV/Excel: ganha um apóstrofo na frente. */
+const textoSeguro = (v) => (typeof v === "string" && /^[=+@-]/.test(v) ? `'${v}` : v);
+
 /**
  * Acrescenta uma linha na aba "Leads" (cria o cabeçalho se a aba estiver vazia) e ignora telefone repetido.
  * `c` é o cadastro já validado (functions/api/contato.js). Lança erro se algo falhar.
@@ -108,9 +111,9 @@ export async function gravarNaPlanilha(env, c, buscar = fetch) {
     .replace(", ", " ");
   const linha = [
     quando,
-    c.nome,
+    textoSeguro(c.nome),
     c.telefone,
-    c.email ?? "",
+    textoSeguro(c.email ?? ""),
     ORIGENS[c.origem] ?? c.origem,
     c.linha ?? "",
     c.consentimento_versao,

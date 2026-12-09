@@ -1,10 +1,27 @@
 ---
+// Página não encontrada (vira /404.html, que a Cloudflare Pages serve para qualquer endereço que não existe).
+// Usa a mesma moldura do painel (tema claro/escuro) e dá três caminhos de volta.
 import Base from "../layouts/Base.astro";
 ---
 
-<Base titulo="Página não encontrada">
-  <p>
-    Esta página não existe ou mudou de endereço. Volte para a <a href="/">busca da sua linha</a> ou para
-    a <a href="/painel/">visão geral do painel</a>.
+<Base semCanonico titulo="Página não encontrada" descricao="Esta página não existe ou mudou de endereço. Volte para a busca da sua linha, o painel ou o mapa ao vivo.">
+  <h2 id="nao-encontrada">Não encontramos esta página</h2>
+  <p>Ela não existe ou mudou de endereço. Escolha por onde continuar:</p>
+  <p class="pagina-404__acoes">
+    <a class="botao" href="/">Buscar a minha linha</a>
+    <a class="botao" href="/painel/">Ver o painel</a>
+    <a class="botao" href="/mapa/">Abrir o mapa ao vivo</a>
   </p>
 </Base>
+
+<style>
+  .pagina-404__acoes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+  .pagina-404__acoes :global(.botao) {
+    min-height: 44px;
+    text-decoration: none;
+  }
+</style>

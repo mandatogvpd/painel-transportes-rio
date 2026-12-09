@@ -4723,3 +4723,36 @@ a.ranking__item {
     gap: 0.5rem;
   }
 }
+
+/* Pré-lançamento (09/12/2026): no toque, todo botão e link solto tem pelo menos 44 px de altura. Links dentro de
+   uma frase ficam como estão (a frase é o alvo). Os controles do mapa têm regra própria (mapa.css). */
+@media (pointer: coarse) {
+  .segmentos__opcao {
+    min-height: 44px;
+  }
+
+  .busca-gatilho {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .trilha a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  .rodape__legal a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .rodape__legal {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1rem;
+  }
+
+}

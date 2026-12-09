@@ -1,0 +1,134 @@
+---
+// Política de Privacidade. Descreve exatamente o que o site coleta e guarda (conferido no código em 09/12/2026).
+// Rascunho: a assessoria jurídica do gabinete precisa revisar antes da publicação (CLAUDE.md).
+import Base from "../layouts/Base.astro";
+import { contatoLgpd } from "../lib/contato-lgpd";
+---
+
+<Base
+  titulo="Política de Privacidade"
+  descricao="O que o Painel de Transportes do Rio guarda sobre você: quase nada. Entenda o cadastro opcional, a localização que fica no seu aparelho e como pedir a exclusão dos seus dados."
+>
+  <p><strong>Última atualização: 9 de dezembro de 2026.</strong></p>
+  <p>
+    O Painel de Transportes do Rio é uma iniciativa do Gabinete do Vereador Pedro Duarte (o
+    “Gabinete”). Esta página explica, em linguagem simples, quais dados o site usa, para quê, e como você
+    controla cada um (Lei Geral de Proteção de Dados, LGPD, Lei 13.709/2018).
+  </p>
+
+  <h2 id="resumo">Em resumo</h2>
+  <ul>
+    <li>Para ler o painel e usar o mapa, <strong>você não precisa se cadastrar nem informar nada</strong>.</li>
+    <li>O site <strong>não usa cookies</strong> de rastreamento, de publicidade ou de perfil.</li>
+    <li>Sua localização, suas linhas favoritas e seus lugares <strong>ficam só no seu aparelho</strong>.</li>
+    <li>O único dado pessoal que o Gabinete recebe é o do <strong>cadastro opcional</strong>, com a sua autorização.</li>
+  </ul>
+
+  <h2 id="cadastro">1. Cadastro opcional (“Acompanhe os próximos painéis”)</h2>
+  <p>
+    Se você quiser receber avisos sobre novas atualizações do painel e novos levantamentos de dados do mandato,
+    pode deixar o seu contato no cartão “Acompanhe os próximos painéis” ou na janela que aparece depois de
+    compartilhar. Nesse caso, e <strong>somente se você marcar a autorização</strong>, o Gabinete guarda:
+  </p>
+  <ul>
+    <li>seu <strong>nome</strong> e seu <strong>WhatsApp</strong> (obrigatórios para o cadastro);</li>
+    <li>seu <strong>e-mail</strong>, se você quiser informar (opcional);</li>
+    <li>a <strong>data e a hora</strong> do cadastro e <strong>onde ele foi feito</strong> (cartão da página ou janela de compartilhamento);</li>
+    <li>o <strong>número da linha</strong> que você estava vendo, quando o cadastro é feito na página de uma linha;</li>
+    <li>a versão do texto de autorização que você viu (para comprovar o seu consentimento).</li>
+  </ul>
+  <p>
+    <strong>Para que usamos:</strong> avisar você sobre atualizações do painel e novos levantamentos de dados do
+    mandato. O Gabinete não vende nem compartilha esses dados e não os publica. O site não envia e-mails de
+    confirmação. <strong>Base legal:</strong> o seu consentimento (LGPD, art. 7º, I), que você pode retirar a qualquer momento.
+  </p>
+  <p>
+    <strong>Onde ficam:</strong> em uma planilha ou banco de dados privado do Gabinete, fora do repositório
+    público do projeto. O endereço IP de quem envia o formulário não é guardado: ele só vira um código
+    embaralhado (hash) por até uma hora, para limitar envios repetidos e abusos, e depois desaparece sozinho.
+    O formulário também pode usar o <em>Cloudflare Turnstile</em>, um teste anti-robô que não pede para você
+    resolver quebra-cabeças e não usa cookies de publicidade.
+  </p>
+
+  <h2 id="aparelho">2. O que fica só no seu aparelho</h2>
+  <p>
+    Algumas escolhas ficam guardadas no próprio navegador (<code>localStorage</code>), para o site lembrar de
+    você na próxima visita. Esses dados <strong>não são enviados ao servidor</strong> e você pode apagá-los
+    limpando os dados do site no navegador. São eles:
+  </p>
+  <ul>
+    <li><strong>Tema</strong> claro ou escuro e a barra lateral aberta ou recolhida;</li>
+    <li><strong>Preferências do mapa</strong>: camadas ligadas, mapa 2D ou 3D, ônibus simples ou detalhado;</li>
+    <li><strong>Suas linhas favoritas</strong> e os lugares <strong>Casa</strong> e <strong>Trabalho</strong> que você marcar no mapa.</li>
+  </ul>
+
+  <h2 id="localizacao">3. Localização (GPS)</h2>
+  <p>
+    O mapa só pede a sua localização quando você toca em “Encontrar minha localização” ou em “Perto de mim”, e o
+    navegador pergunta se você permite. A posição é usada <strong>apenas no seu aparelho</strong>, para mostrar os
+    pontos e ônibus perto de você. <strong>Ela não é enviada, gravada nem compartilhada</strong> com o Gabinete
+    nem com terceiros. Você pode negar ou revogar a permissão quando quiser, nas configurações do navegador.
+  </p>
+
+  <h2 id="cookies">4. Cookies e medição de visitas</h2>
+  <p>
+    O site <strong>não grava cookies</strong> e, por isso, não mostra aviso de cookies. Para saber, de forma
+    agregada, quantas pessoas visitam cada página, o Gabinete pode usar o <em>Cloudflare Web Analytics</em>, uma
+    medição que <strong>não usa cookies, não cria perfil de pessoas e não guarda o seu endereço IP</strong>. Ela
+    traz apenas números somados (páginas vistas, tipo de aparelho, país). Se, no futuro, alguma ferramenta usar
+    cookies, esta página será atualizada e o site pedirá o seu consentimento antes.
+  </p>
+
+  <h2 id="terceiros">5. Serviços de terceiros que o site usa</h2>
+  <ul>
+    <li>
+      <strong>Cloudflare</strong> hospeda o site e, como qualquer hospedagem, registra dados técnicos de acesso
+      (como o endereço IP) por segurança e funcionamento.
+    </li>
+    <li>
+      <strong>OpenFreeMap</strong> fornece as imagens do mapa. O seu navegador pede os pedaços do mapa
+      diretamente a ela, o que revela o endereço IP e a região vista, como em qualquer mapa na internet.
+    </li>
+    <li>
+      <strong>Dados abertos da Prefeitura</strong> (posição dos ônibus, linhas e notas) chegam ao site por um
+      serviço próprio com cache: o seu navegador <strong>nunca</strong> consulta a Prefeitura diretamente.
+    </li>
+    <li>Ao tocar em “Compartilhar no WhatsApp”, você sai do site e passa a seguir as regras do WhatsApp.</li>
+  </ul>
+
+  <h2 id="direitos">6. Seus direitos e como exercê-los</h2>
+  <p>
+    Você pode, a qualquer momento: confirmar se guardamos dados seus, ter <strong>acesso</strong> a eles,
+    pedir <strong>correção</strong>, pedir a <strong>exclusão</strong> dos dados do cadastro e <strong>retirar o consentimento</strong>.
+    Para isso, fale com o Gabinete informando o nome e o WhatsApp usados no cadastro.
+  </p>
+  {
+    contatoLgpd ? (
+      <p>
+        <strong>Canal para pedidos de privacidade:</strong> <a href={contatoLgpd.href}>{contatoLgpd.texto}</a>
+      </p>
+    ) : (
+      <p>
+        <strong>Canal para pedidos de privacidade:</strong> procure o Gabinete do Vereador Pedro Duarte pelos
+        canais oficiais de atendimento divulgados nas redes do mandato, citando “Painel de Transportes do Rio”.
+      </p>
+    )
+  }
+  <p>
+    Dados de crianças e adolescentes não são solicitados. Se você acha que um menor deixou o contato, avise o
+    Gabinete para excluirmos.
+  </p>
+
+  <h2 id="seguranca">7. Segurança</h2>
+  <p>
+    O site usa conexão criptografada (HTTPS). O formulário só aceita envios vindos do próprio site e tem proteções
+    contra robôs. Os cadastros ficam em local de acesso restrito à equipe do Gabinete. Nenhuma senha ou chave de
+    acesso fica no site.
+  </p>
+
+  <h2 id="mudancas">8. Mudanças nesta política</h2>
+  <p>
+    Quando algo mudar, a data de atualização no topo da página muda também. Veja ainda os
+    <a href="/termos/">Termos de Uso</a> e <a href="/sobre-os-dados/#privacidade">como os dados do painel são tratados</a>.
+  </p>
+</Base>

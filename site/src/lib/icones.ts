@@ -10,12 +10,14 @@ import {
   Calculator01Icon,
   DatabaseIcon,
   FireIcon,
+  LegalDocument01Icon,
   Home01Icon,
   GpsSignal01Icon,
   MapsLocation01Icon,
   MoneyBag02Icon,
   PoliceBadgeIcon,
   RankingIcon,
+  ShieldKeyIcon,
   StarIcon,
   TicketStarIcon,
   UserGroupIcon,
@@ -38,6 +40,8 @@ export const ICONE_ABA: Record<string, unknown> = {
   "/glossario/": BookOpen01Icon,
   "/sobre-os-dados/": DatabaseIcon,
   "/como-calculamos/": Calculator01Icon,
+  "/privacidade/": ShieldKeyIcon,
+  "/termos/": LegalDocument01Icon,
 };
 
 export const ICONE_GRUPO: Record<string, unknown> = {

@@ -2235,14 +2235,14 @@ a.posicao:focus-visible {
 .fechamento .botao--claro,
 :root[data-theme="dark"] .fechamento .botao--claro {
   color: #fff;
-  background: rgb(5 25 48 / 55%);
+  background: rgb(5 25 48 / 78%); /* 78%: branco sobre o vidro azul passa de 4,5:1 nos dois temas (pré-lançamento) */
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 40%);
 }
 
 .fechamento .botao.botao--claro:hover,
 :root[data-theme="dark"] .fechamento .botao.botao--claro:hover {
   color: #fff;
-  background: rgb(5 25 48 / 72%);
+  background: rgb(5 25 48 / 88%);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 70%);
 }
 
@@ -3335,14 +3335,34 @@ html:not(.js) .lp-rota .parada {
 
   a.posicao {
     align-items: center;
-    min-height: 40px;
+    min-height: 44px;
+    min-width: 44px;
   }
 
   .bloco__link,
   .lp-trilha a {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     min-height: 44px;
+    min-width: 44px;
+  }
+
+  /* Pré-lançamento: alvos de toque de 44 px (campo de busca, "ver a lista", rodapé e links soltos). */
+  .busca-linha .seletor-linhas__campo input,
+  .lp-linha__outra .seletor-linhas__campo input {
+    height: 44px;
+  }
+
+  .lp-pergunta__lista a,
+  .lp-rodape__links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .lp-rodape__links ul {
+    gap: 0;
   }
 }
 

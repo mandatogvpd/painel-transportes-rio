@@ -6,7 +6,7 @@
 // se move devagar (.lp-destaque__fundo) e o Border Glow (.lp-destaque__borda, ligado por lib/borda-luz.js); o
 // estilo está em landing.css, com o texto sempre claro e o botão principal em amarelo.
 import { HugeiconsIcon } from "@hugeicons/react";
-import { ArrowRight01Icon, Calculator01Icon, DashboardSquare01Icon } from "@hugeicons/core-free-icons";
+import { ArrowRight01Icon, Calculator01Icon, DashboardSquare01Icon, GpsSignal01Icon } from "@hugeicons/core-free-icons";
 
 interface Props {
   /** Na página de uma linha, o botão "Como calculamos" não aparece (leitura rápida). */
@@ -29,6 +29,11 @@ const { semCalculo = false } = Astro.props;
     <a class="botao fechamento__principal" href="/painel/">
       <HugeiconsIcon icon={DashboardSquare01Icon} size={18} strokeWidth={1.8} aria-hidden="true" />
       Ver o painel completo
+      <HugeiconsIcon icon={ArrowRight01Icon} size={16} strokeWidth={2} aria-hidden="true" />
+    </a>
+    <a class="botao botao--claro" href="/mapa/">
+      <HugeiconsIcon icon={GpsSignal01Icon} size={18} strokeWidth={1.8} aria-hidden="true" />
+      Abrir o mapa ao vivo
       <HugeiconsIcon icon={ArrowRight01Icon} size={16} strokeWidth={2} aria-hidden="true" />
     </a>
     {

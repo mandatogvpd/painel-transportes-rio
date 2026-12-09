@@ -866,3 +866,48 @@ escolhido; WhatsApp com texto pronto (linha, nota IQT e ar-condicionado só se e
 em tela cheia (marinho `#0E2C4F` + amarelo `#FFDA00`, pontos que faltam e metros, sem minutos).
 
 **Testes.** `tests/mapa-rodada-final.test.mjs` (Node) e novos testes em `tests-e2e/mapa.test.mjs`.
+
+## Pré-lançamento: auditoria de 20 itens (09/12/2026, branch `mapa-ao-vivo`)
+
+Auditoria completa antes do merge na `main`. O que mudou e como conferir (testes em `site/tests/pre-lancamento.test.mjs`,
+que lê o `site/dist`; verificador de links em `npm --prefix site run links`).
+
+**Páginas novas.** `/privacidade/` (Política de Privacidade) e `/termos/` (Termos de Uso), nas abas "Entenda os dados", no rodapé
+do painel, no rodapé da landing e das páginas de linha e no "Menu" do mapa. São **rascunho**: a assessoria jurídica precisa revisar
+(CLAUDE.md). A política lista exatamente o que o código faz: cadastro (nome, WhatsApp, e-mail opcional, data/hora, origem, linha vista,
+versão do consentimento), IP só como hash por até 1 h, `localStorage` (chaves `painel-tema`, `painel:lateral`, `mapa-opcoes`,
+`painel-mapa-lugares`, `painel-mapa-favoritas`), GPS só no aparelho, nenhum cookie.
+- **Canal de exclusão (LGPD):** em 04/12/2026 o gabinete pediu para não escrever o e-mail no site. Por isso o contato só aparece se a
+  variável `PUBLIC_CONTATO_LGPD` (e-mail ou endereço de página) estiver definida no build (`lib/contato-lgpd.ts`); sem ela a página manda
+  procurar o Gabinete pelos canais oficiais. **O gabinete precisa escolher o canal público antes de publicar.**
+
+**Cabeçalhos de segurança** (`site/public/_headers`): HSTS (2 anos), CSP (só o que o site usa: OpenFreeMap, Turnstile e o beacon da
+Cloudflare; `unsafe-inline` porque o Astro insere scripts e estilos das ilhas na página), `nosniff`, `X-Frame-Options`,
+`Referrer-Policy`, `Permissions-Policy` (geolocalização só do próprio site), `upgrade-insecure-requests`, cache longo em `/_astro/*`.
+Se acrescentar serviço externo (fonte, mapa, vídeo), inclua o domínio na CSP, senão o navegador bloqueia (o teste de navegador
+`pré-lançamento` falha com violação de CSP).
+
+**Cookies:** o site não grava cookies (confirmado no código: só `localStorage` funcional). Por isso não há banner. Se algum dia entrar
+ferramenta com cookie, atualizar a Política e criar o banner.
+
+**Medição de visitas (opcional):** `CabecaComum.astro` carrega o Cloudflare Web Analytics (sem cookies, sem IP) só se
+`PUBLIC_CF_ANALYTICS_TOKEN` existir no build (variável do GitHub, ao lado de `PUBLIC_TURNSTILE_SITEKEY`; `publicar.yml` já repassa).
+
+**SEO e ícones:** `CabecaComum.astro` (ícones SVG/ICO/180/192/512, manifesto, `theme-color` claro e escuro, etiquetas do Twitter) em
+todas as molduras; `sitemap.xml` gerado depois do build por `scripts/gerar-sitemap.mjs` (uma URL por página real, sem `/frota/` nem a
+404); `robots.txt` aponta para ele e bloqueia `/api/`; a 404 não tem canonical.
+
+**Toque:** em tela de toque, botões e links soltos têm 44 px (`@media (pointer: coarse)` em `global.css` e `landing.css`). Exceções
+registradas: a aba de recolher do mapa e o "i" do crédito (24 px com mouse, 44 px no toque, aprovado pelo gabinete) e links dentro de frases.
+
+**CTAs:** a landing agora tem "Mapa ao vivo" no topo e "Abrir o mapa ao vivo" no cartão final; o mapa tem o "Menu" com atalhos.
+
+**Ações na Cloudflare (painel, não é código):**
+1. SSL/TLS → Edge Certificates → **Always Use HTTPS: ligado** e **Automatic HTTPS Rewrites: ligado**. HSTS já sai pelo `_headers`; só
+   acrescente "preload" se o gabinete decidir.
+2. Security → WAF → **Rate limiting rule**: `URI Path equals /api/contato`, método POST, 5 requisições por 10 s por IP, ação "Block"
+   por 1 h (o plano gratuito permite 1 regra; o código já limita 8/h por IP como segunda barreira).
+3. Turnstile: criar o widget, guardar a chave pública em `PUBLIC_TURNSTILE_SITEKEY` (variável) e a secreta em `TURNSTILE_SECRET`
+   (segredo do Pages). Ligar as duas juntas.
+4. Web Analytics: Analytics & Logs → Web Analytics → adicionar o site → copiar o token para a variável `PUBLIC_CF_ANALYTICS_TOKEN`.
+5. Security → Bots → "Bot Fight Mode" ligado (grátis).

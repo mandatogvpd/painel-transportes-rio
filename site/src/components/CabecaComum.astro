@@ -1,0 +1,35 @@
+---
+// Peças do <head> que valem para todas as páginas (as três molduras: Base, Landing e Mapa):
+// ícones do site (SVG, ICO, tela inicial do celular e manifesto), a cor da barra do navegador nos
+// dois temas, as etiquetas do Twitter/X e, se existir, a medição de visitas sem cookies.
+// Medição (opcional): defina PUBLIC_CF_ANALYTICS_TOKEN no build (token do Cloudflare Web Analytics).
+// Sem a variável, nada é carregado. O Web Analytics da Cloudflare não usa cookies nem guarda o IP
+// da pessoa (docs/OPERACAO.md, "Pré-lançamento").
+interface Props {
+  titulo: string;
+  descricao: string;
+  imagem: string;
+}
+const { titulo, descricao, imagem } = Astro.props;
+const tokenMedicao = import.meta.env.PUBLIC_CF_ANALYTICS_TOKEN;
+---
+
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="icon" href="/favicon.ico" sizes="48x48" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<link rel="manifest" href="/site.webmanifest" />
+<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#07101E" media="(prefers-color-scheme: dark)" />
+<meta name="twitter:title" content={titulo} />
+<meta name="twitter:description" content={descricao} />
+<meta name="twitter:image" content={imagem} />
+{
+  tokenMedicao && (
+    <script
+      is:inline
+      defer
+      src="https://static.cloudflareinsights.com/beacon.min.js"
+      data-cf-beacon={JSON.stringify({ token: tokenMedicao })}
+    />
+  )
+}

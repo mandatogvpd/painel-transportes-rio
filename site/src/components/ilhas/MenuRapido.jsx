@@ -101,7 +101,8 @@ export default function MenuRapido({ onFechar, onBairros }) {
         <Atalho icone={MapsIcon} titulo="Bairros" nota="Veja os ônibus de um bairro" onClick={onBairros} />
         <Atalho icone={Train01Icon} titulo="BRT" nota="Estações e linhas" href="/brt/" />
         <Atalho icone={InformationCircleIcon} titulo="Sobre os dados" nota="De onde vem cada número" href="/sobre-os-dados/" />
-        <Atalho icone={ShieldKeyIcon} titulo="Privacidade e permissões" nota="Sua localização fica no aparelho" href="/sobre-os-dados/#privacidade" />
+        <Atalho icone={ShieldKeyIcon} titulo="Privacidade e permissões" nota="Sua localização fica no aparelho" href="/privacidade/" />
+        <Atalho icone={InformationCircleIcon} titulo="Termos de Uso" nota="Regras e limites das informações" href="/termos/" />
       </div>
     </nav>
   );

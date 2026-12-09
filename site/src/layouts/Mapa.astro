@@ -12,6 +12,7 @@ import "@fontsource/source-sans-3/700.css";
 import "@fontsource/poppins/latin-700.css";
 import "../styles/global.css";
 import "../styles/mapa.css";
+import CabecaComum from "../components/CabecaComum.astro";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowLeft01Icon, Moon02Icon, Sun03Icon } from "@hugeicons/core-free-icons";
 
@@ -36,9 +37,7 @@ const imagemDoLink = new URL("/painel.png", Astro.site);
     <title>{tituloCompleto}</title>
     <meta name="description" content={descricao} />
     <link rel="canonical" href={canonico} />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <meta name="theme-color" content="#0E2C4F" />
+    <CabecaComum titulo={tituloCompleto} descricao={descricao} imagem={imagemDoLink.href} />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="pt_BR" />
     <meta property="og:site_name" content={nomeSite} />
@@ -46,6 +45,10 @@ const imagemDoLink = new URL("/painel.png", Astro.site);
     <meta property="og:description" content={descricao} />
     <meta property="og:url" content={canonico} />
     <meta property="og:image" content={imagemDoLink} />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Mapa de Transportes do Rio, do Gabinete do Vereador Pedro Duarte." />
     <meta name="twitter:card" content="summary_large_image" />
     <script is:inline>
       // Antes de desenhar: tema escolhido no botão ou, sem escolha, o do aparelho (a tela não pisca).
