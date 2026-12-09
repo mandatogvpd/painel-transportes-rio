@@ -128,6 +128,7 @@ export function lerNomeDaImagem(nome) {
   const p = String(nome).split("|");
   if (p[0] === "pil" && p.length >= 6) return { tipo: "pil", tema: p[1], variante: p[2], modo: p[3], cor: p[4], rotulo: p.slice(5).join("|") };
   if (p[0] === "ponto" && p.length === 2) return { tipo: "ponto", tema: p[1] };
+  if (p[0] === "tseta" && p.length === 3) return { tipo: "tseta", tema: p[1] };
   if (p[0] === "seta" && p.length === 3) return { tipo: "seta", tema: p[1], cor: p[2] };
   return null;
 }

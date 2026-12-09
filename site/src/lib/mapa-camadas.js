@@ -16,8 +16,10 @@ export const CAMADAS = [
 export const NOMES_DO_MODO = { metro: "Metrô", trem: "Trem (SuperVia)", vlt: "VLT", barcas: "Barcas" };
 
 export const COR_DO_MODO = {
-  claro: { metro: "#7a5cd6", trem: "#d6457f", vlt: "#2f9a4b", barcas: "#00a6a6" },
-  escuro: { metro: "#a994f2", trem: "#f272a3", vlt: "#5ccb78", barcas: "#34c8c4" },
+  // Cor "do modal" (símbolo na lista de camadas e nas estações). Cada linha de metrô e ramal de trem tem a sua,
+  // em trilhos-id.js (COR_DO_TRILHO); as barcas são sempre azul vivo tracejado.
+  claro: { metro: "#ff6b00", trem: "#2563eb", vlt: "#2f9a4b", barcas: "#0a6cff" },
+  escuro: { metro: "#ff8a3d", trem: "#5b8def", vlt: "#5ccb78", barcas: "#3d9bff" },
 };
 
 // Veículos ao vivo: cada modal tem cor própria, sempre acompanhada do número da linha (e da seta de

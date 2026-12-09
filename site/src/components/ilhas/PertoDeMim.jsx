@@ -5,6 +5,7 @@
 //
 // Só fatos medidos, nunca minutos de espera: pontos que faltam e distância pelo traçado oficial,
 // mais a idade do sinal. A distância até o ponto é em linha reta, e o painel diz isso.
+import { createPortal } from 'react-dom';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
@@ -13,7 +14,11 @@ import {
   Bus01Icon,
   Cancel01Icon,
   Location01Icon,
+  Maximize01Icon,
+  WhatsappIcon,
 } from '@hugeicons/core-free-icons';
+import { horaRio } from '../../lib/landing-comum.js';
+import { linkWhatsApp } from '../../lib/mapa-compartilhar.js';
 import { gridDisk, latLngToCell } from 'h3-js';
 import { corDaLinha, estiloDoDistintivo } from '../../lib/mapa-pilula.js';
 import { carregarCelula as carregarCelulaCompartilhada } from '../../lib/mapa-pontos-vista.js';
@@ -103,6 +108,76 @@ function linhasDoPonto(p, modoDe) {
   return lista;
 }
 
+/** Letreiro marinho com o número da linha em amarelo: pontos que faltam e distância (sem estimativa de minutos). */
+function Letreiro({ linhas, aoAbrirLinha, grande = false }) {
+  return (
+      <ul className={`mv-letreiro${grande ? ' mv-letreiro--grande' : ''}`} aria-label="Ônibus a caminho deste ponto">
+        {linhas.map((l) => {
+          const c = l.chegadas[0];
+          return (
+            <li key={`${l.codigo}-${l.sentido}`} className="mv-letreiro__linha">
+              <button type="button" className="mv-letreiro__codigo" onClick={() => aoAbrirLinha(l.codigo, l.sentido)} aria-label={`Abrir a linha ${l.codigo} no mapa`}>
+                {l.codigo}
+              </button>
+              <div className="mv-letreiro__texto">
+                <span className="mv-letreiro__destino">{l.destino ? `rumo a ${l.destino}` : l.nome}</span>
+                {c ? (
+                  <>
+                    <span>
+                      {textoPontos(c.pontosAteAqui)} · {textoDistancia(c.metros)} · sinal de há {textoIdade(c.idade)}
+                    </span>
+                    {c.ordem && <span className="mv-letreiro__veiculo">Veículo {c.ordem}</span>}
+                    {l.chegadas.length > 1 && <span className="mv-letreiro__veiculo">Mais {l.chegadas.length - 1} atrás.</span>}
+                  </>
+                ) : (
+                  <span className="mv-letreiro__vazio">{l.semTracado ? 'Sem traçado para medir' : 'Nenhum ônibus a caminho no mapa agora'}</span>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+  );
+}
+
+/** "Painel de Ponto": o letreiro em tela cheia, limpo, para acompanhar as chegadas num monitor ou celular. */
+function PainelDePonto({ nome, linhas, geradoEm, aoAbrirLinha, aoFechar }) {
+  const raiz = useRef(null);
+  useEffect(() => {
+    const el = raiz.current;
+    el?.requestFullscreen?.().catch(() => {});
+    const tecla = (e) => e.key === 'Escape' && aoFechar();
+    // Sair da tela cheia do navegador (Esc) também fecha o painel.
+    const saiu = () => !document.fullscreenElement && aoFechar();
+    document.addEventListener('keydown', tecla);
+    document.addEventListener('fullscreenchange', saiu);
+    return () => {
+      document.removeEventListener('keydown', tecla);
+      document.removeEventListener('fullscreenchange', saiu);
+      if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+    };
+  }, [aoFechar]);
+  return createPortal(
+    <div className="mv-painel-ponto" ref={raiz} role="dialog" aria-modal="true" aria-label={`Painel do ponto ${nome}`}>
+      <header className="mv-painel-ponto__topo">
+        <div>
+          <p>Ônibus a caminho deste ponto</p>
+          <h2>{nome}</h2>
+        </div>
+        <div className="mv-painel-ponto__lado">
+          {geradoEm && <span>Leitura das {horaRio(geradoEm)}</span>}
+          <button type="button" className="mv-painel-ponto__fechar" onClick={aoFechar} aria-label="Fechar o painel de ponto">
+            <HugeiconsIcon icon={Cancel01Icon} size={22} strokeWidth={1.8} aria-hidden="true" />
+          </button>
+        </div>
+      </header>
+      <Letreiro linhas={linhas} aoAbrirLinha={(c, sentido) => { aoFechar(); aoAbrirLinha(c, sentido); }} grande />
+      <p className="mv-painel-ponto__nota">Pontos que faltam e distância pelo traçado oficial da linha (GTFS). O painel não estima minutos. Atualiza sozinho.</p>
+    </div>,
+    document.body,
+  );
+}
+
 /** Cartão de um ponto próximo: ícone de parada, nome, distância, prévia das linhas e seta de ação. */
 function CartaoPonto({ ponto, modoDe, corDe, onEscolher }) {
   const linhas = linhasDoPonto(ponto, modoDe);
@@ -139,6 +214,8 @@ function PertoDeMim({ vivo, deslocamentoS, ponto, aoPonto, aoMapa, voarPara, esc
   const [chegadas, setChegadas] = useState(null);
   const [verTodas, setVerTodas] = useState(false);
   const [aviso, setAviso] = useState('');
+  const [telaCheia, setTelaCheia] = useState(false);
+  const fecharTelaCheia = useCallback(() => setTelaCheia(false), []);
   const [mudando, setMudando] = useState(false); // com um ponto aberto, os atalhos ficam recolhidos
   const vivoRef = useRef(vivo);
   vivoRef.current = { vivo, deslocamentoS };
@@ -318,37 +395,27 @@ function PertoDeMim({ vivo, deslocamentoS, ponto, aoPonto, aoMapa, voarPara, esc
           {!chegadas && <p className="mv-nota">Calculando os ônibus a caminho…</p>}
           {chegadas && (
             <>
-              <ul className="mv-letreiro" aria-label="Ônibus a caminho deste ponto">
-                {visiveis.map((l) => {
-                  const c = l.chegadas[0];
-                  return (
-                    <li key={`${l.codigo}-${l.sentido}`} className="mv-letreiro__linha">
-                      <button type="button" className="mv-letreiro__codigo" onClick={() => aoAbrirLinha(l.codigo, l.sentido)} aria-label={`Abrir a linha ${l.codigo} no mapa`}>
-                        {l.codigo}
-                      </button>
-                      <div className="mv-letreiro__texto">
-                        <span className="mv-letreiro__destino">{l.destino ? `rumo a ${l.destino}` : l.nome}</span>
-                        {c ? (
-                          <>
-                            <span>
-                              {textoPontos(c.pontosAteAqui)} · {textoDistancia(c.metros)} · sinal de há {textoIdade(c.idade)}
-                            </span>
-                            {c.ordem && <span className="mv-letreiro__veiculo">Veículo {c.ordem}</span>}
-                            {l.chegadas.length > 1 && <span className="mv-letreiro__veiculo">Mais {l.chegadas.length - 1} atrás.</span>}
-                          </>
-                        ) : (
-                          <span className="mv-letreiro__vazio">{l.semTracado ? 'Sem traçado para medir' : 'Nenhum ônibus a caminho no mapa agora'}</span>
-                        )}
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
+              <Letreiro linhas={visiveis} aoAbrirLinha={aoAbrirLinha} />
               {chegadas.length > LINHAS_INICIAIS && (
                 <button type="button" className="mv-botao mv-botao--claro" onClick={() => setVerTodas((v) => !v)} aria-expanded={verTodas}>
                   {verTodas ? 'Ver menos' : `Ver todas (${chegadas.length} linhas passam aqui)`}
                 </button>
               )}
+              <div className="mv-ponto__acoes">
+                <button type="button" className="mv-botao mv-botao--claro" onClick={() => setTelaCheia(true)}>
+                  <Icone icone={Maximize01Icon} tamanho={16} /> Painel de ponto (tela cheia)
+                </button>
+                <a
+                  className="mv-botao mv-botao--claro mv-whatsapp"
+                  href={linkWhatsApp(`Ponto ${pontoSel.nome}: veja os ônibus a caminho, ao vivo.
+${location.origin}${location.pathname}?ponto=${encodeURIComponent(pontoSel.id)}&cel=${encodeURIComponent(ponto?.cel ?? '')}`)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <Icone icone={WhatsappIcon} tamanho={16} /> WhatsApp
+                </a>
+              </div>
+              {telaCheia && <PainelDePonto nome={pontoSel.nome} linhas={chegadas} geradoEm={vivo?.gerado_em} aoAbrirLinha={aoAbrirLinha} aoFechar={fecharTelaCheia} />}
               <p className="mv-nota">
                 “A 4 pontos daqui” conta as paradas da linha até este ponto, incluindo ele. A distância é a do trajeto oficial da linha (GTFS). O painel não estima minutos.
               </p>

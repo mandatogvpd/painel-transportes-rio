@@ -13,7 +13,7 @@ export const CAMADAS_POR_TIPO = {
   veiculo: ['v-linha', 'v-linha-rotulo', 'v-cidade', 'v-rotulo'],
   cluster: ['v-cluster'],
   ponto: ['perto-pts', 'pts-todos', 'pts', 'tril-e'],
-  trilho: ['tril-l', 'tril-l-trem'],
+  trilho: ['tril-l', 'tril-l-trem', 'tril-l-barcas'],
 };
 export const ORDEM_DE_PRIORIDADE = ['veiculo', 'cluster', 'ponto', 'trilho'];
 

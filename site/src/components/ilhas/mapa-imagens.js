@@ -1,7 +1,7 @@
 // Desenho (canvas) das imagens do mapa ao vivo: a pílula do veículo e a seta de rumo. O MapLibre pede a
 // imagem pelo nome quando precisa dela (resolvedor de imagem ausente do MapLibre); `criarImagem` lê o nome (ver
 // lib/mapa-pilula.js) e devolve o desenho. Medidas e cores vêm de lá: nada é decidido aqui.
-import { ALTURA, MARGEM, RECUO_E, SELO, SETA_ALTURA, TEXTO_PX, corSobre, larguraPilula, lerNomeDaImagem, usarMedidor } from '../../lib/mapa-pilula.js';
+import { ALTURA, MARGEM, RECUO_E, SELO, SETA_ALTURA, TEXTO_PX, corSobre, larguraDoTexto, larguraPilula, lerNomeDaImagem, usarMedidor } from '../../lib/mapa-pilula.js';
 
 const FONTE = `700 ${TEXTO_PX}px "Source Sans 3", system-ui, -apple-system, "Segoe UI", sans-serif`;
 const RAIO = 7;
@@ -71,7 +71,41 @@ function desenharIcone(g, modo, cx, cy, c, fundo) {
   g.fillRect(cx + 2, cy + 4.6, 2, 1.8);
 }
 
+/** Pílula "simples": cápsula inteira na cor da linha, só com o número (sem ícone). A seta de rumo não é usada. */
+function desenharPilulaSimples({ tema, variante, cor, rotulo }) {
+  const t = TEMAS[tema] ?? TEMAS.claro;
+  const w = Math.ceil(larguraDoTexto(rotulo) + 18);
+  const g = novaTela(w + 2 * MARGEM, ALTURA + 2 * MARGEM);
+  g.translate(MARGEM, MARGEM);
+  g.save();
+  g.shadowColor = variante ? 'rgba(0,0,0,0.38)' : 'rgba(0,0,0,0.26)';
+  g.shadowBlur = variante ? 7 : 3;
+  g.shadowOffsetY = variante ? 2 : 1;
+  caminho(g, 0, 0, w, ALTURA, ALTURA / 2);
+  g.fillStyle = cor;
+  g.fill();
+  g.restore();
+  caminho(g, 0.5, 0.5, w - 1, ALTURA - 1, ALTURA / 2);
+  g.lineWidth = 1.5;
+  g.strokeStyle = t.contorno;
+  g.stroke();
+  if (variante) {
+    caminho(g, -1, -1, w + 2, ALTURA + 2, ALTURA / 2 + 1);
+    g.lineWidth = variante === 's' ? 2.5 : 2;
+    g.strokeStyle = t.anel;
+    g.stroke();
+  }
+  g.font = FONTE;
+  g.fillStyle = corSobre(cor);
+  g.textBaseline = 'middle';
+  g.textAlign = 'center';
+  g.fillText(rotulo, w / 2, ALTURA / 2 + 0.5);
+  const tela = g.canvas;
+  return { data: g.getImageData(0, 0, tela.width, tela.height), opcoes: { pixelRatio: PR } };
+}
+
 function desenharPilula({ tema, variante, modo, cor, rotulo }) {
+  if (variante.startsWith('x')) return desenharPilulaSimples({ tema, variante: variante.slice(1), cor, rotulo });
   const t = TEMAS[tema] ?? TEMAS.claro;
   const w = larguraPilula(rotulo);
   const g = novaTela(w + 2 * MARGEM, ALTURA + 2 * MARGEM);
@@ -132,7 +166,7 @@ function desenharSeta({ tema, cor }) {
   return { data: g.getImageData(0, 0, g.canvas.width, g.canvas.height), opcoes: { pixelRatio: PR } };
 }
 
-/** Ponto de ônibus: selo amarelo pequeno com o ônibus em azul-noite (uniforme e discreto, sempre abaixo dos veículos). */
+/** Ponto de ônibus: selo azul ciano (cor das placas oficiais do Rio) com o ônibus em marinho; fio branco no claro e marinho no escuro. */
 function desenharPonto({ tema }) {
   const lado = 18;
   const g = novaTela(lado, lado);
@@ -141,18 +175,38 @@ function desenharPonto({ tema }) {
   g.shadowBlur = 2;
   g.shadowOffsetY = 0.8;
   caminho(g, 2, 2, 14, 14, 4.5);
-  g.fillStyle = '#ffda00';
+  g.fillStyle = '#00bce8';
   g.fill();
   g.restore();
   caminho(g, 2.6, 2.6, 12.8, 12.8, 4);
   g.lineWidth = 1.2;
-  g.strokeStyle = tema === 'escuro' ? '#0b1628' : '#0e2c4f';
+  g.strokeStyle = tema === 'escuro' ? '#0b1628' : '#ffffff';
   g.stroke();
   g.save();
   g.translate(9, 9);
   g.scale(0.78, 0.78);
-  desenharIcone(g, 'onibus', 0, 0, '#0e2c4f', '#ffda00');
+  desenharIcone(g, 'onibus', 0, 0, '#0e2c4f', '#00bce8');
   g.restore();
+  return { data: g.getImageData(0, 0, g.canvas.width, g.canvas.height), opcoes: { pixelRatio: PR } };
+}
+
+/** Seta pequena (aponta para a direita = sentido do traçado) para repetir ao longo da linha escolhida. */
+function desenharSetaTracado({ tema }) {
+  const lado = 14;
+  const g = novaTela(lado, lado);
+  const c = lado / 2;
+  g.beginPath();
+  g.moveTo(c - 3, c - 3.6);
+  g.lineTo(c + 3, c);
+  g.lineTo(c - 3, c + 3.6);
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
+  g.lineWidth = 4.2;
+  g.strokeStyle = tema === 'escuro' ? '#0b1628' : '#0e2c4f';
+  g.stroke();
+  g.lineWidth = 2;
+  g.strokeStyle = '#ffffff';
+  g.stroke();
   return { data: g.getImageData(0, 0, g.canvas.width, g.canvas.height), opcoes: { pixelRatio: PR } };
 }
 
@@ -161,5 +215,6 @@ export function criarImagem(nome) {
   const p = lerNomeDaImagem(nome);
   if (!p) return null;
   if (p.tipo === 'ponto') return desenharPonto(p);
+  if (p.tipo === 'tseta') return desenharSetaTracado(p);
   return p.tipo === 'pil' ? desenharPilula(p) : desenharSeta(p);
 }

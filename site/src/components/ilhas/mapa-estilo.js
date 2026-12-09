@@ -9,6 +9,7 @@
 // (mapa-imagens.js, via setMissingStyleImageResolver). Com uma linha escolhida (v-linha) nenhuma pílula some por colisão. O destaque do
 // veículo sob o mouse ou selecionado é a própria pílula redesenhada com contorno e sombra (sem círculo atrás).
 import { COR_DO_MODO, COR_DO_VEICULO } from '../../lib/mapa-camadas.js';
+import { COR_DAS_BARCAS, COR_DO_TRILHO } from '../../lib/trilhos-id.js';
 import { COR_DO_VLT, D_MAX, D_MIN } from '../../lib/mapa-pilula.js';
 import { SINAL_ANTIGO_S } from '../../lib/mapa-vivo.js';
 
@@ -27,6 +28,9 @@ export const CORES = {
     contorno: '#ffffff',
     aro: '#ffffff',
     neutro: '#5f6e80',
+    ponto: '#00bce8',
+    pontoContorno: '#ffffff',
+    barcas: COR_DAS_BARCAS.claro,
     clusterFundo: '#0e2c4f',
     clusterTexto: '#ffffff',
     clusterBorda: '#ffffff',
@@ -41,13 +45,17 @@ export const CORES = {
     contorno: '#0b1628',
     aro: '#0b1628',
     neutro: '#9fb1c8',
+    ponto: '#00bce8',
+    pontoContorno: '#0b1628',
+    barcas: COR_DAS_BARCAS.escuro,
     clusterFundo: '#0e1d33',
     clusterTexto: '#ffda00',
     clusterBorda: '#35507a',
   },
 };
 
-const opacidade = ['case', ['>', ['get', 'idade'], SINAL_ANTIGO_S], 0.55, 1];
+// `esm` = 1 marca o veículo de outra linha esmaecido (linha escolhida sem "isolar").
+const opacidade = ['case', ['==', ['get', 'esm'], 1], 0.28, ['>', ['get', 'idade'], SINAL_ANTIGO_S], 0.55, 1];
 export const ZOOM_AGRUPAR = 13; // até aqui os veículos viram números; individuais só abaixo de espaço real
 export const ZOOM_PILULA = 14.5; // daqui em diante o veículo vira pílula + seta presa
 export const ZOOM_PONTOS = 15; // daqui em diante aparecem todos os pontos de ônibus da tela
@@ -60,10 +68,10 @@ const OFFSETS_SETA = ['match', ['get', 'd']];
 for (let d = D_MIN; d <= D_MAX; d += 1) OFFSETS_SETA.push(d, ['literal', [0, -d]]);
 OFFSETS_SETA.push(['literal', [0, -D_MIN]]);
 
-const imagemPilula = (tema, variante) => ['concat', `pil|${tema}|${variante}|`, ['get', 'modo'], '|', ['get', 'cor'], '|', ['get', 'rot']];
+const imagemPilula = (tema, variante, simples = false) => ['concat', `pil|${tema}|${simples ? 'x' : ''}${variante}|`, ['get', 'modo'], '|', ['get', 'cor'], '|', ['get', 'rot']];
 const imagemSeta = (tema) => ['concat', `seta|${tema}|`, ['get', 'cor']];
 
-function camadasDeVeiculos(prefixo, fonte, cores, { maior, filtro, rotuloDesde, sobrepor }) {
+function camadasDeVeiculos(prefixo, fonte, cores, { maior, filtro, rotuloDesde, sobrepor, simples }) {
   const base = prefixo === 'v-cidade' ? 'v' : prefixo;
   const escala = maior ? 1.1 : 1;
   const camadas = [];
@@ -107,6 +115,7 @@ function camadasDeVeiculos(prefixo, fonte, cores, { maior, filtro, rotuloDesde, 
     minzoom: rotuloDesde,
     ...(filtro ? { filter: filtro } : {}),
     layout: {
+      visibility: simples ? 'none' : 'visible',
       'icon-image': imagemSeta(cores.tema),
       'icon-rotate': ['get', 'rumo'],
       'icon-rotation-alignment': 'map',
@@ -125,7 +134,7 @@ function camadasDeVeiculos(prefixo, fonte, cores, { maior, filtro, rotuloDesde, 
     minzoom: rotuloDesde,
     ...(filtro ? { filter: filtro } : {}),
     layout: {
-      'icon-image': imagemPilula(cores.tema, ''),
+      'icon-image': imagemPilula(cores.tema, '', simples),
       'icon-size': escala,
       'icon-padding': 2,
       'icon-allow-overlap': Boolean(sobrepor),
@@ -138,32 +147,43 @@ function camadasDeVeiculos(prefixo, fonte, cores, { maior, filtro, rotuloDesde, 
 }
 
 /** Instala imagens, fontes e camadas. Idempotente: o "style.load" pode vir mais de uma vez. */
-export function instalarCamadas(map, cores) {
+export function instalarCamadas(map, cores, opcoes = {}) {
   if (map.getSource('v-cidade')) return;
+  const simples = opcoes.detalhado === false;
   const vazio = { type: 'FeatureCollection', features: [] };
   map.addSource('v-cidade', { type: 'geojson', data: vazio, cluster: true, clusterMaxZoom: ZOOM_AGRUPAR, clusterRadius: 52 });
-  for (const id of ['v-linha', 'v-dest', 'trac', 'pts', 'pts-todos', 'perto', 'tril', 'bairro']) map.addSource(id, { type: 'geojson', data: vazio });
+  for (const id of ['v-linha', 'v-dest', 'trac', 'trac-fav', 'pts', 'pts-todos', 'perto', 'tril', 'bairro']) map.addSource(id, { type: 'geojson', data: vazio });
 
   map.addLayer({ id: 'bairro-fundo', type: 'fill', source: 'bairro', paint: { 'fill-color': cores.tracado, 'fill-opacity': 0.08 } });
   map.addLayer({ id: 'bairro-borda', type: 'line', source: 'bairro', paint: { 'line-color': cores.tracado, 'line-width': 2.5, 'line-dasharray': [1.5, 1.5] } });
 
-  // Trilhos: finos e sutis, para o fundo; a espessura cresce devagar com o zoom e nunca passa de 3 px.
-  const corDoModo = ['match', ['get', 'modo'], 'metro', cores.modos.metro, 'trem', cores.modos.trem, 'vlt', cores.modos.vlt, cores.modos.barcas];
-  // VLT: cada linha na cor que a Prefeitura dá no nome (Azul, Verde, Amarela), a mesma da pílula do trem.
-  const corDoTrilho = ['match', ['get', 'codigo'], 'VLT Linha 1', COR_DO_VLT[1], 'VLT Linha 2', COR_DO_VLT[2], 'VLT Linha 3', COR_DO_VLT[3], corDoModo];
-  const larguraTrilho = ['interpolate', ['linear'], ['zoom'], 9, 1, 12, 1.6, 14, 2.2, 16, 2.8, 18, 3];
-  map.addLayer({ id: 'tril-l', type: 'line', source: 'tril', filter: ['all', ['==', ['geometry-type'], 'LineString'], ['!=', ['get', 'modo'], 'trem']], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': corDoTrilho, 'line-width': larguraTrilho, 'line-opacity': 0.62 } });
-  map.addLayer({ id: 'tril-l-trem', type: 'line', source: 'tril', filter: ['all', ['==', ['geometry-type'], 'LineString'], ['==', ['get', 'modo'], 'trem']], layout: { 'line-join': 'round' }, paint: { 'line-color': corDoModo, 'line-width': larguraTrilho, 'line-dasharray': [3, 2], 'line-opacity': 0.62 } });
-  map.addLayer({ id: 'tril-e', type: 'circle', source: 'tril', minzoom: 11, filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, 2.5, 16, 5], 'circle-color': corDoModo, 'circle-stroke-color': cores.trilhoContorno, 'circle-stroke-width': 1.2, 'circle-opacity': 0.9, 'circle-stroke-opacity': 0.7 } });
+  // Trilhos nas cores reais e vivas de cada linha (metrô) e ramal (trem), com um fio de contorno que dá nitidez no
+  // claro e no escuro. Barcas: sempre tracejadas em azul vivo (travessia na água, sem posição ao vivo). VLT: as cores do nome.
+  const corDoModo = ['match', ['get', 'modo'], 'metro', cores.modos.metro, 'trem', cores.modos.trem, 'vlt', cores.modos.vlt, cores.barcas];
+  const porLinha = ['match', ['get', 'linha'], ...Object.entries(COR_DO_TRILHO).flat(), 'vlt-1', COR_DO_VLT[1], 'vlt-2', COR_DO_VLT[2], 'vlt-3', COR_DO_VLT[3], corDoModo];
+  const larguraTrilho = ['interpolate', ['linear'], ['zoom'], 9, 2, 12, 3, 14, 3.8, 16, 4.6, 18, 5.4];
+  const larguraContorno = ['interpolate', ['linear'], ['zoom'], 9, 4, 12, 5.2, 14, 6.2, 16, 7.2, 18, 8];
+  const soLinhas = (...extra) => ['all', ['==', ['geometry-type'], 'LineString'], ...extra];
+  map.addLayer({ id: 'tril-contorno', type: 'line', source: 'tril', filter: soLinhas(['!=', ['get', 'modo'], 'barcas']), layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': cores.aro, 'line-width': larguraContorno, 'line-opacity': 0.85 } });
+  map.addLayer({ id: 'tril-l', type: 'line', source: 'tril', filter: soLinhas(['!=', ['get', 'modo'], 'trem'], ['!=', ['get', 'modo'], 'barcas']), layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': porLinha, 'line-width': larguraTrilho, 'line-opacity': 1 } });
+  map.addLayer({ id: 'tril-l-trem', type: 'line', source: 'tril', filter: soLinhas(['==', ['get', 'modo'], 'trem']), layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': porLinha, 'line-width': larguraTrilho, 'line-opacity': 1 } });
+  map.addLayer({ id: 'tril-l-barcas', type: 'line', source: 'tril', filter: soLinhas(['==', ['get', 'modo'], 'barcas']), layout: { 'line-join': 'round' }, paint: { 'line-color': cores.barcas, 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 2.4, 14, 3.6, 18, 5], 'line-dasharray': [2.2, 1.8], 'line-opacity': 1 } });
+  map.addLayer({ id: 'tril-e', type: 'circle', source: 'tril', minzoom: 11, filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, 2.5, 16, 5], 'circle-color': cores.aro, 'circle-stroke-color': corDoModo, 'circle-stroke-width': 2, 'circle-opacity': 1, 'circle-stroke-opacity': 1 } });
   map.addLayer({ id: 'tril-e-nome', type: 'symbol', source: 'tril', minzoom: 13.5, filter: ['==', ['geometry-type'], 'Point'], layout: { 'text-field': ['get', 'nome'], 'text-font': FONTE_MAPA, 'text-size': 11.5, 'text-offset': [0, 1.1], 'text-anchor': 'top', 'text-max-width': 9 }, paint: { 'text-color': cores.neutro, 'text-halo-color': cores.aro, 'text-halo-width': 1.5 } });
+
+  // Traçado permanente das linhas favoritas ("Traçado das minhas linhas"), na cor de cada linha, por baixo do traçado escolhido.
+  map.addLayer({ id: 'trac-fav-contorno', type: 'line', source: 'trac-fav', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': cores.aro, 'line-width': 6, 'line-opacity': 0.8 } });
+  map.addLayer({ id: 'trac-fav', type: 'line', source: 'trac-fav', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['get', 'cor'], 'line-width': 3.2, 'line-opacity': 0.95 } });
 
   // Traçado da linha escolhida.
   map.addLayer({ id: 'trac-contorno', type: 'line', source: 'trac', filter: ['==', ['get', 'selecionado'], 1], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': cores.aro, 'line-width': 8, 'line-opacity': 0.9 } });
   map.addLayer({ id: 'trac-outro', type: 'line', source: 'trac', filter: ['==', ['get', 'selecionado'], 0], layout: { 'line-join': 'round' }, paint: { 'line-color': cores.tracado, 'line-width': 3, 'line-opacity': 0.4, 'line-dasharray': [2, 2] } });
   map.addLayer({ id: 'trac-sel', type: 'line', source: 'trac', filter: ['==', ['get', 'selecionado'], 1], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': cores.tracado, 'line-width': 4.5 } });
+  // Setas pequenas ao longo do traçado escolhido: mostram para que lado o ônibus anda naquela rua (a ordem do traçado é a do percurso).
+  map.addLayer({ id: 'trac-setas', type: 'symbol', source: 'trac', minzoom: 11.5, filter: ['==', ['get', 'selecionado'], 1], layout: { 'symbol-placement': 'line', 'symbol-spacing': 70, 'icon-image': `tseta|${cores.tema}|`, 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'icon-size': ['interpolate', ['linear'], ['zoom'], 11.5, 0.7, 16, 1] } });
 
-  // Pontos de ônibus: neutros e miúdos (contorno fino); só ganham nome bem de perto.
-  map.addLayer({ id: 'pts', type: 'circle', source: 'pts', minzoom: 12.5, paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 12.5, 2, 16, 3.6, 18, 4.5], 'circle-color': cores.aro, 'circle-stroke-color': cores.neutro, 'circle-stroke-width': 1, 'circle-opacity': 0.92, 'circle-stroke-opacity': 0.85 } });
+  // Pontos de ônibus: azul ciano das placas oficiais, com fio branco (claro) ou marinho (escuro) (contorno fino); só ganham nome bem de perto.
+  map.addLayer({ id: 'pts', type: 'circle', source: 'pts', minzoom: 12.5, paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 12.5, 2, 16, 3.6, 18, 4.5], 'circle-color': cores.ponto, 'circle-stroke-color': cores.pontoContorno, 'circle-stroke-width': 1.2, 'circle-opacity': 1, 'circle-stroke-opacity': 1 } });
   map.addLayer({ id: 'pts-nome', type: 'symbol', source: 'pts', minzoom: 16, layout: { 'text-field': ['get', 'nome'], 'text-font': FONTE_MAPA, 'text-size': 11, 'text-offset': [0, 1], 'text-anchor': 'top', 'text-max-width': 9 }, paint: { 'text-color': cores.neutro, 'text-halo-color': cores.aro, 'text-halo-width': 1.5 } });
 
   // Todos os pontos de ônibus da tela (zoom >= ZOOM_PONTOS, carregados por célula H3): selo pequeno e uniforme.
@@ -191,19 +211,61 @@ export function instalarCamadas(map, cores) {
   map.addLayer({ id: 'v-cluster-n', type: 'symbol', source: 'v-cidade', filter: ['has', 'point_count'], layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-font': FONTE_NEGRITO, 'text-size': 12.5, 'text-allow-overlap': true }, paint: { 'text-color': cores.clusterTexto }  });
 
   // Veículos ao vivo (por cima de tudo, menos dos anéis).
-  for (const c of camadasDeVeiculos('v-cidade', 'v-cidade', cores, { filtro: ['!', ['has', 'point_count']], rotuloDesde: ZOOM_PILULA })) map.addLayer(c);
-  for (const c of camadasDeVeiculos('v-linha', 'v-linha', cores, { maior: true, rotuloDesde: 12, sobrepor: true })) map.addLayer(c);
+  for (const c of camadasDeVeiculos('v-cidade', 'v-cidade', cores, { filtro: ['!', ['has', 'point_count']], rotuloDesde: ZOOM_PILULA, simples })) map.addLayer(c);
+  for (const c of camadasDeVeiculos('v-linha', 'v-linha', cores, { maior: true, rotuloDesde: 12, sobrepor: true, simples })) map.addLayer(c);
 
   // Destaque (veículo selecionado e veículo sob o mouse): a própria pílula, redesenhada com contorno nítido,
   // sombra suave e 6% maior, por cima das outras (sem círculo atrás). Abaixo do zoom 12, onde só se vê o ponto,
   // um aro fino em volta dele.
   const destaque = (id, tipo, variante) => {
-    map.addLayer({ id: `${id}-seta`, type: 'symbol', source: 'v-dest', minzoom: 12, filter: ['==', ['get', 'tipo'], tipo], layout: { 'icon-image': imagemSeta(cores.tema), 'icon-rotate': ['get', 'rumo'], 'icon-rotation-alignment': 'map', 'icon-offset': OFFSETS_SETA, 'icon-size': 1.06, 'icon-allow-overlap': true, 'icon-ignore-placement': true } });
-    map.addLayer({ id: `${id}-pil`, type: 'symbol', source: 'v-dest', minzoom: 12, filter: ['==', ['get', 'tipo'], tipo], layout: { 'icon-image': imagemPilula(cores.tema, variante), 'icon-size': 1.06, 'icon-allow-overlap': true, 'icon-ignore-placement': true } });
+    map.addLayer({ id: `${id}-seta`, type: 'symbol', source: 'v-dest', minzoom: 12, filter: ['==', ['get', 'tipo'], tipo], layout: { visibility: simples ? 'none' : 'visible', 'icon-image': imagemSeta(cores.tema), 'icon-rotate': ['get', 'rumo'], 'icon-rotation-alignment': 'map', 'icon-offset': OFFSETS_SETA, 'icon-size': 1.06, 'icon-allow-overlap': true, 'icon-ignore-placement': true } });
+    map.addLayer({ id: `${id}-pil`, type: 'symbol', source: 'v-dest', minzoom: 12, filter: ['==', ['get', 'tipo'], tipo], layout: { 'icon-image': imagemPilula(cores.tema, variante, simples), 'icon-size': 1.06, 'icon-allow-overlap': true, 'icon-ignore-placement': true } });
   };
   destaque('v-dest-sel', 'sel', 's');
   destaque('v-dest-hover', 'hover', 'h');
   for (const [id, tipo, largura] of [['v-dest-sel', 'sel', 2.5], ['v-dest-hover', 'hover', 2]]) {
     map.addLayer({ id, type: 'circle', source: 'v-dest', maxzoom: 12, filter: ['==', ['get', 'tipo'], tipo], paint: { 'circle-radius': 9, 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-color': cores.destaque, 'circle-stroke-width': largura } });
   }
+}
+
+/** Liga ou desliga o jeito "simples" (pílula só com a cor e o número, sem ícone nem seta presa) sem refazer o mapa. */
+export function aplicarEstiloOnibus(map, cores, detalhado) {
+  const simples = !detalhado;
+  const troca = (id, variante) => map.getLayer(id) && map.setLayoutProperty(id, 'icon-image', imagemPilula(cores.tema, variante, simples));
+  troca('v-rotulo', '');
+  troca('v-linha-rotulo', '');
+  troca('v-dest-sel-pil', 's');
+  troca('v-dest-hover-pil', 'h');
+  for (const id of ['v-seta-g', 'v-linha-seta-g', 'v-dest-sel-seta', 'v-dest-hover-seta']) {
+    if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', simples ? 'none' : 'visible');
+  }
+}
+
+/**
+ * Mapa em 3D: inclinação suave e, quando o aparelho aguenta, prédios em volume (camada `building` do OpenFreeMap).
+ * Com "reduzir movimento" a inclinação é imediata e sem prédios; em aparelho fraco só inclina. Devolve true se pôs prédios.
+ */
+export function aplicarMapa3d(map, cores, ligado, { semMovimento = false, aparelhoFraco = false } = {}) {
+  if (map.getLayer('predios-3d')) map.removeLayer('predios-3d');
+  map.easeTo({ pitch: ligado ? 45 : 0, duration: semMovimento ? 0 : 600 });
+  if (!ligado || semMovimento || aparelhoFraco) return false;
+  const base = map.getStyle().layers.find((l) => l['source-layer'] === 'building');
+  if (!base) return false;
+  map.addLayer(
+    {
+      id: 'predios-3d',
+      type: 'fill-extrusion',
+      source: base.source,
+      'source-layer': 'building',
+      minzoom: 14.5,
+      paint: {
+        'fill-extrusion-color': cores.tema === 'escuro' ? '#223a61' : '#d6dde8',
+        'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 8],
+        'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0],
+        'fill-extrusion-opacity': 0.72,
+      },
+    },
+    map.getLayer('bairro-fundo') ? 'bairro-fundo' : undefined,
+  );
+  return true;
 }

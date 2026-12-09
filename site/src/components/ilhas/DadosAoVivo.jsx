@@ -2,7 +2,8 @@
 // contagem de veículos com sinal por sentido. Só contagens: sem posições e sem códigos de veículo.
 // Carregada só quando a pessoa abre o bloco. Tabela com paginação, como no resto do painel.
 import { useMemo, useState } from 'react';
-import { csvDoRetrato, linhasDoRetrato } from '../../lib/mapa-alertas.js';
+import { linhasDoRetrato } from '../../lib/mapa-alertas.js';
+import { baixarCsv } from '../../lib/mapa-csv.js';
 import { numero } from '../../lib/landing-comum.js';
 
 const POR_PAGINA = 15;
@@ -20,18 +21,6 @@ export default function DadosAoVivo({ vivo, onAbrirLinha }) {
   const paginas = Math.max(1, Math.ceil(lista.length / POR_PAGINA));
   const atual = Math.min(pagina, paginas - 1);
   const visiveis = lista.slice(atual * POR_PAGINA, (atual + 1) * POR_PAGINA);
-
-  const baixar = () => {
-    const blob = new Blob([csvDoRetrato(vivo)], { type: 'text/csv;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `mapa-ao-vivo-${vivo.gerado_em.slice(0, 16).replace(/[:T]/g, '-')}.csv`;
-    document.body.append(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
-  };
 
   return (
     <div className="mv-dados">
@@ -63,7 +52,7 @@ export default function DadosAoVivo({ vivo, onAbrirLinha }) {
         <button type="button" className="mv-botao mv-botao--claro" disabled={atual === 0} onClick={() => setPagina(atual - 1)}>Anterior</button>
         <span>Página {atual + 1} de {paginas} · {numero(lista.length)} linhas</span>
         <button type="button" className="mv-botao mv-botao--claro" disabled={atual >= paginas - 1} onClick={() => setPagina(atual + 1)}>Próxima</button>
-        <button type="button" className="mv-botao" onClick={baixar}>Baixar CSV</button>
+        <button type="button" className="mv-botao" onClick={() => baixarCsv(vivo)}>Baixar CSV</button>
       </div>
     </div>
   );

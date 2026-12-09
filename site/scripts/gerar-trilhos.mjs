@@ -5,6 +5,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { idDoTrilho, rotasDasBarcas } from "../src/lib/trilhos-id.js";
 import { removerSobreposicao, simplificarGeometria } from "../src/lib/simplificar-linha.js";
 
 const BASE =
@@ -57,7 +58,7 @@ try {
       const nome = def.nome(f.properties ?? {});
       // VLT: `codigo` padronizado ("VLT Linha 1"), o mesmo nome que o mapa usa para os trens ao vivo ("VLT-Linha 1" na API).
       const n = def.modo === "vlt" ? /linha\s*(\d+)/i.exec(nome)?.[1] : null;
-      linhas.push({ type: "Feature", geometry: arredondar(simplificarGeometria(f.geometry, 3)), properties: { modo: def.modo, nome, ...(n ? { codigo: `VLT Linha ${n}` } : {}) } });
+      linhas.push({ type: "Feature", geometry: arredondar(simplificarGeometria(f.geometry, 3)), properties: { modo: def.modo, nome, linha: idDoTrilho(def.modo, nome), ...(n ? { codigo: `VLT Linha ${n}` } : {}) } });
     }
   }
   // Mesmo modal, mesmo trilho: tira o desenho em dobro (Metrô 1 e 2, ramais do trem, VLT).
@@ -72,6 +73,8 @@ try {
       estacoes.push({ type: "Feature", geometry: arredondar(f.geometry), properties: { modo: def.modo, nome: def.nome(p) } });
     }
   }
+  // A Prefeitura não publica o trajeto das barcas: rota aproximada (reta) entre a Praça XV e as outras estações.
+  linhas.push(...rotasDasBarcas(estacoes));
   if (!linhas.length && !estacoes.length) throw new Error("nenhuma feição");
   mkdirSync(pasta, { recursive: true });
   const texto = JSON.stringify({

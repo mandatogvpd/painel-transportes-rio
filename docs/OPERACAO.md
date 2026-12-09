@@ -820,3 +820,49 @@ Esta rodada **substitui** os pontos da revisão acima sobre barra do topo, tema,
 - **Limite:** o boletim é um aviso por data (muitos valem só à noite); o painel não sabe o trecho exato nem se a interdição ainda
   está de pé. Por isso o texto é sempre "aviso do COR" com o horário de publicação.
 
+
+## Mapa ao vivo: rodada final de acabamento e funcionalidades (09/12/2026, branch `mapa-ao-vivo`)
+
+**Cores vivas dos trilhos.** `scripts/gerar-trilhos.mjs` grava em cada traçado de `trilhos.json` a propriedade `linha`
+(`metro-1`, `trem-japeri`, `vlt-2`, `barcas-cocota`...), calculada por `src/lib/trilhos-id.js`, que também guarda as cores
+(`COR_DO_TRILHO`): MetrôRio L1 `#FF6B00`, L2 `#00B14F`, L4 `#FFD000`; SuperVia Deodoro `#EF4444`, Santa Cruz `#22C55E`, Japeri
+`#2563EB`, Paracambi `#38BDF8`, Belford Roxo `#A855F7`, Saracuruna `#F97316`, Vila Inhomirim `#84CC16`, Guapimirim `#EAB308`.
+Cada traço leva um contorno (branco no claro, marinho no escuro) para ter nitidez nos dois temas. O ramal Deodoro não aparece
+sozinho: o trecho dele é comum a outros ramais e o gerador remove a sobreposição (a cor dele está pronta, caso a Prefeitura
+passe a publicá-lo separado).
+- **Barcas:** a Prefeitura publica só as ESTAÇÕES (camada "Estações das Barcas": hoje Praça XV, Cocotá e Paquetá; Niterói e
+  Charitas não estão na camada), não o trajeto na água. O gerador liga a Praça XV a cada outra estação com uma **reta**
+  (`aproximado: true`) e o mapa a desenha sempre tracejada, em azul vivo (`#0A6CFF` claro, `#3D9BFF` escuro). Não há posição ao vivo.
+- **Pontos de ônibus:** azul ciano `#00BCE8` com fio branco (claro) ou marinho (escuro), tanto o selo dos pontos da tela quanto
+  os pontos da linha escolhida.
+
+**Mapa em português.** `src/lib/mapa-idioma.js`: o estilo do OpenFreeMap preferia `name_en`; agora todo rótulo com nome usa
+`["coalesce", ["get","name:pt"], ["get","name:latin"], ["get","name"]]` (claro e escuro, via `transformStyle`), o crédito do
+mapa-base é "Dados do OpenStreetMap" e os textos dos controles do MapLibre (`locale`) estão em pt-BR. O teste de navegador
+confere os rótulos, os `aria-label` e os `title`. Se aparecer um nome em inglês, é porque o OpenStreetMap não tem `name:pt`
+nem `name:latin` diferente para aquele lugar: a correção é no OSM.
+
+**Dados e CSV na régua.** O botão abaixo do "−" abre um mini-popover ancorado nele ("Baixar CSV agora" e "Prévia rápida dos dados").
+O download é direto (`src/lib/mapa-csv.js`); a prévia é uma janela própria (`PreviaDados.jsx`). O painel da esquerda não muda.
+
+**Camadas.** Grade 2×3 de chips (Ônibus, BRT, Metrô, Trem, VLT, Barcas), interruptores (Todos os pontos, Só as minhas linhas,
+Traçado das minhas linhas) e "Aparência": Mapa 2D/3D, Ônibus Simples/Detalhado, Tema Auto/Claro/Escuro. As escolhas ficam só no
+aparelho (`localStorage`, chave `mapa-opcoes`; o tema usa a mesma chave `painel-tema` do botão da barra, então os dois andam juntos).
+- 3D: inclinação de 45° e prédios em volume (camada `building` do OpenFreeMap) só em aparelho com mais de 2 GB / 2 núcleos e sem
+  "reduzir movimento"; senão só inclina (ou, com "reduzir movimento", inclina sem animação e sem prédios).
+- Ônibus "Detalhado" é a pílula de antes (selo + ícone + número + seta presa) e continua sendo o padrão; "Simples" é uma cápsula
+  na cor da linha só com o número.
+- "Só as minhas linhas" e "Traçado das minhas linhas" usam as linhas com ★ (favoritas, guardadas no aparelho).
+
+**Menu rápido.** Botão "Menu" ao lado da busca: calculadora "Quanto você gasta de passagem" (100% local) e atalhos (todas as linhas,
+rankings IQT, bairros, BRT, sobre os dados, privacidade). Tarifas em `src/lib/mapa-tarifas.js`, com fonte: ônibus, BRT e VLT
+R$ 5,00 desde 4/1/2026 (Diário do Transporte, 30/12/2025); MetrôRio R$ 7,90 (Brasil de Fato, 12/01/2026, pode ter mudado). **Trem e barcas
+ficam em branco**: não conseguimos conferir o valor, e a regra do projeto é não inventar números. A integração do Jaé (uma tarifa a
+cada 4 viagens municipais no dia) vem de reportagem de 20/08/2026; **o gabinete deve conferir tarifas e regra no site oficial do Jaé / Prefeitura**.
+
+**Recursos novos.** Seguir este ônibus (câmera acompanha a cada retrato de 30 s; solta ao arrastar o mapa; `mapa-seguir.js`);
+Isolar esta linha (com linha escolhida, os outros ônibus saem; o botão os mostra esmaecidos); setas de sentido ao longo do traçado
+escolhido; WhatsApp com texto pronto (linha, nota IQT e ar-condicionado só se existirem, e o link) na linha e no ponto; Painel de Ponto
+em tela cheia (marinho `#0E2C4F` + amarelo `#FFDA00`, pontos que faltam e metros, sem minutos).
+
+**Testes.** `tests/mapa-rodada-final.test.mjs` (Node) e novos testes em `tests-e2e/mapa.test.mjs`.

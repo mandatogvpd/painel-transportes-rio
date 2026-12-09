@@ -51,7 +51,7 @@ test('depois de trocar o tema (setStyle), os veículos continuam clicáveis', as
   const { ctx, pagina } = await abrirMapa(navegador, { largura: 1280, altura: 800, tema: 'claro' });
   try {
     await pagina.locator('[data-mapa-tema]').click();
-    assert.equal(await pagina.evaluate(() => document.documentElement.dataset.theme), 'dark');
+    await pagina.waitForFunction(() => document.documentElement.dataset.theme === 'dark'); // a troca vem com esmaecer curto
     await pagina.waitForFunction(() => document.querySelector('.mv__mapa').__mapa.getSource('v-cidade') && document.querySelector('.mv__mapa').__mapa.isStyleLoaded(), null, { timeout: 30_000 });
     await pagina.waitForFunction(() => document.querySelector('.mv__mapa').__mapa.querySourceFeatures('v-cidade').length > 20, null, { timeout: 30_000 });
     const v = await irParaVeiculo(pagina, { zoom: 15.5 });
@@ -457,17 +457,162 @@ test('barra do topo: "Mapa de Transportes do Rio", assinatura do Gabinete e tema
   }
 });
 
-test('régua: "Ver dados e baixar CSV" fica logo abaixo do "−" e abre os dados no painel', async () => {
+test('régua: "Ver dados e baixar CSV" fica logo abaixo do "−" e abre um mini-popover que NÃO mexe no painel da esquerda', async () => {
   const { ctx, pagina } = await abrirMapa(navegador, { largura: 1280, altura: 800 });
   try {
     const menos = await pagina.getByRole('button', { name: 'Afastar o mapa' }).boundingBox();
     const csv = pagina.locator('.mv-controles').getByRole('button', { name: 'Ver dados e baixar CSV' });
     const c = await csv.boundingBox();
     assert.ok(c.y > menos.y && c.y - (menos.y + menos.height) < 16, 'logo abaixo do botão de afastar');
-    assert.equal(await pagina.locator('.mv-painel').getByText('Ver dados e baixar CSV').count(), 0, 'o link saiu de dentro do painel');
+    const antes = await pagina.locator('.mv-painel__corpo').innerHTML();
     await csv.click();
-    await pagina.locator('.mv-dados-bloco').waitFor({ state: 'visible' });
-    await pagina.locator('.mv-dados-bloco').getByRole('button', { name: /baixar csv/i }).waitFor({ state: 'visible' });
+    const menu = pagina.getByRole('menu', { name: 'Dados do mapa' });
+    await menu.waitFor({ state: 'visible' });
+    const m = await menu.boundingBox();
+    assert.ok(m.x + m.width <= c.x + 2 && Math.abs(m.y + m.height - (c.y + c.height)) < 4, 'o popover nasce ancorado no próprio botão, à esquerda');
+    // 1. Baixar CSV agora: download imediato
+    const [download] = await Promise.all([pagina.waitForEvent('download'), pagina.getByRole('menuitem', { name: /Baixar CSV agora/ }).click()]);
+    assert.match(download.suggestedFilename(), /^mapa-ao-vivo-.*\.csv$/);
+    assert.equal(await pagina.locator('.mv-dados-bloco').count(), 0, 'nada abre no painel da esquerda');
+    assert.equal(await pagina.locator('.mv-painel__corpo').innerHTML(), antes, 'o painel da esquerda não mudou');
+    // 2. Prévia: janela própria
+    await csv.click();
+    await pagina.getByRole('menuitem', { name: /Prévia rápida/ }).click();
+    const janela = pagina.getByRole('dialog', { name: /Prévia dos dados/ });
+    await janela.waitFor({ state: 'visible' });
+    await janela.getByRole('button', { name: /baixar csv/i }).waitFor({ state: 'visible' });
+    assert.equal(await pagina.locator('.mv-painel__corpo').innerHTML(), antes, 'a prévia também não mexe no painel');
+    await pagina.keyboard.press('Escape');
+    assert.equal(await janela.count(), 0, 'Esc fecha a prévia');
+  } finally {
+    await ctx.close();
+  }
+});
+
+test('Camadas novo: 6 chips, 3 interruptores e Aparência; tema conversa com a barra do topo', async () => {
+  const { ctx, pagina } = await abrirMapa(navegador, { largura: 1280, altura: 800 });
+  try {
+    await pagina.locator('.mv-controles button[aria-controls="mv-camadas-lista"]').click();
+    const pop = pagina.locator('#mv-camadas-lista');
+    for (const nome of ['Ônibus', 'BRT', 'Metrô', 'Trem', 'VLT', 'Barcas']) await pop.locator('.mv-chip', { hasText: new RegExp(`^${nome}$`) }).waitFor();
+    assert.equal(await pop.locator('.mv-chip').count(), 6);
+    for (const nome of ['Todos os pontos', 'Só as minhas linhas', 'Traçado das minhas linhas']) await pop.getByRole('switch', { name: new RegExp(nome) }).waitFor();
+    await pop.getByText('Com o mapa de perto').waitFor();
+    await pop.getByText('Aparência').waitFor();
+    // Tema: Escuro troca a página e o botão da barra acompanha; Auto devolve ao aparelho (claro)
+    await pop.getByRole('button', { name: 'Escuro' }).click();
+    await pagina.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
+    assert.equal(await pagina.locator('[data-mapa-tema]').getAttribute('aria-pressed'), 'true');
+    await pagina.locator('[data-mapa-tema]').click(); // barra do topo: volta ao claro
+    await pagina.waitForFunction(() => document.documentElement.dataset.theme === 'light');
+    await pagina.waitForTimeout(300);
+    await pagina.locator('.mv-controles button[aria-controls="mv-camadas-lista"]').click(); // tocar fora fechou o popover
+    assert.equal(await pop.getByRole('button', { name: 'Claro' }).getAttribute('aria-pressed'), 'true', 'o seletor acompanha a barra do topo');
+    await pop.getByRole('button', { name: 'Auto' }).click();
+    assert.equal(await pop.getByRole('button', { name: 'Auto' }).getAttribute('aria-pressed'), 'true');
+    // Ônibus simples: pílulas sem seta presa
+    await pop.getByRole('button', { name: 'Simples' }).click();
+    const vis = await pagina.evaluate(() => document.querySelector('.mv__mapa').__mapa.getLayoutProperty('v-seta-g', 'visibility'));
+    assert.equal(vis, 'none');
+    await pop.getByRole('button', { name: 'Detalhado' }).click();
+    // Mapa 3D: inclina; 2D volta
+    await pop.getByRole('button', { name: '3D' }).click();
+    await pagina.waitForFunction(() => document.querySelector('.mv__mapa').__mapa.getPitch() > 30, null, { timeout: 5000 });
+    await pop.getByRole('button', { name: '2D' }).click();
+    await pagina.waitForFunction(() => document.querySelector('.mv__mapa').__mapa.getPitch() < 1, null, { timeout: 5000 });
+  } finally {
+    await ctx.close();
+  }
+});
+
+test('cores vivas dos trilhos, barcas tracejadas e pontos em azul ciano', async () => {
+  const { ctx, pagina } = await abrirMapa(navegador, { largura: 1280, altura: 800 });
+  try {
+    const r = await pagina.evaluate(() => {
+      const m = document.querySelector('.mv__mapa').__mapa;
+      const cor = (id) => JSON.stringify(m.getPaintProperty(id, 'line-color'));
+      return { tril: cor('tril-l'), trem: cor('tril-l-trem'), barcas: m.getPaintProperty('tril-l-barcas', 'line-color'), tracejado: m.getPaintProperty('tril-l-barcas', 'line-dasharray'), pontos: m.getPaintProperty('pts', 'circle-color') };
+    });
+    for (const c of ['#ff6b00', '#00b14f', '#ffd000']) assert.ok(r.tril.includes(c), `metrô ${c}`);
+    for (const c of ['#ef4444', '#22c55e', '#2563eb', '#38bdf8', '#a855f7', '#f97316', '#84cc16', '#eab308']) assert.ok(r.trem.includes(c), `trem ${c}`);
+    assert.ok(Array.isArray(r.tracejado) && r.tracejado.length >= 2, 'barcas sempre tracejadas');
+    assert.match(r.barcas, /^#/);
+    assert.equal(r.pontos.toLowerCase(), '#00bce8');
+    const ids = await pagina.evaluate(() => [...new Set(document.querySelector('.mv__mapa').__mapa.querySourceFeatures('tril').filter((f) => f.geometry.type !== 'Point').map((f) => f.properties.linha))]);
+    assert.ok(ids.includes('metro-1') && ids.some((i) => i.startsWith('trem-')) && ids.some((i) => i.startsWith('barcas-')), `ids nos trilhos: ${ids}`);
+  } finally {
+    await ctx.close();
+  }
+});
+
+test('100% em português: rótulos do mapa-base, controles e atributos do MapLibre', async () => {
+  const { ctx, pagina } = await abrirMapa(navegador, { largura: 1280, altura: 800 });
+  try {
+    const r = await pagina.evaluate(async () => {
+      const m = document.querySelector('.mv__mapa').__mapa;
+      const campos = m.getStyle().layers.filter((l) => l.type === 'symbol' && l.layout?.['text-field'] && JSON.stringify(l.layout['text-field']).includes('name')).map((l) => JSON.stringify(l.layout['text-field']));
+      const naoPt = campos.filter((c) => c !== '["coalesce",["get","name:pt"],["get","name:latin"],["get","name"]]');
+      const rotulos = [...document.querySelectorAll('[aria-label], [title]')].flatMap((e) => [e.getAttribute('aria-label'), e.getAttribute('title')]).filter(Boolean);
+      const credito = document.querySelector('.maplibregl-ctrl-attrib')?.textContent ?? '';
+      return { total: campos.length, naoPt, rotulos, credito };
+    });
+    assert.ok(r.total > 5 && r.naoPt.length === 0, `rótulos fora do padrão: ${r.naoPt}`);
+    const ingles = /\b(zoom in|zoom out|toggle|find my location|reset bearing|map feedback|data from|fullscreen|drag to)\b/i;
+    for (const t of r.rotulos) assert.doesNotMatch(t, ingles, t);
+    assert.doesNotMatch(r.credito, /Data from/);
+  } finally {
+    await ctx.close();
+  }
+});
+
+test('Menu rápido: atalhos e a calculadora de passagem (conta local, sem inventar tarifa de trem e barcas)', async () => {
+  const { ctx, pagina } = await abrirMapa(navegador, { largura: 1280, altura: 800 });
+  try {
+    await pagina.getByRole('button', { name: /^Menu$/ }).click();
+    const menu = pagina.getByRole('navigation', { name: 'Menu rápido' });
+    await menu.waitFor();
+    for (const t of ['Todas as linhas', 'Rankings de qualidade (IQT)', 'Bairros', 'BRT', 'Sobre os dados', 'Privacidade e permissões']) await menu.getByText(t, { exact: true }).waitFor();
+    await menu.getByText('Quanto você gasta de passagem').click();
+    await pagina.getByLabel('Viagens por dia de Ônibus').fill('2');
+    await pagina.getByLabel('Dias por semana').fill('5');
+    const resultado = pagina.locator('.mv-calc__resultado');
+    await resultado.getByText(/R\$\s?50,00/).waitFor();
+    assert.equal(await pagina.getByLabel('Tarifa de Trem, em reais').inputValue(), '', 'trem não vem com valor chutado');
+    await pagina.getByLabel('Viagens por dia de Trem').fill('2');
+    await resultado.getByText(/Falta informar a tarifa de: Trem/).waitFor();
+  } finally {
+    await ctx.close();
+  }
+});
+
+test('seguir este ônibus (solta ao arrastar) e isolar a linha; WhatsApp tem texto pronto', async () => {
+  const { ctx, pagina } = await abrirMapa(navegador, { largura: 1280, altura: 800 });
+  try {
+    const v = await irParaVeiculo(pagina, { zoom: 15.5, modo: 'onibus' });
+    await pagina.mouse.click(v.tela.x, v.tela.y);
+    await pagina.locator('.mv-veiculo').waitFor({ state: 'visible', timeout: 3000 });
+    const seguir = pagina.getByRole('button', { name: /Seguir este ônibus/ });
+    await seguir.click();
+    assert.equal(await pagina.getByRole('button', { name: /Seguindo/ }).getAttribute('aria-pressed'), 'true');
+    await pagina.mouse.move(700, 400);
+    await pagina.mouse.down();
+    await pagina.mouse.move(760, 440, { steps: 5 });
+    await pagina.mouse.up();
+    await pagina.getByRole('button', { name: /Seguir este ônibus/ }).waitFor({ timeout: 3000 });
+    // Isolar: abre a linha; as setas de sentido ficam no traçado e o WhatsApp leva o link da linha
+    await pagina.getByRole('button', { name: 'Isolar esta linha' }).click();
+    await pagina.locator('.mv-linha').waitFor();
+    const zap = pagina.getByRole('link', { name: /WhatsApp/ });
+    await zap.waitFor();
+    const href = decodeURIComponent(await zap.getAttribute('href'));
+    assert.match(href, /^https:\/\/wa\.me\/\?text=Linha /);
+    assert.match(href, /\?linha=/);
+    assert.ok(await pagina.evaluate(() => Boolean(document.querySelector('.mv__mapa').__mapa.getLayer('trac-setas'))), 'setas ao longo do traçado');
+    const outros = () => pagina.evaluate(() => document.querySelector('.mv__mapa').__mapa.querySourceFeatures('v-cidade').filter((f) => !f.properties.point_count).length);
+    await pagina.waitForTimeout(600);
+    assert.equal(await outros(), 0, 'isolada: nenhum outro ônibus no mapa');
+    await pagina.getByRole('button', { name: /Mostrar os outros ônibus, esmaecidos/ }).click();
+    await pagina.waitForFunction(() => document.querySelector('.mv__mapa').__mapa.querySourceFeatures('v-cidade').some((f) => f.properties.esm === 1 || f.properties.point_count), null, { timeout: 5000 });
   } finally {
     await ctx.close();
   }
