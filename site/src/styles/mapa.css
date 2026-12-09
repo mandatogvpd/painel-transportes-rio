@@ -1808,3 +1808,421 @@ p.mv-status--aviso {
     align-items: center;
   }
 }
+
+/* ====================================================================================================
+   Rodada de refinamento visual (fintech): barra de 50 px com assinatura e tema à direita, azul-marinho
+   profundo no escuro, painel recolhível, avisos do COR, marcador "minha localização", atribuição fina.
+   ==================================================================================================== */
+
+/* --- barra do topo --- */
+.mapa-corpo {
+  --altura-topo: 50px;
+}
+.mapa-topo {
+  gap: 12px;
+  padding: 0 14px;
+}
+.mapa-topo__titulo {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+}
+.mapa-topo__nome {
+  flex: none;
+  display: inline;
+  font-size: 1rem;
+}
+.mapa-topo__assinatura {
+  min-width: 0;
+  padding-left: 12px;
+  border-left: 1px solid var(--borda-forte);
+  color: var(--cinza);
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mapa-topo__tema {
+  margin-left: auto;
+  width: 36px;
+  height: 36px;
+}
+@media (max-width: 1000px) {
+  .mapa-topo__assinatura {
+    display: none;
+  }
+}
+
+/* --- tema escuro: azul-marinho profundo (fundo ~#07101E, painéis #0E1D33 com fio de 1 px) --- */
+:root[data-theme="dark"] .mapa-corpo {
+  --tela: #07101e;
+  --papel: #0e1d33;
+  --campo: #12243d;
+  --borda: #1d3253;
+  --borda-forte: #2a4469;
+  --realce: #13294a;
+  --realce-2: #0f2038;
+  --hover-linha: #152b49;
+  --topo-fundo: rgb(7 16 30 / 94%);
+  --mapa-fundo: #07101e;
+  --sombra-flutuante: 0 0 0 1px rgb(120 160 220 / 10%), 0 18px 40px -16px rgb(0 0 0 / 75%);
+}
+:root[data-theme="dark"] .mapa-topo {
+  background: var(--topo-fundo);
+  border-bottom-color: var(--borda);
+}
+.mv-painel {
+  border-color: var(--borda);
+}
+
+/* --- painel recolhível para a esquerda --- */
+.mv-aba {
+  position: absolute;
+  z-index: 3;
+  top: 30px;
+  left: 391px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 56px;
+  padding: 0;
+  border: 1px solid var(--borda);
+  border-left: 0;
+  border-radius: 0 12px 12px 0;
+  background: color-mix(in srgb, var(--papel) 94%, transparent);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  color: var(--cinza);
+  box-shadow: var(--sombra-flutuante);
+  cursor: pointer;
+}
+.mv-aba:hover {
+  color: var(--marinho);
+  background: var(--papel);
+}
+.mv-aba--aberta {
+  top: 12px;
+  left: 12px;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--borda-forte);
+  border-radius: 14px;
+  color: var(--marinho);
+}
+.mv-painel--fechado {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateX(calc(-100% - 24px));
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mv-painel {
+    transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s ease, visibility 0s linear 0s;
+  }
+  .mv-painel--fechado {
+    transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s ease, visibility 0s linear 0.28s;
+  }
+}
+
+/* --- régua: GPS ativo --- */
+.mv-controle--ativo,
+.mv-controle--ativo:hover:not(:disabled) {
+  background: #0f62e6;
+  border-color: #0f62e6;
+  color: #ffffff;
+}
+.mv-controle[aria-pressed="true"]:not(.mv-controle--ativo) {
+  border-color: var(--marinho);
+  background: var(--papel);
+}
+
+/* --- sinal ao vivo: só os números --- */
+.mv-status__nums {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mv-status__nums li {
+  color: var(--cinza);
+  font-size: 0.82rem;
+}
+.mv-status__nums strong {
+  font-size: 1.05rem;
+}
+.mv-status__fonte {
+  margin: 0;
+  color: var(--cinza);
+  font-size: 0.8rem;
+}
+.mv-status__sobre {
+  margin-top: 2px;
+}
+.mv-status__sobre > summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  color: var(--azul);
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  list-style: none;
+}
+.mv-status__sobre > summary::-webkit-details-marker {
+  display: none;
+}
+.mv-status__sobre p {
+  margin: 6px 0 0;
+  font-size: 0.82rem;
+}
+:root[data-theme="dark"] .mv-status__sobre > summary {
+  color: #8ec5ff;
+}
+
+/* --- avisos de trânsito (COR-Rio) --- */
+.mv-avisos {
+  border: 1px solid var(--aviso-borda);
+  border-radius: 14px;
+  background: var(--aviso-fundo);
+  color: var(--aviso-tinta);
+  font-size: 0.88rem;
+}
+.mv-avisos > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 6px 10px;
+  cursor: pointer;
+  list-style: none;
+}
+.mv-avisos > summary::-webkit-details-marker {
+  display: none;
+}
+.mv-avisos__icone {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #ffda00;
+  color: #0e2c4f;
+}
+.mv-avisos__texto {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.mv-avisos__texto strong {
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 0.88rem;
+  line-height: 1.3;
+}
+.mv-avisos__texto small {
+  font-size: 0.75rem;
+  opacity: 0.9;
+}
+.mv-avisos__seta {
+  flex: none;
+  transition: transform 0.15s ease;
+}
+.mv-avisos[open] .mv-avisos__seta {
+  transform: rotate(180deg);
+}
+.mv-avisos[open] .mv-avisos__texto strong {
+  -webkit-line-clamp: unset;
+}
+.mv-avisos__lista {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 2px 12px 12px 48px;
+  list-style: none;
+}
+.mv-avisos__lista a {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.mv-avisos__lista small {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.75rem;
+  opacity: 0.9;
+}
+
+/* --- "Chegando perto de você": botão Limpar --- */
+.mv-perto__cab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.mv-limpar {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 0 12px 0 8px;
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--raio-pilula);
+  background: transparent;
+  color: var(--tinta);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.mv-limpar:hover {
+  background: var(--hover-linha);
+}
+@media (pointer: coarse) {
+  .mv-limpar {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+.mv-dados-bloco {
+  gap: 10px;
+}
+
+/* --- minha localização: ponto azul com borda branca, halo de precisão e pulso suave --- */
+.mv-eu {
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+.mv-eu__ponto,
+.mv-eu__halo,
+.mv-eu__pulso {
+  position: absolute;
+  border-radius: 50%;
+  translate: -50% -50%;
+}
+.mv-eu__ponto {
+  width: 20px;
+  height: 20px;
+  box-sizing: border-box;
+  border: 3.5px solid #ffffff;
+  background: #1a73ff;
+  box-shadow: 0 1px 6px rgb(0 0 0 / 45%), 0 0 0 1px rgb(14 44 79 / 25%);
+}
+.mv-eu__halo,
+.mv-eu__pulso {
+  display: none;
+  width: var(--halo, 80px);
+  height: var(--halo, 80px);
+}
+.mv-eu--gps .mv-eu__halo {
+  display: block;
+  background: rgb(26 115 255 / 16%);
+  border: 1px solid rgb(26 115 255 / 38%);
+}
+.mv-eu--gps .mv-eu__pulso {
+  display: block;
+  border: 2px solid rgb(26 115 255 / 55%);
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mv-eu--gps .mv-eu__pulso {
+    animation: mv-eu-pulso 2.4s ease-out infinite;
+  }
+}
+@keyframes mv-eu-pulso {
+  0% {
+    scale: 0.25;
+    opacity: 0.8;
+  }
+  100% {
+    scale: 1;
+    opacity: 0;
+  }
+}
+/* origem que não é o GPS (Casa, Trabalho, bairro): só o ponto, na cor da marca */
+.mv-eu:not(.mv-eu--gps) .mv-eu__ponto {
+  background: #0e2c4f;
+}
+:root[data-theme="dark"] .mv-eu:not(.mv-eu--gps) .mv-eu__ponto {
+  background: #ffda00;
+  border-color: #07101e;
+}
+
+/* --- atribuição: o "i" e a caixa rentes ao texto --- */
+.mv .maplibregl-ctrl-bottom-right {
+  margin: 0 6px 6px 0;
+}
+.mv .maplibregl-ctrl-attrib.maplibregl-compact,
+.mv .maplibregl-ctrl-attrib.maplibregl-compact-show,
+.mv .maplibregl-ctrl-attrib[open] {
+  min-height: 24px;
+  margin: 0;
+  padding: 0;
+  border-radius: 12px;
+  line-height: 1;
+}
+.mv .maplibregl-ctrl-attrib.maplibregl-compact-show {
+  padding: 0 26px 0 8px;
+}
+.mv .maplibregl-ctrl-attrib-button {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 24px;
+  height: 24px;
+  background-size: 14px 14px;
+}
+.mv .maplibregl-ctrl-attrib-inner {
+  font-size: 0.68rem;
+  line-height: 24px;
+  padding: 0;
+}
+@media (pointer: coarse) {
+  /* alvo de toque de 44 px sem engordar a caixa: o botão passa da borda visível (a caixa fica fina) */
+  .mv .maplibregl-ctrl-attrib-button {
+    top: -11px;
+    right: -11px;
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* --- celular: barra vira dois botões flutuantes (voltar e tema); régua desce --- */
+@media (max-width: 760px) {
+  .mapa-topo {
+    left: 10px;
+    right: 10px;
+    justify-content: space-between;
+  }
+  .mapa-topo__titulo {
+    display: none;
+  }
+  .mapa-topo__tema {
+    pointer-events: auto;
+    width: 44px;
+    height: 44px;
+    margin-left: 0;
+    box-shadow: var(--sombra-flutuante);
+  }
+  .mv-controles {
+    top: 64px;
+  }
+  .mv-aba {
+    display: none;
+  }
+}

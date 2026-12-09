@@ -17,6 +17,7 @@ from __future__ import annotations
 import csv
 import io
 import json
+import re
 import zipfile
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -81,7 +82,8 @@ _SQL_GTFS = {
     "feed_info.txt": "SELECT @feed AS feed_start_date, CAST(NULL AS STRING) AS feed_end_date, "
     "MAX(feed_version) AS feed_version FROM `rj-smtr.gtfs.feed_info` "
     "WHERE feed_start_date = @feed",
-    "routes.txt": "SELECT route_id, route_short_name, route_long_name "
+    "routes.txt": "SELECT route_id, route_short_name, route_long_name, "
+    "route_color, route_text_color "
     "FROM `rj-smtr.gtfs.routes` WHERE feed_start_date = @feed",
     "trips.txt": "SELECT trip_id, route_id, trip_headsign, direction_id, shape_id "
     "FROM `rj-smtr.gtfs.trips` WHERE feed_start_date = @feed",
@@ -214,6 +216,24 @@ def _paradas_das_viagens(zf: zipfile.ZipFile, viagens: set[str]) -> dict[str, li
     return {t: [s for _, s in sorted(lista)] for t, lista in sequencia.items()}
 
 
+_COR_HEX = re.compile(r"^[0-9A-Fa-f]{6}$")
+
+
+def cores_das_linhas(rotas: dict[str, dict]) -> dict[str, str]:
+    """Cor oficial de cada linha (`route_color` do GTFS da SMTR): código -> "rrggbb" em minúsculas.
+
+    O código é o `route_short_name`. Se duas rotas do mesmo código tiverem cores diferentes, vale a
+    mais frequente. Rota sem cor válida fica de fora (o mapa usa a cor padrão do modal).
+    """
+    votos: dict[str, Counter] = defaultdict(Counter)
+    for rota in rotas.values():
+        cor = (rota.get("route_color") or "").strip().lstrip("#")
+        codigo = (rota.get("route_short_name") or "").strip()
+        if codigo and _COR_HEX.match(cor):
+            votos[codigo][cor.lower()] += 1
+    return {c: v.most_common(1)[0][0] for c, v in sorted(votos.items())}
+
+
 def _escrever(caminho: Path, dados: object) -> None:
     caminho.parent.mkdir(parents=True, exist_ok=True)
     caminho.write_text(
@@ -312,6 +332,10 @@ def gerar(
         escritas += 1
 
     sem_tracado = sorted(set(codigos_painel) - com_tracado) if codigos_painel is not None else None
+    cores = cores_das_linhas(rotas)
+    # Só `route_color` do GTFS (cor oficial da SMTR por linha). Arquivo pequeno e à parte:
+    # o mapa o lê uma vez e pinta cada pílula e cada ponto com a cor da linha.
+    _escrever(destino / "cores.json", {"gtfs": versao, "cores": cores})
     _escrever(
         destino / "rotas.json",
         {

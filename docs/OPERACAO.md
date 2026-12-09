@@ -750,3 +750,73 @@ e `site/src/styles/mapa.css`).
 - **Cartão da linha:** "N ônibus agora · M saídas previstas na faixa", IQT e ar em dois blocos curtos; intervalo e saídas
   em "Detalhes da qualidade"; alertas de vão/frota numa linha cada (o método abre ao tocar); "Ver o cartão completo" e
   "Compartilhar" ficam fixos na base do painel.
+
+## Mapa ao vivo: rodada de refinamento visual "fintech" (09/12/2026, branch `mapa-ao-vivo`)
+Esta rodada **substitui** os pontos da revisão acima sobre barra do topo, tema, marcadores e régua. O resto continua valendo.
+- **Barra do topo de 50 px** (`layouts/Mapa.astro`): `← Painel`, **"Mapa de Transportes do Rio"**, a assinatura **"Gabinete do
+  Vereador Pedro Duarte"** (some abaixo de 1000 px) e o **botão de tema no canto direito** (o mesmo `data-alternar-tema`
+  das outras páginas). No celular não há barra: ficam dois botões flutuantes (voltar e tema) e a régua desce para 64 px.
+  A marca saiu do rodapé do painel (o rodapé deixou de existir).
+- **Tema escuro em azul-marinho profundo** (`mapa.css`, bloco "tema escuro" no fim; `lib/mapa-tema-escuro.js`): fundo
+  `#07101E`, painéis `#0E1D33` com fio de 1 px `#1D3253`. O mapa-base "dark" do OpenFreeMap é todo cinza: a opção
+  `transformStyle` do MapLibre troca cada cor dele, pelo brilho, por uma rampa de azul-marinho (`tingirEstilo`). O claro não muda.
+- **Painel recolhível** (desktop): aba `‹` na borda do painel recolhe tudo para a esquerda e deixa um botão de lupa para
+  reabrir (`.mv-aba`). Abrir um ponto, um dado ou uma linha reabre o painel sozinho.
+- **"Ver dados e baixar CSV"** saiu do painel: é o botão de download na régua, logo abaixo do `−` (abre o bloco "Dados ao
+  vivo e CSV" no alto do painel).
+- **Sinal ao vivo enxuto:** a linha "N ônibus agora · hh:mm" abre só os números (ônibus, BRT, VLT, linhas) e a fonte. Os textos
+  longos (atraso de 1 min, veículos sem traçado, "metrô, trem e barcas não têm GPS aberto") ficam em "Sobre os dados". A nota
+  do metrô/trem/barcas também aparece ao tocar numa estação ou traçado.
+- **Atribuição:** o "i" e a caixa têm 22 px de altura (a área de toque passa de 44 px no celular por um `::after`).
+- **Cores oficiais** (veja a seção abaixo): selo da pílula, ponto, distintivos do painel e cartões dos pontos usam a cor da linha.
+- **Pílula nova** (`lib/mapa-pilula.js` e `ilhas/mapa-imagens.js`): selo quadrado na cor da linha com o ícone do veículo
+  (ônibus/BRT ou bonde) + número em alto contraste, sobre corpo branco (claro) ou azul-noite (escuro). A seta de rumo é um
+  triângulo pequeno **encostado na borda da pílula** (a distância ao centro é calculada por linha e ângulo, propriedade `d`,
+  e vai no `icon-offset`). As imagens são desenhadas **sob demanda** pelo nome (`pil|tema|variante|modo|cor|rótulo`, via
+  `setMissingStyleImageResolver`): não há imagem por modal. Até o zoom 14,5 continua ponto colorido + seta miúda.
+- **VLT:** acabaram os triângulos gigantes (era a seta antiga girando em volta de um rótulo de 11 caracteres). A pílula do
+  VLT é igual à dos ônibus, com o ícone de bonde e o rótulo curto **"VLT 3"**. Nomes padronizados: a API ao vivo traz
+  `VLT-Linha 1/3/4`, o `trilhos.json` traz `VLT Linha 1 - Azul`; agora o `trilhos.json` tem `codigo: "VLT Linha N"` e o
+  painel mostra sempre `VLT Linha N` (`nomePadraoDoVlt`). Cores: Linha 1 azul, 2 verde, 3 amarela (os nomes da Prefeitura);
+  a **Linha 4 não tem cor no cadastro** e usa o verde padrão do VLT. O traçado do VLT no mapa usa as mesmas cores.
+- **Hover e seleção sem círculo:** o veículo sob o mouse (contorno fino) e o selecionado (contorno grosso) são a própria
+  pílula redesenhada, com sombra suave e 6% maior, por cima das outras (`v-dest-*-pil`). Só abaixo do zoom 12, onde se vê
+  apenas o ponto, há um aro fino.
+- **Todos os pontos de ônibus da tela** (`lib/mapa-pontos-vista.js`): com zoom ≥ 15 e a camada "Pontos de ônibus" ligada, o
+  mapa baixa só as células H3 que cobrem a tela (os mesmos arquivos do "perto de mim") e desenha um selo amarelo pequeno
+  e uniforme, clicável (abre o cartão do ponto). `dados/vivo/pontos-celulas.json` lista as células que têm arquivo, para
+  não pedir célula em cima do mar (daria 404). Com uma linha escolhida valem só os pontos dela.
+- **Minha localização** (`ilhas/MarcadorLocalizacao.js`): marcador HTML (sempre acima de ruas, pontos e veículos), ponto azul
+  vibrante com borda branca de 3,5 px, halo de precisão (raio do GPS, entre 56 e 240 px) e pulso suave (`mv-eu-pulso`, desligado
+  com "reduzir movimento"). Origem que não é o GPS (Casa, Trabalho, bairro, ponto no mapa) mostra só o ponto, na cor da marca.
+- **Sair da localização:** botão **Limpar** no título "Chegando perto de você" e o botão de GPS da régua, que vira azul
+  (`aria-pressed`) e, clicado de novo, limpa. Os dois tiram o marcador e devolvem o painel à tela inicial.
+- **Avisos de trânsito** (`/api/avisos-transito`, `functions/_lib/avisos.js`): veja "Fonte dos avisos de trânsito" abaixo.
+
+### Cores oficiais das linhas (GTFS)
+- O GTFS da SMTR **traz cor oficial por linha**: `routes.txt` tem `route_color` e `route_text_color` (conferido no ZIP
+  `gtfs-smtr.zip`: 484 códigos com cor, 16 cores distintas; laranja `FF7600`, azul `1B47B9`, verde `1DA527`, vermelho
+  `EA0A2A`, rosa `F14F95`, azul-claro `6EC3E6`, roxo `8330A5`, marrom `A0662E`, cinza `B1B1B1`, azul-marinho `030478` e as do BRT:
+  `4A86E8`, `FF9900`, `8A1812`, `6AA84F`, `FFBB00`, `0B5394`). Não foi preciso inventar mapeamento por consórcio.
+- A consulta do BigQuery (`rj-smtr.gtfs.routes`) passou a pedir `route_color` e `route_text_color`; sem isso o ZIP de BigQuery
+  vinha sem cor. `painel preparar-mapa` grava `dados/vivo/cores.json` (`{"cores": {"código": "rrggbb"}}`, ~10 KB), lido uma vez
+  pelo mapa. Rota sem cor válida cai na cor padrão do modal. O texto do selo é branco ou azul-noite, o que tiver mais
+  contraste (`corSobre`); o teste confere AA (4,5:1) em todas as cores oficiais.
+- Algumas linhas (≈10) vêm sem cor no GTFS (`route_color` vazio): usam a cor padrão do modal.
+
+### Fonte dos avisos de trânsito (COR-Rio)
+- **O que existe de oficial e aberto:** o COR publica os boletins no próprio site (`cor.rio`, WordPress) e a **API REST
+  pública do WordPress** responde JSON estável: `https://cor.rio/wp-json/wp/v2/posts?categories=28&per_page=10&_fields=id,date_gmt,title,link`
+  (categoria **"Interdições"**, id 28, ~1.500 boletins). O feed `https://cor.rio/feed/` (RSS) também existe. São boletins
+  (ex.: "Túneis e elevados serão interditados para manutenção na noite desta quarta-feira (09/12)"), **não** um cadastro de
+  ocorrências por via com coordenadas.
+- **O que não achei:** nenhuma API aberta e estável de ocorrências em tempo real. `api.dados.rio` (v2) e `websempre.rio.rj.gov.br`
+  responderam 404 nos endpoints de ocorrências do COR. A página do COR cita `appcor.cor-rio.work/estagio_cidade` (JSON do
+  **estágio da cidade**, sem documentação pública) e `calor_api`: não usados (fonte sem documento oficial). Dados.Rio no BigQuery
+  guarda o **histórico** de ocorrências (não é tempo real).
+- **Implementação:** a função lê só a categoria Interdições, descarta o que tem mais de 36 h e só aceita links `https://cor.rio/`.
+  Mostra o título e o horário que o COR publicou e leva ao boletim; **não resume nem inventa**. Cache de 5 min na borda; se o COR
+  oscilar a resposta é `situacao: "indisponivel"` e o bloco simplesmente não aparece.
+- **Limite:** o boletim é um aviso por data (muitos valem só à noite); o painel não sabe o trecho exato nem se a interdição ainda
+  está de pé. Por isso o texto é sempre "aviso do COR" com o horário de publicação.
+

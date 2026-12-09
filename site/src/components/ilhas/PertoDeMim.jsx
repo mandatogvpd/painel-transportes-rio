@@ -15,6 +15,8 @@ import {
   Location01Icon,
 } from '@hugeicons/core-free-icons';
 import { gridDisk, latLngToCell } from 'h3-js';
+import { corDaLinha, estiloDoDistintivo } from '../../lib/mapa-pilula.js';
+import { carregarCelula as carregarCelulaCompartilhada } from '../../lib/mapa-pontos-vista.js';
 import { decodificarPolilinha, textoIdade } from '../../lib/mapa-vivo.js';
 import {
   ANEL_H3,
@@ -36,19 +38,8 @@ function Icone({ icone, tamanho = 18 }) {
   return <HugeiconsIcon icon={icone} size={tamanho} strokeWidth={1.8} aria-hidden="true" />;
 }
 
-const celulasCache = new Map(); // célula -> dados | null
-async function carregarCelula(cel) {
-  if (celulasCache.has(cel)) return celulasCache.get(cel);
-  let dados = null;
-  try {
-    const r = await fetch(`/dados/vivo/pontos/${cel}.json`);
-    if (r.ok) dados = await r.json();
-  } catch {
-    /* célula sem arquivo: não há pontos ali */
-  }
-  celulasCache.set(cel, dados);
-  return dados;
-}
+// Mesma carga (e mesmo cache) dos pontos da tela: só pede célula que tem arquivo.
+const carregarCelula = (cel) => carregarCelulaCompartilhada(cel);
 
 const linhasCache = new Map(); // código -> { dados, porSentido: Map }
 async function carregarLinha(codigo) {
@@ -113,7 +104,7 @@ function linhasDoPonto(p, modoDe) {
 }
 
 /** Cartão de um ponto próximo: ícone de parada, nome, distância, prévia das linhas e seta de ação. */
-function CartaoPonto({ ponto, modoDe, onEscolher }) {
+function CartaoPonto({ ponto, modoDe, corDe, onEscolher }) {
   const linhas = linhasDoPonto(ponto, modoDe);
   const mostradas = linhas.slice(0, MAX_BADGES);
   const resto = linhas.length - mostradas.length;
@@ -127,7 +118,7 @@ function CartaoPonto({ ponto, modoDe, onEscolher }) {
         <span className="mv-ponto-cartao__dist">a {textoDistancia(ponto.dist)}</span>
         <span className="mv-badges" aria-hidden="true">
           {mostradas.map((l) => (
-            <span key={l.codigo} className={`mv-badge mv-badge--${l.modo}`}>{l.codigo}</span>
+            <span key={l.codigo} className="mv-badge" style={estiloDoDistintivo(corDe(l.codigo, l.modo))}>{l.codigo}</span>
           ))}
           {resto > 0 && <span className="mv-badge mv-badge--mais">+{resto}</span>}
         </span>
@@ -139,7 +130,7 @@ function CartaoPonto({ ponto, modoDe, onEscolher }) {
   );
 }
 
-function PertoDeMim({ vivo, deslocamentoS, ponto, aoPonto, aoMapa, voarPara, escolhaRef, cliquePontoRef, aoAbrirLinha, origemInicial, lugares, setLugares }) {
+function PertoDeMim({ vivo, deslocamentoS, ponto, aoPonto, aoMapa, voarPara, escolhaRef, cliquePontoRef, aoAbrirLinha, origemInicial, lugares, setLugares, onLimpar, coresLinhas }) {
   const [origem, setOrigem] = useState(null); // { lat, lon, fonte }
   const [escolhendo, setEscolhendo] = useState(false);
   const [perto, setPerto] = useState(null); // lista de pontos em volta, ou null enquanto não busca
@@ -233,7 +224,7 @@ function PertoDeMim({ vivo, deslocamentoS, ponto, aoPonto, aoMapa, voarPara, esc
   // O que aparece no mapa: a pessoa, os pontos em volta e o ponto escolhido.
   useEffect(() => {
     const features = [];
-    if (origem) features.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [origem.lon, origem.lat] }, properties: { tipo: 'eu' } });
+    if (origem) features.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [origem.lon, origem.lat] }, properties: { tipo: 'eu', fonte: origem.fonte, precisao: origem.precisao ?? null } });
     for (const p of perto ?? []) {
       features.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [p.lon, p.lat] }, properties: { tipo: 'ponto', id: p.id, cel: p.cel, nome: p.nome } });
     }
@@ -271,7 +262,7 @@ function PertoDeMim({ vivo, deslocamentoS, ponto, aoPonto, aoMapa, voarPara, esc
   useEffect(() => {
     if (!origemInicial || origemUsada.current === origemInicial.em) return;
     origemUsada.current = origemInicial.em;
-    usarOrigem({ lat: origemInicial.lat, lon: origemInicial.lon, fonte: origemInicial.fonte });
+    usarOrigem({ lat: origemInicial.lat, lon: origemInicial.lon, fonte: origemInicial.fonte, precisao: origemInicial.precisao });
   }, [origemInicial, usarOrigem]);
 
   const comecarEscolha = () => {
@@ -291,13 +282,21 @@ function PertoDeMim({ vivo, deslocamentoS, ponto, aoPonto, aoMapa, voarPara, esc
     vivo?.linhas?.forEach((c, i) => modos.set(c, vivo.modos?.[i] ?? 'onibus'));
     return (codigo) => modos.get(codigo) ?? 'onibus';
   }, [vivo]);
+  const corDe = useCallback((codigo, modo) => corDaLinha(codigo, modo, coresLinhas), [coresLinhas]);
   const visiveis = useMemo(() => (chegadas ? (verTodas ? chegadas : chegadas.slice(0, LINHAS_INICIAIS)) : []), [chegadas, verTodas]);
   const distanciaAoPonto = origem && pontoSel ? distanciaReta(origem.lat, origem.lon, pontoSel.lat, pontoSel.lon) : null;
   const rotuloOrigem = { gps: 'sua localização', mapa: 'o ponto que você escolheu no mapa', bairro: 'o centro do bairro escolhido', casa: 'Casa', trabalho: 'Trabalho' };
 
   return (
     <section className="mv-perto" aria-labelledby="mv-perto-titulo">
-      <h2 id="mv-perto-titulo" className="mv-subtitulo">Chegando perto de você</h2>
+      <div className="mv-perto__cab">
+        <h2 id="mv-perto-titulo" className="mv-subtitulo">Chegando perto de você</h2>
+        {onLimpar && (
+          <button type="button" className="mv-limpar" onClick={onLimpar} aria-label="Limpar a localização e voltar ao início">
+            <Icone icone={Cancel01Icon} tamanho={15} /> Limpar
+          </button>
+        )}
+      </div>
       {!origem && !pontoSel && !buscando && (
         <p className="mv-nota">Toque em Casa, Trabalho ou Perto de mim, acima, para ver os pontos de ônibus em volta e os ônibus a caminho.</p>
       )}
@@ -375,7 +374,7 @@ function PertoDeMim({ vivo, deslocamentoS, ponto, aoPonto, aoMapa, voarPara, esc
               <ul className="mv-pontos" aria-label="Pontos de ônibus perto de você">
                 {perto.map((p) => (
                   <li key={p.id}>
-                    <CartaoPonto ponto={p} modoDe={modoDe} onEscolher={escolher} />
+                    <CartaoPonto ponto={p} modoDe={modoDe} corDe={corDe} onEscolher={escolher} />
                   </li>
                 ))}
               </ul>

@@ -1,36 +1,17 @@
-// Régua flutuante do canto direito do mapa, de cima para baixo: Minha localização, Camadas, Aproximar,
-// Afastar e Tema (claro/escuro). O botão "Norte para cima" só aparece quando o mapa está girado
-// (bearing diferente de 0). Botões redondos de 40 px com ponteiro de mouse e de 44 px ou mais no toque.
+// Régua flutuante do canto direito do mapa, de cima para baixo: Minha localização (liga e desliga), Camadas,
+// Aproximar, Afastar e "Ver dados e baixar CSV". O botão "Norte para cima" só aparece quando o mapa está
+// girado (bearing diferente de 0). O tema (claro/escuro) fica na barra do topo. Botões redondos de 44 px.
 // Falam com o mapa por `mapaRef` (o mapa não é estado do React).
 import { useEffect, useState } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { Add01Icon, Gps01Icon, MinusSignIcon, Moon02Icon, Navigation03Icon, Sun03Icon } from '@hugeicons/core-free-icons';
+import { Add01Icon, Download01Icon, Gps01Icon, MinusSignIcon, Navigation03Icon } from '@hugeicons/core-free-icons';
 import CamadasMapa from './CamadasMapa.jsx';
 
 function Icone({ icone, tamanho = 20 }) {
   return <HugeiconsIcon icon={icone} size={tamanho} strokeWidth={1.8} aria-hidden="true" />;
 }
 
-const CHAVE_TEMA = 'painel-tema';
-
-/** Troca o tema da página (mesma chave e mesmo atributo das outras páginas), com esmaecer curto. */
-function alternarTema() {
-  const raiz = document.documentElement;
-  const novo = raiz.dataset.theme === 'dark' ? 'light' : 'dark';
-  try {
-    localStorage.setItem(CHAVE_TEMA, novo);
-  } catch {
-    /* janela privada: a troca vale só nesta página */
-  }
-  const aplicar = () => {
-    raiz.dataset.theme = novo;
-  };
-  const semMovimento = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (!semMovimento && typeof document.startViewTransition === 'function') document.startViewTransition(aplicar);
-  else aplicar();
-}
-
-export default function ControlesMapa({ mapaRef, mapaPronto, camadas, onMudarCamada, contagem, tema, onGps, pedindoGps }) {
+export default function ControlesMapa({ mapaRef, mapaPronto, camadas, onMudarCamada, contagem, tema, onGps, gpsAtivo, pedindoGps, temDados, dadosAbertos, onDados }) {
   const [rumo, setRumo] = useState(0);
   useEffect(() => {
     const map = mapaRef.current;
@@ -43,10 +24,17 @@ export default function ControlesMapa({ mapaRef, mapaPronto, camadas, onMudarCam
 
   const semMovimento = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const mexer = (fn) => () => mapaRef.current && fn(mapaRef.current, { animate: !semMovimento() });
-  const escuro = tema === 'escuro';
   return (
     <div className="mv-controles">
-      <button type="button" className="mv-controle" onClick={onGps} disabled={pedindoGps} aria-label="Ver pontos perto da minha localização">
+      <button
+        type="button"
+        className={`mv-controle${gpsAtivo ? ' mv-controle--ativo' : ''}`}
+        onClick={onGps}
+        disabled={pedindoGps}
+        aria-pressed={gpsAtivo}
+        aria-label={gpsAtivo ? 'Limpar a minha localização' : 'Ver pontos perto da minha localização'}
+        title={gpsAtivo ? 'Limpar a minha localização' : 'Minha localização'}
+      >
         <Icone icone={Gps01Icon} />
       </button>
       <CamadasMapa camadas={camadas} onMudar={onMudarCamada} contagem={contagem} tema={tema} />
@@ -58,8 +46,16 @@ export default function ControlesMapa({ mapaRef, mapaPronto, camadas, onMudarCam
           <Icone icone={MinusSignIcon} />
         </button>
       </div>
-      <button type="button" className="mv-controle" data-mapa-tema aria-pressed={escuro} onClick={alternarTema} aria-label={escuro ? 'Mudar para o modo claro' : 'Mudar para o modo escuro'}>
-        <Icone icone={escuro ? Sun03Icon : Moon02Icon} />
+      <button
+        type="button"
+        className="mv-controle"
+        onClick={onDados}
+        disabled={!temDados}
+        aria-pressed={dadosAbertos}
+        aria-label="Ver dados e baixar CSV"
+        title="Ver dados e baixar CSV"
+      >
+        <Icone icone={Download01Icon} />
       </button>
       {rumo !== 0 && (
         <button type="button" className="mv-controle mv-controle--norte" onClick={mexer((m, o) => m.resetNorth(o))} aria-label="Apontar o mapa para o norte">

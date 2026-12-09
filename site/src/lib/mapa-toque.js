@@ -12,7 +12,7 @@ export const FOLGA_TOQUE_PX = 18;
 export const CAMADAS_POR_TIPO = {
   veiculo: ['v-linha', 'v-linha-rotulo', 'v-cidade', 'v-rotulo'],
   cluster: ['v-cluster'],
-  ponto: ['perto-pts', 'pts', 'tril-e'],
+  ponto: ['perto-pts', 'pts-todos', 'pts', 'tril-e'],
   trilho: ['tril-l', 'tril-l-trem'],
 };
 export const ORDEM_DE_PRIORIDADE = ['veiculo', 'cluster', 'ponto', 'trilho'];
@@ -64,17 +64,20 @@ export const chaveDeFeicao = (p) => (p.ordem ? `${p.linha}|${p.ordem}` : null);
  * veículo saiu do mapa, usa as coordenadas guardadas.
  */
 export function destaqueGeoJson(features, { selecionado = null, sobMouse = null } = {}) {
+  // O destaque é a pílula redesenhada: leva junto o que ela precisa (cor, rótulo, modo, rumo, distância da seta).
+  const visual = (p) => ({ cor: p.cor, rot: p.rot, modo: p.modo, rumo: p.rumo, d: p.d });
   const achar = (alvo) => {
     if (!alvo) return null;
     const f = alvo.chave ? features.find((x) => chaveDeFeicao(x.properties) === alvo.chave) : null;
-    return f ? f.geometry.coordinates : alvo.coordenadas;
+    if (f) return { coordenadas: f.geometry.coordinates, props: visual(f.properties) };
+    return { coordenadas: alvo.coordenadas, props: alvo.props ? visual(alvo.props) : {} };
   };
   const saida = [];
   const sel = achar(selecionado);
-  if (sel) saida.push({ type: 'Feature', geometry: { type: 'Point', coordinates: sel }, properties: { tipo: 'sel' } });
+  if (sel) saida.push({ type: 'Feature', geometry: { type: 'Point', coordinates: sel.coordenadas }, properties: { tipo: 'sel', ...sel.props } });
   const hover = achar(sobMouse);
   if (hover && (!selecionado || sobMouse.chave !== selecionado.chave)) {
-    saida.push({ type: 'Feature', geometry: { type: 'Point', coordinates: hover }, properties: { tipo: 'hover' } });
+    saida.push({ type: 'Feature', geometry: { type: 'Point', coordinates: hover.coordenadas }, properties: { tipo: 'hover', ...hover.props } });
   }
   return { type: 'FeatureCollection', features: saida };
 }

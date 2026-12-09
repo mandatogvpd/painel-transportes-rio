@@ -223,3 +223,35 @@ def test_exigir_bigquery_falha_quando_o_zip_foi_usado(tmp_path, monkeypatch, cap
     assert "o BigQuery era obrigatório" in capsys.readouterr().out
     # Sem a exigência (emergência), o ZIP segue valendo.
     assert cli.main(["preparar-mapa", "--gtfs", str(gtfs)]) == 0
+
+
+def test_cores_das_linhas_usa_route_color_oficial_e_ignora_cor_invalida():
+    rotas = {
+        "a": {"route_short_name": "636", "route_color": "1B47B9"},
+        "b": {"route_short_name": "636", "route_color": "1b47b9"},
+        "c": {"route_short_name": "636", "route_color": "FF7600"},
+        "d": {"route_short_name": "006", "route_color": "#EA0A2A"},
+        "e": {"route_short_name": "999", "route_color": ""},
+        "f": {"route_short_name": "888", "route_color": "zzz"},
+        "g": {"route_short_name": "777"},
+    }
+    assert mapa.cores_das_linhas(rotas) == {"006": "ea0a2a", "636": "1b47b9"}
+
+
+def test_gerar_escreve_cores_json_com_a_cor_do_gtfs(tmp_path):
+    gtfs = _gtfs(tmp_path / "g.zip")
+    with zipfile.ZipFile(gtfs) as zf:
+        arquivos = {n: zf.read(n) for n in zf.namelist()}
+    arquivos["routes.txt"] = (
+        "route_id,route_short_name,route_long_name,route_color,route_text_color\n"
+        "O0636AAA0A,636,Alfa - Beta,1DA527,FFFFFF\n"
+        "O0006AAA0A,006,Gama - Delta,,\n"
+        "O0999AAA0A,999,Sem traçado,B1B1B1,000000\n"
+    ).encode()
+    with zipfile.ZipFile(gtfs, "w") as zf:
+        for nome, conteudo in arquivos.items():
+            zf.writestr(nome, conteudo)
+    destino = tmp_path / "vivo"
+    mapa.gerar(destino, gtfs)
+    cores = json.loads((destino / "cores.json").read_text(encoding="utf-8"))
+    assert cores["cores"] == {"636": "1da527", "999": "b1b1b1"}

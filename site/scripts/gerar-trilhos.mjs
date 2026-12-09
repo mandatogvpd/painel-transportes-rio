@@ -54,7 +54,10 @@ try {
   for (const def of LINHAS) {
     for (const f of await camada(def.camada)) {
       if (!f.geometry || (def.ativa && !def.ativa(f.properties ?? {}))) continue;
-      linhas.push({ type: "Feature", geometry: arredondar(simplificarGeometria(f.geometry, 3)), properties: { modo: def.modo, nome: def.nome(f.properties ?? {}) } });
+      const nome = def.nome(f.properties ?? {});
+      // VLT: `codigo` padronizado ("VLT Linha 1"), o mesmo nome que o mapa usa para os trens ao vivo ("VLT-Linha 1" na API).
+      const n = def.modo === "vlt" ? /linha\s*(\d+)/i.exec(nome)?.[1] : null;
+      linhas.push({ type: "Feature", geometry: arredondar(simplificarGeometria(f.geometry, 3)), properties: { modo: def.modo, nome, ...(n ? { codigo: `VLT Linha ${n}` } : {}) } });
     }
   }
   // Mesmo modal, mesmo trilho: tira o desenho em dobro (Metrô 1 e 2, ramais do trem, VLT).

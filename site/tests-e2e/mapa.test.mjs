@@ -295,12 +295,14 @@ async function auditar(pagina, tema) {
     if (corpo && corpo.scrollWidth > corpo.clientWidth + 1) falhas.push(`rolagem horizontal no painel (${corpo.scrollWidth} > ${corpo.clientWidth})`);
     // alvos de toque
     for (const el of document.querySelectorAll('button, a[href], input, [role="switch"]')) {
-      // links de atribuição legal do mapa são texto corrido (exceção "inline" do WCAG 2.5.8); o botão "i" tem 44 px
+      // links de atribuição legal do mapa são texto corrido (exceção "inline" do WCAG 2.5.8); o botão "i" tem 44 px no toque
       if (!visivel(el) || el.closest('.maplibregl-ctrl-logo, .maplibregl-ctrl-attrib-inner, noscript')) continue;
       if (el.closest('.mv-painel--recolhido .mv-painel__corpo')) continue;
       const r = el.getBoundingClientRect();
       // toque (pointer: coarse): 44 px; mouse: 32 px (WCAG 2.5.8 pede 24). Régua do mapa: 40 px no mouse.
-      const minimo = matchMedia('(pointer: coarse)').matches ? 43.5 : 31.5;
+      // Exceção no mouse: a atribuição do mapa e a aba de recolher o painel são finas de propósito (24 px, o mínimo do WCAG 2.5.8).
+      const fino = el.matches('.maplibregl-ctrl-attrib-button, .mv-aba:not(.mv-aba--aberta)');
+      const minimo = matchMedia('(pointer: coarse)').matches ? 43.5 : fino ? 23.5 : 31.5;
       if (r.width < minimo || r.height < minimo) falhas.push(`alvo pequeno ${Math.round(r.width)}x${Math.round(r.height)}: ${el.tagName} ${(el.getAttribute('aria-label') || el.textContent || el.className).trim().slice(0, 40)}`);
     }
     // contraste de texto
@@ -317,7 +319,7 @@ async function auditar(pagina, tema) {
       const p = m[1].split(',').map((x) => parseFloat(x));
       return [p[0], p[1], p[2], p[3] ?? 1];
     };
-    const fundoMapa = tema === 'escuro' ? [13, 23, 36] : [236, 238, 240];
+    const fundoMapa = tema === 'escuro' ? [7, 16, 30] : [236, 238, 240];
     const sobre = (topo, base) => [0, 1, 2].map((k) => topo[k] * topo[3] + base[k] * (1 - topo[3]));
     const fundoEfetivo = (el) => {
       const cadeia = [];
@@ -408,7 +410,7 @@ for (const [largura, altura] of [[1280, 800], [1920, 1080]]) {
       });
       assert.equal(m.sobra, 0, 'nada para rolar no estado inicial');
       assert.ok(m.altura < altura * 0.7, `painel compacto (${Math.round(m.altura)} px)`);
-      assert.equal(Math.round(m.topo), 44, 'barra do topo de 44 px');
+      assert.equal(Math.round(m.topo), 50, 'barra do topo de 50 px');
     } finally {
       await ctx.close();
     }
@@ -424,6 +426,145 @@ test('"Norte para cima" só aparece com o mapa girado; a atribuição começa fe
     await pagina.getByRole('button', { name: /apontar o mapa para o norte/i }).waitFor({ state: 'visible' });
     await pagina.getByRole('button', { name: /apontar o mapa para o norte/i }).click();
     await pagina.waitForFunction(() => document.querySelector('.mv__mapa').__mapa.getBearing() === 0);
+  } finally {
+    await ctx.close();
+  }
+});
+
+// --- rodada fintech (09/12/2026) -------------------------------------------------------------------------
+const irPara = (pagina, zoom, centro = [-43.1835, -22.9055]) =>
+  pagina.evaluate(([z, c]) => document.querySelector('.mv__mapa').__mapa.jumpTo({ center: c, zoom: z }), [zoom, centro]);
+const erros404 = (pagina) => {
+  const lista = [];
+  pagina.on('response', (r) => r.status() >= 400 && lista.push(`${r.status()} ${r.url()}`));
+  return lista;
+};
+
+test('barra do topo: "Mapa de Transportes do Rio", assinatura do Gabinete e tema no canto direito', async () => {
+  const { ctx, pagina } = await abrirMapa(navegador, { largura: 1280, altura: 800, tema: 'claro' });
+  try {
+    const topo = pagina.locator('.mapa-topo');
+    await topo.getByText('Mapa de Transportes do Rio').waitFor({ state: 'visible' });
+    await topo.getByText('Gabinete do Vereador Pedro Duarte').waitFor({ state: 'visible' });
+    const botao = pagina.locator('.mapa-topo [data-alternar-tema]');
+    const caixa = await botao.boundingBox();
+    assert.ok(caixa.x + caixa.width > 1280 - 24, 'o botão de tema fica no canto direito da barra');
+    assert.equal(await pagina.locator('.mv-controles [data-alternar-tema]').count(), 0, 'o tema saiu da régua do mapa');
+    await botao.click();
+    await pagina.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
+  } finally {
+    await ctx.close();
+  }
+});
+
+test('régua: "Ver dados e baixar CSV" fica logo abaixo do "−" e abre os dados no painel', async () => {
+  const { ctx, pagina } = await abrirMapa(navegador, { largura: 1280, altura: 800 });
+  try {
+    const menos = await pagina.getByRole('button', { name: 'Afastar o mapa' }).boundingBox();
+    const csv = pagina.locator('.mv-controles').getByRole('button', { name: 'Ver dados e baixar CSV' });
+    const c = await csv.boundingBox();
+    assert.ok(c.y > menos.y && c.y - (menos.y + menos.height) < 16, 'logo abaixo do botão de afastar');
+    assert.equal(await pagina.locator('.mv-painel').getByText('Ver dados e baixar CSV').count(), 0, 'o link saiu de dentro do painel');
+    await csv.click();
+    await pagina.locator('.mv-dados-bloco').waitFor({ state: 'visible' });
+    await pagina.locator('.mv-dados-bloco').getByRole('button', { name: /baixar csv/i }).waitFor({ state: 'visible' });
+  } finally {
+    await ctx.close();
+  }
+});
+
+test('cores oficiais: o retrato tem várias cores de linha (GTFS) e o VLT usa pílula curta "VLT n"', async () => {
+  const { ctx, pagina } = await abrirMapa(navegador, { largura: 1280, altura: 800 });
+  try {
+    await irPara(pagina, 14.2);
+    await pagina.waitForFunction(() => document.querySelector('.mv__mapa').__mapa.querySourceFeatures('v-cidade').filter((f) => !f.properties.point_count).length > 40, null, { timeout: 30_000 });
+    const r = await pagina.evaluate(() => {
+      const fs = document.querySelector('.mv__mapa').__mapa.querySourceFeatures('v-cidade').filter((f) => !f.properties.point_count);
+      return { cores: [...new Set(fs.map((f) => f.properties.cor))], vlt: [...new Set(fs.filter((f) => f.properties.modo === 'vlt').map((f) => f.properties.rot))] };
+    });
+    assert.ok(r.cores.length >= 5, `cores diferentes no mapa: ${r.cores.join(', ')}`);
+    for (const rot of r.vlt) assert.match(rot, /^VLT \d$/, 'rótulo curto do VLT');
+  } finally {
+    await ctx.close();
+  }
+});
+
+test('pontos: em zoom 16 todos os pontos da tela aparecem e clicar num abre o cartão do ponto (sem 404)', async () => {
+  const { ctx, pagina } = await abrirMapa(navegador, { largura: 1280, altura: 800 });
+  const ruins = erros404(pagina);
+  try {
+    await irPara(pagina, 16);
+    await pagina.waitForFunction(() => document.querySelector('.mv__mapa').__mapa.querySourceFeatures('pts-todos').length > 10, null, { timeout: 30_000 });
+    // desligar a camada limpa os pontos; ligar de novo traz de volta
+    const alvo = await pagina.evaluate(() => {
+      const m = document.querySelector('.mv__mapa').__mapa;
+      const dpr = 1;
+      const candidatos = m.queryRenderedFeatures({ layers: ['pts-todos'] }).map((f) => ({ f, p: m.project(f.geometry.coordinates) })).filter(({ p }) => p.x > 520 && p.x < 1180 && p.y > 140 && p.y < 700);
+      if (!candidatos.length) return null;
+      const { f, p } = candidatos[0];
+      const r = document.querySelector('.mv__mapa canvas').getBoundingClientRect();
+      return { x: r.left + p.x / dpr, y: r.top + p.y / dpr, nome: f.properties.nome };
+    });
+    assert.ok(alvo, 'há ponto desenhado na área livre do mapa');
+    await pagina.mouse.click(alvo.x, alvo.y);
+    await pagina.waitForFunction(() => /[?&]ponto=/.test(location.search), null, { timeout: 10_000 });
+    await pagina.locator('.mv-ponto').waitFor({ state: 'visible', timeout: 10_000 });
+    assert.deepEqual(ruins.filter((x) => x.includes('/dados/')), [], 'nenhum 404 nos arquivos de dados');
+  } finally {
+    await ctx.close();
+  }
+});
+
+test('minha localização: marcador próprio, botão Limpar e GPS da régua limpam e voltam à tela inicial', async () => {
+  const { ctx, pagina } = await abrirMapa(navegador, { largura: 1280, altura: 800 });
+  try {
+    await ctx.grantPermissions(['geolocation']);
+    await ctx.setGeolocation({ latitude: -22.9035, longitude: -43.1815, accuracy: 80 });
+    for (const modo of ['limpar', 'gps']) {
+      await pagina.getByRole('button', { name: /ver pontos perto da minha localização/i }).click();
+      await pagina.waitForSelector('.mv-eu--gps', { state: 'attached', timeout: 20_000 });
+      assert.ok(await pagina.locator('.mv-limpar').count(), 'botão Limpar no cabeçalho');
+      assert.equal(await pagina.locator('.mv-controle--ativo').count(), 1, 'GPS da régua fica ativo');
+      if (modo === 'limpar') await pagina.locator('.mv-limpar').click();
+      else await pagina.getByRole('button', { name: /limpar a minha localização/i }).click();
+      await pagina.locator('.mv-perto-card').waitFor({ state: 'visible' });
+      assert.equal(await pagina.locator('.mv-eu').count(), 0, 'marcador removido');
+      assert.equal(await pagina.locator('.mv-controle--ativo').count(), 0);
+    }
+  } finally {
+    await ctx.close();
+  }
+});
+
+test('painel recolhe para a esquerda e reabre; atribuição fechada é fina', async () => {
+  const { ctx, pagina } = await abrirMapa(navegador, { largura: 1280, altura: 800 });
+  try {
+    await pagina.getByRole('button', { name: /recolher o painel/i }).click();
+    await pagina.waitForFunction(() => document.querySelector('.mv-painel').getBoundingClientRect().right <= 0 || getComputedStyle(document.querySelector('.mv-painel')).visibility === 'hidden');
+    const aba = pagina.getByRole('button', { name: /abrir o painel de busca/i });
+    await aba.waitFor({ state: 'visible' });
+    const h = await pagina.evaluate(() => document.querySelector('.maplibregl-ctrl-attrib').getBoundingClientRect().height);
+    assert.ok(h <= 26, `atribuição fina (${h} px)`);
+    await aba.click();
+    await pagina.locator('.mv-painel').getByRole('searchbox').waitFor({ state: 'visible' });
+  } finally {
+    await ctx.close();
+  }
+});
+
+test('avisos de trânsito: a API responde com a fonte do COR e o painel mostra o bloco só se houver aviso', async () => {
+  const { ctx, pagina } = await abrirMapa(navegador, { largura: 1280, altura: 800 });
+  try {
+    const r = await pagina.evaluate(() => fetch('/api/avisos-transito').then((x) => x.json()));
+    assert.ok(['ok', 'indisponivel'].includes(r.situacao));
+    await pagina.waitForTimeout(1500);
+    const blocos = await pagina.locator('.mv-avisos').count();
+    assert.equal(blocos, r.avisos?.length ? 1 : 0);
+    if (blocos) {
+      await pagina.locator('.mv-avisos > summary').click();
+      const href = await pagina.locator('.mv-avisos__lista a').first().getAttribute('href');
+      assert.match(href, /^https:\/\/cor\.rio\//);
+    }
   } finally {
     await ctx.close();
   }

@@ -72,7 +72,7 @@ export function useMovimentoSuave({ mapaRef, estado, vivo, mapaPronto, redesenha
     const b = map.getBounds();
     const folga = 0.01;
     const dentro = ([lon, lat]) => lon > b.getWest() - folga && lon < b.getEast() + folga && lat > b.getSouth() - folga && lat < b.getNorth() + folga;
-    const filtro = { linha: e.linha, sentido: e.sentido, deslocamentoS: e.deslocamentoS, modos: veiculosLigados(e.camadas) };
+    const filtro = { linha: e.linha, sentido: e.sentido, deslocamentoS: e.deslocamentoS, modos: veiculosLigados(e.camadas), cores: e.cores };
     const base = veiculosGeoJson(e.vivo, e.linha ? filtro : { ...filtro, linha: null, sentido: null });
     const features = [];
     for (const feat of base.features) {

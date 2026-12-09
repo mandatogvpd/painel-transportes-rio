@@ -1,5 +1,6 @@
 // Peças puras do mapa ao vivo (sem DOM): decodificação do traçado, filtros e GeoJSON.
 // Usadas pela ilha MapaVivo.jsx e testadas em tests/mapa-vivo.test.mjs.
+import { corDaLinha, distanciaDaSeta, rotuloDoVeiculo } from "./mapa-pilula.js";
 
 // Mesmo formato dos códigos de linha da função /api/agora.
 export const FORMATO_LINHA = /^[A-Za-z0-9][A-Za-z0-9 -]{0,19}$/;
@@ -53,8 +54,9 @@ export function limitesDe(coordenadas) {
  * Veículos do retrato de /api/vivo como GeoJSON. `linha` (código) e `sentido` (0 ou 1) filtram;
  * sem filtro, vêm todos. `deslocamentoS` soma o tempo desde que o retrato foi gerado à idade do sinal.
  */
-export function veiculosGeoJson(vivo, { linha = null, sentido = null, deslocamentoS = 0, modos = null } = {}) {
+export function veiculosGeoJson(vivo, { linha = null, sentido = null, deslocamentoS = 0, modos = null, cores = null } = {}) {
   const features = [];
+  const porLinha = new Map(); // i -> { cor, rot } (calculado uma vez por linha)
   if (vivo?.v) {
     const indice = linha === null ? -1 : vivo.linhas.indexOf(linha);
     if (linha === null || indice >= 0) {
@@ -63,10 +65,16 @@ export function veiculosGeoJson(vivo, { linha = null, sentido = null, deslocamen
         if (sentido !== null && s !== sentido) continue;
         const modo = vivo.modos?.[i] ?? "onibus";
         if (modos && !modos.has(modo)) continue;
+        let visual = porLinha.get(i);
+        if (!visual) {
+          visual = { cor: corDaLinha(vivo.linhas[i], modo, cores), rot: rotuloDoVeiculo(vivo.linhas[i], modo) };
+          porLinha.set(i, visual);
+        }
         features.push({
           type: "Feature",
           geometry: { type: "Point", coordinates: [lon, lat] },
-          properties: { linha: vivo.linhas[i], modo, sentido: s, rumo, idade: idade + deslocamentoS, ordem: ordem ?? "" },
+          // cor: a oficial da linha (GTFS); rot: texto da pílula; d: distância da seta de rumo ao centro (px)
+          properties: { linha: vivo.linhas[i], modo, sentido: s, rumo, idade: idade + deslocamentoS, ordem: ordem ?? "", cor: visual.cor, rot: visual.rot, d: distanciaDaSeta(visual.rot, rumo) },
         });
       }
     }

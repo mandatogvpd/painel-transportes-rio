@@ -31,4 +31,7 @@ for (const [id, cel] of celulas) {
   pontos += cel.pontos.length;
   writeFileSync(join(saida, `${id}.json`), texto);
 }
+// Lista das células que têm arquivo: o navegador só pede essas (célula em cima do mar não tem arquivo, e pedir
+// daria 404 no console).
+writeFileSync(join(pasta, "pontos-celulas.json"), JSON.stringify({ resolucao: RESOLUCAO_H3, celulas: [...celulas.keys()].sort() }));
 console.log(`Pontos do mapa: ${pontos} pontos em ${celulas.size} células H3 (res. ${RESOLUCAO_H3}); maior arquivo ${(maior / 1024).toFixed(1)} KB.`);
