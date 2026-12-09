@@ -348,6 +348,8 @@ export default function MapaVivo() {
   const [agoraApi, setAgoraApi] = useState(null);
   const [veiculo, setVeiculo] = useState(null);
   const [periodos, setPeriodos] = useState(null);
+  // Calendário de feriados lido no build (SMTR): sem ele, o alerta de frota não dispara.
+  const calendarioFrota = useMemo(() => (periodos?.frota ? { dias_especiais: periodos.frota.dias_especiais, ate: periodos.frota.calendario_ate } : null), [periodos]);
   const [recolhido, setRecolhido] = useState(false);
   const [mapaPronto, setMapaPronto] = useState(false);
   const [anuncio, setAnuncio] = useState('');
@@ -914,7 +916,7 @@ export default function MapaVivo() {
 
               {vivo && estadoLinha !== 'carregando' && (
                 <Suspense fallback={null}>
-                  <AlertasDaLinha linha={linha} vivo={vivo} dadosLinha={dadosLinha} agora={agora} />
+                  <AlertasDaLinha linha={linha} vivo={vivo} dadosLinha={dadosLinha} agora={agora} calendario={calendarioFrota} />
                 </Suspense>
               )}
 

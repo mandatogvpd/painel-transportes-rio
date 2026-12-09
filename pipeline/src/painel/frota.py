@@ -16,6 +16,7 @@ from painel import config, historico, landing
 
 FONTE = "gps_frota_5min"
 SEMANAS = 8
+DIAS_CALENDARIO = 30  # quantos dias à frente o calendário de feriados cobre
 DIAS_MINIMOS = 4  # dias do mesmo dia da semana para a mediana valer (de até 8)
 
 
@@ -65,3 +66,50 @@ def habitual(base: Path | None = None) -> tuple[dict[str, list[list[float | None
         "semanas": SEMANAS,
     }
     return saida, periodo
+
+
+def _normalizar_tipo(tipo: str | None) -> str | None:
+    texto = (tipo or "").strip().lower()
+    if texto.startswith("dia"):
+        return "dia_util"
+    if texto.startswith("s"):
+        return "sabado"
+    if texto.startswith("d"):
+        return "domingo"
+    return None
+
+
+def dias_especiais(cliente, hoje: date, dias: int = DIAS_CALENDARIO) -> dict[str, str] | None:
+    """Datas de hoje até daqui a `dias` dias em que o calendário da SMTR (`planejamento.calendario`,
+    que já traz as datas futuras) diz um tipo de dia diferente do dia da semana: feriados e pontos
+    facultativos viram "domingo" (ou "sabado"). Devolve `{"AAAA-MM-DD": "domingo"}`; sem cliente ou
+    com falha na consulta, `None` (o mapa não sabe o que é feriado e o alerta de frota fica calado).
+    A leitura é minúscula (uma tabela de calendário, poucos KB)."""
+    if cliente is None:
+        return None
+    sql = (
+        "SELECT data, tipo_dia FROM `rj-smtr.planejamento.calendario` "
+        "WHERE data BETWEEN @inicio AND @fim"
+    )
+    try:
+        tabela = cliente.consultar(sql, {"inicio": hoje, "fim": hoje + timedelta(days=dias)})
+    except Exception as erro:  # noqa: BLE001 - o alerta segue sem a lista, o build não falha
+        print(f"AVISO: calendário de feriados indisponível ({erro})")
+        return None
+    if tabela.num_rows == 0:
+        return None
+    padrao = {
+        0: "dia_util",
+        1: "dia_util",
+        2: "dia_util",
+        3: "dia_util",
+        4: "dia_util",
+        5: "sabado",
+        6: "domingo",
+    }
+    saida: dict[str, str] = {}
+    for r in tabela.to_pylist():
+        tipo = _normalizar_tipo(r["tipo_dia"])
+        if tipo and tipo != padrao[r["data"].weekday()]:
+            saida[r["data"].isoformat()] = tipo
+    return dict(sorted(saida.items()))

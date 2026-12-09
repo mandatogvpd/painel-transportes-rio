@@ -7,15 +7,15 @@ import { avisoDoFeed } from '../../lib/mapa-vivo.js';
 import { alertasDaLinha, tracadosPreparados } from '../../lib/mapa-alertas.js';
 import { minutosRio, partidasPlanejadasAgora, tipoDeDiaRio } from '../../lib/landing-comum.js';
 
-export default function AlertasDaLinha({ linha, vivo, dadosLinha, agora }) {
+export default function AlertasDaLinha({ linha, vivo, dadosLinha, agora, calendario }) {
   const alertas = useMemo(() => {
     const i = vivo.linhas.indexOf(linha);
     const veiculos = vivo.v.filter((x) => x[0] === i).map((x) => ({ sentido: x[1], lat: x[2], lon: x[3], ordem: x[6] }));
     const faixas = partidasPlanejadasAgora(dadosLinha?.cartao?.planejado, tipoDeDiaRio(agora), minutosRio(agora));
     // A comparação com o habitual só vale com o retrato íntegro e para ônibus (a referência é do GPS dos ônibus).
-    const frota = vivo.modos?.[i] === 'onibus' && !avisoDoFeed(vivo, agora) ? { habitual: dadosLinha?.habitual, agoraMs: agora } : null;
+    const frota = vivo.modos?.[i] === 'onibus' && !avisoDoFeed(vivo, agora) ? { habitual: dadosLinha?.habitual, agoraMs: agora, calendario } : null;
     return alertasDaLinha({ veiculos, tracados: tracadosPreparados(dadosLinha), faixas, frota });
-  }, [linha, vivo, dadosLinha, agora]);
+  }, [linha, vivo, dadosLinha, agora, calendario]);
   if (!alertas.length) return null;
   return (
     <ul className="mv-alertas" aria-label="Alertas desta linha">

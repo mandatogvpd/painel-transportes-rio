@@ -295,10 +295,10 @@ def cmd_preparar_mapa(args: argparse.Namespace) -> int:
     from painel import mapa
 
     destino = Path(args.destino) if args.destino else config.SITE_DADOS / "vivo"
+    cliente = None
     try:
         gtfs = Path(args.gtfs) if args.gtfs else mapa.baixar_gtfs()
         if not args.so_zip:
-            cliente = None
             if config.PROJETO_GCP:
                 try:
                     from painel.bigquery import ClienteBigQuery
@@ -330,6 +330,11 @@ def cmd_preparar_mapa(args: argparse.Namespace) -> int:
 
         habitual, periodo_frota = frota_mod.habitual()
         if periodo_frota:
+            hoje = datetime.now(config.FUSO).date()
+            periodo_frota["dias_especiais"] = frota_mod.dias_especiais(cliente, hoje)
+            periodo_frota["calendario_ate"] = (
+                hoje + timedelta(days=frota_mod.DIAS_CALENDARIO)
+            ).isoformat()
             periodos = {**(periodos or {}), "frota": periodo_frota}
         else:
             print("AVISO: sem histórico gps_frota_5min: o mapa fica sem 'frota abaixo do normal'")

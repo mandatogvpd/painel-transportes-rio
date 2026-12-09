@@ -99,6 +99,10 @@ O robô diário (**Atualizar dados**) alimenta a fonte `gps_frota_5min` (um arqu
 em cada `linhas/<código>.json`. Regras e limites: `docs/METODOLOGIA-MAPA.md`. Na primeira execução do robô depois
 do merge, a fonte faz a carga das 8 semanas (cerca de **20 GB** do 1 TB grátis do mês); depois lê cerca de
 0,84 GB por dia. Sem histórico, o mapa só deixa de mostrar esse alerta.
+**Persistência:** os agregados (só contagens, ~1,3 MB para 56 dias) são commitados na `main` pelo próprio robô diário
+(`scripts/gravar-no-git.sh` faz `git add dados`), como as demais fontes: é isso que impede repetir a carga de 20 GB.
+A cópia local de teste de `dados/historico/gps_frota_5min/` não deve ser commitada: apague-a antes do merge.
+Feriados: o build lê o calendário da SMTR (30 dias à frente) e, sem ele, o alerta de frota fica calado.
 
 ### Como validar antes do merge na `main`
 

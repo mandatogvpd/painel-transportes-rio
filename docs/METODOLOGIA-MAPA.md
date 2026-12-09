@@ -65,9 +65,15 @@ Sempre com ícone e texto. Aparecem no cartão de uma linha escolhida.
      contra 3.142; mediana por linha 0,86, p10 0,6). Esse viés sistemático é menor que a folga de 50% do alerta,
      mas faz a linha pequena chegar mais perto do limite do que chegaria com a mesma definição nos dois lados.
      Não foi aplicado nenhum fator de correção (seria estimar). Por isso o texto sempre traz os dois números.
-   - **Feriado de dia útil:** o ao vivo não sabe que hoje é feriado, e a referência é de dia útil: a frota
-     menor pode disparar o alerta em muitas linhas ao mesmo tempo. O texto diz "terças-feiras" etc. para o leitor
-     perceber. Detectar feriado exigiria um calendário de feriados que o projeto não tem.
+   - **Feriado de dia útil (corrigido em 09/12/2026):** o projeto não tem lista própria de feriados (o
+     `OnibusAgora.jsx` só avisa que "feriado segue o quadro de domingo"; não o detecta). Quem sabe é o calendário
+     da SMTR (`rj-smtr.planejamento.calendario`), que já traz as datas futuras com feriados e pontos facultativos
+     como "Domingo". O `preparar-mapa` lê os próximos 30 dias desse calendário (poucos KB) e grava, em
+     `periodos.frota`, `dias_especiais` (datas cujo tipo difere do dia da semana) e `calendario_ate`. No navegador,
+     em dia de feriado o alerta compara com a base de **domingo** e o texto diz "feriado, quadro de domingos".
+     **Sem calendário** (build sem BigQuery, consulta falhou) **ou com a data além de `calendario_ate`, o alerta
+     de frota fica calado**: um falso alarme na cidade inteira é pior que o silêncio. Como o site é refeito todo
+     dia, a lista se renova sozinha; pontos facultativos decretados de última hora entram na rodada seguinte.
    - **Custo:** carga inicial das 8 semanas (13/10 a 08/12/2026) = **19,82 GB** lidos no BigQuery; por dia, cerca de
      0,42 GB por dia lido (o robô lê o dia novo e relê o último dia guardado: ~0,84 GB por execução diária).
 

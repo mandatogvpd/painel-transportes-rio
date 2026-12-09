@@ -21,15 +21,40 @@ export function diaEHoraRio(ms) {
   return { dia, hora };
 }
 
+/** Data (AAAA-MM-DD) no horário do Rio. */
+export function dataRio(ms) {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: FUSO, year: "numeric", month: "2-digit", day: "2-digit" }).format(ms);
+}
+
+/**
+ * Qual linha da matriz `habitual` vale agora. `calendario` = { dias_especiais: {"AAAA-MM-DD": "domingo"}, ate }
+ * (calendário da SMTR lido no build; feriado e ponto facultativo seguem o quadro de domingo, como no
+ * resto do painel). Sem calendário, ou com a data além da validade dele, devolve null: não dá para
+ * saber se hoje é feriado, e um falso alarme na cidade inteira é pior que ficar calado.
+ */
+export function quadroDoDia(ms, diaSemana, calendario) {
+  const hoje = dataRio(ms);
+  if (!calendario || typeof calendario.dias_especiais !== "object" || !calendario.dias_especiais) return null;
+  if (!calendario.ate || hoje > calendario.ate) return null;
+  const tipo = calendario.dias_especiais[hoje];
+  if (!tipo) return { dia: diaSemana, feriado: false };
+  if (tipo === "domingo") return { dia: 6, feriado: true };
+  if (tipo === "sabado") return { dia: 5, feriado: true };
+  return null;
+}
+
 /**
  * Alerta "frota abaixo do normal": `agora` ônibus com sinal contra a mediana habitual (8 semanas,
  * mesmo dia da semana e mesma hora). Devolve null quando não dá para comparar (sem referência,
  * mediana pequena) ou quando a frota não está abaixo de 50% da mediana. `habitual` é a matriz 7 x 24
  * do arquivo da linha.
  */
-export function alertaFrota({ habitual, agora, agoraMs }) {
+export function alertaFrota({ habitual, agora, agoraMs, calendario }) {
   if (!Array.isArray(habitual) || !Number.isFinite(agoraMs)) return null;
-  const { dia, hora } = diaEHoraRio(agoraMs);
+  const { dia: diaSemana, hora } = diaEHoraRio(agoraMs);
+  const quadro = quadroDoDia(agoraMs, diaSemana, calendario);
+  if (!quadro) return null;
+  const { dia, feriado } = quadro;
   const mediana = habitual[dia]?.[hora];
   if (!Number.isFinite(mediana) || mediana < MEDIANA_MINIMA) return null;
   if (agora >= mediana * FRACAO_FROTA_ABAIXO) return null;
@@ -39,7 +64,7 @@ export function alertaFrota({ habitual, agora, agoraMs }) {
     tipo: "frota",
     nivel: "atencao",
     titulo: "Frota abaixo do normal",
-    texto: `${num(agora)} ônibus com sinal agora · mediana habitual: ${num(mediana)} (${DIAS_NO_PLURAL[dia]}, ${String(hora).padStart(2, "0")}h, últimas 8 semanas).`,
+    texto: `${num(agora)} ônibus com sinal agora · mediana habitual: ${num(mediana)} (${feriado ? `feriado, quadro de ${DIAS_NO_PLURAL[dia]}` : DIAS_NO_PLURAL[dia]}, ${String(hora).padStart(2, "0")}h, últimas 8 semanas).`,
   };
 }
 

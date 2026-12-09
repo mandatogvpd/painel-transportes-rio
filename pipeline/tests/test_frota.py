@@ -79,3 +79,31 @@ def test_o_mapa_leva_a_referencia_para_o_arquivo_da_linha(tmp_path, monkeypatch)
     assert linha["habitual"][1][10] == 7.0
     rotas = json.loads((destino / "rotas.json").read_text(encoding="utf-8"))
     assert rotas["periodos"]["frota"]["dias"] == 8
+
+
+class _CalendarioFalso:
+    def __init__(self, linhas):
+        self.linhas = linhas
+
+    def consultar(self, sql, parametros):
+        assert "@inicio" in sql and "@fim" in sql
+        return pa.Table.from_pylist(
+            self.linhas, schema=pa.schema([("data", pa.date32()), ("tipo_dia", pa.string())])
+        )
+
+
+def test_dias_especiais_traz_so_os_feriados_do_calendario_da_smtr():
+    linhas = [
+        {"data": date(2026, 12, 24), "tipo_dia": "Dia Útil"},
+        {"data": date(2026, 12, 25), "tipo_dia": "Domingo"},  # sexta com quadro de domingo
+        {"data": date(2026, 12, 26), "tipo_dia": "Sabado"},
+        {"data": date(2026, 12, 27), "tipo_dia": "Domingo"},
+    ]
+    assert frota.dias_especiais(_CalendarioFalso(linhas), date(2026, 12, 9)) == {
+        "2026-12-25": "domingo"
+    }
+
+
+def test_dias_especiais_sem_cliente_ou_sem_calendario_devolve_none():
+    assert frota.dias_especiais(None, date(2026, 12, 9)) is None
+    assert frota.dias_especiais(_CalendarioFalso([]), date(2026, 12, 9)) is None

@@ -46,7 +46,7 @@ test("o CSV traz só contagens por linha (sem posições nem códigos de veícul
 });
 
 // ---- sprint 4: critério proporcional do vão e alerta de frota ---------------------------------
-import { alertaFrota, diaEHoraRio } from "../src/lib/mapa-alertas.js";
+import { alertaFrota, diaEHoraRio, quadroDoDia } from "../src/lib/mapa-alertas.js";
 
 test("o vão só vira atenção quando ocupa 50% ou mais do traçado do sentido", () => {
   const curto = alertasDaLinha({ veiculos: [em(0), em(1000)].map((p) => ({ ...p, sentido: 0 })), tracados: { 0: reta }, faixas: null });
@@ -61,6 +61,7 @@ test("o vão só vira atenção quando ocupa 50% ou mais do traçado do sentido"
 
 // Terça-feira, 8/12/2026, 10h07 no Rio (13h07 UTC).
 const TERCA_10H = Date.parse("2026-12-08T13:07:00Z");
+const CAL = { dias_especiais: { "2026-12-25": "domingo" }, ate: "2027-01-07" };
 const matriz = (dia, hora, v) => Array.from({ length: 7 }, (_, d) => Array.from({ length: 24 }, (_, h) => (d === dia && h === hora ? v : null)));
 
 test("dia e hora são lidos no horário do Rio, com segunda = 0", () => {
@@ -69,33 +70,52 @@ test("dia e hora são lidos no horário do Rio, com segunda = 0", () => {
 });
 
 test("frota abaixo de 50% da mediana: alerta com os dois números lado a lado", () => {
-  const a = alertaFrota({ habitual: matriz(1, 10, 10), agora: 4, agoraMs: TERCA_10H });
+  const a = alertaFrota({ habitual: matriz(1, 10, 10), agora: 4, agoraMs: TERCA_10H, calendario: CAL });
   assert.equal(a.nivel, "atencao");
   assert.equal(a.titulo, "Frota abaixo do normal");
   assert.match(a.texto, /^4 ônibus com sinal agora · mediana habitual: 10 \(terças-feiras, 10h, últimas 8 semanas\)\./);
 });
 
 test("frota em 50% ou mais da mediana não alerta", () => {
-  assert.equal(alertaFrota({ habitual: matriz(1, 10, 10), agora: 5, agoraMs: TERCA_10H }), null);
-  assert.equal(alertaFrota({ habitual: matriz(1, 10, 10), agora: 9, agoraMs: TERCA_10H }), null);
+  assert.equal(alertaFrota({ habitual: matriz(1, 10, 10), agora: 5, agoraMs: TERCA_10H, calendario: CAL }), null);
+  assert.equal(alertaFrota({ habitual: matriz(1, 10, 10), agora: 9, agoraMs: TERCA_10H, calendario: CAL }), null);
 });
 
 test("sem referência confiável não há alerta: matriz ausente, célula vazia ou mediana menor que 4", () => {
-  assert.equal(alertaFrota({ habitual: null, agora: 0, agoraMs: TERCA_10H }), null);
-  assert.equal(alertaFrota({ habitual: matriz(1, 9, 10), agora: 0, agoraMs: TERCA_10H }), null);
-  assert.equal(alertaFrota({ habitual: matriz(1, 10, 3.5), agora: 0, agoraMs: TERCA_10H }), null);
+  assert.equal(alertaFrota({ habitual: null, agora: 0, agoraMs: TERCA_10H, calendario: CAL }), null);
+  assert.equal(alertaFrota({ habitual: matriz(1, 9, 10), agora: 0, agoraMs: TERCA_10H, calendario: CAL }), null);
+  assert.equal(alertaFrota({ habitual: matriz(1, 10, 3.5), agora: 0, agoraMs: TERCA_10H, calendario: CAL }), null);
 });
 
 test("a linha completa soma o alerta de frota ao do vão e conta ônibus distintos", () => {
   const veiculos = [em(0), em(100), em(200)].map((p, i) => ({ ...p, sentido: 0, ordem: `A${i}` }));
   veiculos.push({ ...em(300), sentido: 0, ordem: "A1" }); // mesmo ônibus lido duas vezes
-  const a = alertasDaLinha({ veiculos, tracados: { 0: reta }, faixas: null, frota: { habitual: matriz(1, 10, 10), agoraMs: TERCA_10H } });
+  const a = alertasDaLinha({ veiculos, tracados: { 0: reta }, faixas: null, frota: { habitual: matriz(1, 10, 10), agoraMs: TERCA_10H, calendario: CAL } });
   const f = a.find((x) => x.tipo === "frota");
   assert.match(f.texto, /^3 ônibus com sinal agora · mediana habitual: 10/);
   assert.ok(a.some((x) => x.tipo === "vao" && x.nivel === "info"));
 });
 
 test("sem nenhum ônibus, a frota abaixo do normal aparece com 0 contra a mediana", () => {
-  const a = alertasDaLinha({ veiculos: [], tracados: {}, faixas: null, frota: { habitual: matriz(1, 10, 10), agoraMs: TERCA_10H } });
+  const a = alertasDaLinha({ veiculos: [], tracados: {}, faixas: null, frota: { habitual: matriz(1, 10, 10), agoraMs: TERCA_10H, calendario: CAL } });
   assert.match(a[0].texto, /^0 ônibus com sinal agora · mediana habitual: 10/);
+});
+
+const SEXTA_NATAL_10H = Date.parse("2026-12-25T13:07:00Z"); // sexta-feira, feriado: quadro de domingo
+
+test("em feriado de dia útil, o alerta compara com a base de domingo (e diz isso)", () => {
+  // Matriz com 10 na sexta (índice 4) e 12 no domingo (índice 6): em 25/12 vale o domingo.
+  const habitual = Array.from({ length: 7 }, (_, d) => Array.from({ length: 24 }, (_, h) => (h === 10 ? (d === 6 ? 12 : d === 4 ? 10 : null) : null)));
+  const a = alertaFrota({ habitual, agora: 5, agoraMs: SEXTA_NATAL_10H, calendario: CAL });
+  assert.match(a.texto, /^5 ônibus com sinal agora · mediana habitual: 12 \(feriado, quadro de domingos, 10h/);
+  // 7 ônibus seria normal contra a sexta (10), mas está abaixo de 50% de 12? não: 7 >= 6, sem alerta.
+  assert.equal(alertaFrota({ habitual, agora: 7, agoraMs: SEXTA_NATAL_10H, calendario: CAL }), null);
+});
+
+test("sem calendário, ou com a data além da validade dele, o alerta de frota fica calado", () => {
+  const habitual = matriz(1, 10, 10);
+  assert.equal(alertaFrota({ habitual, agora: 0, agoraMs: TERCA_10H }), null);
+  assert.equal(alertaFrota({ habitual, agora: 0, agoraMs: TERCA_10H, calendario: { dias_especiais: null, ate: "2027-01-07" } }), null);
+  assert.equal(alertaFrota({ habitual, agora: 0, agoraMs: TERCA_10H, calendario: { dias_especiais: {}, ate: "2026-12-07" } }), null);
+  assert.equal(quadroDoDia(TERCA_10H, 1, CAL).feriado, false);
 });
