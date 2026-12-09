@@ -1,5 +1,7 @@
 ---
-// Moldura do mapa ao vivo: tela cheia, com uma barra do topo enxuta (volta ao painel e botão de tema).
+// Moldura do mapa ao vivo: tela cheia, com uma barra do topo enxuta de 44 px (volta ao painel e nome do painel).
+// O botão de tema fica na régua flutuante do mapa; a marca do Gabinete, no rodapé do painel flutuante
+// (exceção de layout só desta página, registrada em docs/OPERACAO.md). No celular não há barra fixa.
 // Fica separada da Base.astro porque o mapa precisa da altura toda e não tem lateral nem rolagem.
 // Mesma identidade das outras páginas (global.css) e mesmo tema (chave "painel-tema").
 import "@fontsource/source-sans-3/400.css";
@@ -10,7 +12,7 @@ import "@fontsource/poppins/latin-700.css";
 import "../styles/global.css";
 import "../styles/mapa.css";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { ArrowLeft01Icon, Moon02Icon, Sun03Icon } from "@hugeicons/core-free-icons";
+import { ArrowLeft01Icon } from "@hugeicons/core-free-icons";
 
 interface Props {
   titulo: string;
@@ -62,15 +64,8 @@ const imagemDoLink = new URL("/painel.png", Astro.site);
         <span>Painel</span>
       </a>
       <p class="mapa-topo__titulo">
-        <span class="mapa-topo__gabinete">Gabinete do Vereador Pedro Duarte</span>
         <span class="mapa-topo__nome">{nomeSite}</span>
       </p>
-      <button type="button" class="mapa-topo__tema" data-alternar-tema aria-pressed="false">
-        <HugeiconsIcon icon={Moon02Icon} size={18} strokeWidth={1.8} aria-hidden="true" className="mapa-topo__lua" />
-        <HugeiconsIcon icon={Sun03Icon} size={18} strokeWidth={1.8} aria-hidden="true" className="mapa-topo__sol" />
-        <span class="mapa-topo__tema-texto" aria-hidden="true"></span>
-        <span class="visualmente-oculto">Alternar entre modo claro e modo escuro</span>
-      </button>
     </header>
     <main class="mapa-main" id="conteudo">
       <slot />

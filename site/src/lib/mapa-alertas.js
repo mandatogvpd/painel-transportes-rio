@@ -64,6 +64,7 @@ export function alertaFrota({ habitual, agora, agoraMs, calendario }) {
     tipo: "frota",
     nivel: "atencao",
     titulo: "Frota abaixo do normal",
+    curto: `${num(agora)} agora · habitual ${num(mediana)}`,
     texto: `${num(agora)} ônibus com sinal agora · mediana habitual: ${num(mediana)} (${feriado ? `feriado, quadro de ${DIAS_NO_PLURAL[dia]}` : DIAS_NO_PLURAL[dia]}, ${String(hora).padStart(2, "0")}h, últimas 8 semanas).`,
   };
 }
@@ -117,6 +118,7 @@ export function alertasDaLinha({ veiculos, tracados, faixas, frota }) {
         tipo: "sem_sinal",
         nivel: "atencao",
         titulo: "Sem sinal",
+        curto: "nenhum ônibus nos últimos 5 min",
         texto: "Nenhum ônibus desta linha com sinal nos últimos 5 minutos, numa faixa horária com partidas programadas.",
       });
     }
@@ -137,6 +139,7 @@ export function alertasDaLinha({ veiculos, tracados, faixas, frota }) {
         tipo: "vao",
         nivel: vao.fracao >= FRACAO_VAO_ATENCAO ? "atencao" : "info",
         titulo: vao.fracao >= FRACAO_VAO_ATENCAO ? "Trecho sem ônibus" : "Espaço entre ônibus",
+        curto: `${sentido === 0 ? "Ida" : "Volta"}: ${textoDistancia(vao.metros)} (${Math.round(vao.fracao * 100)}%)`,
         texto: `Maior trecho sem ônibus na ${NOME_SENTIDO[sentido]}: ${textoDistancia(vao.metros)} de ${textoDistancia(t.total)} do traçado (${Math.round(vao.fracao * 100)}%), medido entre dois ônibus seguidos (${vao.quantos} ônibus no traçado).`,
       });
     }

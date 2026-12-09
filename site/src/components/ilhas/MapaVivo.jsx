@@ -14,9 +14,11 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import {
   Alert02Icon,
   ArrowDown01Icon,
+  ArrowLeft01Icon,
+  ArrowRight01Icon,
   ArrowUp01Icon,
+  Bus01Icon,
   Cancel01Icon,
-  GpsSignal01Icon,
   Link01Icon,
   Location01Icon,
   RefreshIcon,
@@ -26,7 +28,10 @@ import {
 import { useTemaEscuro } from '../rb/temaPagina.js';
 import {
   horaRio,
+  minutosRio,
   numero,
+  partidasPlanejadasAgora,
+  tipoDeDiaRio,
 } from '../../lib/landing-comum.js';
 import {
   SINAL_ANTIGO_S,
@@ -153,13 +158,65 @@ function Busca({ indice, bairros, estacoes, onEscolher, onBairro, onEstacao, aoD
 function CodigoDoVeiculo({ ordem }) {
   if (!ordem) return null;
   return (
-    <span className="mv-codigo">
-      Código do veículo: <strong>{ordem}</strong>
+    <details className="mv-codigo">
+      <summary>
+        Código <strong>{ordem}</strong> <span>· o que é isso?</span>
+      </summary>
       <small>É o código que o GPS da Prefeitura informa e pode não ser o número pintado na lateral. Para registrar reclamação no 1746, informe a linha, o horário e este código.</small>
-    </span>
+    </details>
   );
 }
 
+/** Botão de voltar um nível (Ônibus → Linha → Início). O "X" só limpa; quem sobe de nível é este. */
+function Voltar({ onClick, rotulo = 'Voltar' }) {
+  return (
+    <button type="button" className="mv-voltar" onClick={onClick} aria-label={rotulo}>
+      <Icone icone={ArrowLeft01Icon} />
+    </button>
+  );
+}
+
+/**
+ * Estado do sinal numa linha só, que abre para o detalhe. Sem problema: "2.797 ônibus agora · 15:34".
+ * Com aviso do feed ou erro: a mesma linha em tom de atenção, sem roubar espaço do mapa.
+ */
+function EstadoDoSinal({ vivo, aviso, erro, aoTentar, soAviso }) {
+  if (!vivo && !erro) return soAviso ? null : <p className="mv-status mv-status--vazio">Carregando os ônibus…</p>;
+  if (erro) {
+    return (
+      <p className="mv-status mv-status--aviso" role="alert">
+        <Icone icone={Alert02Icon} tamanho={16} />
+        <span>Sem dado ao vivo agora. Tentando de novo.</span>
+        <button type="button" onClick={aoTentar}>
+          <Icone icone={RefreshIcon} tamanho={14} /> Tentar agora
+        </button>
+      </p>
+    );
+  }
+  if (soAviso && !aviso) return null;
+  return (
+    <details className={`mv-status${aviso ? ' mv-status--aviso' : ''}`}>
+      <summary>
+        {aviso ? <Icone icone={Alert02Icon} tamanho={16} /> : <span className="mv-status__ponto" aria-hidden="true" />}
+        <span>
+          {aviso ? `Sinal de há ${textoIdade(aviso.idadeS)}` : <><strong>{numero(vivo.total)}</strong> ônibus agora</>}
+          <span className="mv-status__hora"> · {horaRio(vivo.gerado_em)}</span>
+        </span>
+        <Icone icone={ArrowDown01Icon} tamanho={16} />
+      </summary>
+      <div className="mv-status__detalhe">
+        {aviso && <p>{aviso.texto}</p>}
+        <p>
+          {numero(vivo.total)} ônibus e BRTs com sinal nos últimos {Math.round(vivo.janela_segundos / 60)} minutos, em {numero(vivo.linhas.length)} linhas. Retrato das {horaRio(vivo.gerado_em)} (horário do Rio). GPS da Prefeitura: o sinal chega com cerca de 1 minuto de atraso.
+        </p>
+        {vivo.sem_correspondencia > 0 && (
+          <p>{numero(vivo.sem_correspondencia)} veículos mandaram sinal de linhas que o painel ainda não liga ao traçado (cadastro da Prefeitura desatualizado) e não aparecem no mapa.</p>
+        )}
+        <p>Metrô, trem e barcas aparecem só com o traçado e as estações: as concessionárias não abrem a posição ao vivo deles.</p>
+      </div>
+    </details>
+  );
+}
 
 /** Distintivo (pílula) do número da linha, na cor do modal. */
 function Distintivo({ codigo, modo = 'onibus' }) {
@@ -193,7 +250,11 @@ export default function MapaVivo() {
   const [periodos, setPeriodos] = useState(null);
   // Calendário de feriados lido no build (SMTR): sem ele, o alerta de frota não dispara.
   const calendarioFrota = useMemo(() => (periodos?.frota ? { dias_especiais: periodos.frota.dias_especiais, ate: periodos.frota.calendario_ate } : null), [periodos]);
-  const [recolhido, setRecolhido] = useState(false);
+  // Gaveta do celular em três alturas: 'baixa' (só a alça), 'meia' (padrão) e 'alta'. No computador o painel
+  // é flutuante e não usa isto.
+  const [nivel, setNivel] = useState('meia');
+  const [pequena, setPequena] = useState(() => telaPequena());
+  const [pontoLinha, setPontoLinha] = useState(null); // parada tocada no traçado da linha: { nome, ordem, sentido }
   const [mapaPronto, setMapaPronto] = useState(false);
   const [anuncio, setAnuncio] = useState('');
   const [copiado, setCopiado] = useState(false);
@@ -304,6 +365,22 @@ export default function MapaVivo() {
 
   // --- linha escolhida --------------------------------------------------------------------------
   const abrirLinha = useCallback(async (codigo, sentidoInicial = null) => {
+    // O VLT não tem arquivo de traçado do GTFS (o dele está em trilhos.json): abre o cartão do VLT e
+    // não pede /dados/vivo/linhas/<código>.json, que daria 404.
+    if (/^VLT/i.test(codigo)) {
+      pedidoLinha.current += 1;
+      setLinha(null);
+      setSentido(null);
+      setDadosLinha(null);
+      setAgoraApi(null);
+      setVeiculo(null);
+      setEstadoLinha('nenhuma');
+      setPonto(null);
+      setBairroSel(null);
+      setTrilhoSel({ modo: 'vlt', nome: 'VLT Carioca', estacao: false, geral: true });
+      setNivel((n) => (n === 'baixa' ? 'meia' : n));
+      return;
+    }
     const pedido = ++pedidoLinha.current;
     setLinha(codigo);
     setSentido(sentidoInicial);
@@ -312,7 +389,10 @@ export default function MapaVivo() {
     setDadosLinha(null);
     setAgoraApi(null);
     setEstadoLinha('carregando');
-    setRecolhido(false);
+    setNivel((n) => (n === 'baixa' ? 'meia' : n));
+    setPontoLinha(null);
+    setTrilhoSel(null);
+    setBairroSel(null);
     try {
       const r = await fetch(`/dados/vivo/linhas/${encodeURIComponent(codigo)}.json`);
       if (!r.ok) throw new Error('sem traçado');
@@ -455,6 +535,10 @@ export default function MapaVivo() {
       conteiner.current.__mapa = map; // gancho para os testes de navegador (tests-e2e/)
       map.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: 'Dados: SMTR/Prefeitura do Rio (CC BY 4.0)' }), 'bottom-right');
 
+      // A atribuição começa fechada (só o "i"): o texto inteiro abre ao tocar e não cobre o mapa.
+      const atribuicao = conteiner.current.querySelector('.maplibregl-ctrl-attrib');
+      atribuicao?.removeAttribute('open');
+      atribuicao?.classList.remove('maplibregl-compact-show');
       map.on('style.load', () => {
         instalarCamadas(map, CORES[temaAplicado.current]);
         aplicarNoMapa();
@@ -518,20 +602,14 @@ export default function MapaVivo() {
         const p = f.properties;
         if (alvo.tipo === 'veiculo') {
           setVeiculo({ linha: p.linha, modo: p.modo, sentido: Number(p.sentido), idade: Number(p.idade), ordem: p.ordem || '', em: Date.now(), coordenadas: f.geometry.coordinates });
-          setRecolhido(false);
+          setNivel((n) => (n === 'baixa' ? 'meia' : n));
         } else if (alvo.tipo === 'cluster') {
           const zoom = await map.getSource('v-cidade').getClusterExpansionZoom(p.cluster_id);
           map.easeTo({ center: f.geometry.coordinates, zoom: zoom + 0.5, animate: !semMovimento() });
         } else if (alvo.tipo === 'ponto') {
           if (f.layer.id === 'perto-pts') cliquePontoRef.current?.(p);
           else if (f.layer.id === 'tril-e') setTrilhoSel({ modo: p.modo, nome: p.nome, estacao: true });
-          else {
-            const conteudo = document.createElement('div');
-            const nome = document.createElement('strong');
-            nome.textContent = p.nome; // textContent: nome de ponto nunca vira HTML
-            conteudo.append(nome);
-            new maplibregl.Popup({ closeButton: true, offset: 10 }).setLngLat(f.geometry.coordinates).setDOMContent(conteudo).addTo(map);
-          }
+          else setPontoLinha({ nome: p.nome, ordem: Number(p.ordem), sentido: Number(p.sentido) });
         } else if (alvo.tipo === 'trilho') {
           setTrilhoSel({ modo: p.modo, nome: p.nome, estacao: false });
         }
@@ -640,6 +718,7 @@ export default function MapaVivo() {
 
   // --- textos do cartão -------------------------------------------------------------------------
   const resumoLinha = linha && vivo ? contarDaLinha(vivo, linha) : null;
+  const veiculosDaLinhaModo = (linha && vivo ? vivo.modos?.[vivo.linhas.indexOf(linha)] : null) ?? 'onibus';
   const nomeLinha = dadosLinha?.nome ?? indice?.find(([c]) => c === linha)?.[1] ?? '';
   const destinoDe = (id) => dadosLinha?.sentidos.find((s) => s.id === id)?.destino;
 
@@ -670,28 +749,90 @@ export default function MapaVivo() {
   const idadeVeiculo = veiculo ? veiculo.idade + (Date.now() - veiculo.em) / 1000 : 0;
   const contagem = useMemo(() => (vivo ? { ...contarPorModo(vivo) } : undefined), [vivo]);
 
+  // Tela pequena: acompanha a largura (a gaveta e o cartão do ônibus mudam de lugar).
+  useEffect(() => {
+    const m = matchMedia('(max-width: 760px)');
+    const ler = () => setPequena(m.matches);
+    ler();
+    m.addEventListener('change', ler);
+    return () => m.removeEventListener('change', ler);
+  }, []);
+
+  // Saídas previstas na faixa horária de agora (soma dos sentidos), do quadro oficial da linha.
+  const saidasAgora = useMemo(() => {
+    if (!linha) return null;
+    const f = partidasPlanejadasAgora(dadosLinha?.cartao?.planejado, tipoDeDiaRio(agora), minutosRio(agora));
+    return f ? Object.values(f).reduce((t, x) => t + x.partidas, 0) : null;
+  }, [linha, dadosLinha, agora]);
+
+  // Alça da gaveta: toque alterna; arrastar para cima ou para baixo muda a altura.
+  const arrasto = useRef(null);
+  const subirGaveta = () => setNivel((n) => (n === 'baixa' ? 'meia' : 'alta'));
+  const descerGaveta = () => setNivel((n) => (n === 'alta' ? 'meia' : 'baixa'));
+  const alcaDown = (ev) => {
+    arrasto.current = { y: ev.clientY, moveu: false };
+  };
+  const alcaUp = (ev) => {
+    const a = arrasto.current;
+    arrasto.current = null;
+    if (!a) return;
+    const d = ev.clientY - a.y;
+    if (Math.abs(d) > 28) {
+      a.moveu = true;
+      if (d < 0) subirGaveta();
+      else descerGaveta();
+      arrasto.current = { moveu: true };
+      window.setTimeout(() => { arrasto.current = null; }, 0);
+    }
+  };
+  const alcaClique = () => {
+    if (arrasto.current?.moveu) return;
+    setNivel((n) => (n === 'meia' ? 'alta' : n === 'alta' ? 'meia' : 'meia'));
+  };
+
+  const voltarDoVeiculo = () => setVeiculo(null);
+  const ehVlt = veiculo?.modo === 'vlt';
+  const abrirVlt = () => {
+    setVeiculo(null);
+    setTrilhoSel({ modo: 'vlt', nome: 'VLT Carioca', estacao: false, geral: true });
+  };
+
   const cartaoVeiculo = veiculo && (
-    <section className="mv-veiculo" aria-label="Ônibus selecionado">
+    <section className="mv-veiculo" aria-label={`${NOMES_DO_VEICULO[veiculo.modo] ?? 'Ônibus'} selecionado`}>
       <div className="mv-veiculo__topo">
+        <Voltar onClick={voltarDoVeiculo} rotulo={veiculo.linha === linha ? `Voltar para a linha ${linha}` : 'Fechar o cartão do veículo'} />
         <Distintivo codigo={veiculo.linha} modo={veiculo.modo} />
-        <strong>{NOMES_DO_VEICULO[veiculo.modo] ?? 'Ônibus'} da linha {veiculo.linha}</strong>
-        <button type="button" className="mv-fechar" onClick={() => setVeiculo(null)} aria-label="Fechar o cartão do veículo">
-          <Icone icone={Cancel01Icon} />
-        </button>
+        <strong>
+          {NOMES_DO_VEICULO[veiculo.modo] ?? 'Ônibus'}
+          <span className="mv-veiculo__sentido">
+            {veiculo.sentido === 0 ? ' · ida' : veiculo.sentido === 1 ? ' · volta' : ''}
+          </span>
+        </strong>
       </div>
-      <span>
-        {veiculo.sentido === 0 ? 'Ida' : veiculo.sentido === 1 ? 'Volta' : 'Sentido não informado'}
-        {veiculo.linha === linha && destinoDe(veiculo.sentido) ? ` · rumo a ${destinoDe(veiculo.sentido)}` : ''}
-      </span>
-      <span>Sinal de há {textoIdade(idadeVeiculo)}</span>
+      <p className="mv-veiculo__linha">
+        {veiculo.linha === linha && destinoDe(veiculo.sentido) ? `Rumo a ${destinoDe(veiculo.sentido)} · ` : ''}
+        sinal de há {textoIdade(idadeVeiculo)}
+      </p>
       <CodigoDoVeiculo ordem={veiculo.ordem} />
-      {veiculo.linha !== linha && (
-        <button type="button" className="mv-botao" onClick={() => abrirLinha(veiculo.linha, Number.isInteger(veiculo.sentido) && veiculo.sentido >= 0 ? veiculo.sentido : null)}>
-          Ver a linha {veiculo.linha}
+      {ehVlt ? (
+        <button type="button" className="mv-botao" onClick={abrirVlt}>
+          Ver as linhas do VLT
         </button>
+      ) : (
+        veiculo.linha !== linha && (
+          <button type="button" className="mv-botao" onClick={() => abrirLinha(veiculo.linha, Number.isInteger(veiculo.sentido) && veiculo.sentido >= 0 ? veiculo.sentido : null)}>
+            Ver a linha {veiculo.linha}
+          </button>
+        )
       )}
     </section>
   );
+
+  const nomesVlt = trilhos?.linhas.features.filter((f) => f.properties.modo === 'vlt').map((f) => f.properties.nome) ?? [];
+  const estacoesVlt = trilhos?.estacoes.features.filter((f) => f.properties.modo === 'vlt').length ?? 0;
+
+  const painelOculto = pequena && Boolean(veiculo);
+  const classePainel = `mv-painel${nivel === 'baixa' ? ' mv-painel--recolhido' : ''}${nivel === 'alta' ? ' mv-painel--alta' : ''}${painelOculto ? ' mv-painel--oculto' : ''}`;
 
   return (
     <div className="mv">
@@ -700,13 +841,6 @@ export default function MapaVivo() {
         <Suspense fallback={null}>
           <Movimento mapaRef={mapaRef} estado={estado} vivo={vivo} mapaPronto={mapaPronto} semMovimento={semMovimento} redesenhar={redesenharEstado} destacar={destacar} />
         </Suspense>
-      )}
-
-      {avisoFeed && (
-        <p className={`mv-faixa mv-faixa--${avisoFeed.tipo}`} role="status">
-          <Icone icone={Alert02Icon} />
-          <span>{avisoFeed.texto}</span>
-        </p>
       )}
 
       <ControlesMapa
@@ -720,10 +854,20 @@ export default function MapaVivo() {
         pedindoGps={geo.estado === 'pedindo'}
       />
 
-      <section className={`mv-painel${recolhido ? ' mv-painel--recolhido' : ''}`} aria-label="Painel do mapa">
-        <button type="button" className="mv-painel__alternar" aria-expanded={!recolhido} onClick={() => setRecolhido((r) => !r)}>
-          <Icone icone={recolhido ? ArrowUp01Icon : ArrowDown01Icon} />
-          {recolhido ? 'Abrir painel' : 'Recolher painel'}
+      {pequena && veiculo && <div className="mv-veiculo-faixa">{cartaoVeiculo}</div>}
+
+      <section className={classePainel} aria-label="Painel do mapa">
+        <button
+          type="button"
+          className="mv-painel__alternar"
+          aria-expanded={nivel !== 'baixa'}
+          onPointerDown={alcaDown}
+          onPointerUp={alcaUp}
+          onClick={alcaClique}
+        >
+          <span className="mv-painel__alca" aria-hidden="true" />
+          <Icone icone={nivel === 'alta' ? ArrowDown01Icon : ArrowUp01Icon} tamanho={16} />
+          {nivel === 'baixa' ? 'Abrir painel' : nivel === 'alta' ? 'Mostrar mais mapa' : 'Mostrar mais painel'}
         </button>
 
         <div className="mv-painel__corpo" ref={corpoRef} onScroll={aoRolar}>
@@ -735,58 +879,79 @@ export default function MapaVivo() {
               geo={geo}
               escolhendo={escolhendoLugar}
               origemFonte={origemInicial?.fonte ?? null}
-              onGps={pedirLocalizacao}
               onLugar={usarLugar}
               onCancelarEscolha={cancelarEscolhaLugar}
             />
           </header>
 
-          {cartaoVeiculo}
+          {!pequena && cartaoVeiculo}
 
           {trilhoSel && (
             <div className="mv-trilho" role="status">
               <div className="mv-trilho__topo">
+                <Voltar onClick={() => setTrilhoSel(null)} rotulo="Voltar" />
                 <strong>{trilhoSel.nome}</strong>
-                <button type="button" className="mv-fechar" onClick={() => setTrilhoSel(null)} aria-label="Fechar">
-                  <Icone icone={Cancel01Icon} />
-                </button>
               </div>
               <p>
                 <span className="mv-trilho__modo">{NOMES_DO_MODO[trilhoSel.modo]}</span>
-                {trilhoSel.estacao ? ' · estação' : ' · traçado'}
+                {trilhoSel.geral ? '' : trilhoSel.estacao ? ' · estação' : ' · traçado'}
               </p>
-              <p>{avisoDoModo(trilhoSel.modo)}</p>
+              {trilhoSel.modo === 'vlt' ? (
+                <>
+                  <div className="mv-bloco">
+                    <p className="mv-numero">
+                      <strong>{contagem ? numero(contagem.vlt) : '…'}</strong>
+                      <span>trens com sinal agora</span>
+                    </p>
+                  </div>
+                  {nomesVlt.length > 0 && (
+                    <ul className="mv-lista-curta" aria-label="Linhas do VLT">
+                      {nomesVlt.map((n) => (
+                        <li key={n}>{n}</li>
+                      ))}
+                    </ul>
+                  )}
+                  <p className="mv-nota">
+                    {estacoesVlt > 0 ? `${numero(estacoesVlt)} estações no traçado oficial. ` : ''}O VLT aparece ao vivo no mapa e não entra na nota (IQT) dos ônibus.
+                  </p>
+                </>
+              ) : (
+                <p className="mv-nota">{avisoDoModo(trilhoSel.modo)}</p>
+              )}
+            </div>
+          )}
+
+          {pontoLinha && linha && (
+            <div className="mv-trilho" role="status">
+              <div className="mv-trilho__topo">
+                <Voltar onClick={() => setPontoLinha(null)} rotulo={`Voltar para a linha ${linha}`} />
+                <strong>{pontoLinha.nome}</strong>
+              </div>
+              <p>
+                <Distintivo codigo={linha} modo={veiculosDaLinhaModo} /> <span className="mv-trilho__modo">Ponto de ônibus</span>
+                {Number.isFinite(pontoLinha.ordem) ? ` · parada ${numero(pontoLinha.ordem)} da ${pontoLinha.sentido === 0 ? 'ida' : 'volta'}` : ''}
+              </p>
             </div>
           )}
 
           {bairroSel && !linha && (
             <div className="mv-trilho" role="status">
               <div className="mv-trilho__topo">
+                <Voltar onClick={() => setBairroSel(null)} rotulo="Tirar o contorno do bairro" />
                 <strong>{bairroSel.nome}</strong>
-                <button type="button" className="mv-fechar" onClick={() => setBairroSel(null)} aria-label="Tirar o contorno do bairro">
-                  <Icone icone={Cancel01Icon} />
-                </button>
               </div>
-              <p>Bairro{bairroSel.regiao ? ` · ${bairroSel.regiao}` : ''}. O contorno é o limite oficial da Prefeitura.</p>
+              {bairroSel.regiao && <p className="mv-nota">{bairroSel.regiao}</p>}
               <button type="button" className="mv-botao" onClick={() => usarOrigem({ lat: bairroSel.centro[1], lon: bairroSel.centro[0], fonte: 'bairro' })}>
-                <Icone icone={Location01Icon} tamanho={16} /> Ônibus e pontos perto do centro do bairro
+                <Icone icone={Location01Icon} tamanho={16} /> Ônibus e pontos aqui
               </button>
             </div>
           )}
 
-          {erroVivo && (
-            <p className="mv-aviso" role="alert">
-              <Icone icone={Alert02Icon} />
-              <span>Sem dado ao vivo agora: o GPS da Prefeitura não respondeu. O mapa tenta de novo sozinho.</span>
-              <button type="button" onClick={buscarVivo}>
-                <Icone icone={RefreshIcon} tamanho={15} /> Tentar agora
-              </button>
-            </p>
-          )}
+          <EstadoDoSinal vivo={vivo} aviso={avisoFeed} erro={erroVivo} aoTentar={buscarVivo} soAviso={Boolean(linha)} />
 
           {!linha && (
             <>
-              {/* "Chegando perto de você" vem primeiro: os pontos próximos ficam acima da dobra. */}
+              <h1 className="visualmente-oculto">Ônibus ao vivo no Rio</h1>
               {pertoAberto ? (
                 <Suspense fallback={<p className="mv-nota">Carregando os pontos…</p>}>
                   <PertoDeMim
@@ -805,54 +970,28 @@ export default function MapaVivo() {
                   />
                 </Suspense>
               ) : (
-                <section className="mv-perto" aria-labelledby="mv-perto-titulo">
-                  <h2 id="mv-perto-titulo" className="mv-subtitulo">Chegando perto de você</h2>
-                  <p className="mv-nota">Toque em Casa, Trabalho ou Perto de mim, acima, para ver os pontos de ônibus em volta e os ônibus a caminho.</p>
-                </section>
+                <button type="button" className="mv-perto-card" onClick={pedirLocalizacao} disabled={geo.estado === 'pedindo'}>
+                  <span className="mv-perto-card__icone" aria-hidden="true">
+                    <Icone icone={Bus01Icon} tamanho={22} />
+                  </span>
+                  <span className="mv-perto-card__texto">
+                    <strong>Chegando perto de você</strong>
+                    <small>{geo.estado === 'pedindo' ? 'Procurando a sua localização…' : 'Ver os ônibus a caminho dos pontos em volta'}</small>
+                  </span>
+                  <Icone icone={ArrowRight01Icon} tamanho={18} />
+                </button>
               )}
 
-              <div className="mv-resumo">
-                <h1 className="mv-titulo">Ônibus ao vivo</h1>
-                {vivo && !ponto ? (
-                  <>
-                    <p className="mv-numero">
-                      <strong>{numero(vivo.total)}</strong>
-                      <span>ônibus e BRTs com sinal nos últimos {Math.round(vivo.janela_segundos / 60)} minutos, em {numero(vivo.linhas.length)} linhas</span>
-                    </p>
-                    <p className="mv-fonte">
-                      <Icone icone={GpsSignal01Icon} tamanho={15} />
-                      <span>Retrato das {horaRio(vivo.gerado_em)} (horário do Rio) · GPS da Prefeitura. O sinal chega com cerca de 1 minuto de atraso.</span>
-                    </p>
-                    {vivo.sem_correspondencia > 0 && (
-                      <p className="mv-nota">
-                        {numero(vivo.sem_correspondencia)} veículos mandaram sinal de linhas que o painel ainda não consegue ligar ao traçado (o cadastro de linhas da Prefeitura está desatualizado) e não aparecem no mapa.
-                      </p>
-                    )}
-                  </>
-                ) : (
-                  !erroVivo && !vivo && <p className="mv-nota">Carregando os ônibus…</p>
-                )}
-                {favoritas.length > 0 && (
-                  <div className="mv-favoritas">
-                    <span>Suas linhas:</span>
-                    {favoritas.map((c) => (
-                      <button key={c} type="button" onClick={() => abrirLinha(c)}>{c}</button>
-                    ))}
-                  </div>
-                )}
-                {vivo && (
-                  <div className="mv-dados-bloco">
-                    <button type="button" className="mv-botao mv-botao--claro" aria-expanded={dadosAbertos} onClick={() => setDadosAbertos((d) => !d)}>
-                      {dadosAbertos ? 'Esconder os dados' : 'Ver dados'}
+              <div className="mv-favoritas" aria-label="Suas linhas">
+                {favoritas.length > 0 ? (
+                  favoritas.map((c) => (
+                    <button key={c} type="button" onClick={() => abrirLinha(c)}>
+                      <Icone icone={StarIcon} tamanho={14} /> {c}
                     </button>
-                    {dadosAbertos && (
-                      <Suspense fallback={<p className="mv-nota">Carregando…</p>}>
-                        <DadosAoVivo vivo={vivo} onAbrirLinha={abrirLinha} />
-                      </Suspense>
-                    )}
-                  </div>
+                  ))
+                ) : (
+                  <span className="mv-dica">Toque na ★ de uma linha para guardá-la aqui.</span>
                 )}
-                <p className="mv-nota">Busque uma linha, um bairro ou uma estação, ou toque num ônibus. Metrô, trem e barcas aparecem só com o traçado e as estações: as concessionárias não abrem a posição ao vivo deles.</p>
               </div>
             </>
           )}
@@ -860,8 +999,11 @@ export default function MapaVivo() {
           {linha && (
             <div className="mv-linha">
               <div className="mv-linha__topo">
-                <div>
-                  <h1 className="mv-titulo">Linha {linha}</h1>
+                <Voltar onClick={fechar} rotulo="Voltar ao início" />
+                <div className="mv-linha__titulo">
+                  <h1 className="mv-titulo">
+                    <Distintivo codigo={linha} modo={veiculosDaLinhaModo} /> <span className="visualmente-oculto">Linha {linha}</span>
+                  </h1>
                   <p className="mv-linha__nome">{nomeLinha}{dadosLinha?.cartao?.consorcio ? ` · ${dadosLinha.cartao.consorcio}` : ''}</p>
                 </div>
                 <button
@@ -873,16 +1015,13 @@ export default function MapaVivo() {
                 >
                   <Icone icone={StarIcon} />
                 </button>
-                <button type="button" className="mv-fechar" onClick={fechar} aria-label="Fechar a linha">
-                  <Icone icone={Cancel01Icon} />
-                </button>
               </div>
 
               {estadoLinha === 'carregando' && <p className="mv-nota">Carregando a linha…</p>}
               {estadoLinha === 'sem_tracado' && (
                 <p className="mv-aviso">
                   <Icone icone={Alert02Icon} />
-                  <span>Esta linha não tem traçado no cadastro oficial (GTFS) da Prefeitura. Os ônibus dela, se houver, aparecem no mapa.</span>
+                  <span>Sem traçado no cadastro oficial (GTFS) desta linha. Os ônibus dela, se houver, aparecem no mapa.</span>
                 </p>
               )}
 
@@ -900,26 +1039,36 @@ export default function MapaVivo() {
               <div className="mv-agora">
                 <p className="mv-numero">
                   <strong>{vivo ? numero(resumoLinha?.total ?? 0) : '…'}</strong>
-                  <span>ônibus no mapa agora{resumoLinha && resumoLinha.total > 0 ? ` (${numero(resumoLinha[0])} na ida, ${numero(resumoLinha[1])} na volta${resumoLinha.sem ? `, ${numero(resumoLinha.sem)} sem sentido` : ''})` : ''}</span>
+                  <span>
+                    {resumoLinha?.total === 1 ? 'ônibus agora' : 'ônibus agora'}
+                    {saidasAgora != null ? ` · ${numero(saidasAgora)} ${saidasAgora === 1 ? 'saída prevista' : 'saídas previstas'} na faixa` : ''}
+                  </span>
                 </p>
-                {agoraApi?.situacao === 'ok' && (
-                  <p className="mv-nota">
-                    {numero(agoraApi.total)} {agoraApi.total === 1 ? 'ônibus mandou' : 'ônibus mandaram'} sinal de GPS nos últimos {agoraApi.janela_minutos} minutos (inclui ônibus que o mapa não consegue ligar a uma viagem).
-                  </p>
-                )}
-                {agoraApi && agoraApi.situacao !== 'ok' && agoraApi.mensagem && <p className="mv-nota">{agoraApi.mensagem}</p>}
-                {resumoLinha?.total === 0 && vivo && !agoraApi && <p className="mv-nota">Nenhum ônibus desta linha no mapa agora.</p>}
-                <p className="mv-nota">GPS ligado não quer dizer que há passageiros.</p>
+                <details className="mv-mais">
+                  <summary>Sobre este número</summary>
+                  <div>
+                    {resumoLinha && resumoLinha.total > 0 && (
+                      <p>{numero(resumoLinha[0])} na ida, {numero(resumoLinha[1])} na volta{resumoLinha.sem ? `, ${numero(resumoLinha.sem)} sem sentido` : ''}.</p>
+                    )}
+                    {agoraApi?.situacao === 'ok' && (
+                      <p>
+                        {numero(agoraApi.total)} {agoraApi.total === 1 ? 'ônibus mandou' : 'ônibus mandaram'} sinal de GPS nos últimos {agoraApi.janela_minutos} minutos (inclui ônibus que o mapa não consegue ligar a uma viagem).
+                      </p>
+                    )}
+                    {agoraApi && agoraApi.situacao !== 'ok' && agoraApi.mensagem && <p>{agoraApi.mensagem}</p>}
+                    {resumoLinha?.total === 0 && vivo && <p>Nenhum ônibus desta linha no mapa agora.</p>}
+                    <p>GPS ligado não quer dizer que há passageiros. As saídas previstas são as da faixa horária de agora, no quadro oficial.</p>
+                  </div>
+                </details>
               </div>
+
+              {estadoLinha !== 'carregando' && <Suspense fallback={null}><Qualidade cartao={dadosLinha?.cartao} periodos={periodos} /></Suspense>}
 
               {vivo && estadoLinha !== 'carregando' && (
                 <Suspense fallback={null}>
                   <AlertasDaLinha linha={linha} vivo={vivo} dadosLinha={dadosLinha} agora={agora} calendario={calendarioFrota} />
                 </Suspense>
               )}
-
-              <h2 className="mv-subtitulo">Qualidade da linha</h2>
-              <Suspense fallback={null}><Qualidade cartao={dadosLinha?.cartao} periodos={periodos} /></Suspense>
 
               <div className="mv-acoes">
                 <a className="mv-botao" href={`/linha/${encodeURIComponent(linha)}/`}>Ver o cartão completo</a>
@@ -929,6 +1078,20 @@ export default function MapaVivo() {
               </div>
             </div>
           )}
+
+          <footer className="mv-rodape">
+            {!linha && vivo && (
+              <button type="button" className="mv-link" aria-expanded={dadosAbertos} onClick={() => setDadosAbertos((d) => !d)}>
+                {dadosAbertos ? 'Esconder os dados' : 'Ver dados e baixar CSV'}
+              </button>
+            )}
+            {!linha && dadosAbertos && vivo && (
+              <Suspense fallback={<p className="mv-nota">Carregando…</p>}>
+                <DadosAoVivo vivo={vivo} onAbrirLinha={abrirLinha} />
+              </Suspense>
+            )}
+            <p className="mv-rodape__marca">Gabinete do Vereador Pedro Duarte · Painel de Transportes do Rio</p>
+          </footer>
         </div>
       </section>
     </div>

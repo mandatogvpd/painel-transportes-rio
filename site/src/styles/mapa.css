@@ -9,12 +9,16 @@
   overflow: hidden;
 }
 
+/* Barra do topo de 44 px (decisão de 09/12/2026): só a volta ao painel e o nome. O tema mora na régua do mapa. */
+.mapa-corpo {
+  --altura-topo: 44px;
+}
 .mapa-topo {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   height: var(--altura-topo);
-  padding: 0 16px;
+  padding: 0 12px;
   background: var(--topo-fundo);
   border-bottom: 1px solid var(--borda);
   box-sizing: border-box;
@@ -22,53 +26,30 @@
 .mapa-topo__voltar {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 0 14px 0 10px;
+  gap: 4px;
+  min-height: 34px;
+  padding: 0 12px 0 8px;
   border: 1px solid var(--borda-forte);
   border-radius: var(--raio-pilula);
   color: var(--marinho);
   background: var(--papel);
   font-weight: 600;
+  font-size: 0.9rem;
   text-decoration: none;
 }
 .mapa-topo__titulo {
-  display: flex;
-  flex-direction: column;
-  margin: 0 auto 0 4px;
-  line-height: 1.15;
+  margin: 0;
   min-width: 0;
 }
-.mapa-topo__gabinete {
-  font-size: 0.72rem;
-  color: var(--cinza);
-  letter-spacing: 0.02em;
-}
 .mapa-topo__nome {
+  display: block;
   font-family: var(--fonte-marca);
   font-weight: 700;
+  font-size: 0.95rem;
   color: var(--marinho);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-.mapa-topo__tema {
-  display: inline-grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border: 1px solid var(--borda-forte);
-  border-radius: var(--raio-pilula);
-  background: var(--papel);
-  color: var(--marinho);
-  cursor: pointer;
-}
-.mapa-topo__sol,
-:root[data-theme="dark"] .mapa-topo__lua {
-  display: none;
-}
-:root[data-theme="dark"] .mapa-topo__sol {
-  display: block;
 }
 
 .mapa-main {
@@ -448,32 +429,6 @@
 }
 
 /* ------------------------------------------------------------------ celular: gaveta embaixo */
-/* --- aviso de confiabilidade do retrato (ícone + texto, nunca só cor) --------------------------- */
-.mv-faixa {
-  position: absolute;
-  top: 16px;
-  left: 424px;
-  right: 170px;
-  z-index: 3;
-  display: flex;
-  gap: 8px;
-  align-items: flex-start;
-  margin: 0;
-  padding: 10px 14px;
-  background: var(--aviso-fundo);
-  border: 1px solid var(--aviso-borda);
-  border-radius: var(--raio-interno);
-  color: var(--aviso-tinta);
-  font-size: 0.88rem;
-  line-height: 1.35;
-  box-shadow: var(--sombra-flutuante);
-  box-sizing: border-box;
-}
-.mv-faixa svg {
-  flex: none;
-  margin-top: 1px;
-}
-
 /* --- linhas favoritas, código do veículo --------------------------------------------------------- */
 .mv-favoritas {
   display: flex;
@@ -683,14 +638,6 @@
 }
 
 @media (max-width: 760px) {
-  .mv-faixa {
-    top: 12px;
-    left: 12px;
-    right: 68px;
-  }
-  .mapa-topo__gabinete {
-    display: none;
-  }
   .mv-painel {
     top: auto;
     left: 8px;
@@ -941,18 +888,18 @@
 /* Cores dos modais nos distintivos do painel: as mesmas de COR_DO_VEICULO (src/lib/mapa-camadas.js,
    com o contraste AA conferido em tests/mapa-camadas.test.mjs). */
 .mapa-corpo {
-  --mv-onibus-fundo: #005a91;
+  --mv-onibus-fundo: #0e2c4f;
   --mv-onibus-texto: #ffffff;
-  --mv-brt-fundo: #b13c08;
-  --mv-brt-texto: #ffffff;
+  --mv-brt-fundo: #ffda00;
+  --mv-brt-texto: #0e2c4f;
   --mv-vlt-fundo: #1b7a37;
   --mv-vlt-texto: #ffffff;
 }
 :root[data-theme="dark"] .mapa-corpo {
   --mv-onibus-fundo: #8ec5ff;
   --mv-onibus-texto: #08182b;
-  --mv-brt-fundo: #ffa66a;
-  --mv-brt-texto: #2a1002;
+  --mv-brt-fundo: #ffda00;
+  --mv-brt-texto: #0e2c4f;
   --mv-vlt-fundo: #6fdc8a;
   --mv-vlt-texto: #05200d;
 }
@@ -1023,14 +970,6 @@
 .mv-controle:disabled {
   opacity: 0.6;
   cursor: progress;
-}
-.mv-controle--rotulo {
-  display: inline-flex;
-  width: auto;
-  gap: 8px;
-  padding: 0 14px;
-  font-size: 0.92rem;
-  font-weight: 600;
 }
 .mv-controle[aria-expanded="true"] {
   border-color: var(--marinho);
@@ -1169,13 +1108,6 @@
     top: 12px;
     right: 12px;
   }
-  .mv-controle--rotulo {
-    width: 44px;
-    padding: 0;
-  }
-  .mv-controle--rotulo .mv-controle__texto {
-    display: none;
-  }
   .mv-controles__zoom {
     display: none; /* no celular o zoom é com dois dedos */
   }
@@ -1190,32 +1122,689 @@
   }
 }
 
-/* Tema: botão do alto com texto visível (ícone + "Escuro"/"Claro"). */
-.mapa-topo__tema {
-  flex: none;
-  min-width: 44px;
-  width: auto;
+/* ====================================================================================================
+   Revisão de UX (09/12/2026): painel que abraça o conteúdo, revelação progressiva, régua redonda,
+   marcadores com pílula + seta, gaveta em três alturas e barra do topo de 44 px.
+   ==================================================================================================== */
+
+/* --- atribuição: pequena, na cor do painel, fechada por padrão (era uma caixa branca no escuro) --- */
+.mv .maplibregl-ctrl.maplibregl-ctrl-attrib,
+.mv .maplibregl-ctrl-attrib.maplibregl-compact,
+.mv .maplibregl-ctrl-attrib.maplibregl-compact-show,
+.mv .maplibregl-ctrl-attrib[open] {
+  background: color-mix(in srgb, var(--papel) 88%, transparent);
+  color: var(--tinta);
+  font-size: 0.72rem;
+}
+.mv .maplibregl-ctrl-attrib-inner {
+  color: var(--tinta);
+}
+.mv .maplibregl-ctrl-attrib a {
+  color: var(--azul);
+}
+:root[data-theme="dark"] .mv .maplibregl-ctrl-attrib a {
+  color: #8ec5ff;
+}
+.mv .maplibregl-ctrl-bottom-right {
+  margin: 0 8px 8px 0;
+}
+
+/* --- painel flutuante: altura do conteúdo, só rola quando precisa --- */
+.mv-painel {
+  top: 12px;
+  left: 12px;
+  width: 380px;
+  max-height: calc(100% - 24px);
+}
+.mv-painel__corpo {
+  gap: 12px;
+  padding: 12px 12px 12px;
+  scrollbar-gutter: auto;
+}
+.mv-cabeca {
   gap: 8px;
-  padding: 0 14px 0 12px;
+}
+
+/* Casa e Trabalho: dois botões iguais, lado a lado */
+.mv-lugares .mv-atalhos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.mv-lugares .mv-atalho {
+  justify-content: center;
+  width: 100%;
+  padding: 0 10px;
+}
+
+/* sinal do feed numa linha só */
+.mv-status {
+  margin: 0;
+  border: 1px solid var(--borda);
+  border-radius: 14px;
+  background: var(--realce-2);
+  font-size: 0.88rem;
+  line-height: 1.35;
+}
+.mv-status--vazio {
+  padding: 9px 12px;
+  color: var(--cinza);
+}
+.mv-status > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 12px;
+  cursor: pointer;
+  list-style: none;
+}
+.mv-status > summary::-webkit-details-marker {
+  display: none;
+}
+.mv-status > summary > span:not(.mv-status__ponto) {
+  flex: 1;
+  min-width: 0;
+}
+.mv-status > summary > svg:last-child {
+  flex: none;
+  color: var(--cinza);
+  transition: transform 0.15s ease;
+}
+.mv-status[open] > summary > svg:last-child {
+  transform: rotate(180deg);
+}
+.mv-status strong {
+  font-family: var(--fonte-titulo);
+  font-size: 1.05rem;
+  color: var(--marinho);
+}
+.mv-status__hora {
+  color: var(--cinza);
+}
+.mv-status__ponto {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #1b7a37;
+  box-shadow: 0 0 0 3px color-mix(in srgb, #1b7a37 22%, transparent);
+}
+.mv-status--aviso {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  background: var(--aviso-fundo);
+  border-color: var(--aviso-borda);
+  color: var(--aviso-tinta);
+}
+details.mv-status--aviso {
+  display: block;
+}
+.mv-status--aviso > span {
+  flex: 1 1 8rem;
+}
+p.mv-status--aviso {
+  gap: 8px;
+  padding: 8px 12px;
+}
+.mv-status--aviso button {
+  min-height: 36px;
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  padding: 0 12px;
+  border: 1px solid var(--aviso-borda);
+  border-radius: var(--raio-pilula);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.mv-status--aviso strong {
+  color: inherit;
+}
+.mv-status__detalhe {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 12px 12px;
+  color: var(--tinta);
+}
+.mv-status--aviso .mv-status__detalhe {
+  color: inherit;
+}
+.mv-status__detalhe p {
+  margin: 0;
+  font-size: 0.84rem;
+}
+
+/* cartão "Chegando perto de você": um só, horizontal */
+.mv-perto-card {
+  display: grid;
+  grid-template-columns: 44px 1fr 18px;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 14px 10px 10px;
+  border: 1px solid var(--borda-forte);
+  border-radius: 18px;
+  background: var(--papel);
+  color: var(--azul);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.mv-perto-card:hover:not(:disabled) {
+  border-color: var(--azul);
+  background: var(--hover-linha);
+}
+.mv-perto-card:disabled {
+  cursor: progress;
+  opacity: 0.8;
+}
+.mv-perto-card__icone {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--marinho);
+  color: var(--papel);
+}
+:root[data-theme="dark"] .mv-perto-card__icone {
+  background: #8ec5ff;
+  color: #08182b;
+}
+.mv-perto-card__texto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  color: var(--tinta);
+}
+.mv-perto-card__texto strong {
+  font-size: 0.98rem;
+  color: var(--marinho);
+}
+.mv-perto-card__texto small {
+  font-size: 0.82rem;
+  color: var(--cinza);
+  line-height: 1.3;
+}
+
+/* linhas salvas */
+.mv-favoritas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.mv-favoritas button {
   display: inline-flex;
   align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 0.95rem;
+}
+.mv-favoritas svg {
+  color: var(--ambar-icone, var(--marinho));
+}
+.mv-favoritas svg path {
+  fill: currentColor;
+}
+.mv-dica {
+  font-size: 0.82rem;
+  color: var(--cinza);
+}
+
+/* rodapé do painel: dados e marca do Gabinete */
+.mv-rodape {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 2px;
+}
+.mv-rodape__marca {
+  margin: 0;
+  font-size: 0.72rem;
+  letter-spacing: 0.02em;
+  color: var(--cinza);
+}
+.mv-link {
+  align-self: flex-start;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--azul);
   font: inherit;
+  font-size: 0.88rem;
   font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* voltar um nível */
+.mv-voltar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--raio-pilula);
+  background: var(--papel);
+  color: var(--marinho);
+  cursor: pointer;
+}
+.mv-voltar:hover {
+  border-color: var(--azul);
+}
+.mv-trilho__topo,
+.mv-veiculo__topo {
+  justify-content: flex-start;
+  gap: 10px;
+}
+.mv-trilho__topo strong {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+/* cartão do ônibus: blocos curtos */
+.mv-veiculo {
+  gap: 8px;
+  padding: 10px 12px 12px;
+  font-size: 0.92rem;
+}
+.mv-veiculo__topo strong {
+  font-size: 1rem;
+}
+.mv-veiculo__sentido {
+  font-weight: 500;
+  color: var(--cinza);
+}
+.mv-veiculo__linha {
+  margin: 0;
+  color: var(--tinta);
+}
+.mv-codigo {
+  font-size: 0.88rem;
+}
+.mv-codigo > summary {
+  cursor: pointer;
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.mv-codigo > summary span {
+  color: var(--azul);
+}
+.mv-codigo small {
+  display: block;
+  margin-top: 4px;
+  color: var(--cinza);
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+.mv-bloco {
+  padding: 10px 12px;
+  background: var(--realce-2);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-interno);
+}
+.mv-lista-curta {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
   font-size: 0.9rem;
 }
-.mapa-topo__tema-texto::before {
-  content: "Escuro";
+.mv-lista-curta li::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 4px;
+  margin-right: 8px;
+  border-radius: 2px;
+  background: var(--mv-vlt-fundo);
+  vertical-align: middle;
 }
-:root[data-theme="dark"] .mapa-topo__tema-texto::before {
-  content: "Claro";
+
+/* cartão da linha */
+.mv-linha {
+  gap: 10px;
 }
-@media (max-width: 420px) {
-  .mapa-topo__tema-texto {
+.mv-linha__topo {
+  align-items: center;
+}
+.mv-linha__titulo {
+  flex: 1;
+  min-width: 0;
+}
+.mv-linha__titulo .mv-titulo {
+  display: flex;
+  align-items: center;
+  font-family: var(--fonte);
+  text-transform: none;
+}
+.mv-linha__titulo .mv-badge {
+  height: 30px;
+  padding: 0 12px;
+  font-size: 1.05rem;
+}
+.mv-linha__nome {
+  margin: 4px 0 0;
+  font-size: 0.86rem;
+  line-height: 1.3;
+}
+.mv-sentidos button {
+  min-height: 40px;
+  padding: 0 12px;
+  font-size: 0.86rem;
+}
+.mv-agora .mv-numero span {
+  font-size: 0.9rem;
+}
+.mv-mais > summary {
+  cursor: pointer;
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--azul);
+}
+.mv-mais > div,
+.mv-mais > dl {
+  margin-top: 4px;
+}
+.mv-mais p {
+  margin: 0 0 6px;
+  font-size: 0.84rem;
+  color: var(--cinza);
+  line-height: 1.4;
+}
+.mv-qualidade {
+  gap: 8px;
+  display: flex;
+  flex-direction: column;
+}
+.mv-qualidade > div,
+.mv-qualidade > details {
+  padding: 0;
+  background: none;
+  border: 0;
+}
+.mv-qualidade__blocos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 0;
+}
+.mv-qualidade__blocos > div {
+  padding: 10px 12px;
+  background: var(--realce-2);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-interno);
+}
+.mv-qualidade__blocos dd {
+  display: flex;
+  flex-direction: column;
+  margin: 2px 0 0;
+}
+.mv-qualidade__blocos strong {
+  font-size: 1.6rem;
+  line-height: 1.05;
+}
+.mv-qualidade__blocos dd span {
+  font-size: 0.78rem;
+  color: var(--cinza);
+}
+.mv-qualidade__detalhes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 4px 0 0;
+}
+.mv-qualidade__detalhes > div {
+  padding: 8px 10px;
+  background: var(--realce-2);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-interno);
+}
+.mv-qualidade__detalhes dt {
+  font-size: 0.78rem;
+  color: var(--cinza);
+}
+.mv-qualidade__detalhes dd {
+  margin: 2px 0 0;
+  font-size: 0.88rem;
+}
+.mv-qualidade__detalhes strong {
+  font-size: 1.05rem;
+}
+
+/* alertas: uma linha, o método abre ao tocar */
+.mv-alerta--curto {
+  display: block;
+  padding: 0;
+}
+.mv-alerta--curto summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 12px;
+  cursor: pointer;
+  list-style: none;
+  font-size: 0.86rem;
+}
+.mv-alerta--curto summary::-webkit-details-marker {
+  display: none;
+}
+.mv-alerta--curto strong {
+  display: inline;
+}
+.mv-alerta--curto p {
+  margin: 0;
+  padding: 0 12px 10px 37px;
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+/* ações da linha ficam à vista na base do painel */
+.mv-linha .mv-acoes {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  margin-top: 4px;
+  padding: 10px 0 0;
+  background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--papel) 96%, transparent) 14px);
+}
+.mv-linha .mv-acoes .mv-botao {
+  flex: 1 1 auto;
+}
+
+/* --- régua flutuante: botões redondos --- */
+.mv-controles {
+  top: 12px;
+  right: 12px;
+  gap: 8px;
+  align-items: center;
+}
+.mv-controle {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+}
+.mv-controle__marca {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--marinho);
+  color: var(--papel);
+  font-size: 0.66rem;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+}
+.mv-controles__zoom {
+  border-radius: 20px;
+}
+.mv-controles__zoom .mv-controle:first-child {
+  border-radius: 20px 20px 0 0;
+}
+.mv-controles__zoom .mv-controle:last-child {
+  border-radius: 0 0 20px 20px;
+}
+.mv-camadas__popover {
+  top: 0;
+  right: 52px;
+}
+@media (pointer: coarse) {
+  .mv-controle {
+    width: 44px;
+    height: 44px;
+  }
+  .mv-controles__zoom {
+    border-radius: 22px;
+  }
+  .mv-controles__zoom .mv-controle:first-child {
+    border-radius: 22px 22px 0 0;
+  }
+  .mv-controles__zoom .mv-controle:last-child {
+    border-radius: 0 0 22px 22px;
+  }
+  .mv-camadas__popover {
+    right: 56px;
+  }
+}
+
+/* --- celular: sem barra fixa, voltar flutuante, gaveta em três alturas --- */
+@media (max-width: 760px) {
+  .mapa-corpo {
+    --altura-topo: 0px;
+  }
+  .mapa-topo {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    z-index: 5;
+    height: auto;
+    padding: 0;
+    background: none;
+    border: 0;
+    pointer-events: none;
+  }
+  .mapa-topo__voltar {
+    pointer-events: auto;
+    min-height: 44px;
+    padding: 0 14px 0 10px;
+    box-shadow: var(--sombra-flutuante);
+  }
+  .mapa-topo__titulo {
     display: none;
   }
-  .mapa-topo__tema {
+  .mapa-main {
+    height: 100vh;
+    height: 100dvh;
+  }
+  .mv-controles {
+    top: 10px;
+    right: 10px;
+  }
+  .mv-painel {
+    top: auto;
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    width: auto;
+    max-height: 52%;
+  }
+  .mv-painel--alta {
+    max-height: 88%;
+  }
+  .mv-painel--oculto {
+    display: none;
+  }
+  .mv-painel__alternar {
+    position: relative;
+    flex-direction: column;
+    gap: 0;
+    min-height: 44px;
+    touch-action: none;
+    font-size: 0.78rem;
+  }
+  .mv-painel__alca {
+    width: 36px;
+    height: 4px;
+    margin: 6px 0 2px;
+    border-radius: 2px;
+    background: var(--borda-forte);
+  }
+  .mv-painel__alternar svg {
+    display: none;
+  }
+  .mv-veiculo-faixa {
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    z-index: 3;
+  }
+  .mv-veiculo-faixa .mv-veiculo {
+    border-radius: var(--raio-cartao);
+    background: color-mix(in srgb, var(--papel) 96%, transparent);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    box-shadow: var(--sombra-flutuante);
+    border-left-width: 1px;
+  }
+  .mv-veiculo-faixa .mv-botao {
+    width: 100%;
+  }
+  .mv-voltar {
     width: 44px;
-    padding: 0;
-    justify-content: center;
+    height: 44px;
+  }
+  .mv .maplibregl-ctrl-bottom-right {
+    margin-bottom: 4px;
+  }
+}
+@media (max-width: 760px) and (pointer: fine) {
+  .mv-controles__zoom {
+    display: none;
+  }
+}
+
+/* toque: todo alvo do painel com 44 px ou mais */
+@media (pointer: coarse) {
+  .mapa-topo__voltar,
+  .mv-voltar,
+  .mv-sentidos button,
+  .mv-status--aviso button {
+    min-height: 44px;
+  }
+  .mv-voltar {
+    width: 44px;
+  }
+  .mv-link {
+    min-height: 44px;
+    min-width: 44px;
+    display: inline-flex;
+    align-items: center;
   }
 }

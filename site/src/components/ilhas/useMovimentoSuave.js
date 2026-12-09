@@ -159,6 +159,8 @@ export function useMovimentoSuave({ mapaRef, estado, vivo, mapaPronto, redesenha
       for (const [i, , lat, lon] of e.vivo.v) {
         if (lon < b.getWest() || lon > b.getEast() || lat < b.getSouth() || lat > b.getNorth()) continue;
         const codigo = e.vivo.linhas[i];
+        // O traçado do VLT está em trilhos.json, não no GTFS das linhas: pedir o arquivo dele dá 404.
+        if (e.vivo.modos?.[i] === 'vlt' || /^VLT/i.test(codigo)) continue;
         if (!temTracado(codigo)) faltam.add(codigo);
         if (faltam.size >= MAX_LINHAS_POR_VEZ) break;
       }

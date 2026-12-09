@@ -59,7 +59,7 @@ export async function irParaVeiculo(pagina, { zoom = 15, modo = null, centro = [
     async ({ zoom, modo, centro, rodape }) => {
       const m = document.querySelector('.mv__mapa').__mapa;
       const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
-      m.jumpTo({ center: centro, zoom: 13.5 });
+      m.jumpTo({ center: centro, zoom: 14.2 }); // os veículos só saem dos agrupamentos depois do zoom 13
       await new Promise((r) => m.once('idle', r));
       let achados = [];
       for (let i = 0; i < 40 && !achados.length; i++) {

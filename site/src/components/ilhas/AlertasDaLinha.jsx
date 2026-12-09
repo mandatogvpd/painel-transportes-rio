@@ -17,15 +17,21 @@ export default function AlertasDaLinha({ linha, vivo, dadosLinha, agora, calenda
     return alertasDaLinha({ veiculos, tracados: tracadosPreparados(dadosLinha), faixas, frota });
   }, [linha, vivo, dadosLinha, agora, calendario]);
   if (!alertas.length) return null;
+  // Uma linha curta por alerta (título + o número); o texto inteiro com o método abre em "Como medimos".
   return (
     <ul className="mv-alertas" aria-label="Alertas desta linha">
       {alertas.map((a) => (
-        <li key={a.id} className={`mv-alerta${a.nivel === 'info' ? ' mv-alerta--info' : ''}`}>
-          <HugeiconsIcon icon={a.nivel === 'info' ? InformationCircleIcon : Alert02Icon} size={18} strokeWidth={1.8} aria-hidden="true" />
-          <span>
-            <strong>{a.titulo}</strong>
-            {a.texto}
-          </span>
+        <li key={a.id} className={`mv-alerta mv-alerta--curto${a.nivel === 'info' ? ' mv-alerta--info' : ''}`}>
+          <details>
+            <summary>
+              <HugeiconsIcon icon={a.nivel === 'info' ? InformationCircleIcon : Alert02Icon} size={17} strokeWidth={1.8} aria-hidden="true" />
+              <span>
+                <strong>{a.titulo}</strong>
+                {a.curto ? ` · ${a.curto}` : ''}
+              </span>
+            </summary>
+            <p>{a.texto}</p>
+          </details>
         </li>
       ))}
     </ul>

@@ -54,6 +54,7 @@ const linhasCache = new Map(); // código -> { dados, porSentido: Map }
 async function carregarLinha(codigo) {
   if (linhasCache.has(codigo)) return linhasCache.get(codigo);
   let item = null;
+  if (/^VLT/i.test(codigo)) return item; // o traçado do VLT está em trilhos.json: não há arquivo da linha (daria 404)
   try {
     const r = await fetch(`/dados/vivo/linhas/${encodeURIComponent(codigo)}.json`);
     if (r.ok) {
