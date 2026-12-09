@@ -220,6 +220,28 @@ FONTES: tuple[Fonte, ...] = (
         ),
     ),
     Fonte(
+        nome="gps_frota_5min",
+        descricao=(
+            "Frota com sinal de GPS por linha, hora e dia, em janelas de 5 minutos "
+            "(base do alerta 'frota abaixo do normal' do mapa)"
+        ),
+        tipo="diaria",
+        tabelas_origem=("rj-smtr.monitoramento.gps_onibus_conecta",),
+        chaves=("data", "hora", "servico"),
+        obrigatorias=("data", "hora", "servico", "mediana"),
+        coluna_volume="mediana",
+        # 8 semanas completas do mesmo dia da semana, que é o que o alerta usa.
+        inicio=date(2026, 10, 13),
+        # Só relê o último dia já guardado (o dia novo entra sozinho): cerca de 0,4 GB por dia lido.
+        janela_revisao_dias=1,
+        lote_dias=31,
+        observacoes=(
+            "Só 'Em operação'; a tabela gps_onibus_zirix traz os mesmos veículos e não é somada.",
+            "Contagens por janela de 5 minutos (mediana, mínimo e máximo das 12 janelas da hora); "
+            "nunca o identificador do veículo.",
+        ),
+    ),
+    Fonte(
         nome="viagens_tipo_servico_dia",
         descricao=(
             "Viagens apuradas por linha, dia e tipo (com ou sem ar-condicionado, entre outros), "

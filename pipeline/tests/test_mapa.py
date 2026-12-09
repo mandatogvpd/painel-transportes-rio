@@ -214,3 +214,12 @@ def test_escolher_gtfs_bigquery_mais_novo_e_usado(tmp_path, monkeypatch):
 def test_toda_consulta_de_gtfs_filtra_por_feed_start_date():
     for sql in mapa._SQL_GTFS.values():
         assert "feed_start_date = @feed" in sql
+
+
+def test_exigir_bigquery_falha_quando_o_zip_foi_usado(tmp_path, monkeypatch, capsys):
+    gtfs = _gtfs(tmp_path / "g.zip")
+    monkeypatch.setattr(config, "PROJETO_GCP", "")
+    assert cli.main(["preparar-mapa", "--gtfs", str(gtfs), "--exigir-bigquery"]) == 1
+    assert "o BigQuery era obrigatório" in capsys.readouterr().out
+    # Sem a exigência (emergência), o ZIP segue valendo.
+    assert cli.main(["preparar-mapa", "--gtfs", str(gtfs)]) == 0

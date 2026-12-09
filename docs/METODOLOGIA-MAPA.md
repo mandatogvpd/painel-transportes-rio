@@ -25,23 +25,51 @@ por texto, traço (cheio ou tracejado) e cor da paleta validada dos gráficos; n
 
 Sempre com ícone e texto. Aparecem no cartão de uma linha escolhida.
 
-1. **Trecho sem ônibus.** Maior distância, **em km medida pelo traçado oficial**, entre dois ônibus seguidos do
-   mesmo sentido, usando só os ônibus com sinal nos últimos 5 minutos. Não é convertida em minutos. Precisa de
-   pelo menos 2 ônibus sobre o traçado no sentido. Ônibus a mais de 80 m do traçado não entram na conta. Se o
-   ônibus cabe em dois trechos do traçado (linha que passa duas vezes pelo mesmo lugar), vale o primeiro, então o
-   vão pode sair menor que o real, nunca maior. **Não há limite a partir do qual o vão vira "problema":** o
-   número é mostrado sempre que existe. Definir um limite é decisão do gabinete.
+1. **Trecho sem ônibus / Espaço entre ônibus.** Maior distância, **em km medida pelo traçado oficial**, entre dois
+   ônibus seguidos do mesmo sentido, usando só os ônibus com sinal nos últimos 5 minutos. Não é convertida em
+   minutos. Precisa de pelo menos 2 ônibus sobre o traçado no sentido. Ônibus a mais de 80 m do traçado não entram
+   na conta. Se o ônibus cabe em dois trechos do traçado (linha que passa duas vezes pelo mesmo lugar), vale o
+   primeiro, então o vão pode sair menor que o real, nunca maior.
+   **Critério proporcional (decisão do gabinete, 09/12/2026):** a medida aparece sempre que há 2 ou mais ônibus
+   no sentido, como fato neutro (título "Espaço entre ônibus", ícone de informação, cor comum). Só ganha o
+   destaque de atenção (título "Trecho sem ônibus", ícone de alerta) quando o maior vão é **50% ou mais da
+   extensão total do traçado daquele sentido**. O texto traz os dois números ("2,5 km de 5,0 km do traçado (50%)").
+   O critério por fração vale para linhas curtas e longas; ele não diz que há problema, diz que metade do percurso
+   está sem ônibus com sinal.
 2. **Sem sinal.** Nenhum ônibus da linha com sinal nos últimos 5 minutos **e** a linha tem partidas programadas
    agora (`planejado` do cartão da linha, faixa horária e tipo de dia de Brasília). **Diferença em relação ao
    pedido (15 min):** o retrato ao vivo só guarda 5 minutos de sinal, então o alerta diz "últimos 5 minutos". Para
    exigir 15 minutos seria preciso guardar histórico por linha, o que não existe hoje.
-3. **Frota abaixo do normal: NÃO implementado, de propósito.** O BigQuery tem GPS por veículo
-   (`gps_onibus_conecta`, `gps_onibus_zirix`, `gps_v2_onibus_*`, ~0,5 GB por dia consultado), mas conta veículos
-   **distintos por hora** (3.400 a 3.900 às 15h–17h de 08/12/2026), enquanto o mapa conta veículos com sinal **agora**
-   (2.905 às 19h08 do mesmo dia). Comparar um com o outro daria falso alarme todo dia. Antes de usar, é preciso
-   montar a linha de base na mesma definição do ao vivo (janelas de 5 minutos, só veículos ligados a uma viagem) e
-   mostrar que as duas contagens coincidem. As tabelas `gps_15_minutos_*` estão **paradas** (a do SPPO termina em
-   08/2026; as demais, em 03 e 04/2026) e não servem.
+3. **Frota abaixo do normal (09/12/2026).** Aparece quando a quantidade de ônibus **com sinal agora** na linha é
+   **menor que 50% da mediana habitual** do mesmo dia da semana e da mesma hora nas últimas 8 semanas. Mostra
+   sempre os dois números lado a lado: "4 ônibus com sinal agora · mediana habitual: 10 (terças-feiras, 10h,
+   últimas 8 semanas)". Regras completas:
+   - **Fonte:** `rj-smtr.monitoramento.gps_onibus_conecta` (fonte `gps_frota_5min`, `fontes.py`). A
+     `gps_onibus_zirix` traz **os mesmos veículos** por outro caminho (3.758 ids em comum entre ~3.800 num dia
+     medido, 02/12/2026): somar as duas contaria cada ônibus duas vezes, então só a Conecta é usada. As tabelas
+     `gps_v2_*` cobrem só ~170 a 240 veículos e `gps_15_minutos_*` estão paradas. Cobertura da Conecta: os 66 dias
+     de 05/10 a 09/12/2026 presentes, com ~3.850 veículos por dia.
+   - **Janela de 5 minutos:** para cada linha, hora e dia, conta veículos **distintos** com status "Em operação"
+     em cada uma das 12 janelas de 5 minutos da hora (janela sem veículo vale 0) e guarda a mediana, o mínimo e o
+     máximo das 12. Nunca o identificador do veículo nem posições.
+   - **Referência:** mediana, entre os dias do mesmo dia da semana nas últimas 8 semanas, da mediana horária.
+     Exige **4 dias ou mais** (de até 8). Feriados e pontos facultativos (dia cujo tipo no calendário da SMTR
+     difere do usual do dia da semana) ficam fora. O dia anterior só entra quando o robô o grava.
+   - **Só ônibus (SPPO)** e só com o retrato íntegro: sem alerta se o GPS "oscilou", está atrasado ou parcial.
+   - **Mediana habitual menor que 4: sem alerta** (50% de 3 ônibus é ruído). Acréscimo à regra pedida.
+   - **Dia anômalo:** o robô retém um dia cujo volume foge do normal (checagem comum a todas as fontes). Exemplo
+     real: em 26/10/2026 a SMTR classificou quase todos os veículos como "Operando fora trajeto" (234 mil leituras
+     "Em operação" contra ~5 milhões nos dias normais) e o dia foi retido, ficando fora da referência.
+   - **Limite conhecido (diferença de definição):** o retrato ao vivo (GTFS-RT) tem **menos veículos** que o
+     histórico. Medido em 08–09/12/2026, nas linhas em comum: ao vivo ≈ **86%** do histórico "Em operação" (2.691
+     contra 3.142; mediana por linha 0,86, p10 0,6). Esse viés sistemático é menor que a folga de 50% do alerta,
+     mas faz a linha pequena chegar mais perto do limite do que chegaria com a mesma definição nos dois lados.
+     Não foi aplicado nenhum fator de correção (seria estimar). Por isso o texto sempre traz os dois números.
+   - **Feriado de dia útil:** o ao vivo não sabe que hoje é feriado, e a referência é de dia útil: a frota
+     menor pode disparar o alerta em muitas linhas ao mesmo tempo. O texto diz "terças-feiras" etc. para o leitor
+     perceber. Detectar feriado exigiria um calendário de feriados que o projeto não tem.
+   - **Custo:** carga inicial das 8 semanas (13/10 a 08/12/2026) = **19,82 GB** lidos no BigQuery; por dia, cerca de
+     0,42 GB por dia lido (o robô lê o dia novo e relê o último dia guardado: ~0,84 GB por execução diária).
 
 ## Movimento suave
 

@@ -237,11 +237,13 @@ def gerar(
     codigos_painel: list[str] | None = None,
     cartoes: dict[str, dict] | None = None,
     periodos: dict | None = None,
+    frota: dict[str, list] | None = None,
 ) -> dict:
     """Gera `rotas.json` e `linhas/<código>.json` em `destino`. Devolve um resumo.
 
     `cartoes` (código -> registro de `landing/linhas.json`) leva a nota, o ar-condicionado e o
     planejado para dentro de cada arquivo de linha, para o mapa não baixar a lista inteira.
+    `frota` (código -> matriz 7 x 24 de `painel.frota.habitual`) entra como `habitual`.
     """
     with zipfile.ZipFile(gtfs_zip) as zf:
         versao = _versao(zf)
@@ -304,6 +306,7 @@ def gerar(
                 "sentidos": sentidos,
                 "pontos": list(pontos.values()),
                 "cartao": _cartao((cartoes or {}).get(codigo)),
+                "habitual": (frota or {}).get(codigo),
             },
         )
         escritas += 1

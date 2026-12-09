@@ -311,6 +311,10 @@ def cmd_preparar_mapa(args: argparse.Namespace) -> int:
                 f"GTFS: {fonte['fonte']} (ZIP {fonte['zip_inicio']}; "
                 f"BigQuery {fonte.get('bigquery_inicio')}) - {fonte['motivo']}"
             )
+            if args.exigir_bigquery and fonte["fonte"] != "bigquery":
+                # Produção: cair no ZIP antigo em silêncio publicaria traçados desatualizados.
+                print(f"ERRO: o BigQuery era obrigatório e não foi usado ({fonte['motivo']})")
+                return 1
         indice = config.SITE_DADOS / "landing" / "indice.json"
         codigos = None
         if indice.exists():
@@ -322,7 +326,14 @@ def cmd_preparar_mapa(args: argparse.Namespace) -> int:
         if arquivo_linhas.exists():
             landing = json.loads(arquivo_linhas.read_text(encoding="utf-8"))
             cartoes, periodos = landing.get("linhas"), landing.get("periodos")
-        resumo = mapa.gerar(destino, gtfs, codigos, cartoes, periodos)
+        from painel import frota as frota_mod
+
+        habitual, periodo_frota = frota_mod.habitual()
+        if periodo_frota:
+            periodos = {**(periodos or {}), "frota": periodo_frota}
+        else:
+            print("AVISO: sem histórico gps_frota_5min: o mapa fica sem 'frota abaixo do normal'")
+        resumo = mapa.gerar(destino, gtfs, codigos, cartoes, periodos, habitual)
     except Exception as erro:  # noqa: BLE001 - qualquer falha de rede ou de formato
         print(f"AVISO: mapa sem traçados ({type(erro).__name__}: {erro})")
         return 1 if args.obrigatorio else 0
@@ -408,6 +419,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--gtfs", help="ZIP do GTFS já baixado (padrão: baixa o da SMTR)")
     p.add_argument("--destino", help="pasta de saída (padrão: site/public/dados/vivo)")
     p.add_argument("--so-zip", action="store_true", help="não consulta o BigQuery")
+    p.add_argument(
+        "--exigir-bigquery",
+        action="store_true",
+        help="falha se o GTFS não vier do BigQuery (usado na publicação)",
+    )
     p.add_argument("--obrigatorio", action="store_true", help="falha se não gerar")
     p.set_defaults(func=cmd_preparar_mapa)
 

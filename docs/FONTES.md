@@ -254,14 +254,26 @@ traçado.
 ~140 MB lidos por geração, dentro do limite de custo do `ClienteBigQuery`). Se falhar ou não houver credencial,
 mantém o ZIP e diz o motivo no registro. `--so-zip` força o ZIP.
 
-**Atenção:** o build da publicação (Cloudflare) não tem credencial do Google, então lá o mapa continua usando o
-ZIP. Para publicar o traçado do BigQuery é preciso que o robô (que tem a federação de identidade) gere os
-arquivos do mapa e os entregue ao build; decisão pendente do gabinete.
+**Publicação (09/12/2026):** o fluxo `publicar.yml` agora entra no Google Cloud pela federação de identidade
+antes do build, então `painel preparar-mapa` roda com o BigQuery e os arquivos do mapa vão direto ao
+`wrangler pages deploy`, sem passar pelo Git. Na `main`, se o BigQuery não for usado o build falha (ver
+`docs/OPERACAO.md`, "Mapa ao vivo: de onde vem o GTFS").
 
 ### Histórico de GPS no BigQuery (verificado em 08/12/2026)
 
 `rj-smtr.monitoramento.gps_15_minutos_*` está **parado** (SPPO até 08/2026, Conecta até 04/2026, Cittati até
 03/2026): não serve. As tabelas vivas são `gps_onibus_conecta`, `gps_onibus_zirix`,
 `gps_v2_onibus_conecta_sistema_rio` e `gps_v2_onibus_maxtrack` (partição `data`; ~0,5 GB por dia). Elas trazem
-`id_veiculo` (identifica o veículo: nunca sair do robô), `status` e posição. Não foi criada fonte nova: ver
-`docs/METODOLOGIA-MAPA.md` (alerta "frota abaixo do normal") para o motivo.
+`id_veiculo` (identifica o veículo: nunca sair do robô), `status` e posição.
+
+### Fonte `gps_frota_5min` (frota por linha, hora e dia; criada em 09/12/2026)
+
+| Item | Valor |
+|---|---|
+| Tabela | `rj-smtr.monitoramento.gps_onibus_conecta` (partição `data`; só colunas `data`, `datetime_gps`, `id_veiculo`, `servico`, `status`) |
+| Por que não a `gps_onibus_zirix` | traz os mesmos veículos (3.758 de ~3.800 em comum): somar duplicaria |
+| Consulta | `consultas/gps_frota_5min.sql`: veículos distintos "Em operação" por janela de 5 minutos, resumidos em mediana, mínimo e máximo por (dia, hora, linha) |
+| Atualização | diária e incremental: só o dia novo e o último já guardado (`janela_revisao_dias=1`), cerca de 0,42 GB por dia |
+| Carga inicial | 13/10 a 08/12/2026 = 19,82 GB lidos, 56 dias gravados (26/10 retido: a SMTR classificou o dia quase todo como "Operando fora trajeto") |
+| Tamanho no Git | ~1,3 MB para as 8 semanas (só contagens, sem veículo nem posição) |
+| Uso | `painel.frota.habitual` -> `habitual` no arquivo de cada linha do mapa; regra do alerta em `docs/METODOLOGIA-MAPA.md` |

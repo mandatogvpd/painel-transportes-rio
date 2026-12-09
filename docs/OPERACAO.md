@@ -70,6 +70,53 @@ Vai ao ar junto com o site, pelo mesmo fluxo de publicação; não tem senha nem
 - **Cota:** cada leitor gasta uma execução ao abrir o cartão de uma linha e mais uma a cada clique em
   "Atualizar" (liberado a cada 30 s). Não há atualização automática.
 
+## Mapa ao vivo: de onde vem o GTFS (traçados) e a linha de base da frota
+
+O mapa (`/mapa/`) precisa de dois conjuntos de arquivos **gerados no build, fora do Git**:
+`site/public/dados/vivo/` (traçados, pontos, `rotas.json`, `trilhos.json`) e os pontos por hexágono. Eles saem
+do GTFS da SMTR. O ZIP público está parado em 01/01/2024; o BigQuery (`rj-smtr.gtfs.*`) tem a versão vigente
+(em 09/12/2026: início 05/12/2026, 527 linhas com traçado). Por isso a publicação usa o BigQuery.
+
+### Como o fluxo roda
+
+1. O fluxo **Publicar** (`publicar.yml`) dispara a cada envio na `main` e quando o robô de dados grava algo novo.
+2. Antes do build, ele entra no Google Cloud **sem senha**, pela mesma federação de identidade do robô
+   (variáveis `GCP_WIF_PROVIDER`, `GCP_SERVICE_ACCOUNT`, `GCP_PROJECT`; ver `docs/CONFIGURAR-GOOGLE-CLOUD.md`).
+3. O build (`scripts/construir-site.sh`) roda `painel preparar-mapa`, que compara `feed_start_date` do
+   BigQuery com o do ZIP e usa o mais novo. Toda consulta do GTFS filtra `feed_start_date = @feed` (partição), e
+   a geração lê cerca de 140 MB.
+4. Os arquivos gerados vão direto para `site/dist` e para o `wrangler pages deploy`. **Nada disso é commitado.**
+5. **Na `main`, com o Google configurado, o build exige o BigQuery** (`PAINEL_EXIGIR_BIGQUERY=1`): se o BigQuery
+   falhar, o fluxo fica vermelho e **não publica** em vez de publicar traçado velho. O resumo da execução mostra o
+   início de vigência do GTFS usado e quantas linhas têm traçado.
+6. **Emergência** (BigQuery fora do ar e é preciso publicar): **Actions -> Publicar -> Run workflow** marcando
+   *permitir_zip*. O mapa sai com o ZIP de 2024 e o aviso aparece no registro do build.
+
+### A linha de base da frota (alerta "frota abaixo do normal")
+
+O robô diário (**Atualizar dados**) alimenta a fonte `gps_frota_5min` (um arquivo por dia em
+`dados/historico/gps_frota_5min/`, só contagens). O build do mapa lê as últimas 8 semanas e grava a referência
+em cada `linhas/<código>.json`. Regras e limites: `docs/METODOLOGIA-MAPA.md`. Na primeira execução do robô depois
+do merge, a fonte faz a carga das 8 semanas (cerca de **20 GB** do 1 TB grátis do mês); depois lê cerca de
+0,84 GB por dia. Sem histórico, o mapa só deixa de mostrar esse alerta.
+
+### Como validar antes do merge na `main`
+
+O Google só aceita o robô quando o fluxo roda na `main` (regra da federação), então **numa branch o fluxo não
+consegue usar o BigQuery**: a etapa de login é pulada com aviso e o build segue com o ZIP, só para testar o
+resto. Para conferir antes do merge:
+
+1. No computador com `gcloud auth application-default login`: `GCP_PROJECT=<projeto> uv run python -m painel
+   preparar-mapa --exigir-bigquery --obrigatorio` (dentro de `pipeline/`). Deve imprimir
+   `GTFS: bigquery (ZIP 20240101; BigQuery 2026XXXX)` e `gerado: 527 linhas`.
+2. **Actions -> Publicar -> Run workflow**, escolhendo a branch e marcando *somente_construir*: monta o site e
+   confere o build sem publicar. Vai usar o ZIP (aviso esperado fora da `main`).
+3. Depois do merge, o primeiro **Publicar** na `main` já usa o BigQuery. Abra o resumo da execução e confira a
+   linha "GTFS usado (início da vigência)". Se o fluxo ficar vermelho com "o BigQuery era obrigatório", veja o
+   motivo na mesma linha do registro (permissão, limite de custo ou rede).
+4. Se o gabinete quiser testar o BigQuery numa branch **antes** do merge, é preciso autorizar essa branch na
+   federação (decisão de segurança do gabinete; não foi feito).
+
 ## Landing "Como está a sua linha?" (páginas)
 
 - **Onde fica:** `/` (busca), `/linha/<código>/` (cartão de cada linha), `/linhas/` (lista) e

@@ -6,7 +6,6 @@
 // gerados no build (pipeline/src/painel/mapa.py). A localização da pessoa nunca sai do aparelho.
 // Plano: docs/PLANO-MAPA-AO-VIVO.md.
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 // O MapLibre 6 carrega o processamento dos tiles num arquivo separado (worker) que o Vite não copia
 // sozinho para o build; sem isto aparece "Worker failed to load" e o mapa fica em branco.
@@ -26,14 +25,8 @@ import {
 } from '@hugeicons/core-free-icons';
 import { useTemaEscuro } from '../rb/temaPagina.js';
 import {
-  TIPOS_DIA,
   horaRio,
-  minutosRio,
   numero,
-  partidasPlanejadasAgora,
-  pct,
-  tipoDeDiaRio,
-  trimestreBR,
 } from '../../lib/landing-comum.js';
 import {
   SINAL_ANTIGO_S,
@@ -51,14 +44,14 @@ import {
 import { alternarFavorita, lerFavoritas } from '../../lib/mapa-pontos.js';
 import { COR_DO_MODO, NOMES_DO_MODO, buscarNoMapa, camadasPadrao, contarPorModo, indexarBairros, indexarEstacoes, trilhosLigados, veiculosLigados } from '../../lib/mapa-camadas.js';
 import CamadasMapa from './CamadasMapa.jsx';
-import { useMovimentoSuave } from './useMovimentoSuave.js';
-import { alertasDaLinha, tracadosPreparados } from '../../lib/mapa-alertas.js';
 
 // O "perto de mim" (e o h3-js) só são baixados quando a pessoa abre esse bloco.
 const PertoDeMim = lazy(() => import('./PertoDeMim.jsx'));
 const DadosAoVivo = lazy(() => import('./DadosAoVivo.jsx'));
+const Movimento = lazy(() => import('./Movimento.jsx'));
+const AlertasDaLinha = lazy(() => import('./AlertasDaLinha.jsx'));
+const Qualidade = lazy(() => import('./QualidadeDaLinha.jsx'));
 
-maplibregl.setWorkerUrl(urlDoWorker);
 
 const ESTILOS = {
   claro: 'https://tiles.openfreemap.org/styles/positron',
@@ -325,66 +318,6 @@ function Busca({ indice, bairros, estacoes, onEscolher, onBairro, onEstacao, aoD
   );
 }
 
-function Qualidade({ cartao, periodos }) {
-  const [agora, setAgora] = useState(null);
-  useEffect(() => {
-    const ms = Date.now(); // só no navegador: o build não sabe que horas a pessoa abre a página
-    const tipo = tipoDeDiaRio(ms);
-    setAgora({ tipo, faixas: partidasPlanejadasAgora(cartao?.planejado, tipo, minutosRio(ms)) });
-  }, [cartao]);
-  if (!cartao) {
-    return <p className="mv-nota">Sem dados de qualidade desta linha no painel.</p>;
-  }
-  const rotuloDia = agora && TIPOS_DIA.find((t) => t.chave === agora.tipo)?.rotulo.toLowerCase();
-  return (
-    <dl className="mv-qualidade">
-      {cartao.nota && (
-        <div>
-          <dt>Nota da Prefeitura (IQT)</dt>
-          <dd>
-            <strong>{numero(cartao.nota.nota, 2)}</strong> <span>de 0 a 1 · {trimestreBR(cartao.nota.trimestre)}</span>
-          </dd>
-        </div>
-      )}
-      {cartao.ar && (
-        <div>
-          <dt>Viagens com ar-condicionado</dt>
-          <dd>
-            <strong>{pct(cartao.ar.pct_com_ar)}</strong>
-            {periodos?.ar && <span> · {periodos.ar.inicio.slice(8)}/{periodos.ar.inicio.slice(5, 7)} a {periodos.ar.fim.slice(8)}/{periodos.ar.fim.slice(5, 7)}</span>}
-          </dd>
-        </div>
-      )}
-      {cartao.intervalo && (cartao.intervalo.ida || cartao.intervalo.volta) && (
-        <div>
-          <dt>Tempo entre ônibus (manhã)</dt>
-          <dd>
-            {['ida', 'volta']
-              .filter((s) => cartao.intervalo[s])
-              .map((s) => (
-                <span key={s} className="mv-par">
-                  {s === 'ida' ? 'Ida' : 'Volta'}: <strong>{numero(cartao.intervalo[s].registrado_min, 1)} min</strong> registrado, {numero(cartao.intervalo[s].planejado_min, 1)} min planejado
-                </span>
-              ))}
-          </dd>
-        </div>
-      )}
-      {agora?.faixas && (
-        <div>
-          <dt>Saídas programadas agora ({rotuloDia})</dt>
-          <dd>
-            {Object.entries(agora.faixas).map(([sentido, f]) => (
-              <span key={sentido} className="mv-par">
-                {sentido === 'ida' ? 'Ida' : sentido === 'volta' ? 'Volta' : 'Circular'}: <strong>{numero(f.partidas)}</strong> ({f.inicio} às {f.fim})
-              </span>
-            ))}
-          </dd>
-        </div>
-      )}
-    </dl>
-  );
-}
-
 function CodigoDoVeiculo({ ordem }) {
   if (!ordem) return null;
   return (
@@ -563,7 +496,21 @@ export default function MapaVivo() {
   }, []);
 
   // --- mapa -------------------------------------------------------------------------------------
+  // O MapLibre (cerca de 1 MB) é baixado em um arquivo à parte, logo depois do primeiro desenho da
+  // página (busca, camadas e painel já aparecem): o JS inicial de /mapa/ fica abaixo de 300 KB gzip.
   useEffect(() => {
+    let cancelado = false;
+    let limpar = null;
+    import('maplibre-gl').then((maplibregl) => {
+      if (cancelado) return;
+      maplibregl.setWorkerUrl(urlDoWorker);
+      limpar = iniciarMapa(maplibregl);
+    });
+    return () => {
+      cancelado = true;
+      limpar?.();
+    };
+    function iniciarMapa(maplibregl) {
     const tema = document.documentElement.dataset.theme === 'dark' ? 'escuro' : 'claro';
     temaAplicado.current = tema;
     const map = new maplibregl.Map({
@@ -634,20 +581,15 @@ export default function MapaVivo() {
       map.remove();
       mapaRef.current = null;
     };
+    }
   }, []);
 
-  // Movimento suave entre duas leituras, pelo traçado (zoom 13+, só o que está na tela).
-  useMovimentoSuave({
-    mapaRef,
-    estado,
-    vivo,
-    mapaPronto,
-    semMovimento,
-    redesenhar: () => {
-      const map = mapaRef.current;
-      if (map) usarEstadoNoMapa(map, estado.current);
-    },
-  });
+  // Movimento suave entre duas leituras, pelo traçado (zoom 13+, só o que está na tela): módulo
+  // carregado depois da primeira pintura do mapa (ver <Movimento> na saída).
+  const redesenharEstado = useCallback(() => {
+    const map = mapaRef.current;
+    if (map) usarEstadoNoMapa(map, estado.current);
+  }, []);
 
   // Troca de tema: o estilo inteiro é trocado e as camadas voltam no "style.load".
   useEffect(() => {
@@ -739,13 +681,6 @@ export default function MapaVivo() {
   // --- textos do cartão -------------------------------------------------------------------------
   const resumoLinha = linha && vivo ? contarDaLinha(vivo, linha) : null;
   const nomeLinha = dadosLinha?.nome ?? indice?.find(([c]) => c === linha)?.[1] ?? '';
-  const alertas = useMemo(() => {
-    if (!linha || !vivo || estadoLinha === 'carregando') return [];
-    const i = vivo.linhas.indexOf(linha);
-    const veiculos = vivo.v.filter((x) => x[0] === i).map((x) => ({ sentido: x[1], lat: x[2], lon: x[3] }));
-    const faixas = partidasPlanejadasAgora(dadosLinha?.cartao?.planejado, tipoDeDiaRio(agora), minutosRio(agora));
-    return alertasDaLinha({ veiculos, tracados: tracadosPreparados(dadosLinha), faixas });
-  }, [linha, vivo, dadosLinha, estadoLinha, agora]);
   const destinoDe = (id) => dadosLinha?.sentidos.find((s) => s.id === id)?.destino;
 
   useEffect(() => {
@@ -777,6 +712,11 @@ export default function MapaVivo() {
   return (
     <div className="mv">
       <div ref={conteiner} className="mv__mapa" role="application" aria-label="Mapa ao vivo dos ônibus do Rio" />
+      {mapaPronto && (
+        <Suspense fallback={null}>
+          <Movimento mapaRef={mapaRef} estado={estado} vivo={vivo} mapaPronto={mapaPronto} semMovimento={semMovimento} redesenhar={redesenharEstado} />
+        </Suspense>
+      )}
 
       {avisoFeed && (
         <p className={`mv-faixa mv-faixa--${avisoFeed.tipo}`} role="status">
@@ -972,18 +912,10 @@ export default function MapaVivo() {
                 <p className="mv-nota">GPS ligado não quer dizer que há passageiros.</p>
               </div>
 
-              {alertas.length > 0 && (
-                <ul className="mv-alertas" aria-label="Alertas desta linha">
-                  {alertas.map((a) => (
-                    <li key={a.id} className="mv-alerta">
-                      <Icone icone={Alert02Icon} />
-                      <span>
-                        <strong>{a.tipo === 'vao' ? 'Trecho sem ônibus' : 'Sem sinal'}</strong>
-                        {a.texto}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
+              {vivo && estadoLinha !== 'carregando' && (
+                <Suspense fallback={null}>
+                  <AlertasDaLinha linha={linha} vivo={vivo} dadosLinha={dadosLinha} agora={agora} />
+                </Suspense>
               )}
 
               {veiculo && veiculo.linha === linha && (
@@ -999,7 +931,7 @@ export default function MapaVivo() {
               )}
 
               <h2 className="mv-subtitulo">Qualidade da linha</h2>
-              <Qualidade cartao={dadosLinha?.cartao} periodos={periodos} />
+              <Suspense fallback={null}><Qualidade cartao={dadosLinha?.cartao} periodos={periodos} /></Suspense>
 
               <div className="mv-acoes">
                 <a className="mv-botao" href={`/linha/${encodeURIComponent(linha)}/`}>Ver o cartão completo</a>

@@ -6,9 +6,19 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      somente_construir:
+        description: "Só montar o site e conferir o mapa, sem publicar"
+        type: boolean
+        default: false
+      permitir_zip:
+        description: "EMERGÊNCIA: aceitar o GTFS do ZIP antigo se o BigQuery falhar"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
+  id-token: write
 
 concurrency:
   group: publicar-${{ github.repository }}
@@ -62,9 +72,38 @@ jobs:
         with:
           node-version: 22
 
+      # O mapa ao vivo usa o GTFS do BigQuery (versão vigente). O Google só aceita o robô na
+      # `main` (docs/CONFIGURAR-GOOGLE-CLOUD.md); em outra branch esta etapa falha e o build
+      # segue com o ZIP, só para testar.
+      - name: Conferir configuração do Google Cloud
+        id: google
+        if: steps.cfg.outputs.habilitado == 'true'
+        env:
+          WIF: ${{ vars.GCP_WIF_PROVIDER }}
+          CONTA_GCP: ${{ vars.GCP_SERVICE_ACCOUNT }}
+          PROJETO_GCP: ${{ vars.GCP_PROJECT }}
+        run: |
+          if [ -n "$WIF" ] && [ -n "$CONTA_GCP" ] && [ -n "$PROJETO_GCP" ]; then
+            echo "pronto=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Google Cloud não configurado: o mapa usará o GTFS do ZIP (possivelmente antigo)."
+            echo "pronto=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Entrar no Google Cloud (sem senha, por federação de identidade)
+        if: steps.google.outputs.pronto == 'true'
+        continue-on-error: ${{ github.ref != 'refs/heads/main' }}
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+
       - name: Build
         if: steps.cfg.outputs.habilitado == 'true' && steps.cfg.outputs.build != ''
         env:
+          GCP_PROJECT: ${{ steps.google.outputs.pronto == 'true' && vars.GCP_PROJECT || '' }}
+          # Na main com Google configurado, cair no ZIP derruba o build (não publica traçado velho).
+          PAINEL_EXIGIR_BIGQUERY: ${{ steps.google.outputs.pronto == 'true' && github.ref == 'refs/heads/main' && !inputs.permitir_zip && '1' || '' }}
           BUILD: ${{ steps.cfg.outputs.build }}
           # Chave PÚBLICA do captcha Turnstile (não é segredo). Vazia = formulário sem captcha.
           PUBLIC_TURNSTILE_SITEKEY: ${{ vars.PUBLIC_TURNSTILE_SITEKEY }}
@@ -72,8 +111,20 @@ jobs:
           if [ -f package-lock.json ]; then npm ci; elif [ -f package.json ]; then npm install; fi
           bash -c "$BUILD"
 
+      - name: Registrar a fonte do GTFS no resumo
+        if: steps.cfg.outputs.habilitado == 'true' && steps.cfg.outputs.build != ''
+        run: |
+          if [ -f site/public/dados/vivo/rotas.json ]; then
+            {
+              echo "### Mapa ao vivo"
+              echo
+              echo "GTFS usado (início da vigência): $(jq -r '.gtfs.inicio // "?"' site/public/dados/vivo/rotas.json)"
+              echo "Linhas com traçado: $(jq -r '.cobertura.linhas_com_tracado' site/public/dados/vivo/rotas.json)"
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       - name: Criar projeto na Cloudflare (se ainda não existir)
-        if: steps.cfg.outputs.habilitado == 'true'
+        if: steps.cfg.outputs.habilitado == 'true' && !inputs.somente_construir
         continue-on-error: true
         uses: cloudflare/wrangler-action@v3
         with:
@@ -82,7 +133,7 @@ jobs:
           command: pages project create ${{ steps.cfg.outputs.projeto }} --production-branch=main
 
       - name: Publicar
-        if: steps.cfg.outputs.habilitado == 'true'
+        if: steps.cfg.outputs.habilitado == 'true' && !inputs.somente_construir
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}

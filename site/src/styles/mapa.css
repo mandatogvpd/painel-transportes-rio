@@ -833,6 +833,12 @@
 .mv-alerta strong {
   display: block;
 }
+/* Fato neutro (sem destaque de atenção): mesmo espaçamento, cores do cartão comum. */
+.mv-alerta--info {
+  background: var(--realce);
+  border-color: var(--borda-forte);
+  color: inherit;
+}
 .mv-dados {
   display: flex;
   flex-direction: column;

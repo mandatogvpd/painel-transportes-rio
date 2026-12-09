@@ -3,6 +3,46 @@
 import { distanciaReta, posicoesPossiveis, prepararTracado, textoDistancia } from "./mapa-pontos.js";
 import { decodificarPolilinha } from "./mapa-vivo.js";
 
+/** O maior vão só vira atenção quando ocupa esta fração do traçado do sentido (decisão de 09/12/2026). */
+export const FRACAO_VAO_ATENCAO = 0.5;
+/** Fração da mediana habitual abaixo da qual a frota é "abaixo do normal" (decisão de 09/12/2026). */
+export const FRACAO_FROTA_ABAIXO = 0.5;
+/** Medianas menores que isto não geram alerta: metade de 3 ônibus (1,5) é ruído, não sinal. */
+export const MEDIANA_MINIMA = 4;
+const FUSO = "America/Sao_Paulo";
+const DIAS_NO_PLURAL = ["segundas-feiras", "terças-feiras", "quartas-feiras", "quintas-feiras", "sextas-feiras", "sábados", "domingos"];
+
+/** Dia da semana (segunda = 0) e hora cheia no horário do Rio, para ler a matriz `habitual`. */
+export function diaEHoraRio(ms) {
+  const f = new Intl.DateTimeFormat("en-US", { timeZone: FUSO, weekday: "short", hour: "2-digit", hourCycle: "h23" });
+  const partes = f.formatToParts(ms);
+  const dia = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].indexOf(partes.find((p) => p.type === "weekday")?.value);
+  const hora = Number(partes.find((p) => p.type === "hour")?.value);
+  return { dia, hora };
+}
+
+/**
+ * Alerta "frota abaixo do normal": `agora` ônibus com sinal contra a mediana habitual (8 semanas,
+ * mesmo dia da semana e mesma hora). Devolve null quando não dá para comparar (sem referência,
+ * mediana pequena) ou quando a frota não está abaixo de 50% da mediana. `habitual` é a matriz 7 x 24
+ * do arquivo da linha.
+ */
+export function alertaFrota({ habitual, agora, agoraMs }) {
+  if (!Array.isArray(habitual) || !Number.isFinite(agoraMs)) return null;
+  const { dia, hora } = diaEHoraRio(agoraMs);
+  const mediana = habitual[dia]?.[hora];
+  if (!Number.isFinite(mediana) || mediana < MEDIANA_MINIMA) return null;
+  if (agora >= mediana * FRACAO_FROTA_ABAIXO) return null;
+  const num = (n) => String(Math.round(n * 10) / 10).replace(".", ",");
+  return {
+    id: "frota",
+    tipo: "frota",
+    nivel: "atencao",
+    titulo: "Frota abaixo do normal",
+    texto: `${num(agora)} ônibus com sinal agora · mediana habitual: ${num(mediana)} (${DIAS_NO_PLURAL[dia]}, ${String(hora).padStart(2, "0")}h, últimas 8 semanas).`,
+  };
+}
+
 /**
  * Maior distância, medida pelo traçado, entre dois ônibus seguidos de um sentido.
  * `veiculos`: [{lat, lon}]. Devolve { metros, quantos, foraDoTracado } ou null com menos de 2
@@ -21,7 +61,7 @@ export function maiorVao(tracado, veiculos) {
   posicoes.sort((a, b) => a - b);
   let maior = 0;
   for (let i = 1; i < posicoes.length; i++) maior = Math.max(maior, posicoes[i] - posicoes[i - 1]);
-  return { metros: maior, quantos: posicoes.length, foraDoTracado: fora };
+  return { metros: maior, quantos: posicoes.length, foraDoTracado: fora, fracao: tracado.total > 0 ? maior / tracado.total : 0 };
 }
 
 /** Traçados preparados por sentido ({0: t, 1: t}) a partir do arquivo da linha. */
@@ -39,9 +79,10 @@ const NOME_SENTIDO = { 0: "ida", 1: "volta" };
 /**
  * Alertas de uma linha. `veiculos`: [{lat, lon, sentido}] da linha no retrato. `faixas`: partidas
  * programadas agora por sentido (`partidasPlanejadasAgora`) ou null. Cada alerta:
- * { id, tipo: 'vao' | 'sem_sinal', texto }.
+ * { id, tipo: 'vao' | 'sem_sinal' | 'frota', nivel: 'info' | 'atencao', titulo, texto }.
+ * `frota` (opcional) = { habitual, agoraMs }: só vale com o retrato íntegro (quem chama decide).
  */
-export function alertasDaLinha({ veiculos, tracados, faixas }) {
+export function alertasDaLinha({ veiculos, tracados, faixas, frota }) {
   const alertas = [];
   const comPartida = faixas && Object.values(faixas).some((f) => f.partidas > 0);
   if (veiculos.length === 0) {
@@ -49,11 +90,18 @@ export function alertasDaLinha({ veiculos, tracados, faixas }) {
       alertas.push({
         id: "sem-sinal",
         tipo: "sem_sinal",
+        nivel: "atencao",
+        titulo: "Sem sinal",
         texto: "Nenhum ônibus desta linha com sinal nos últimos 5 minutos, numa faixa horária com partidas programadas.",
       });
     }
+    // Com zero ônibus, a frota também está abaixo do normal: o número lado a lado mostra o tamanho.
+    const f = frota && alertaFrota({ ...frota, agora: 0 });
+    if (f) alertas.push(f);
     return alertas;
   }
+  const f = frota && alertaFrota({ ...frota, agora: new Set(veiculos.map((v) => v.ordem ?? `${v.lat},${v.lon}`)).size });
+  if (f) alertas.push(f);
   for (const sentido of [0, 1]) {
     const t = tracados?.[sentido];
     if (!t) continue;
@@ -62,7 +110,9 @@ export function alertasDaLinha({ veiculos, tracados, faixas }) {
       alertas.push({
         id: `vao-${sentido}`,
         tipo: "vao",
-        texto: `Maior trecho sem ônibus na ${NOME_SENTIDO[sentido]}: ${textoDistancia(vao.metros)}, medido pelo traçado entre dois ônibus seguidos (${vao.quantos} ônibus no traçado).`,
+        nivel: vao.fracao >= FRACAO_VAO_ATENCAO ? "atencao" : "info",
+        titulo: vao.fracao >= FRACAO_VAO_ATENCAO ? "Trecho sem ônibus" : "Espaço entre ônibus",
+        texto: `Maior trecho sem ônibus na ${NOME_SENTIDO[sentido]}: ${textoDistancia(vao.metros)} de ${textoDistancia(t.total)} do traçado (${Math.round(vao.fracao * 100)}%), medido entre dois ônibus seguidos (${vao.quantos} ônibus no traçado).`,
       });
     }
   }

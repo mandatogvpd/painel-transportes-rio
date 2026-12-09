@@ -14,7 +14,11 @@ fi
 
 uv run --project pipeline --locked python -m painel preparar-site
 # Traçados e pontos do mapa ao vivo (GTFS da SMTR). Se o download falhar, o build segue sem eles.
-uv run --project pipeline --locked python -m painel preparar-mapa
+# Na publicação (publicar.yml) o GTFS vem do BigQuery e o ZIP antigo é só emergência:
+# com PAINEL_EXIGIR_BIGQUERY=1, cair no ZIP derruba o build em vez de publicar traçado velho.
+exigir=()
+[ "${PAINEL_EXIGIR_BIGQUERY:-}" = "1" ] && exigir=(--exigir-bigquery --obrigatorio)
+uv run --project pipeline --locked python -m painel preparar-mapa "${exigir[@]}"
 cd site
 npm ci --no-audit --no-fund
 # Pontos do mapa ao vivo agrupados por célula H3 (precisa do h3-js, instalado acima).
