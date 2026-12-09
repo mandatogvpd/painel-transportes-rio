@@ -106,6 +106,10 @@ O repositório continua público (decisão do gabinete em 01/12/2026: "estamos u
   é compacto, os cartões "Critério" dos rankings (página inicial e página da linha) começam recolhidos e o
   campo de busca sai da barra do topo do painel; os cartões "Critério" e as listas dos rankings têm hover suave e
   um Border Glow bem sutil (mais fraco que o dos cartões finais).
+- **Exceção do `/mapa/` (09/12/2026):** a tela cheia do mapa tem barra do topo de 44 px (sem barra fixa no celular), o
+  tema fica na régua do mapa e a marca do Gabinete vai discreta no rodapé do painel flutuante. Detalhes em
+  `docs/OPERACAO.md` ("Mapa ao vivo: revisão de UX/UI"). Cores dos veículos: ônibus marinho, BRT amarelo com fio marinho,
+  VLT verde.
 - Os componentes ficam em `site/src/components/rb/` (cópia do React Bits, com as adaptações
   comentadas no código) e rodam como ilhas React; tabelas e gráficos continuam em HTML estático.
 - As ilustrações prontas dos componentes que mostram números de exemplo **não** são usadas.

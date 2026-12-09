@@ -722,3 +722,31 @@ rodapé.
 - **Testes no navegador (Chrome real):** `npm --prefix site run e2e` (use `BASE_URL=http://localhost:8788` para
   testar o site construído sob o `wrangler pages dev site/dist --port 8788`). Clicam em veículo de verdade, conferem
   cartão, tema claro/escuro, rolagem da lateral, animação e contraste/alvos de 44 px em 1920, 1280 e 390 px.
+
+## Mapa ao vivo: revisão de UX/UI (09/12/2026, branch `mapa-ao-vivo`)
+Auditoria de hierarquia e simplicidade feita com o gabinete; tudo em `/mapa/` (arquivos em `site/src/components/ilhas/`
+e `site/src/styles/mapa.css`).
+- **Exceção de layout (só do `/mapa/`):** a tela cheia do mapa não segue a barra de 64 px das outras páginas. Barra do
+  topo de **44 px** no computador (`← Painel` e "Painel de Transportes do Rio") e **sem barra fixa no celular** (390 px):
+  só o botão flutuante de voltar. "Gabinete do Vereador Pedro Duarte" fica discreto no **rodapé do painel flutuante**
+  (`.mv-rodape__marca`). O botão de tema saiu da barra e mora na régua do mapa.
+- **Revelação progressiva:** o estado inicial mostra só busca, Casa/Trabalho (lado a lado), uma linha de status do sinal
+  ("2.815 ônibus agora · 16:03", que abre para o detalhe e vira tom de atenção quando o feed oscila), o cartão
+  "Chegando perto de você", as linhas guardadas (★) e "Ver dados e baixar CSV". O painel abraça o conteúdo
+  (`height: auto`) e só rola quando precisa. IQT, ar-condicionado, intervalo, saídas e método só aparecem depois de tocar
+  numa linha; o texto longo (código do veículo e 1746, alertas, "Sobre este número") fica em `<details>`.
+- **Fluxo:** Ônibus → Linha → Início, com um botão **Voltar** (seta) em cada cartão; o "X" não é mais usado. No celular
+  o cartão do ônibus aparece como faixa sobre a gaveta (a gaveta se esconde) e a gaveta tem três alturas (alça: toque ou
+  arraste): baixa, meia (padrão) e alta.
+- **VLT sem 404:** `abrirLinha` não busca `/dados/vivo/linhas/<código>.json` para códigos que começam com `VLT`; abre o
+  cartão do VLT lido de `trilhos.json` (linhas, estações, trens com sinal agora e a nota de que o VLT não entra no IQT).
+- **Marcadores** (`mapa-estilo.js`): ônibus marinho `#0E2C4F` (claro) / azul-claro (escuro); BRT amarelo `#FFDA00` com texto
+  marinho e **fio marinho no claro**; VLT verde `#1B7A37`. Até o zoom 14,5: ponto + seta miúda. A partir de **14,5**: uma
+  peça só, **pílula com o número e a seta presa** (o raio da seta cresce com o tamanho do número). Pílula escondida por
+  colisão deixa o ponto colorido clicável; com uma linha escolhida nenhuma pílula some. Agrupamento (números) até o zoom
+  **13** (`ZOOM_AGRUPAR`); veículos soltos só depois disso. Contraste AA conferido em `tests/mapa-camadas.test.mjs`.
+- **Régua** (canto direito): GPS, Camadas, `+`, `−`, Tema; botões redondos de 40 px com mouse e 44 px no toque
+  (`pointer: coarse`); "Norte para cima" só com o mapa girado. A atribuição do mapa começa fechada e usa as cores do tema.
+- **Cartão da linha:** "N ônibus agora · M saídas previstas na faixa", IQT e ar em dois blocos curtos; intervalo e saídas
+  em "Detalhes da qualidade"; alertas de vão/frota numa linha cada (o método abre ao tocar); "Ver o cartão completo" e
+  "Compartilhar" ficam fixos na base do painel.

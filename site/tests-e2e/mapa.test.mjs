@@ -50,7 +50,7 @@ for (const modo of ['onibus', 'vlt']) {
 test('depois de trocar o tema (setStyle), os veículos continuam clicáveis', async () => {
   const { ctx, pagina } = await abrirMapa(navegador, { largura: 1280, altura: 800, tema: 'claro' });
   try {
-    await pagina.locator('[data-alternar-tema]').click();
+    await pagina.locator('[data-mapa-tema]').click();
     assert.equal(await pagina.evaluate(() => document.documentElement.dataset.theme), 'dark');
     await pagina.waitForFunction(() => document.querySelector('.mv__mapa').__mapa.getSource('v-cidade') && document.querySelector('.mv__mapa').__mapa.isStyleLoaded(), null, { timeout: 30_000 });
     await pagina.waitForFunction(() => document.querySelector('.mv__mapa').__mapa.querySourceFeatures('v-cidade').length > 20, null, { timeout: 30_000 });
@@ -199,7 +199,7 @@ test('a atualização de 30 s não reseta o scroll da barra lateral nem remonta 
   try {
     await pagina.goto(BASE + '/mapa/');
     await pagina.waitForFunction(() => document.querySelector('.mv__mapa')?.__mapa?.getSource?.('v-cidade'), null, { timeout: 60_000 });
-    await pagina.getByRole('button', { name: /perto de mim/i }).first().click();
+    await pagina.getByRole('button', { name: /minha localização/i }).first().click();
     await pagina.waitForSelector('.mv-pontos li', { timeout: 30_000 });
     const rolagem = () => pagina.evaluate(() => document.querySelector('.mv-painel__corpo').scrollTop);
     const rolavel = await pagina.evaluate(() => { const c = document.querySelector('.mv-painel__corpo'); return c.scrollHeight - c.clientHeight; });
@@ -218,7 +218,7 @@ test('a atualização de 30 s não reseta o scroll da barra lateral nem remonta 
     }
     assert.equal(await pagina.evaluate(() => document.querySelector('.mv-pontos')?.dataset.marca), 'x', 'a lista de pontos não foi remontada');
     // o texto do retrato mudou (os dados reativos atualizaram)...
-    assert.match(await pagina.locator('.mv-fonte').first().textContent(), /Retrato das/);
+    assert.match(await pagina.locator('.mv-status').first().textContent(), /ônibus agora/);
     // ...e a própria pessoa ainda consegue rolar até o topo
     await pagina.evaluate(() => { document.querySelector('.mv-painel__corpo').scrollTop = 0; });
     await pagina.waitForTimeout(200);
@@ -236,7 +236,7 @@ test('"Perto de mim" mostra os cartões dos pontos acima da dobra, com linhas em
   await redirecionarApi(pagina);
   try {
     await pagina.goto(BASE + '/mapa/');
-    await pagina.getByRole('button', { name: /perto de mim/i }).first().click();
+    await pagina.getByRole('button', { name: /minha localização/i }).first().click();
     const primeiro = pagina.locator('.mv-ponto-cartao').first();
     await primeiro.waitFor({ state: 'visible', timeout: 30_000 });
     const caixa = await primeiro.boundingBox();
@@ -255,7 +255,7 @@ test('Camadas é um controle flutuante do mapa (fora da barra lateral) e desliga
   const { ctx, pagina } = await abrirMapa(navegador, { largura: 1280, altura: 800 });
   try {
     assert.equal(await pagina.locator('.mv-painel button:has-text("Camadas")').count(), 0, 'não há "Camadas" dentro da barra lateral');
-    const botao = pagina.locator('.mv-controles button', { hasText: 'Camadas' });
+    const botao = pagina.locator('.mv-controles button[aria-controls="mv-camadas-lista"]');
     const caixa = await botao.boundingBox();
     assert.ok(caixa.x + caixa.width > 1280 - 40, 'fica no canto superior direito');
     await botao.click();
@@ -299,7 +299,9 @@ async function auditar(pagina, tema) {
       if (!visivel(el) || el.closest('.maplibregl-ctrl-logo, .maplibregl-ctrl-attrib-inner, noscript')) continue;
       if (el.closest('.mv-painel--recolhido .mv-painel__corpo')) continue;
       const r = el.getBoundingClientRect();
-      if (r.width < 43.5 || r.height < 43.5) falhas.push(`alvo pequeno ${Math.round(r.width)}x${Math.round(r.height)}: ${el.tagName} ${(el.getAttribute('aria-label') || el.textContent || el.className).trim().slice(0, 40)}`);
+      // toque (pointer: coarse): 44 px; mouse: 32 px (WCAG 2.5.8 pede 24). Régua do mapa: 40 px no mouse.
+      const minimo = matchMedia('(pointer: coarse)').matches ? 43.5 : 31.5;
+      if (r.width < minimo || r.height < minimo) falhas.push(`alvo pequeno ${Math.round(r.width)}x${Math.round(r.height)}: ${el.tagName} ${(el.getAttribute('aria-label') || el.textContent || el.className).trim().slice(0, 40)}`);
     }
     // contraste de texto
     const analisar = (css) => {
@@ -352,10 +354,10 @@ async function auditar(pagina, tema) {
 
 for (const tela of TELAS) {
   for (const tema of ['claro', 'escuro']) {
-    test(`layout ${tela.nome} px, ${tema}: sem rolagem lateral, alvos >= 44 px e contraste AA`, async () => {
+    test(`layout ${tela.nome} px, ${tema}: sem rolagem lateral, alvos de toque (44 px no celular) e contraste AA`, async () => {
       const { ctx, pagina } = await abrirMapa(navegador, { largura: tela.largura, altura: tela.altura, tema, toque: tela.toque });
       try {
-        await pagina.waitForSelector('.mv-resumo .mv-numero', { timeout: 30_000 });
+        await pagina.waitForSelector('.mv-status strong', { timeout: 30_000 });
         await pagina.waitForTimeout(800);
         const falhas = [];
         falhas.push(...(await auditar(pagina, tema)).map((f) => `[inicial] ${f}`));
@@ -365,7 +367,7 @@ for (const tela of TELAS) {
         await pagina.locator('.mv-veiculo').waitFor({ state: 'visible', timeout: 5000 });
         await pagina.waitForTimeout(300);
         falhas.push(...(await auditar(pagina, tema)).map((f) => `[veículo] ${f}`));
-        await pagina.locator('.mv-controles button', { hasText: 'Camadas' }).or(pagina.locator('.mv-controles button[aria-controls="mv-camadas-lista"]')).first().click();
+        await pagina.locator('.mv-controles button[aria-controls="mv-camadas-lista"]').click();
         await pagina.waitForTimeout(300);
         falhas.push(...(await auditar(pagina, tema)).map((f) => `[camadas] ${f}`));
         assert.deepEqual(falhas, [], falhas.join('\n'));
@@ -375,3 +377,54 @@ for (const tela of TELAS) {
     });
   }
 }
+
+// --- 7. revisão de UX (09/12/2026) ------------------------------------------------------------------------
+test('VLT: clicar no trem e abrir "Ver as linhas do VLT" não gera nenhum 404 e mostra o cartão do trilhos.json', async () => {
+  const { ctx, pagina } = await abrirMapa(navegador, { largura: 1280, altura: 800 });
+  const ruins = [];
+  pagina.on('response', (r) => r.status() >= 400 && ruins.push(`${r.status()} ${r.url()}`));
+  try {
+    const v = await irParaVeiculo(pagina, { zoom: 15.5, modo: 'vlt' });
+    await pagina.mouse.click(v.tela.x, v.tela.y);
+    await pagina.locator('.mv-veiculo').waitFor({ state: 'visible', timeout: 5000 });
+    await pagina.getByRole('button', { name: /ver as linhas do vlt/i }).click();
+    await pagina.locator('.mv-trilho').waitFor({ state: 'visible' });
+    assert.match(await pagina.locator('.mv-trilho').textContent(), /não entra na nota \(IQT\)/);
+    await pagina.waitForTimeout(2500); // dá tempo de o movimento suave pedir traçados
+    assert.deepEqual(ruins, [], ruins.join('\n'));
+  } finally {
+    await ctx.close();
+  }
+});
+
+for (const [largura, altura] of [[1280, 800], [1920, 1080]]) {
+  test(`estado inicial ${largura}x${altura}: o painel abraça o conteúdo, sem barra de rolagem nem texto cortado`, async () => {
+    const { ctx, pagina } = await abrirMapa(navegador, { largura, altura });
+    try {
+      const m = await pagina.evaluate(() => {
+        const c = document.querySelector('.mv-painel__corpo');
+        const p = document.querySelector('.mv-painel').getBoundingClientRect();
+        return { sobra: c.scrollHeight - c.clientHeight, altura: p.height, topo: document.querySelector('.mapa-topo').getBoundingClientRect().height };
+      });
+      assert.equal(m.sobra, 0, 'nada para rolar no estado inicial');
+      assert.ok(m.altura < altura * 0.7, `painel compacto (${Math.round(m.altura)} px)`);
+      assert.equal(Math.round(m.topo), 44, 'barra do topo de 44 px');
+    } finally {
+      await ctx.close();
+    }
+  });
+}
+
+test('"Norte para cima" só aparece com o mapa girado; a atribuição começa fechada', async () => {
+  const { ctx, pagina } = await abrirMapa(navegador, { largura: 1280, altura: 800 });
+  try {
+    assert.equal(await pagina.getByRole('button', { name: /apontar o mapa para o norte/i }).count(), 0);
+    assert.equal(await pagina.evaluate(() => document.querySelector('.maplibregl-ctrl-attrib').hasAttribute('open')), false, 'atribuição fechada');
+    await pagina.evaluate(() => document.querySelector('.mv__mapa').__mapa.setBearing(40));
+    await pagina.getByRole('button', { name: /apontar o mapa para o norte/i }).waitFor({ state: 'visible' });
+    await pagina.getByRole('button', { name: /apontar o mapa para o norte/i }).click();
+    await pagina.waitForFunction(() => document.querySelector('.mv__mapa').__mapa.getBearing() === 0);
+  } finally {
+    await ctx.close();
+  }
+});
