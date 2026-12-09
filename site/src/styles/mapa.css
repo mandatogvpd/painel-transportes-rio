@@ -101,13 +101,27 @@
   height: 100%;
   background: var(--mapa-fundo);
 }
-.mv .maplibregl-ctrl-group button {
+/* Atribuição: mesma superfície do painel (claro e escuro) e ícone "i" com alvo de 44 px. */
+.mv .maplibregl-ctrl-attrib {
+  background: color-mix(in srgb, var(--papel) 90%, transparent);
+  color: var(--tinta);
+}
+.mv .maplibregl-ctrl-attrib a {
+  color: var(--azul);
+}
+:root[data-theme="dark"] .mv .maplibregl-ctrl-attrib-button {
+  filter: invert(1);
+}
+.mv .maplibregl-ctrl-attrib.maplibregl-compact {
+  min-height: 44px;
+  border-radius: 22px;
+}
+.mv .maplibregl-ctrl-attrib-button {
   width: 44px;
   height: 44px;
-}
-.mv .maplibregl-ctrl-group {
-  border-radius: var(--raio-interno);
-  overflow: hidden;
+  background-size: 22px 22px;
+  background-position: center;
+  background-repeat: no-repeat;
 }
 .mv .maplibregl-popup-content {
   font-family: var(--fonte);
@@ -123,30 +137,37 @@
   z-index: 2;
   display: flex;
   flex-direction: column;
-  width: 380px;
+  width: 392px;
   max-height: calc(100% - 32px);
-  background: var(--papel);
+  /* Vidro: papel no claro e #1c2a3f no escuro (o token --papel), com leve translucidez e desfoque. */
+  background: color-mix(in srgb, var(--papel) 92%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(1.15);
+  backdrop-filter: blur(14px) saturate(1.15);
   color: var(--tinta);
   border: 1px solid var(--borda);
   border-radius: var(--raio-cartao);
   box-shadow: var(--sombra-flutuante);
   box-sizing: border-box;
+  overflow: hidden;
 }
 .mv-painel__alternar {
   display: none;
 }
 .mv-painel__corpo {
   overflow-y: auto;
-  padding: 16px;
+  overflow-anchor: none; /* o conteúdo muda a cada retrato: a rolagem não pode ser "ancorada" e pular */
+  overscroll-behavior: contain;
+  padding: 14px 14px 16px;
   display: flex;
   flex-direction: column;
   gap: 14px;
+  scrollbar-width: thin;
 }
 
 .mv-titulo {
   margin: 0;
   font-family: var(--fonte-titulo);
-  font-size: 1.5rem;
+  font-size: 1.3rem;
   text-transform: uppercase;
   letter-spacing: 0.01em;
   color: var(--titulo-secao);
@@ -183,7 +204,7 @@
 }
 .mv-numero strong {
   font-family: var(--fonte-titulo);
-  font-size: 2.2rem;
+  font-size: 1.9rem;
   line-height: 1;
   color: var(--marinho);
 }
@@ -342,12 +363,23 @@
 .mv-veiculo {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 10px 12px;
+  gap: 6px;
+  padding: 12px 14px;
   background: var(--realce);
   border: 1px solid var(--borda-forte);
-  border-radius: var(--raio-interno);
-  font-size: 0.9rem;
+  border-left: 4px solid var(--azul);
+  border-radius: 16px;
+  font-size: 0.92rem;
+}
+.mv-veiculo__topo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mv-veiculo__topo strong {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.25;
 }
 
 .mv-aviso {
@@ -420,8 +452,8 @@
 .mv-faixa {
   position: absolute;
   top: 16px;
-  left: 412px;
-  right: 72px;
+  left: 424px;
+  right: 170px;
   z-index: 3;
   display: flex;
   gap: 8px;
@@ -578,10 +610,6 @@
   text-align: left;
   cursor: pointer;
 }
-.mv-pontos button span {
-  font-size: 0.82rem;
-  color: var(--cinza);
-}
 .mv-ponto {
   display: flex;
   flex-direction: column;
@@ -658,20 +686,18 @@
   .mv-faixa {
     top: 12px;
     left: 12px;
-    right: 64px;
+    right: 68px;
   }
   .mapa-topo__gabinete {
     display: none;
   }
   .mv-painel {
     top: auto;
-    left: 0;
-    right: 0;
-    bottom: 0;
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
     width: auto;
-    max-height: 52%;
-    border-radius: var(--raio-cartao) var(--raio-cartao) 0 0;
-    border-bottom: 0;
+    max-height: 54%;
   }
   .mv-painel__alternar {
     display: flex;
@@ -694,9 +720,6 @@
   .mv-painel--recolhido .mv-painel__alternar {
     border-bottom: 0;
   }
-  .mv .maplibregl-ctrl-top-right {
-    top: 8px;
-  }
 }
 
 .mv-perto__lugar {
@@ -710,35 +733,47 @@
 
 /* --- camadas (ônibus, BRT, VLT, metrô, trem, barcas, pontos) --- */
 .mv-camadas {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  align-items: flex-end;
 }
-.mv-camadas__botao {
-  align-self: flex-start;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 16px;
-  border: 1px solid var(--borda-forte);
-  border-radius: var(--raio-pilula);
-  background: var(--papel);
-  color: var(--tinta);
-  font: inherit;
-  font-size: 0.9rem;
-  cursor: pointer;
+.mv-camadas__popover {
+  position: absolute;
+  top: 52px;
+  right: 0;
+  width: 300px;
+  padding: 12px;
+  background: color-mix(in srgb, var(--papel) 96%, transparent);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--borda);
+  border-radius: 20px;
+  box-shadow: var(--sombra-flutuante);
+  box-sizing: border-box;
 }
-.mv-camadas__botao[aria-expanded="true"] {
-  border-color: var(--marinho);
+.mv-camadas__titulo {
+  margin: 2px 4px 8px;
+  font-family: var(--fonte-titulo);
+  font-size: 0.95rem;
+  text-transform: uppercase;
+  color: var(--titulo-secao);
 }
 .mv-camadas__lista {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  grid-template-columns: 1fr;
   gap: 6px;
+}
+.mv-camada__ponto {
+  grid-area: s;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--papel);
+  justify-self: center;
 }
 .mv-camada {
   width: 100%;
@@ -897,4 +932,290 @@
 }
 .mv-alerta svg {
   flex: none;
+}
+
+/* ====================================================================================================
+   Polimento (mapa-ao-vivo): controles flutuantes, pílulas de linha, cartões de pontos, atalhos
+   ==================================================================================================== */
+
+/* Cores dos modais nos distintivos do painel: as mesmas de COR_DO_VEICULO (src/lib/mapa-camadas.js,
+   com o contraste AA conferido em tests/mapa-camadas.test.mjs). */
+.mapa-corpo {
+  --mv-onibus-fundo: #005a91;
+  --mv-onibus-texto: #ffffff;
+  --mv-brt-fundo: #b13c08;
+  --mv-brt-texto: #ffffff;
+  --mv-vlt-fundo: #1b7a37;
+  --mv-vlt-texto: #ffffff;
+}
+:root[data-theme="dark"] .mapa-corpo {
+  --mv-onibus-fundo: #8ec5ff;
+  --mv-onibus-texto: #08182b;
+  --mv-brt-fundo: #ffa66a;
+  --mv-brt-texto: #2a1002;
+  --mv-vlt-fundo: #6fdc8a;
+  --mv-vlt-texto: #05200d;
+}
+
+.mv-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: var(--mv-onibus-fundo);
+  color: var(--mv-onibus-texto);
+  font-family: var(--fonte);
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  box-sizing: border-box;
+}
+.mv-badge--brt {
+  background: var(--mv-brt-fundo);
+  color: var(--mv-brt-texto);
+}
+.mv-badge--vlt {
+  background: var(--mv-vlt-fundo);
+  color: var(--mv-vlt-texto);
+}
+.mv-badge--mais {
+  background: var(--realce);
+  color: var(--tinta);
+  border: 1px solid var(--borda-forte);
+}
+
+/* --- controles do canto superior direito --- */
+.mv-controles {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+.mv-controle {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--borda-forte);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--papel) 94%, transparent);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  color: var(--marinho);
+  box-shadow: var(--sombra-flutuante);
+  font: inherit;
+  cursor: pointer;
+}
+.mv-controle:hover:not(:disabled) {
+  background: var(--papel);
+  border-color: var(--azul);
+}
+.mv-controle:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+.mv-controle--rotulo {
+  display: inline-flex;
+  width: auto;
+  gap: 8px;
+  padding: 0 14px;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+.mv-controle[aria-expanded="true"] {
+  border-color: var(--marinho);
+  background: var(--papel);
+}
+.mv-controles__zoom {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  border-radius: 14px;
+  box-shadow: var(--sombra-flutuante);
+}
+.mv-controles__zoom .mv-controle {
+  box-shadow: none;
+}
+.mv-controles__zoom .mv-controle:first-child {
+  border-radius: 14px 14px 0 0;
+  border-bottom-color: transparent;
+}
+.mv-controles__zoom .mv-controle:last-child {
+  border-radius: 0 0 14px 14px;
+}
+
+/* --- cabeça do painel: busca e atalhos compactos --- */
+.mv-cabeca {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.mv-lugares {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.mv-lugares .mv-atalhos {
+  flex-wrap: nowrap;
+}
+.mv-lugares .mv-atalho {
+  flex: 0 1 auto;
+  padding: 0 12px;
+  white-space: nowrap;
+}
+.mv-lugares .mv-atalho--principal {
+  margin-left: auto;
+}
+.mv-atalho--vazio {
+  border-style: dashed;
+  color: var(--cinza);
+}
+.mv-atalho[aria-pressed="true"]:not(.mv-atalho--principal) {
+  background: var(--realce);
+  border-color: var(--azul);
+  font-weight: 600;
+}
+.mv-atalho--principal svg {
+  color: inherit;
+}
+
+/* --- cartões dos pontos próximos --- */
+.mv-pontos {
+  gap: 8px;
+}
+.mv-pontos .mv-ponto-cartao {
+  width: 100%;
+  min-height: 64px;
+  display: grid;
+  grid-template-columns: 40px 1fr 24px;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 10px 10px 12px;
+  border: 1px solid var(--borda-forte);
+  border-radius: 16px;
+  background: var(--papel);
+  color: var(--tinta);
+  text-align: left;
+  cursor: pointer;
+}
+.mv-ponto-cartao:hover {
+  background: var(--hover-linha);
+  border-color: var(--azul);
+}
+.mv-ponto-cartao__icone {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--realce);
+  color: var(--azul);
+}
+.mv-ponto-cartao__corpo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  min-width: 0;
+}
+.mv-pontos .mv-ponto-cartao__nome {
+  font-size: 0.98rem;
+  line-height: 1.25;
+  color: var(--tinta);
+}
+.mv-pontos .mv-ponto-cartao__dist {
+  font-size: 0.82rem;
+  color: var(--cinza);
+}
+.mv-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+}
+.mv-pontos .mv-ponto-cartao__seta {
+  display: grid;
+  place-items: center;
+  color: var(--azul);
+}
+
+/* --- popover de camadas: linhas mais enxutas --- */
+.mv-camadas__popover .mv-camada {
+  grid-template-columns: 28px 1fr auto;
+  min-height: 48px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mv-controle,
+  .mv-ponto-cartao,
+  .mv-atalho {
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+  }
+}
+
+/* --- celular --- */
+@media (max-width: 760px) {
+  .mv-controles {
+    top: 12px;
+    right: 12px;
+  }
+  .mv-controle--rotulo {
+    width: 44px;
+    padding: 0;
+  }
+  .mv-controle--rotulo .mv-controle__texto {
+    display: none;
+  }
+  .mv-controles__zoom {
+    display: none; /* no celular o zoom é com dois dedos */
+  }
+  .mv-camadas__popover {
+    width: min(300px, calc(100vw - 24px));
+  }
+  .mv-painel__corpo {
+    padding: 12px 12px 14px;
+  }
+  .mv-lugares .mv-atalho--principal {
+    margin-left: 0;
+  }
+}
+
+/* Tema: botão do alto com texto visível (ícone + "Escuro"/"Claro"). */
+.mapa-topo__tema {
+  flex: none;
+  min-width: 44px;
+  width: auto;
+  gap: 8px;
+  padding: 0 14px 0 12px;
+  display: inline-flex;
+  align-items: center;
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+.mapa-topo__tema-texto::before {
+  content: "Escuro";
+}
+:root[data-theme="dark"] .mapa-topo__tema-texto::before {
+  content: "Claro";
+}
+@media (max-width: 420px) {
+  .mapa-topo__tema-texto {
+    display: none;
+  }
+  .mapa-topo__tema {
+    width: 44px;
+    padding: 0;
+    justify-content: center;
+  }
 }

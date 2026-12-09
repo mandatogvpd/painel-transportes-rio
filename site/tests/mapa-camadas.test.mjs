@@ -74,3 +74,26 @@ test("nome que começa com o texto vem antes do que só contém", () => {
   ] });
   assert.equal(buscarNoMapa("santa", { bairros: b }).bairros[0].nome, "Santa Cruz");
 });
+
+// --- cores dos veículos: contraste do número da linha sobre a pílula (WCAG AA = 4,5:1) -----------
+import { COR_DO_VEICULO } from "../src/lib/mapa-camadas.js";
+const lum = (hex) => {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const razao = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+
+test("o número da linha tem contraste AA sobre a pílula de cada modal, nos dois temas", () => {
+  for (const tema of ["claro", "escuro"]) {
+    for (const [modo, c] of Object.entries(COR_DO_VEICULO[tema])) {
+      assert.ok(razao(c.fundo, c.texto) >= 4.5, `${tema}/${modo}: ${razao(c.fundo, c.texto).toFixed(2)}`);
+    }
+  }
+});
+
+test("ônibus, BRT e VLT têm cores distintas entre si em cada tema", () => {
+  for (const tema of ["claro", "escuro"]) {
+    const cores = Object.values(COR_DO_VEICULO[tema]).map((c) => c.fundo);
+    assert.equal(new Set(cores).size, cores.length);
+  }
+});

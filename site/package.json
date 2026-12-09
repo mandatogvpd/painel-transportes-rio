@@ -12,7 +12,8 @@
     "preview": "astro preview",
     "conferir": "astro check",
     "testar": "node --test \"tests/**/*.test.mjs\"",
-    "frames": "node scripts/extrair-frames-mapa.mjs"
+    "frames": "node scripts/extrair-frames-mapa.mjs",
+    "e2e": "node --test --test-concurrency=1 --test-timeout=240000 \"tests-e2e/*.test.mjs\""
   },
   "dependencies": {
     "@animate-ui/react": "2.4.6",
@@ -41,6 +42,7 @@
     "@types/node": "^22.20.5",
     "@types/react": "19.2.7",
     "@types/react-dom": "19.2.3",
+    "playwright-core": "^1.65.2",
     "typescript": "^6.0.3"
   }
 }

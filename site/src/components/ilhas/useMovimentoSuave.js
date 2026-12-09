@@ -1,43 +1,44 @@
 // Movimento suave dos ônibus entre duas leituras reais, pelo traçado da linha (zoom 13 ou mais,
 // só o que está na tela). Pausa com a aba escondida, pula direto com `prefers-reduced-motion` e se
 // desliga sozinho se o aparelho não aguenta. Regras e matemática: src/lib/mapa-movimento.js.
+//
+// Regras deste hook (bug "trava e volta"):
+//  - cada veículo anima com o PRÓPRIO intervalo real entre as duas leituras dele e desacelera ao
+//    chegar (nunca passa da posição lida: não extrapola);
+//  - um retrato repetido (mesma hora) ou sem avanço do veículo NÃO reinicia nada: quem já está
+//    andando segue andando e quem está parado continua quieto;
+//  - quando chega leitura nova de verdade, a próxima etapa sai de onde o ícone está agora (sem pulo);
+//  - o retrato já chega "estabilizado" (nunca volta no tempo nem no traçado): ver estabilizarRetrato.
 import { useEffect, useRef } from 'react';
-import { decodificarPolilinha, veiculosGeoJson } from '../../lib/mapa-vivo.js';
-import { prepararTracado } from '../../lib/mapa-pontos.js';
+import { veiculosGeoJson } from '../../lib/mapa-vivo.js';
 import { veiculosLigados } from '../../lib/mapa-camadas.js';
+import { guardarTracados, marcarPedida, temTracado, tracadoPreparado } from '../../lib/mapa-tracados.js';
 import {
   ZOOM_MINIMO,
   chaveDoVeiculo,
   criarControleDeFluidez,
   planejarMovimento,
   posicaoNoTrecho,
+  suavizar,
 } from '../../lib/mapa-movimento.js';
 
 const MAX_LINHAS_POR_VEZ = 40;
 const lerEm = (vivo) => {
   const lidas = new Map();
   if (!vivo?.v) return lidas;
-  for (const [i, sentido, lat, lon, , , ordem] of vivo.v) {
+  for (const [i, sentido, lat, lon, , , ordem, intervaloMs] of vivo.v) {
     const chave = chaveDoVeiculo(vivo.linhas[i], ordem);
-    if (chave) lidas.set(chave, { lat, lon, sentido, linha: vivo.linhas[i] });
+    if (chave) lidas.set(chave, { lat, lon, sentido, linha: vivo.linhas[i], intervaloMs });
   }
   return lidas;
 };
 
-export function useMovimentoSuave({ mapaRef, estado, vivo, mapaPronto, redesenhar, semMovimento }) {
-  const tracados = useRef(new Map()); // linha -> { 0: preparado, 1: preparado } | null (sem traçado)
-  const leituras = useRef({ antes: null, depois: null, inicio: 0, duracao: 30_000 });
-  const plano = useRef(new Map());
+export function useMovimentoSuave({ mapaRef, estado, vivo, mapaPronto, redesenhar, semMovimento, destacar }) {
+  const leituras = useRef({ antes: null, depois: null });
+  const plano = useRef(new Map()); // chave -> { t, trecho, inicio, duracaoMs }
   const quadro = useRef(0);
   const fluidez = useRef(criarControleDeFluidez());
   const ultimo = useRef(0);
-
-  const tracadoDe = (linha, sentido) => tracados.current.get(linha)?.[sentido] ?? null;
-
-  const replanejar = () => {
-    const { antes, depois } = leituras.current;
-    plano.current = antes && depois ? planejarMovimento(antes, depois, tracadoDe) : new Map();
-  };
 
   const parar = () => {
     cancelAnimationFrame(quadro.current);
@@ -57,7 +58,13 @@ export function useMovimentoSuave({ mapaRef, estado, vivo, mapaPronto, redesenha
     );
   };
 
-  const desenhar = (f) => {
+  const fim = () => {
+    let maior = 0;
+    for (const p of plano.current.values()) maior = Math.max(maior, p.inicio + p.duracaoMs);
+    return maior;
+  };
+
+  const desenhar = (agora) => {
     const map = mapaRef.current;
     const e = estado.current;
     const fonte = map.getSource(e.linha ? 'v-linha' : 'v-cidade');
@@ -72,26 +79,28 @@ export function useMovimentoSuave({ mapaRef, estado, vivo, mapaPronto, redesenha
       if (!dentro(feat.geometry.coordinates)) continue;
       const p = feat.properties;
       const andamento = plano.current.get(chaveDoVeiculo(p.linha, p.ordem));
-      features.push(andamento ? { ...feat, geometry: { type: 'Point', coordinates: posicaoNoTrecho(andamento.t, andamento.trecho, f) } } : feat);
+      if (andamento) {
+        const f = suavizar((agora - andamento.inicio) / andamento.duracaoMs);
+        features.push({ ...feat, geometry: { type: 'Point', coordinates: posicaoNoTrecho(andamento.t, andamento.trecho, f) } });
+      } else features.push(feat);
     }
     fonte.setData({ type: 'FeatureCollection', features });
+    destacar?.(features);
   };
 
-  const ciclo = (agora) => {
+  const ciclo = (relogio) => {
     quadro.current = 0;
     if (!ativo()) {
       redesenhar(); // volta ao desenho completo (cada ônibus na posição lida)
       return;
     }
-    const { inicio, duracao } = leituras.current;
-    const f = (Date.now() - inicio) / duracao;
-    if (agora - ultimo.current >= fluidez.current.intervaloMs) {
-      ultimo.current = agora;
+    if (relogio - ultimo.current >= fluidez.current.intervaloMs) {
+      ultimo.current = relogio;
       const t0 = performance.now();
-      desenhar(Math.min(f, 1));
+      desenhar(Date.now());
       if (fluidez.current.registrar(performance.now() - t0)) ultimo.current = 0;
     }
-    if (f >= 1) {
+    if (Date.now() >= fim()) {
       plano.current = new Map();
       redesenhar(); // chegou: todos exatamente na posição da leitura
       return;
@@ -103,21 +112,31 @@ export function useMovimentoSuave({ mapaRef, estado, vivo, mapaPronto, redesenha
     if (!quadro.current && ativo()) quadro.current = requestAnimationFrame(ciclo);
   };
 
+  const replanejar = () => {
+    const { antes, depois } = leituras.current;
+    if (!antes || !depois) return;
+    const agora = Date.now();
+    const novo = planejarMovimento(antes, depois, tracadoPreparado, { agora, atual: plano.current });
+    // Quem não tem leitura nova mantém o plano em andamento (retrato repetido não reinicia a animação).
+    for (const [chave, andamento] of plano.current) {
+      const l = depois.get(chave);
+      const a = antes.get(chave);
+      if (l && a && l.lat === a.lat && l.lon === a.lon && !novo.has(chave) && agora < andamento.inicio + andamento.duracaoMs) novo.set(chave, andamento);
+    }
+    plano.current = novo;
+  };
+
   // Leitura nova: guarda a anterior e planeja o movimento de uma até a outra.
   useEffect(() => {
     if (!vivo) return;
-    const depois = lerEm(vivo);
-    const anterior = leituras.current;
-    const passou = anterior.depois && anterior.generoEm ? Date.parse(vivo.gerado_em) - anterior.generoEm : 30_000;
-    leituras.current = {
-      antes: anterior.depois,
-      depois,
-      generoEm: Date.parse(vivo.gerado_em),
-      inicio: Date.now(),
-      duracao: Math.max(10_000, Math.min(45_000, passou || 30_000)),
-    };
+    leituras.current = { antes: leituras.current.depois, depois: lerEm(vivo) };
     replanejar();
     iniciar();
+    // O efeito do mapa (pai) roda depois deste e redesenha cada ônibus já na posição nova; refaz o
+    // quadro inicial da animação logo em seguida para não piscar no destino antes de deslizar.
+    queueMicrotask(() => {
+      if (ativo() && mapaRef.current?.getSource(estado.current.linha ? 'v-linha' : 'v-cidade')) desenhar(Date.now());
+    });
     return parar;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [vivo]);
@@ -140,22 +159,16 @@ export function useMovimentoSuave({ mapaRef, estado, vivo, mapaPronto, redesenha
       for (const [i, , lat, lon] of e.vivo.v) {
         if (lon < b.getWest() || lon > b.getEast() || lat < b.getSouth() || lat > b.getNorth()) continue;
         const codigo = e.vivo.linhas[i];
-        if (!tracados.current.has(codigo)) faltam.add(codigo);
+        if (!temTracado(codigo)) faltam.add(codigo);
         if (faltam.size >= MAX_LINHAS_POR_VEZ) break;
       }
       await Promise.all(
         [...faltam].map(async (codigo) => {
-          tracados.current.set(codigo, null); // marca para não pedir de novo
+          marcarPedida(codigo); // para não pedir de novo
           try {
             const r = await fetch(`/dados/vivo/linhas/${encodeURIComponent(codigo)}.json`);
             if (!r.ok) return;
-            const dados = await r.json();
-            const porSentido = {};
-            for (const s of dados.sentidos ?? []) {
-              const coords = decodificarPolilinha(s.tracado);
-              if (coords.length > 1) porSentido[s.id] = prepararTracado(coords);
-            }
-            tracados.current.set(codigo, porSentido);
+            guardarTracados(codigo, await r.json());
           } catch {
             /* sem traçado: o ícone só pula, como antes */
           }

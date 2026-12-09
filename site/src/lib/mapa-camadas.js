@@ -20,6 +20,24 @@ export const COR_DO_MODO = {
   escuro: { metro: "#a994f2", trem: "#f272a3", vlt: "#5ccb78", barcas: "#34c8c4" },
 };
 
+// Veículos ao vivo: cada modal tem cor própria, sempre acompanhada do número da linha (e da seta de
+// rumo), nunca só a cor. `fundo` pinta o ícone e a pílula; `texto` é a cor do número da linha sobre
+// ele (relação de contraste >= 4,5:1 nos dois temas, conferido em tests/mapa-camadas.test.mjs). No
+// escuro a pílula é clara com texto escuro e o halo é escuro: lê bem sobre o mapa escuro.
+export const COR_DO_VEICULO = {
+  claro: {
+    onibus: { fundo: "#005a91", texto: "#ffffff" },
+    brt: { fundo: "#b13c08", texto: "#ffffff" },
+    vlt: { fundo: "#1b7a37", texto: "#ffffff" },
+  },
+  escuro: {
+    onibus: { fundo: "#8ec5ff", texto: "#08182b" },
+    brt: { fundo: "#ffa66a", texto: "#2a1002" },
+    vlt: { fundo: "#6fdc8a", texto: "#05200d" },
+  },
+};
+export const NOMES_DO_VEICULO = { onibus: "Ônibus", brt: "BRT", vlt: "VLT" };
+
 export const camadasPadrao = () => Object.fromEntries(CAMADAS.map((c) => [c.id, true]));
 
 /** Modos de trilho (metro, trem, vlt, barcas) que estão ligados, na ordem do painel. */

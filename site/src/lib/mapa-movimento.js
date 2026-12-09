@@ -2,11 +2,19 @@
 // não em linha reta por cima dos quarteirões). Nunca extrapola: a posição mostrada vai da leitura
 // anterior até a nova e para nela; passado o tempo, o ônibus fica parado na posição lida até a
 // próxima leitura. Sem React nem MapLibre, para testar em Node.
-import { posicoesPossiveis } from "./mapa-pontos.js";
+import { distanciaReta, posicoesPossiveis } from "./mapa-pontos.js";
 
 export const SALTO_MAXIMO_M = 1200; // mais que isso entre duas leituras não é andar: é salto de GPS
 export const SALTO_MINIMO_M = 3; // abaixo disso o ônibus está parado
 export const ZOOM_MINIMO = 13;
+export const RUIDO_GPS_M = 15; // andou menos que isso entre duas leituras: é ruído de GPS, o ícone fica quieto
+export const RECUO_TOLERADO_M = 15; // recuo no traçado maior que isso é leitura fora de ordem, não é andar
+export const INTERVALO_PADRAO_MS = 30_000;
+export const INTERVALO_MIN_MS = 12_000;
+export const INTERVALO_MAX_MS = 60_000;
+
+/** Desaceleração suave ao chegar na posição lida (seno): começa ~1,6x a velocidade média, termina em 0. */
+export const suavizar = (f) => Math.sin((Math.max(0, Math.min(1, f)) * Math.PI) / 2);
 
 /** Ponto [lon, lat] a `along` metros do início do traçado preparado (`prepararTracado`). */
 export function pontoNoTracado(t, along) {
@@ -54,20 +62,89 @@ export function posicaoNoTrecho(t, trecho, f) {
 /** Chave estável de um veículo entre leituras: a linha e o código dele (vazio = não acompanha). */
 export const chaveDoVeiculo = (linha, ordem) => (ordem ? `${linha}|${ordem}` : null);
 
+const limitarIntervalo = (ms) => Math.max(INTERVALO_MIN_MS, Math.min(INTERVALO_MAX_MS, ms));
+
+/** Algum traçado possível diz que o veículo andou para trás (mais que RECUO_TOLERADO_M)? Só vale se TODAS dizem. */
+function recuouNoTracado(t, antes, depois) {
+  if (!t) return false;
+  const a = posicoesPossiveis(t, antes.lat, antes.lon);
+  const b = posicoesPossiveis(t, depois.lat, depois.lon);
+  if (!a.length || !b.length) return false;
+  for (const de of a) for (const ate of b) if (ate - de >= -RECUO_TOLERADO_M) return false;
+  return true;
+}
+
+/**
+ * Deixa o retrato "monotônico" por veículo: um carro nunca volta no tempo nem no traçado.
+ * `memoria`: Map chave -> última leitura aceita (alterado aqui). Para cada veículo com código:
+ *  - leitura com hora igual ou mais velha que a aceita (retrato repetido, pacote fora de ordem):
+ *    fica a posição aceita antes;
+ *  - andou menos que RUIDO_GPS_M: é ruído de GPS, fica a posição antiga (sem reanimar);
+ *  - recuou no traçado do mesmo sentido (e não é salto): fica a posição antiga;
+ *  - senão, aceita, e guarda o intervalo real entre as duas leituras (vira a duração da animação).
+ * Devolve um retrato novo (o original não muda); a 8ª coluna de cada veículo é o intervalo em ms.
+ */
+export function estabilizarRetrato(memoria, vivo, tracado = () => null) {
+  if (!vivo?.v) return vivo;
+  const geradoMs = Date.parse(vivo.gerado_em);
+  const vistos = new Set();
+  const v = vivo.v.map((linhaV) => {
+    const [i, sentido, lat, lon, rumo, idade, ordem] = linhaV;
+    const chave = chaveDoVeiculo(vivo.linhas[i], ordem);
+    if (!chave) return linhaV;
+    vistos.add(chave);
+    const ts = geradoMs - idade * 1000;
+    const velho = memoria.get(chave);
+    let aceito = { lat, lon, rumo, sentido, ts, intervaloMs: velho?.intervaloMs ?? INTERVALO_PADRAO_MS };
+    if (velho) {
+      const andou = distanciaReta(velho.lat, velho.lon, lat, lon);
+      if (ts <= velho.ts) {
+        aceito = velho; // repetido ou fora de ordem: nada muda
+      } else if (andou < RUIDO_GPS_M && sentido === velho.sentido) {
+        aceito = { ...velho, ts }; // ruído: mesma posição, hora mais nova
+      } else if (sentido === velho.sentido && andou <= SALTO_MAXIMO_M && recuouNoTracado(tracado(vivo.linhas[i], sentido), velho, { lat, lon })) {
+        aceito = velho;
+      } else {
+        aceito = { lat, lon, rumo, sentido, ts, intervaloMs: limitarIntervalo(ts - velho.ts) };
+      }
+    }
+    memoria.set(chave, aceito);
+    return [i, aceito.sentido, aceito.lat, aceito.lon, aceito.rumo, Math.max(0, (geradoMs - aceito.ts) / 1000), ordem, aceito.intervaloMs];
+  });
+  for (const chave of memoria.keys()) if (!vistos.has(chave)) memoria.delete(chave);
+  return { ...vivo, v };
+}
+
+/** Onde (metros no traçado) o veículo está agora no plano `p` ({trecho, inicio, duracaoMs}). */
+export function alongAgora(p, agoraMs) {
+  const f = (agoraMs - p.inicio) / p.duracaoMs;
+  return p.trecho.de + (p.trecho.ate - p.trecho.de) * suavizar(f);
+}
+
 /**
  * Plano de animação para a leitura nova. `antes`/`depois`: Map chave -> {lat, lon, sentido, linha}.
  * `tracado(linha, sentido)` devolve o traçado preparado ou null (ainda não baixado).
  * Devolve Map chave -> { t, trecho }.
  */
-export function planejarMovimento(antes, depois, tracado) {
+export function planejarMovimento(antes, depois, tracado, { agora = Date.now(), atual = null } = {}) {
   const plano = new Map();
   for (const [chave, novo] of depois) {
     const velho = antes.get(chave);
     if (!velho || novo.sentido !== velho.sentido || (novo.sentido !== 0 && novo.sentido !== 1)) continue;
+    // Mesma posição lida: nada a animar (e quem já está andando continua andando, ver `atual`).
+    if (velho.lat === novo.lat && velho.lon === novo.lon) continue;
     const t = tracado(novo.linha, novo.sentido);
     if (!t) continue;
     const trecho = trechoPercorrido(t, velho, novo);
-    if (trecho) plano.set(chave, { t, trecho });
+    if (!trecho) continue;
+    // Continuidade: se o ícone ainda está a caminho da leitura anterior, a nova etapa sai de onde ele
+    // está agora (e não pula para a leitura anterior). Nunca passa da posição nova.
+    const andando = atual?.get(chave);
+    if (andando && andando.t === t) {
+      const aqui = alongAgora(andando, agora);
+      if (aqui < trecho.ate) trecho.de = Math.max(0, aqui);
+    }
+    plano.set(chave, { t, trecho, inicio: agora, duracaoMs: limitarIntervalo(novo.intervaloMs ?? INTERVALO_PADRAO_MS) });
   }
   return plano;
 }

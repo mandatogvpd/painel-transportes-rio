@@ -1,0 +1,377 @@
+// Testes de navegador do /mapa/ (Chrome ou Edge do computador, via playwright-core).
+// Rodar:  npm run e2e   (com o site no ar: BASE_URL, padrão http://127.0.0.1:8788 = wrangler pages dev)
+// Não fazem parte do `npm run testar` (que só roda testes de Node): precisam de navegador e internet.
+import test, { after, before } from 'node:test';
+import assert from 'node:assert/strict';
+import { abrirMapa, abrirNavegador, BASE, controlarVivo, decodificarPolilinha, irParaVeiculo, redirecionarApi } from './ajudas.mjs';
+
+let navegador;
+before(async () => {
+  navegador = await abrirNavegador();
+});
+after(async () => {
+  await navegador?.close();
+});
+
+const cursor = (pagina) => pagina.evaluate(() => document.querySelector('.mv__mapa canvas').style.cursor);
+const anel = (pagina, tipo) =>
+  pagina.evaluate((t) => document.querySelector('.mv__mapa').__mapa.querySourceFeatures('v-dest').filter((f) => f.properties.tipo === t).length, tipo);
+
+// --- 1. clique e hover nos veículos ----------------------------------------------------------------
+for (const modo of ['onibus', 'vlt']) {
+  test(`clicar num ${modo} abre o cartão na hora, com cursor de mão e anel no hover (hitbox de 14 px)`, async () => {
+    const { ctx, pagina } = await abrirMapa(navegador, { largura: 1280, altura: 800 });
+    try {
+      const v = await irParaVeiculo(pagina, { zoom: 15.5, modo });
+      // 9 px ao lado do centro do ícone: só acerta por causa da folga de clique
+      const alvoX = v.tela.x + 9;
+      const alvoY = v.tela.y - 6;
+      await pagina.mouse.move(alvoX, alvoY);
+      await pagina.waitForTimeout(500);
+      assert.equal(await cursor(pagina), 'pointer', 'o cursor vira mão sobre o veículo');
+      assert.ok((await anel(pagina, 'hover')) >= 1, 'o veículo sob o mouse ganha um anel de destaque');
+      await pagina.mouse.click(alvoX, alvoY);
+      const cartao = pagina.locator('.mv-veiculo');
+      await cartao.waitFor({ state: 'visible', timeout: 3000 });
+      const caixa = await cartao.boundingBox();
+      const painel = await pagina.locator('.mv-painel').boundingBox();
+      assert.ok(caixa.y + caixa.height <= painel.y + painel.height, 'o cartão aparece sem precisar rolar o painel');
+      assert.match(await cartao.textContent(), /linha/i);
+      assert.ok((await anel(pagina, 'sel')) >= 1, 'o veículo selecionado fica marcado no mapa');
+      await pagina.mouse.move(640, 20); // sai do mapa (barra do topo): o cursor volta ao normal
+      await pagina.waitForTimeout(400);
+      assert.equal(await cursor(pagina), '', 'fora do veículo o cursor volta ao normal');
+    } finally {
+      await ctx.close();
+    }
+  });
+}
+
+test('depois de trocar o tema (setStyle), os veículos continuam clicáveis', async () => {
+  const { ctx, pagina } = await abrirMapa(navegador, { largura: 1280, altura: 800, tema: 'claro' });
+  try {
+    await pagina.locator('[data-alternar-tema]').click();
+    assert.equal(await pagina.evaluate(() => document.documentElement.dataset.theme), 'dark');
+    await pagina.waitForFunction(() => document.querySelector('.mv__mapa').__mapa.getSource('v-cidade') && document.querySelector('.mv__mapa').__mapa.isStyleLoaded(), null, { timeout: 30_000 });
+    await pagina.waitForFunction(() => document.querySelector('.mv__mapa').__mapa.querySourceFeatures('v-cidade').length > 20, null, { timeout: 30_000 });
+    const v = await irParaVeiculo(pagina, { zoom: 15.5 });
+    await pagina.mouse.click(v.tela.x + 4, v.tela.y + 4);
+    await pagina.locator('.mv-veiculo').waitFor({ state: 'visible', timeout: 3000 });
+  } finally {
+    await ctx.close();
+  }
+});
+
+test('no celular o toque num ônibus (folga maior) abre o cartão', async () => {
+  const { ctx, pagina } = await abrirMapa(navegador, { largura: 390, altura: 844, toque: true });
+  try {
+    const v = await irParaVeiculo(pagina, { zoom: 15.5, rodape: 500 });
+    await pagina.touchscreen.tap(v.tela.x + 10, v.tela.y - 7);
+    await pagina.locator('.mv-veiculo').waitFor({ state: 'visible', timeout: 3000 });
+  } finally {
+    await ctx.close();
+  }
+});
+
+// --- 2. movimento: retrato repetido ou fora de ordem não faz o veículo voltar --------------------------
+async function prepararVeiculoEmLinha(pagina, controle) {
+  const real = await controle.real();
+  const T0 = Date.parse(real.gerado_em);
+  // Uma linha com traçado em que haja um veículo com código.
+  for (const linhaV of real.v) {
+    const [i, sentido, , , , , ordem] = linhaV;
+    if (!ordem || (sentido !== 0 && sentido !== 1)) continue;
+    const r = await fetch(`${BASE}/dados/vivo/linhas/${encodeURIComponent(real.linhas[i])}.json`);
+    if (!r.ok) continue;
+    const dados = await r.json();
+    const s = dados.sentidos.find((x) => x.id === sentido);
+    if (!s) continue;
+    const t = decodificarPolilinha(s.tracado);
+    // dois pontos do traçado a ~250 m um do outro, no meio da linha
+    const meio = Math.floor(t.length / 2);
+    let j = meio;
+    const m = (a, b) => Math.hypot((b[0] - a[0]) * 102600, (b[1] - a[1]) * 110540);
+    while (j < t.length - 1 && m(t[meio], t[j]) < 250) j++;
+    if (j >= t.length - 1 || m(t[meio], t[j]) > 450) continue;
+    return { real, T0, i, sentido, ordem, linha: real.linhas[i], P1: t[meio], P2: t[j], rumo: linhaV[4] };
+  }
+  throw new Error('Sem veículo com traçado para o teste');
+}
+
+const retratoCom = (v, geradoMs, ponto, idadeS) => {
+  const base = { ...v.real, gerado_em: new Date(geradoMs).toISOString() };
+  base.v = v.real.v.filter((x) => x[6] !== v.ordem).concat([[v.i, v.sentido, ponto[1], ponto[0], v.rumo, idadeS, v.ordem]]);
+  return base;
+};
+
+const posicaoDe = (pagina, ordem) =>
+  pagina.evaluate((o) => {
+    const f = document.querySelector('.mv__mapa').__mapa.querySourceFeatures('v-cidade').find((x) => x.properties.ordem === o);
+    return f ? f.geometry.coordinates : null;
+  }, ordem);
+const metros = (a, b) => Math.hypot((b[0] - a[0]) * 102600, (b[1] - a[1]) * 110540);
+
+test('veículo com retrato repetido ou fora de ordem NÃO volta para trás (sem movimento, determinístico)', async () => {
+  const ctx = await navegador.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
+  const pagina = await ctx.newPage();
+  const controle = await controlarVivo(pagina);
+  try {
+    await pagina.goto(BASE + '/mapa/');
+    await pagina.waitForFunction(() => document.querySelector('.mv__mapa')?.__mapa?.getSource?.('v-cidade'), null, { timeout: 60_000 });
+    const v = await prepararVeiculoEmLinha(pagina, controle);
+    const G = v.T0 + 120_000;
+    // A: v em P1. B: 30 s depois, v em P2 (avançou). C: pacote velho (sinal anterior ao de B) com v de volta em P1. D: B de novo.
+    controle.definir(retratoCom(v, G, v.P1, 5));
+    await controle.buscar();
+    await pagina.evaluate(([c]) => document.querySelector('.mv__mapa').__mapa.jumpTo({ center: c, zoom: 15 }), [v.P1]);
+    await pagina.waitForTimeout(1500);
+    const emA = await posicaoDe(pagina, v.ordem);
+    assert.ok(emA && metros(emA, v.P1) < 15, 'A: o veículo aparece em P1');
+    controle.definir(retratoCom(v, G + 30_000, v.P2, 5));
+    await controle.buscar();
+    await pagina.waitForTimeout(1200);
+    const emB = await posicaoDe(pagina, v.ordem);
+    assert.ok(metros(emB, v.P2) < 15, 'B: avançou até P2');
+    controle.definir(retratoCom(v, G + 60_000, v.P1, 70)); // sinal de G-10: mais velho que o de B
+    await controle.buscar();
+    await pagina.waitForTimeout(1200);
+    const emC = await posicaoDe(pagina, v.ordem);
+    assert.ok(metros(emC, v.P2) < 15, `C (fora de ordem): continua em P2, não voltou (${Math.round(metros(emC, v.P1))} m de P1)`);
+    controle.definir(retratoCom(v, G + 90_000, v.P2, 65)); // o mesmo sinal de B (mesma hora)
+    await controle.buscar();
+    await pagina.waitForTimeout(1200);
+    const emD = await posicaoDe(pagina, v.ordem);
+    assert.ok(metros(emD, v.P2) < 15, 'D (hora repetida): continua em P2');
+    // e GPS tremendo (a menos de 15 m) não mexe no ícone
+    const tremido = [v.P2[0] + 6 / 102600, v.P2[1] + 6 / 110540];
+    controle.definir(retratoCom(v, G + 120_000, tremido, 5));
+    await controle.buscar();
+    await pagina.waitForTimeout(1200);
+    const emE = await posicaoDe(pagina, v.ordem);
+    assert.ok(metros(emE, v.P2) < 1, 'E (ruído de GPS): o ícone fica quieto');
+  } finally {
+    await ctx.close();
+  }
+});
+
+test('com movimento ligado o veículo só anda para a frente, desacelera e para na posição lida', async () => {
+  const ctx = await navegador.newContext({ viewport: { width: 1280, height: 800 } });
+  const pagina = await ctx.newPage();
+  const controle = await controlarVivo(pagina);
+  try {
+    await pagina.goto(BASE + '/mapa/');
+    await pagina.waitForFunction(() => document.querySelector('.mv__mapa')?.__mapa?.getSource?.('v-cidade'), null, { timeout: 60_000 });
+    const v = await prepararVeiculoEmLinha(pagina, controle);
+    const G = v.T0 + 120_000;
+    controle.definir(retratoCom(v, G, v.P1, 5));
+    await controle.buscar();
+    await pagina.evaluate(([c]) => document.querySelector('.mv__mapa').__mapa.jumpTo({ center: c, zoom: 16 }), [v.P1]);
+    await pagina.waitForTimeout(2500); // baixa o traçado das linhas na tela
+    controle.definir(retratoCom(v, G + 20_000, v.P2, 5));
+    await controle.buscar();
+    const total = metros(v.P1, v.P2);
+    const proj = (p) => ((p[0] - v.P1[0]) * 102600 * (v.P2[0] - v.P1[0]) * 102600 + (p[1] - v.P1[1]) * 110540 * (v.P2[1] - v.P1[1]) * 110540) / (total * total);
+    const amostras = [];
+    for (let k = 0; k < 40; k++) {
+      const p = await posicaoDe(pagina, v.ordem);
+      if (p) amostras.push(proj(p));
+      await pagina.waitForTimeout(500);
+    }
+    for (let k = 1; k < amostras.length; k++) assert.ok(amostras[k] >= amostras[k - 1] - 0.01, `voltou: ${amostras[k - 1].toFixed(3)} -> ${amostras[k].toFixed(3)}`);
+    assert.ok(Math.max(...amostras) <= 1.02, 'nunca passa da posição lida (não extrapola)');
+    assert.ok(amostras.some((a) => a > 0.2 && a < 0.9), 'passou por posições intermediárias (deslizou)');
+    assert.ok(amostras.at(-1) > 0.97, 'chegou à posição lida');
+    // retrato velho depois da chegada: não volta
+    controle.definir(retratoCom(v, G + 60_000, v.P1, 70));
+    await controle.buscar();
+    await pagina.waitForTimeout(1500);
+    assert.ok(proj(await posicaoDe(pagina, v.ordem)) > 0.97, 'retrato antigo não puxa o veículo de volta');
+  } finally {
+    await ctx.close();
+  }
+});
+
+// --- 3. a atualização em segundo plano não reseta a rolagem da barra lateral -----------------------------
+test('a atualização de 30 s não reseta o scroll da barra lateral nem remonta a lista de pontos', async () => {
+  const ctx = await navegador.newContext({ viewport: { width: 1280, height: 640 }, geolocation: { latitude: -22.9055, longitude: -43.1835 }, permissions: ['geolocation'] });
+  const pagina = await ctx.newPage();
+  const controle = await controlarVivo(pagina);
+  try {
+    await pagina.goto(BASE + '/mapa/');
+    await pagina.waitForFunction(() => document.querySelector('.mv__mapa')?.__mapa?.getSource?.('v-cidade'), null, { timeout: 60_000 });
+    await pagina.getByRole('button', { name: /perto de mim/i }).first().click();
+    await pagina.waitForSelector('.mv-pontos li', { timeout: 30_000 });
+    const rolagem = () => pagina.evaluate(() => document.querySelector('.mv-painel__corpo').scrollTop);
+    const rolavel = await pagina.evaluate(() => { const c = document.querySelector('.mv-painel__corpo'); return c.scrollHeight - c.clientHeight; });
+    assert.ok(rolavel > 120, `o painel precisa ter o que rolar (${rolavel})`);
+    await pagina.evaluate(() => {
+      document.querySelector('.mv-painel__corpo').scrollTop = 120;
+      document.querySelector('.mv-pontos').dataset.marca = 'x';
+    });
+    assert.equal(await rolagem(), 120);
+    const real = await controle.real();
+    for (let n = 1; n <= 3; n++) {
+      controle.definir({ ...real, gerado_em: new Date(Date.parse(real.gerado_em) + n * 60_000).toISOString(), total: real.total - n, v: real.v.filter((_, i) => i % (7 + n) !== 0) });
+      await controle.buscar();
+      await pagina.waitForTimeout(600);
+      assert.equal(await rolagem(), 120, `retrato ${n}: a rolagem ficou onde estava`);
+    }
+    assert.equal(await pagina.evaluate(() => document.querySelector('.mv-pontos')?.dataset.marca), 'x', 'a lista de pontos não foi remontada');
+    // o texto do retrato mudou (os dados reativos atualizaram)...
+    assert.match(await pagina.locator('.mv-fonte').first().textContent(), /Retrato das/);
+    // ...e a própria pessoa ainda consegue rolar até o topo
+    await pagina.evaluate(() => { document.querySelector('.mv-painel__corpo').scrollTop = 0; });
+    await pagina.waitForTimeout(200);
+    await controle.buscar();
+    assert.equal(await rolagem(), 0);
+  } finally {
+    await ctx.close();
+  }
+});
+
+// --- 4. cartões dos pontos próximos e atalhos ----------------------------------------------------------
+test('"Perto de mim" mostra os cartões dos pontos acima da dobra, com linhas em pílulas, e abre o letreiro', async () => {
+  const ctx = await navegador.newContext({ viewport: { width: 1280, height: 720 }, geolocation: { latitude: -22.9055, longitude: -43.1835 }, permissions: ['geolocation'] });
+  const pagina = await ctx.newPage();
+  await redirecionarApi(pagina);
+  try {
+    await pagina.goto(BASE + '/mapa/');
+    await pagina.getByRole('button', { name: /perto de mim/i }).first().click();
+    const primeiro = pagina.locator('.mv-ponto-cartao').first();
+    await primeiro.waitFor({ state: 'visible', timeout: 30_000 });
+    const caixa = await primeiro.boundingBox();
+    assert.ok(caixa.y + caixa.height < 720, 'o primeiro cartão está acima da dobra');
+    assert.ok(caixa.height >= 44);
+    assert.ok((await primeiro.locator('.mv-badge').count()) >= 1, 'o cartão mostra as linhas em pílulas');
+    await primeiro.click();
+    await pagina.locator('.mv-letreiro').waitFor({ state: 'visible', timeout: 30_000 });
+  } finally {
+    await ctx.close();
+  }
+});
+
+// --- 5. camadas: controle flutuante no canto do mapa ---------------------------------------------------
+test('Camadas é um controle flutuante do mapa (fora da barra lateral) e desligar o VLT tira os trens verdes', async () => {
+  const { ctx, pagina } = await abrirMapa(navegador, { largura: 1280, altura: 800 });
+  try {
+    assert.equal(await pagina.locator('.mv-painel button:has-text("Camadas")').count(), 0, 'não há "Camadas" dentro da barra lateral');
+    const botao = pagina.locator('.mv-controles button', { hasText: 'Camadas' });
+    const caixa = await botao.boundingBox();
+    assert.ok(caixa.x + caixa.width > 1280 - 40, 'fica no canto superior direito');
+    await botao.click();
+    const vlt = pagina.getByRole('switch', { name: /VLT/ });
+    await vlt.waitFor({ state: 'visible' });
+    assert.equal(await vlt.getAttribute('aria-checked'), 'true');
+    await vlt.click();
+    assert.equal(await vlt.getAttribute('aria-checked'), 'false');
+    await pagina.waitForTimeout(800);
+    const restantes = await pagina.evaluate(() => document.querySelector('.mv__mapa').__mapa.querySourceFeatures('v-cidade').filter((f) => f.properties.modo === 'vlt').length);
+    assert.equal(restantes, 0);
+    await pagina.keyboard.press('Escape');
+    assert.equal(await pagina.getByRole('switch', { name: /VLT/ }).count(), 0, 'Esc fecha o popover');
+  } finally {
+    await ctx.close();
+  }
+});
+
+// --- 6. layout: sem rolagem lateral, alvos de 44 px e contraste AA, nos dois temas ----------------------------
+const TELAS = [
+  { nome: '1920', largura: 1920, altura: 1080 },
+  { nome: '1280', largura: 1280, altura: 800 },
+  { nome: '390', largura: 390, altura: 844, toque: true },
+];
+
+async function auditar(pagina, tema) {
+  return pagina.evaluate((tema) => {
+    const falhas = [];
+    const visivel = (el) => {
+      const r = el.getBoundingClientRect();
+      const cs = getComputedStyle(el);
+      return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none' && +cs.opacity > 0;
+    };
+    // rolagem horizontal
+    if (document.documentElement.scrollWidth > innerWidth) falhas.push(`rolagem horizontal na página (${document.documentElement.scrollWidth} > ${innerWidth})`);
+    const corpo = document.querySelector('.mv-painel__corpo');
+    if (corpo && corpo.scrollWidth > corpo.clientWidth + 1) falhas.push(`rolagem horizontal no painel (${corpo.scrollWidth} > ${corpo.clientWidth})`);
+    // alvos de toque
+    for (const el of document.querySelectorAll('button, a[href], input, [role="switch"]')) {
+      // links de atribuição legal do mapa são texto corrido (exceção "inline" do WCAG 2.5.8); o botão "i" tem 44 px
+      if (!visivel(el) || el.closest('.maplibregl-ctrl-logo, .maplibregl-ctrl-attrib-inner, noscript')) continue;
+      if (el.closest('.mv-painel--recolhido .mv-painel__corpo')) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width < 43.5 || r.height < 43.5) falhas.push(`alvo pequeno ${Math.round(r.width)}x${Math.round(r.height)}: ${el.tagName} ${(el.getAttribute('aria-label') || el.textContent || el.className).trim().slice(0, 40)}`);
+    }
+    // contraste de texto
+    const analisar = (css) => {
+      // color-mix() volta do navegador como `color(srgb r g b / a)`
+      const s = css.match(/^color\(srgb ([\d.e-]+) ([\d.e-]+) ([\d.e-]+)(?: \/ ([\d.e-]+%?))?\)$/);
+      if (s) return [s[1] * 255, s[2] * 255, s[3] * 255, s[4] === undefined ? 1 : s[4].endsWith('%') ? parseFloat(s[4]) / 100 : parseFloat(s[4])];
+      const c = document.createElement('canvas').getContext('2d');
+      c.fillStyle = '#000';
+      c.fillStyle = css;
+      const h = c.fillStyle;
+      if (h.startsWith('#')) return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16), 1];
+      const m = h.match(/rgba?\(([^)]+)\)/);
+      const p = m[1].split(',').map((x) => parseFloat(x));
+      return [p[0], p[1], p[2], p[3] ?? 1];
+    };
+    const fundoMapa = tema === 'escuro' ? [13, 23, 36] : [236, 238, 240];
+    const sobre = (topo, base) => [0, 1, 2].map((k) => topo[k] * topo[3] + base[k] * (1 - topo[3]));
+    const fundoEfetivo = (el) => {
+      const cadeia = [];
+      for (let e = el; e; e = e.parentElement) cadeia.push(e);
+      let fundo = fundoMapa;
+      for (const e of cadeia.reverse()) {
+        const bg = getComputedStyle(e).backgroundColor;
+        if (bg && bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent') fundo = sobre(analisar(bg), fundo);
+      }
+      return fundo;
+    };
+    const lum = ([r, g, b]) => { const [x, y, z] = [r, g, b].map((c) => { const s = c / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; }); return 0.2126 * x + 0.7152 * y + 0.0722 * z; };
+    const razao = (a, b) => { const [mx, mn] = [lum(a), lum(b)].sort((x, y) => y - x); return (mx + 0.05) / (mn + 0.05); };
+    const vistos = new Set();
+    for (const el of document.querySelectorAll('.mv-painel *, .mv-controles *, .mapa-topo *, .mv-faixa *')) {
+      if (el.closest('svg, .visualmente-oculto')) continue;
+      const texto = [...el.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim()).map((n) => n.textContent.trim()).join(' ');
+      if (!texto || !visivel(el)) continue;
+      const cs = getComputedStyle(el);
+      const fundo = fundoEfetivo(el);
+      const cor = sobre(analisar(cs.color), fundo);
+      const tam = parseFloat(cs.fontSize);
+      const grande = tam >= 24 || (tam >= 18.66 && +cs.fontWeight >= 700);
+      const r = razao(cor, fundo);
+      const chave = `${el.className}|${texto.slice(0, 20)}`;
+      if (r < (grande ? 3 : 4.5) && !vistos.has(chave)) {
+        vistos.add(chave);
+        falhas.push(`contraste ${r.toFixed(2)}:1 (<${grande ? 3 : 4.5}) em "${texto.slice(0, 40)}" (${el.tagName}.${String(el.className).slice(0, 30)})`);
+      }
+    }
+    return falhas;
+  }, tema);
+}
+
+for (const tela of TELAS) {
+  for (const tema of ['claro', 'escuro']) {
+    test(`layout ${tela.nome} px, ${tema}: sem rolagem lateral, alvos >= 44 px e contraste AA`, async () => {
+      const { ctx, pagina } = await abrirMapa(navegador, { largura: tela.largura, altura: tela.altura, tema, toque: tela.toque });
+      try {
+        await pagina.waitForSelector('.mv-resumo .mv-numero', { timeout: 30_000 });
+        await pagina.waitForTimeout(800);
+        const falhas = [];
+        falhas.push(...(await auditar(pagina, tema)).map((f) => `[inicial] ${f}`));
+        // com um veículo selecionado (cartão + anel) e a lista "perto de mim"
+        const v = await irParaVeiculo(pagina, { zoom: 15.5, rodape: tela.toque ? 500 : 0 });
+        await pagina.mouse.click(v.tela.x + 3, v.tela.y + 2);
+        await pagina.locator('.mv-veiculo').waitFor({ state: 'visible', timeout: 5000 });
+        await pagina.waitForTimeout(300);
+        falhas.push(...(await auditar(pagina, tema)).map((f) => `[veículo] ${f}`));
+        await pagina.locator('.mv-controles button', { hasText: 'Camadas' }).or(pagina.locator('.mv-controles button[aria-controls="mv-camadas-lista"]')).first().click();
+        await pagina.waitForTimeout(300);
+        falhas.push(...(await auditar(pagina, tema)).map((f) => `[camadas] ${f}`));
+        assert.deepEqual(falhas, [], falhas.join('\n'));
+      } finally {
+        await ctx.close();
+      }
+    });
+  }
+}

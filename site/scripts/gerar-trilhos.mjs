@@ -5,6 +5,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { removerSobreposicao, simplificarGeometria } from "../src/lib/simplificar-linha.js";
 
 const BASE =
   "https://pgeo3.rio.rj.gov.br/arcgis/rest/services/Transporte_Trafego/Transporte_publico/MapServer";
@@ -32,7 +33,8 @@ async function camada(n) {
     outSR: "4326",
     f: "geojson",
     geometryPrecision: "5",
-    maxAllowableOffset: "0.00004", // ~4 m: o traçado fica igual para o olho e o arquivo encolhe
+    // Sem `maxAllowableOffset`: a generalização do servidor vira laços do VLT em retas de >1 km (bug da Av.
+    // Presidente Vargas). A simplificação é feita aqui, trecho a trecho (simplificar-linha.js).
   }).toString();
   const r = await fetch(url, { signal: AbortSignal.timeout(60_000) });
   if (!r.ok) throw new Error(`camada ${n}: HTTP ${r.status}`);
@@ -52,9 +54,14 @@ try {
   for (const def of LINHAS) {
     for (const f of await camada(def.camada)) {
       if (!f.geometry || (def.ativa && !def.ativa(f.properties ?? {}))) continue;
-      linhas.push({ type: "Feature", geometry: arredondar(f.geometry), properties: { modo: def.modo, nome: def.nome(f.properties ?? {}) } });
+      linhas.push({ type: "Feature", geometry: arredondar(simplificarGeometria(f.geometry, 3)), properties: { modo: def.modo, nome: def.nome(f.properties ?? {}) } });
     }
   }
+  // Mesmo modal, mesmo trilho: tira o desenho em dobro (Metrô 1 e 2, ramais do trem, VLT).
+  const porModo = new Map();
+  for (const f of linhas) porModo.set(f.properties.modo, [...(porModo.get(f.properties.modo) ?? []), f]);
+  linhas.length = 0;
+  for (const grupo of porModo.values()) linhas.push(...removerSobreposicao(grupo));
   for (const def of ESTACOES) {
     for (const f of await camada(def.camada)) {
       const p = f.properties ?? {};

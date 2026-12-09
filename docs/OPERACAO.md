@@ -709,3 +709,16 @@ rodapé.
 - **Modo escuro das tabelas:** o realce deslizante (`.realce`) usava `mix-blend-mode: multiply`, que some sobre
   fundo escuro; no escuro agora usa modo normal com véu azul-claro (`global.css`). Conferido: todas as
   transições e animações das tabelas têm o mesmo valor calculado nos dois temas.
+
+## Mapa ao vivo: toque, movimento e testes no navegador (dez/2026)
+- **Toque e passar o mouse:** `site/src/lib/mapa-toque.js` procura o que está sob o dedo numa caixa de 12 a 16 px
+  (`queryRenderedFeatures`) e escolhe por prioridade: veículo, agrupamento, ponto/estação, mapa. O cursor vira
+  mãozinha e o alvo ganha destaque discreto. Vale também depois de trocar o tema (`setStyle`).
+- **Movimento dos veículos:** leitura com a mesma hora ou ruído de GPS abaixo de ~15 m não reinicia nada; o ícone
+  nunca volta no traçado nem avança além da posição lida; duração = intervalo real entre as leituras (12 a 60 s),
+  com desaceleração no fim. Regras em `site/src/lib/mapa-movimento.js`.
+- **Trilhos:** `site/scripts/gerar-trilhos.mjs` pega a geometria bruta, simplifica (3 m) e remove sobreposição entre
+  linhas do mesmo modal (`site/src/lib/simplificar-linha.js`). Isso tirou o zigue-zague roxo da Av. Presidente Vargas.
+- **Testes no navegador (Chrome real):** `npm --prefix site run e2e` (use `BASE_URL=http://localhost:8788` para
+  testar o site construído sob o `wrangler pages dev site/dist --port 8788`). Clicam em veículo de verdade, conferem
+  cartão, tema claro/escuro, rolagem da lateral, animação e contraste/alvos de 44 px em 1920, 1280 e 390 px.

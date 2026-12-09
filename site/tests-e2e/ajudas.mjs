@@ -1,0 +1,142 @@
+// Ajudas dos testes de navegador do /mapa/ (Chrome ou Edge do computador, via playwright-core).
+// Uso: BASE_URL=http://127.0.0.1:8788 node --test tests-e2e/*.test.mjs   (padrão: 8788, o wrangler)
+// Com BASE_URL do `astro dev`, /api/* é redirecionado para API_URL (padrão: 8788).
+import { existsSync } from 'node:fs';
+import { chromium } from 'playwright-core';
+
+export const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:8788';
+const API = process.env.API_URL ?? 'http://127.0.0.1:8788';
+
+const CAMINHOS = [
+  process.env.CHROME_PATH,
+  'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+  '/usr/bin/google-chrome',
+  '/usr/bin/chromium',
+].filter(Boolean);
+
+export async function abrirNavegador() {
+  const executablePath = CAMINHOS.find((c) => existsSync(c));
+  if (!executablePath) throw new Error('Nenhum Chrome/Edge encontrado (defina CHROME_PATH).');
+  return chromium.launch({ executablePath, headless: true, args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+}
+
+/** Com o `astro dev` (sem funções), manda /api/* para o wrangler (API_URL). No wrangler não faz nada. */
+export async function redirecionarApi(pagina) {
+  if (BASE === API) return;
+  await pagina.route('**/api/**', async (rota) => {
+    const url = new URL(rota.request().url());
+    const r = await fetch(API + url.pathname + url.search);
+    await rota.fulfill({ status: r.status, headers: { 'content-type': r.headers.get('content-type') ?? 'application/json' }, body: Buffer.from(await r.arrayBuffer()) });
+  });
+}
+
+/** Abre /mapa/ e espera o mapa e os ônibus. `tema`: 'claro' | 'escuro'. */
+export async function abrirMapa(navegador, { largura = 1280, altura = 800, tema = 'claro', caminho = '/mapa/', toque = false } = {}) {
+  const ctx = await navegador.newContext({
+    viewport: { width: largura, height: altura },
+    colorScheme: tema === 'escuro' ? 'dark' : 'light',
+    hasTouch: toque,
+    isMobile: toque,
+    deviceScaleFactor: 1,
+  });
+  await ctx.addInitScript((t) => localStorage.setItem('painel-tema', t), tema === 'escuro' ? 'dark' : 'light');
+  const pagina = await ctx.newPage();
+  await redirecionarApi(pagina);
+  pagina.on('pageerror', (e) => console.log('[pageerror]', e.message));
+  await pagina.goto(BASE + caminho, { waitUntil: 'domcontentloaded' });
+  await pagina.waitForFunction(() => document.querySelector('.mv__mapa')?.__mapa?.getSource?.('v-cidade'), null, { timeout: 60_000 });
+  await pagina.waitForFunction(() => document.querySelector('.mv__mapa').__mapa.querySourceFeatures('v-cidade').length > 20, null, { timeout: 60_000 });
+  return { ctx, pagina };
+}
+
+/**
+ * Leva o mapa para perto de um veículo desenhado (Centro do Rio) e devolve onde ele está na TELA
+ * (coordenadas da página) e as propriedades dele. `modo`: 'onibus' | 'brt' | 'vlt' | null (qualquer).
+ */
+export async function irParaVeiculo(pagina, { zoom = 15, modo = null, centro = [-43.1835, -22.9055], rodape = 0 } = {}) {
+  const info = await pagina.evaluate(
+    async ({ zoom, modo, centro, rodape }) => {
+      const m = document.querySelector('.mv__mapa').__mapa;
+      const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
+      m.jumpTo({ center: centro, zoom: 13.5 });
+      await new Promise((r) => m.once('idle', r));
+      let achados = [];
+      for (let i = 0; i < 40 && !achados.length; i++) {
+        await esperar(250);
+        achados = m.querySourceFeatures('v-cidade').filter((f) => !f.properties.point_count && f.properties.ordem && (!modo || f.properties.modo === modo));
+      }
+      if (!achados.length) return null;
+      const dist = (f) => Math.hypot(f.geometry.coordinates[0] - centro[0], f.geometry.coordinates[1] - centro[1]);
+      achados.sort((a, b) => dist(a) - dist(b));
+      const alvo = achados[0];
+      m.jumpTo({ center: alvo.geometry.coordinates, zoom, padding: { bottom: rodape, top: 0, left: 0, right: 0 } });
+      await new Promise((r) => m.once('idle', r));
+      await esperar(1200);
+      const p = m.project(alvo.geometry.coordinates);
+      return { propriedades: alvo.properties, x: p.x, y: p.y };
+    },
+    { zoom, modo, centro, rodape },
+  );
+  if (!info) throw new Error('Nenhum veículo desenhado no Centro');
+  const caixa = await pagina.locator('.mv__mapa').boundingBox();
+  return { ...info, tela: { x: info.x + caixa.x, y: info.y + caixa.y } };
+}
+
+/**
+ * Assume o /api/vivo da página: `definir(objeto)` passa a servir esse retrato; `definir(null)` volta
+ * ao real. `buscar()` força uma consulta agora (o mapa consulta de 30 em 30 s sozinho).
+ */
+export async function controlarVivo(pagina) {
+  let fixo = null;
+  await pagina.route('**/api/vivo', async (rota) => {
+    if (fixo) return rota.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(fixo) });
+    const r = await fetch(`${API}/api/vivo`);
+    return rota.fulfill({ status: 200, contentType: 'application/json', body: await r.text() });
+  });
+  return {
+    definir: (obj) => {
+      fixo = obj;
+    },
+    real: async () => (await fetch(`${API}/api/vivo`)).json(),
+    buscar: async () => {
+      await pagina.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+      await pagina.waitForTimeout(700);
+    },
+  };
+}
+
+/** Decodifica o "encoded polyline" (precisão 5) dos arquivos de linha, como o site faz. */
+export function decodificarPolilinha(texto) {
+  const pontos = [];
+  let i = 0;
+  let lat = 0;
+  let lon = 0;
+  const ler = () => {
+    let r = 0;
+    let d = 0;
+    let b;
+    do {
+      b = texto.charCodeAt(i++) - 63;
+      r |= (b & 0x1f) << d;
+      d += 5;
+    } while (b >= 0x20);
+    return r & 1 ? ~(r >> 1) : r >> 1;
+  };
+  while (i < texto.length) {
+    lat += ler();
+    lon += ler();
+    pontos.push([lon / 1e5, lat / 1e5]);
+  }
+  return pontos;
+}
+
+/** Contraste WCAG entre duas cores [r,g,b] (0-255). */
+export const razaoDeContraste = (a, b) => {
+  const lum = ([r, g, bl]) => {
+    const [x, y, z] = [r, g, bl].map((c) => { const s = c / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; });
+    return 0.2126 * x + 0.7152 * y + 0.0722 * z;
+  };
+  const [maior, menor] = [lum(a), lum(b)].sort((x, y) => y - x);
+  return (maior + 0.05) / (menor + 0.05);
+};

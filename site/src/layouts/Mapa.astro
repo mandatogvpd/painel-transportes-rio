@@ -68,7 +68,8 @@ const imagemDoLink = new URL("/painel.png", Astro.site);
       <button type="button" class="mapa-topo__tema" data-alternar-tema aria-pressed="false">
         <HugeiconsIcon icon={Moon02Icon} size={18} strokeWidth={1.8} aria-hidden="true" className="mapa-topo__lua" />
         <HugeiconsIcon icon={Sun03Icon} size={18} strokeWidth={1.8} aria-hidden="true" className="mapa-topo__sol" />
-        <span class="visualmente-oculto">Modo escuro</span>
+        <span class="mapa-topo__tema-texto" aria-hidden="true"></span>
+        <span class="visualmente-oculto">Alternar entre modo claro e modo escuro</span>
       </button>
     </header>
     <main class="mapa-main" id="conteudo">
