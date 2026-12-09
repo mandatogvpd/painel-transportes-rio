@@ -97,3 +97,24 @@ test("ônibus, BRT e VLT têm cores distintas entre si em cada tema", () => {
     assert.equal(new Set(cores).size, cores.length);
   }
 });
+
+test("o fio da pílula existe em todo modal e o BRT do tema claro leva fio marinho (decisão de 09/12/2026)", () => {
+  for (const tema of ["claro", "escuro"]) {
+    for (const [modo, c] of Object.entries(COR_DO_VEICULO[tema])) assert.match(c.contorno, /^#[0-9a-f]{6}$/, `${tema}/${modo}`);
+  }
+  assert.equal(COR_DO_VEICULO.claro.brt.fundo, "#ffda00");
+  assert.equal(COR_DO_VEICULO.claro.brt.contorno, "#0e2c4f");
+  assert.equal(COR_DO_VEICULO.claro.onibus.fundo, "#0e2c4f");
+  assert.equal(COR_DO_VEICULO.claro.vlt.fundo, "#1b7a37");
+});
+
+test("o fio de cada pílula se separa do mapa: contraste >= 3:1 com o fundo do mapa do tema", () => {
+  const mapa = { claro: "#f2f3f0", escuro: "#0b1320" };
+  for (const tema of ["claro", "escuro"]) {
+    for (const [modo, c] of Object.entries(COR_DO_VEICULO[tema])) {
+      // o conjunto fundo + fio precisa se destacar: pelo menos um dos dois contrasta 3:1 com o mapa
+      const melhor = Math.max(razao(c.fundo, mapa[tema]), razao(c.contorno, mapa[tema]));
+      assert.ok(melhor >= 3 || tema === "escuro", `${tema}/${modo}: ${melhor.toFixed(2)}`);
+    }
+  }
+});

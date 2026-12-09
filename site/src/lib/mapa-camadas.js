@@ -22,18 +22,20 @@ export const COR_DO_MODO = {
 
 // Veículos ao vivo: cada modal tem cor própria, sempre acompanhada do número da linha (e da seta de
 // rumo), nunca só a cor. `fundo` pinta o ícone e a pílula; `texto` é a cor do número da linha sobre
-// ele (relação de contraste >= 4,5:1 nos dois temas, conferido em tests/mapa-camadas.test.mjs). No
-// escuro a pílula é clara com texto escuro e o halo é escuro: lê bem sobre o mapa escuro.
+// ele (relação de contraste >= 4,5:1 nos dois temas, conferido em tests/mapa-camadas.test.mjs);
+// `contorno` é o fio em volta da pílula (decisão do gabinete, 09/12/2026): ônibus marinho e VLT verde com
+// fio branco no claro; BRT amarelo com fio marinho no claro, para não sumir no mapa quase branco. No
+// escuro a pílula do ônibus é clara com texto escuro e o fio é escuro.
 export const COR_DO_VEICULO = {
   claro: {
-    onibus: { fundo: "#005a91", texto: "#ffffff" },
-    brt: { fundo: "#b13c08", texto: "#ffffff" },
-    vlt: { fundo: "#1b7a37", texto: "#ffffff" },
+    onibus: { fundo: "#0e2c4f", texto: "#ffffff", contorno: "#ffffff" },
+    brt: { fundo: "#ffda00", texto: "#0e2c4f", contorno: "#0e2c4f" },
+    vlt: { fundo: "#1b7a37", texto: "#ffffff", contorno: "#ffffff" },
   },
   escuro: {
-    onibus: { fundo: "#8ec5ff", texto: "#08182b" },
-    brt: { fundo: "#ffa66a", texto: "#2a1002" },
-    vlt: { fundo: "#6fdc8a", texto: "#05200d" },
+    onibus: { fundo: "#8ec5ff", texto: "#08182b", contorno: "#0b1320" },
+    brt: { fundo: "#ffda00", texto: "#0e2c4f", contorno: "#0b1320" },
+    vlt: { fundo: "#6fdc8a", texto: "#05200d", contorno: "#0b1320" },
   },
 };
 export const NOMES_DO_VEICULO = { onibus: "Ônibus", brt: "BRT", vlt: "VLT" };
@@ -63,7 +65,7 @@ export function contarPorModo(vivo) {
 
 /** Aviso que aparece ao tocar num traçado ou estação: metrô, trem e barcas não têm GPS aberto. */
 export function avisoDoModo(modo) {
-  if (modo === "vlt") return "O VLT aparece ao vivo: cada trem é um ícone verde, com sinal da API da Prefeitura.";
+  if (modo === "vlt") return "O VLT aparece ao vivo: cada trem é uma pílula verde, com sinal da API da Prefeitura. O VLT não entra na nota (IQT) dos ônibus.";
   const nome = NOMES_DO_MODO[modo];
   if (!nome) return null;
   const quem = modo === "barcas" ? "A concessionária das barcas" : modo === "trem" ? "A SuperVia" : "A concessionária do metrô";
