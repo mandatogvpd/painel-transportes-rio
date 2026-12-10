@@ -1,0 +1,244 @@
+/* Menu do mapa (rodada 10/12/2026): destaque "Meus gastos", bloco institucional separado, telas Bairros e BRT e páginas
+   (Sobre, Privacidade, Termos) abertas na própria janela. Usa as variáveis do mapa nos dois temas. */
+
+/* "Meus gastos": cartão de destaque em azul-marinho #0E2C4F, ícone amarelo #FFDA00 e texto branco (contraste >= 11:1) */
+.mv-menu__destaque {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 14px 10px 12px;
+  border: 1px solid #1d4a7a;
+  border-radius: 18px;
+  background: #0e2c4f;
+  color: #ffffff;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 6px 18px -10px rgb(14 44 79 / 70%);
+  transition: background-color 0.15s, border-color 0.15s;
+}
+.mv-menu__destaque:hover {
+  background: #123a66;
+  border-color: #ffda00;
+}
+.mv-menu__destaque:focus-visible {
+  outline: 3px solid #ffda00;
+  outline-offset: 2px;
+}
+.mv-menu__destaque .mv-menu__texto strong {
+  color: #ffffff;
+  font-size: 1rem;
+}
+.mv-menu__destaque .mv-menu__texto small {
+  color: #d3e2f2;
+}
+.mv-menu__destaque-icone {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background: rgb(255 218 0 / 14%);
+  color: #ffda00;
+}
+.mv-menu__destaque > svg:last-child {
+  color: #ffda00;
+}
+
+/* bloco institucional: separado do resto, com espaço e linha divisória */
+.mv-menu__institucional {
+  margin-top: 10px;
+  position: relative;
+  background: transparent;
+  border-style: dashed;
+}
+.mv-menu__institucional::before {
+  content: "";
+  position: absolute;
+  top: -11px;
+  left: 14px;
+  right: 14px;
+  height: 0;
+}
+.mv-menu__institucional .mv-menu__item {
+  min-height: 48px;
+}
+.mv-menu__institucional .mv-menu__texto small {
+  font-size: 0.78rem;
+}
+
+/* telas dentro da janela (Bairros, BRT, páginas) */
+.mv-tela,
+.mv-pagina {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.mv-tela__texto {
+  margin: 0;
+  color: var(--cinza);
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+.mv-tela__subtitulo {
+  margin: 4px 0 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ambar);
+}
+.mv-tela__grupo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.mv-tela__filtro {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  min-height: 44px;
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--raio-pilula, 18px);
+  background: var(--papel);
+  color: var(--ambar-icone);
+}
+.mv-tela__filtro input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--tinta);
+  font: inherit;
+  outline: none;
+}
+.mv-tela__filtro:focus-within {
+  border-color: var(--azul);
+}
+.mv-lista-tela {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--borda);
+  border-radius: 18px;
+  overflow: hidden;
+  background: var(--papel);
+}
+.mv-lista-tela li + li {
+  border-top: 1px solid var(--borda);
+}
+.mv-lista-tela__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 14px;
+  border: 0;
+  background: transparent;
+  color: var(--tinta);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+button.mv-lista-tela__item:hover {
+  background: color-mix(in srgb, var(--marinho) 6%, var(--papel));
+}
+.mv-lista-tela__item--fixo {
+  cursor: default;
+}
+.mv-lista-tela__item > svg {
+  flex: none;
+  color: var(--cinza);
+}
+.mv-lista-tela__texto {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.3;
+}
+.mv-lista-tela__texto strong {
+  color: var(--marinho);
+  font-size: 0.95rem;
+  overflow-wrap: anywhere;
+}
+.mv-lista-tela__texto small {
+  color: var(--cinza);
+  font-size: 0.8rem;
+}
+.mv-lista-tela__vivo--sim {
+  color: var(--azul);
+  font-weight: 600;
+}
+.mv-lista-tela .mv-badge {
+  flex: none;
+}
+.mv-pilulas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.mv-badge--botao {
+  border: 0;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.mv-badge--botao:hover {
+  filter: brightness(1.08);
+  box-shadow: 0 0 0 2px var(--papel), 0 0 0 4px var(--azul);
+}
+.mv-badge--botao:focus-visible {
+  outline: 3px solid var(--azul);
+  outline-offset: 2px;
+}
+
+/* texto das páginas abertas na janela */
+.mv-pagina__texto {
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: var(--tinta);
+  overflow-wrap: anywhere;
+}
+.mv-pagina__texto h2 {
+  margin: 18px 0 6px;
+  font-size: 1.05rem;
+  color: var(--marinho);
+}
+.mv-pagina__texto h3 {
+  margin: 14px 0 4px;
+  font-size: 0.95rem;
+  color: var(--marinho);
+}
+.mv-pagina__texto p,
+.mv-pagina__texto ul,
+.mv-pagina__texto ol {
+  margin: 0 0 10px;
+}
+.mv-pagina__texto ul,
+.mv-pagina__texto ol {
+  padding-left: 1.2rem;
+}
+.mv-pagina__texto a {
+  color: var(--azul);
+  text-decoration: underline;
+}
+.mv-pagina__texto .tabela-rolagem {
+  overflow-x: auto;
+}
+.mv-pagina__texto table {
+  width: 100%;
+  font-size: 0.82rem;
+  border-collapse: collapse;
+}
+.mv-pagina__texto th,
+.mv-pagina__texto td {
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--borda);
+  text-align: left;
+}

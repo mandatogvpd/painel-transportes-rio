@@ -1,7 +1,7 @@
 ---
 // Moldura do mapa ao vivo (página principal, "/"): tela cheia, com uma barra do topo enxuta de 50 px: "Mapa de
-// Transportes do Rio", a assinatura do Gabinete, os três caminhos do site (Mapa ao vivo, Painel de dados e
-// Início / O projeto) e, no canto direito, o botão de tema (claro/escuro).
+// Transportes do Rio", a assinatura do Gabinete, os três caminhos do site (Nosso Projeto, Mapa ao vivo e Painel de dados)
+// e, no canto direito, o botão de tema (claro/escuro).
 // (exceção de layout só desta página, registrada em docs/OPERACAO.md). No celular a barra vira só os dois
 // botões flutuantes (Painel e tema); os três caminhos ficam no Menu e na apresentação de boas-vindas.
 // Fica separada da Base.astro porque o mapa precisa da altura toda e não tem lateral nem rolagem.
@@ -76,9 +76,9 @@ const imagemDoLink = new URL("/painel.png", Astro.site);
         <span class="mapa-topo__assinatura">{assinatura}</span>
       </p>
       <nav class="mapa-topo__nav" aria-label="Seções do site">
+        <a href="/inicio/" data-caminho="inicio">Nosso Projeto</a>
         <a href="/" aria-current="page" data-caminho="mapa">Mapa ao vivo</a>
         <a href="/painel/" data-caminho="painel">Painel de dados</a>
-        <a href="/inicio/" data-caminho="inicio">Início / O projeto</a>
       </nav>
       <button type="button" class="barra-topo__tema mapa-topo__tema" data-alternar-tema data-mapa-tema aria-pressed="false">
         <HugeiconsIcon icon={Moon02Icon} size={18} strokeWidth={1.8} aria-hidden="true" className="barra-topo__lua" />

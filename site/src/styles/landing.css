@@ -3379,3 +3379,37 @@ html:not(.js) .lp-rota .parada {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+
+/* Rodada 10/12: rodapé mais enxuto no computador (>= 768px). O celular segue como estava. */
+@media (min-width: 768px) {
+  .lp-rodape__dentro {
+    padding-top: 28px;
+    padding-bottom: 16px;
+  }
+
+  .lp-rodape__corpo {
+    gap: 20px;
+  }
+
+  .lp-rodape__marca {
+    gap: 0.6rem;
+  }
+
+  .lp-rodape__logo {
+    height: 38px;
+  }
+
+  .lp-rodape__marca p {
+    font-size: 0.92rem;
+    line-height: 1.5;
+  }
+
+  .lp-rodape__rotulo {
+    margin-bottom: 0.5rem !important;
+  }
+
+  .lp-rodape__nota {
+    margin-top: 18px !important;
+    padding-top: 12px;
+  }
+}

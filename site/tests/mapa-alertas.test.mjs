@@ -73,7 +73,7 @@ test("frota abaixo de 50% da mediana: alerta com os dois números lado a lado", 
   const a = alertaFrota({ habitual: matriz(1, 10, 10), agora: 4, agoraMs: TERCA_10H, calendario: CAL });
   assert.equal(a.nivel, "atencao");
   assert.equal(a.titulo, "Frota abaixo do normal");
-  assert.match(a.texto, /^4 ônibus com sinal agora · mediana habitual: 10 \(terças-feiras, 10h, últimas 8 semanas\)\./);
+  assert.match(a.texto, /^4 ônibus com sinal agora · o normal é 10 \(terças-feiras, 10h, últimas 8 semanas\)\./);
 });
 
 test("frota em 50% ou mais da mediana não alerta", () => {
@@ -92,13 +92,13 @@ test("a linha completa soma o alerta de frota ao do vão e conta ônibus distint
   veiculos.push({ ...em(300), sentido: 0, ordem: "A1" }); // mesmo ônibus lido duas vezes
   const a = alertasDaLinha({ veiculos, tracados: { 0: reta }, faixas: null, frota: { habitual: matriz(1, 10, 10), agoraMs: TERCA_10H, calendario: CAL } });
   const f = a.find((x) => x.tipo === "frota");
-  assert.match(f.texto, /^3 ônibus com sinal agora · mediana habitual: 10/);
+  assert.match(f.texto, /^3 ônibus com sinal agora · o normal é 10/);
   assert.ok(a.some((x) => x.tipo === "vao" && x.nivel === "info"));
 });
 
 test("sem nenhum ônibus, a frota abaixo do normal aparece com 0 contra a mediana", () => {
   const a = alertasDaLinha({ veiculos: [], tracados: {}, faixas: null, frota: { habitual: matriz(1, 10, 10), agoraMs: TERCA_10H, calendario: CAL } });
-  assert.match(a[0].texto, /^0 ônibus com sinal agora · mediana habitual: 10/);
+  assert.match(a[0].texto, /^0 ônibus com sinal agora · o normal é 10/);
 });
 
 const SEXTA_NATAL_10H = Date.parse("2026-12-25T13:07:00Z"); // sexta-feira, feriado: quadro de domingo
@@ -107,7 +107,7 @@ test("em feriado de dia útil, o alerta compara com a base de domingo (e diz iss
   // Matriz com 10 na sexta (índice 4) e 12 no domingo (índice 6): em 25/12 vale o domingo.
   const habitual = Array.from({ length: 7 }, (_, d) => Array.from({ length: 24 }, (_, h) => (h === 10 ? (d === 6 ? 12 : d === 4 ? 10 : null) : null)));
   const a = alertaFrota({ habitual, agora: 5, agoraMs: SEXTA_NATAL_10H, calendario: CAL });
-  assert.match(a.texto, /^5 ônibus com sinal agora · mediana habitual: 12 \(feriado, quadro de domingos, 10h/);
+  assert.match(a.texto, /^5 ônibus com sinal agora · o normal é 12 \(feriado, quadro de domingos, 10h/);
   // 7 ônibus seria normal contra a sexta (10), mas está abaixo de 50% de 12? não: 7 >= 6, sem alerta.
   assert.equal(alertaFrota({ habitual, agora: 7, agoraMs: SEXTA_NATAL_10H, calendario: CAL }), null);
 });

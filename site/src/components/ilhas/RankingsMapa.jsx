@@ -13,6 +13,7 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import { Alert02Icon, ArrowDown01Icon, ArrowLeft01Icon, ArrowUp01Icon, ArrowUpRight01Icon, MinusSignIcon } from '@hugeicons/core-free-icons';
 import { corDaLinha, estiloDoDistintivo, rotuloDoVeiculo } from '../../lib/mapa-pilula.js';
 import { numero } from '../../lib/landing-comum.js';
+import { nivelDoIqt } from '../../lib/mapa-iqt.js';
 import {
   NOTA_DE_ALERTA,
   ORDENS_ESPERA,
@@ -97,14 +98,14 @@ function Item({ posicao, codigo, nome, apoio, cores, aoAbrir, valor, detalhes })
 function ValorNota({ item }) {
   return (
     <span className="mvr-valor" data-alerta={item.abaixoDoAlerta ? 'sim' : undefined}>
-      <strong className="mvr-valor__numero">{item.notaTexto}</strong>
+      <strong className="mvr-valor__numero mv-iqt" data-nivel={nivelDoIqt(item.nota)?.nivel}>{item.notaTexto}</strong>
       <small>
         {item.abaixoDoAlerta ? (
           <>
             <Icone icone={Alert02Icon} tamanho={13} forca={2} /> abaixo de {numero(NOTA_DE_ALERTA, 2)}
           </>
         ) : (
-          'nota'
+          nivelDoIqt(item.nota)?.texto.toLowerCase() ?? 'nota'
         )}
       </small>
     </span>
@@ -129,16 +130,16 @@ function ValorEspera({ item }) {
 
 /**
  * Os dois números de cada sentido, em minutos: o registrado e o programado. Na tela, uma grade curta com o cabeçalho
- * uma vez só (cabe em 260 px); para o leitor de tela, as frases inteiras ("Ida: registrado 30,5 min, programado 15 min").
+ * uma vez só (cabe em 260 px); para o leitor de tela, as frases inteiras ("Ida: passa a cada 30,5 min, previsto 15 min").
  */
 function Sentidos({ sentidos }) {
   return (
     <span className="mvr-sentidos">
-      <span className="mvr-oculto">{sentidos.map(s => `${s.rotulo}: registrado ${s.registrado}, programado ${s.planejado}. `).join('')}</span>
+      <span className="mvr-oculto">{sentidos.map(s => `${s.rotulo}: passa a cada ${s.registrado}, previsto ${s.planejado}. `).join('')}</span>
       <span className="mvr-sentidos__grade" aria-hidden="true">
         <span />
-        <span className="mvr-sentidos__cab">Registrado</span>
-        <span className="mvr-sentidos__cab">Programado</span>
+        <span className="mvr-sentidos__cab">Passa a cada</span>
+        <span className="mvr-sentidos__cab">Previsto</span>
         {sentidos.map(s => (
           <Fragment key={s.chave}>
             <b>{s.rotulo}</b>

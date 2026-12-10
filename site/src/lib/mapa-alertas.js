@@ -65,7 +65,7 @@ export function alertaFrota({ habitual, agora, agoraMs, calendario }) {
     nivel: "atencao",
     titulo: "Frota abaixo do normal",
     curto: `${num(agora)} agora · habitual ${num(mediana)}`,
-    texto: `${num(agora)} ônibus com sinal agora · mediana habitual: ${num(mediana)} (${feriado ? `feriado, quadro de ${DIAS_NO_PLURAL[dia]}` : DIAS_NO_PLURAL[dia]}, ${String(hora).padStart(2, "0")}h, últimas 8 semanas).`,
+    texto: `${num(agora)} ônibus com sinal agora · o normal é ${num(mediana)} (${feriado ? `feriado, quadro de ${DIAS_NO_PLURAL[dia]}` : DIAS_NO_PLURAL[dia]}, ${String(hora).padStart(2, "0")}h, últimas 8 semanas).`,
   };
 }
 

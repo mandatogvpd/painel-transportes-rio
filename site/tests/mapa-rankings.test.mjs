@@ -146,8 +146,8 @@ test("fonte da nota: trimestre e quem publica", () => {
 
 test("diferença de espera: a mesma escrita da página inicial, com o tipo e o aviso de espera longa", () => {
   for (const r of [0.4733, 0.5, 0.99, 1, 1.003, 1.1, 1.25, 1.2549, 1.6, 2.5567]) assert.equal(diferencaDeEspera(r).texto, esperaComparada(r), String(r));
-  assert.deepEqual(diferencaDeEspera(1.6), { texto: "+60%", tipo: "mais", rotulo: "mais espera que o programado", rotuloCurto: "mais espera", ruim: true });
-  assert.equal(diferencaDeEspera(1).rotuloCurto, "no programado");
+  assert.deepEqual(diferencaDeEspera(1.6), { texto: "+60%", tipo: "mais", rotulo: "demora a mais que o previsto", rotuloCurto: "a mais que o previsto", ruim: true });
+  assert.equal(diferencaDeEspera(1).rotuloCurto, "como previsto");
   assert.equal(diferencaDeEspera(0.5).texto, "−50%");
   assert.equal(diferencaDeEspera(0.5).tipo, "menos");
   assert.equal(diferencaDeEspera(0.5).ruim, false);

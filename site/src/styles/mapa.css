@@ -2768,3 +2768,123 @@ p.mv-status--aviso {
     display: none;
   }
 }
+
+/* Rodada 10/12 (refinamento): o corpo do painel é uma coluna com rolagem; sem isto os filhos encolhem abaixo do
+   próprio conteúdo e o texto vaza pela borda (bug do cartão "Chegando perto de você" com o filtro ativo). */
+.mv-painel__corpo > * {
+  flex-shrink: 0;
+}
+.mv-perto-card {
+  grid-template-columns: 44px minmax(0, 1fr) 18px;
+  height: auto;
+  min-height: 64px;
+  overflow: visible;
+}
+.mv-perto-card__texto {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Estrela de favorito (rodada 10/12): ativa em amarelo vivo. Escuro: #FFDA00. Claro: preenchimento #F5B800 com contorno marinho
+   nítido (contraste do contorno 3:1 ou mais sobre o painel claro). A estrela do cartão do ônibus e a da linha seguem o mesmo padrão. */
+.mv-estrela[aria-pressed="true"] {
+  background: var(--papel);
+  color: #0e2c4f;
+  border-color: #f5b800;
+}
+.mv-estrela[aria-pressed="true"] svg path {
+  fill: #f5b800;
+  stroke: #0e2c4f;
+  stroke-width: 1.8;
+}
+:root[data-theme="dark"] .mv-estrela[aria-pressed="true"] {
+  background: rgb(255 218 0 / 12%);
+  border-color: #ffda00;
+}
+:root[data-theme="dark"] .mv-estrela[aria-pressed="true"] svg path {
+  fill: #ffda00;
+  stroke: #ffda00;
+}
+.mv-favoritas__titulo svg {
+  color: #f5b800;
+}
+:root[data-theme="dark"] .mv-favoritas__titulo svg {
+  color: #ffda00;
+}
+.mv-estrela--veiculo {
+  margin-left: auto;
+  flex: none;
+}
+
+/* legenda compacta dos trajetos congestionados (3 cores), no canto do mapa */
+.mv-legenda-cong {
+  position: absolute;
+  z-index: 3;
+  left: 460px;
+  bottom: 28px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  max-width: calc(100% - 520px);
+  padding: 7px 12px;
+  border: 1px solid var(--borda-forte);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--papel) 92%, transparent);
+  color: var(--tinta);
+  font-size: 0.8rem;
+  box-shadow: 0 4px 14px -6px rgb(0 0 0 / 40%);
+  backdrop-filter: blur(6px);
+}
+.mv-legenda-cong__titulo {
+  font-weight: 700;
+}
+.mv-legenda-cong span:not(.mv-legenda-cong__titulo) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.mv-legenda-cong i {
+  width: 16px;
+  height: 6px;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px rgb(14 44 79 / 55%);
+}
+@media (max-width: 760px) {
+  .mv-legenda-cong {
+    left: 12px;
+    right: 12px;
+    bottom: auto;
+    top: 64px;
+    max-width: none;
+    justify-content: center;
+  }
+}
+
+/* Nota (IQT) por faixa: cor + texto do nível ao lado. Contraste AA nos dois temas. */
+.mv-iqt[data-nivel="otimo"] { color: #0a6b34; }
+.mv-iqt[data-nivel="medio"] { color: #7a5600; }
+.mv-iqt[data-nivel="baixo"] { color: #a24400; }
+.mv-iqt[data-nivel="ruim"] { color: #b3261e; }
+:root[data-theme="dark"] .mv-iqt[data-nivel="otimo"] { color: #4cd98a; }
+:root[data-theme="dark"] .mv-iqt[data-nivel="medio"] { color: #ffda00; }
+:root[data-theme="dark"] .mv-iqt[data-nivel="baixo"] { color: #ff9a4d; }
+:root[data-theme="dark"] .mv-iqt[data-nivel="ruim"] { color: #ff7b72; }
+/* A cor do IQT vale também dentro do ranking (vence o vermelho único do alerta). */
+.mvr-valor[data-alerta="sim"] .mvr-valor__numero.mv-iqt[data-nivel="medio"] { color: #7a5600; }
+.mvr-valor[data-alerta="sim"] .mvr-valor__numero.mv-iqt[data-nivel="baixo"] { color: #a24400; }
+.mvr-valor[data-alerta="sim"] .mvr-valor__numero.mv-iqt[data-nivel="ruim"] { color: #b3261e; }
+:root[data-theme="dark"] .mvr-valor[data-alerta="sim"] .mvr-valor__numero.mv-iqt[data-nivel="medio"] { color: #ffda00; }
+:root[data-theme="dark"] .mvr-valor[data-alerta="sim"] .mvr-valor__numero.mv-iqt[data-nivel="baixo"] { color: #ff9a4d; }
+:root[data-theme="dark"] .mvr-valor[data-alerta="sim"] .mvr-valor__numero.mv-iqt[data-nivel="ruim"] { color: #ff7b72; }
+
+/* Casa/Trabalho por endereço digitado */
+.mv-endereco { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--borda); border-radius: 18px; background: var(--papel); }
+.mv-endereco label { display: grid; gap: 4px; font-size: 0.78rem; font-weight: 600; color: var(--cinza); }
+.mv-endereco input { height: 40px; padding: 0 14px; border: 1px solid var(--borda-forte); border-radius: var(--raio-pilula, 18px); background: transparent; color: var(--tinta); font: inherit; font-size: 0.95rem; }
+.mv-endereco__lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.mv-endereco__lista button, .mv-endereco__buscar, .mv-endereco__acoes button { width: 100%; text-align: left; min-height: 40px; padding: 6px 12px; border: 1px solid var(--borda); border-radius: 14px; background: transparent; color: var(--tinta); font: inherit; font-size: 0.88rem; cursor: pointer; }
+.mv-endereco__buscar { text-align: center; font-weight: 700; color: var(--azul); }
+:root[data-theme="dark"] .mv-endereco__buscar { color: #ffda00; }
+.mv-endereco__acoes button { text-align: center; color: var(--cinza); }
+.mv-endereco button:hover { background: color-mix(in srgb, var(--azul) 8%, transparent); }

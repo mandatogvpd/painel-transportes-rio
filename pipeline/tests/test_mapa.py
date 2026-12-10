@@ -255,3 +255,39 @@ def test_gerar_escreve_cores_json_com_a_cor_do_gtfs(tmp_path):
     mapa.gerar(destino, gtfs)
     cores = json.loads((destino / "cores.json").read_text(encoding="utf-8"))
     assert cores["cores"] == {"636": "1da527", "999": "b1b1b1"}
+
+
+def test_gerar_escreve_brt_json_com_horario_por_tipo_de_dia(tmp_path):
+    arquivos = {
+        "feed_info.txt": "feed_start_date,feed_end_date,feed_version\n20260101,20261231,v1\n",
+        "routes.txt": (
+            "route_id,route_short_name,route_long_name,route_desc\n"
+            "20000101130,10,Santa Cruz - Alvorada,Expresso\n"
+            "20000EXEC1110,ESP01,Galeão - Gentileza,Direto\n"
+            "O0636AAA0A,636,Alfa - Beta,\n"
+        ),
+        "trips.txt": (
+            "trip_id,route_id,service_id,trip_headsign,direction_id,shape_id\n"
+            "a,20000101130,U_REG,Alvorada,0,s1\nb,20000101130,U_REG,Santa Cruz,1,s1\n"
+            "c,20000101130,S_REG,Alvorada,0,s1\n"
+        ),
+        "frequencies.txt": (
+            "trip_id,start_time,end_time,headway_secs\n"
+            "a,04:40:00,10:00:00,600\nb,22:00:00,29:00:00,3600\nc,06:00:00,20:00:00,900\n"
+        ),
+        "shapes.txt": (
+            "shape_id,shape_pt_sequence,shape_pt_lat,shape_pt_lon\ns1,0,-22.9,-43.2\ns1,1,-22.8,-43.1\n"
+        ),
+        "stops.txt": "stop_id,stop_name,stop_lat,stop_lon\n",
+        "stop_times.txt": "trip_id,stop_sequence,stop_id\n",
+    }
+    zip_gtfs = tmp_path / "g.zip"
+    with zipfile.ZipFile(zip_gtfs, "w") as zf:
+        for nome, texto in arquivos.items():
+            zf.writestr(nome, texto)
+    mapa.gerar(tmp_path / "vivo", zip_gtfs)
+    brt = json.loads((tmp_path / "vivo" / "brt.json").read_text(encoding="utf-8"))
+    assert [x["codigo"] for x in brt["linhas"]] == ["10"]  # ESP01 e ônibus comum ficam de fora
+    x = brt["linhas"][0]
+    assert x["tipo"] == "Expresso"
+    assert x["horario"] == {"u": [280, 1740], "s": [360, 1200]}

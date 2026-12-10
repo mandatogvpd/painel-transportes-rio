@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { nivelDoIqt } from '../../lib/mapa-iqt.js';
 import { TIPOS_DIA, minutosRio, numero, partidasPlanejadasAgora, pct, tipoDeDiaRio, trimestreBR } from '../../lib/landing-comum.js';
 
 // Dados de qualidade do cartão da linha: baixados só depois que a pessoa escolhe uma linha.
@@ -22,8 +23,8 @@ export default function QualidadeDaLinha({ cartao, periodos }) {
             <div>
               <dt>Nota (IQT)</dt>
               <dd>
-                <strong>{numero(cartao.nota.nota, 2)}</strong>
-                <span>de 0 a 1</span>
+                <strong className="mv-iqt" data-nivel={nivelDoIqt(cartao.nota.nota)?.nivel}>{numero(cartao.nota.nota, 2)}</strong>
+                <span>{nivelDoIqt(cartao.nota.nota)?.texto ?? ''} · de 0 a 1</span>
               </dd>
             </div>
           )}
@@ -62,7 +63,7 @@ export default function QualidadeDaLinha({ cartao, periodos }) {
                     .filter((s) => cartao.intervalo[s])
                     .map((s) => (
                       <span key={s} className="mv-par">
-                        {s === 'ida' ? 'Ida' : 'Volta'}: <strong>{numero(cartao.intervalo[s].registrado_min, 1)} min</strong> registrado, {numero(cartao.intervalo[s].planejado_min, 1)} min planejado
+                        {s === 'ida' ? 'Ida' : 'Volta'}: passa a cada <strong>~{numero(cartao.intervalo[s].registrado_min, 0)} min</strong> (previsto: {numero(cartao.intervalo[s].planejado_min, 0)} min)
                       </span>
                     ))}
                 </dd>
@@ -70,7 +71,7 @@ export default function QualidadeDaLinha({ cartao, periodos }) {
             )}
             {agora?.faixas && (
               <div>
-                <dt>Saídas programadas agora ({rotuloDia})</dt>
+                <dt>Saídas previstas agora ({rotuloDia})</dt>
                 <dd>
                   {Object.entries(agora.faixas).map(([sentido, f]) => (
                     <span key={sentido} className="mv-par">

@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { consultarAvisos, montarAvisos, responderAvisos, textoPuro } from "../../../functions/_lib/avisos.js";
+import { consultarAvisos, impactoContinuaHoje, montarAvisos, responderAvisos, textoPuro } from "../../../functions/_lib/avisos.js";
 
 const AGORA = Date.parse("2026-12-09T20:00:00Z");
 const post = (id, titulo, date_gmt, link = `https://cor.rio/aviso-${id}/`) => ({ id, title: { rendered: titulo }, date_gmt, link });
@@ -12,11 +12,13 @@ test("textoPuro troca as entidades do WordPress e tira etiquetas", () => {
   assert.equal(textoPuro(undefined), "");
 });
 
-test("montarAvisos: só as últimas 36 horas, do mais novo ao mais antigo, só links do cor.rio", () => {
+test("montarAvisos: só os de hoje (ou antigos que ainda valem), do mais novo ao mais antigo, só links do cor.rio", () => {
   const avisos = montarAvisos(
     [
       post(1, "Antigo", "2026-12-07T10:00:00"),
-      post(2, "Ontem", "2026-12-08T22:00:00"),
+      post(2, "Acidente de ontem", "2026-12-08T22:00:00"),
+      post(7, "Obras na Av. Brasil até dia 15", "2026-12-07T22:00:00"),
+      post(8, "Pista interditada até dia 8", "2026-12-06T10:00:00"),
       post(3, "Hoje", "2026-12-09T16:26:15"),
       post(4, "Link de fora", "2026-12-09T16:00:00", "https://exemplo.com/x"),
       post(5, "Data do futuro", "2026-12-12T16:00:00"),
@@ -24,7 +26,7 @@ test("montarAvisos: só as últimas 36 horas, do mais novo ao mais antigo, só l
     ],
     AGORA,
   );
-  assert.deepEqual(avisos.map((a) => a.titulo), ["Hoje", "Ontem"]);
+  assert.deepEqual(avisos.map((a) => a.titulo), ["Hoje", "Obras na Av. Brasil até dia 15"]);
   assert.equal(avisos[0].em, "2026-12-09T16:26:15Z");
 });
 
@@ -66,4 +68,17 @@ test("responderAvisos guarda na borda e reaproveita", async () => {
   const b = await responderAvisos(base);
   assert.equal((await b.json()).avisos.length, 1);
   assert.equal(chamadas, 1);
+});
+
+test("impactoContinuaHoje: prazos, durações e obras valem; evento pontual encerrado não", () => {
+  const pub = Date.parse("2026-12-07T15:00:00Z");
+  assert.equal(impactoContinuaHoje("Interdição até dia 12", pub, AGORA), true);
+  assert.equal(impactoContinuaHoje("Interdição até dia 8", pub, AGORA), false);
+  assert.equal(impactoContinuaHoje("Bloqueio até 10/12", pub, AGORA), true);
+  assert.equal(impactoContinuaHoje("Interdição até 18h", pub, AGORA), false);
+  assert.equal(impactoContinuaHoje("Entre os dias 7 e 14 haverá desvio", pub, AGORA), true);
+  assert.equal(impactoContinuaHoje("Desvio durante 5 dias", pub, AGORA), true);
+  assert.equal(impactoContinuaHoje("Desvio durante 2 dias", pub, AGORA), false);
+  assert.equal(impactoContinuaHoje("Obras no túnel por tempo indeterminado", pub, AGORA), true);
+  assert.equal(impactoContinuaHoje("Acidente na Linha Vermelha", pub, AGORA), false);
 });

@@ -11,13 +11,7 @@ export const CHAVES = {
   dias: `${PREFIXO_CHAVES}dias`, // { v: 1, dias: 1 a 7 }
 };
 
-const armazemPadrao = () => {
-  try {
-    return globalThis.localStorage ?? null;
-  } catch {
-    return null; // acessar localStorage pode lançar erro (cookies bloqueados, modo restrito)
-  }
-};
+import { armazemPadrao } from "./mapa-armazem.js"; // nunca lança: sem localStorage, usa a memória da página
 
 function lerJson(chave, armazem) {
   try {

@@ -24,4 +24,6 @@ npm ci --no-audit --no-fund
 # Pontos do mapa ao vivo agrupados por célula H3 (precisa do h3-js, instalado acima).
 node scripts/gerar-pontos-h3.mjs
 node scripts/gerar-trilhos.mjs
+# Linhas, pontos e estações de cada bairro (tela "Bairros" do mapa), cruzando o GTFS com os contornos.
+node scripts/gerar-indice-bairros.mjs
 npm run build

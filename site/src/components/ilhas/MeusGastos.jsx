@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowDown01Icon, ArrowLeft01Icon, ArrowUp01Icon, Delete02Icon, LockIcon, MinusSignIcon, PlusSignIcon, UndoIcon } from '@hugeicons/core-free-icons';
 import '../../styles/mapa-gastos.css';
+import LetreiroLed from './LetreiroLed.jsx';
 import {
   ATALHOS_LANCAMENTO,
   AVISO_FONTES,
@@ -52,7 +53,7 @@ function Resumo({ totais, pulso }) {
     <section className="mg-resumo" aria-label="Resumo dos seus gastos">
       <p className="mg-resumo__rotulo">{totais.rotuloMes}</p>
       <div className="mg-resumo__visor">
-        <p className="mg-resumo__total" key={pulso} data-pulso={pulso > 0 ? 'sim' : undefined}>{reais(totais.mes)}</p>
+        <p className="mg-resumo__total" key={pulso} data-pulso={pulso > 0 ? 'sim' : undefined}><LetreiroLed texto={reais(totais.mes)} /></p>
       </div>
       <p className="mg-resumo__sub">
         Semana <b>{reais(totais.semana)}</b> · Hoje <b>{reais(totais.hoje)}</b>

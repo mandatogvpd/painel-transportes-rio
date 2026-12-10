@@ -216,6 +216,52 @@ def _paradas_das_viagens(zf: zipfile.ZipFile, viagens: set[str]) -> dict[str, li
     return {t: [s for _, s in sorted(lista)] for t, lista in sequencia.items()}
 
 
+def _minutos(hora: str) -> int | None:
+    """ ""HH:MM:SS" do GTFS (pode passar de 24h) -> minutos desde a meia-noite."""
+    m = re.match(r"^(\d{1,3}):(\d{2})", (hora or "").strip())
+    return int(m.group(1)) * 60 + int(m.group(2)) if m else None
+
+
+# Dia útil, sábado e domingo (service_id U_REG, S_REG, D_REG).
+_TIPO_DE_DIA = {"U": "u", "S": "s", "D": "d"}
+
+
+def horarios_por_rota(zf: zipfile.ZipFile, rotas: set[str]) -> dict[str, dict[str, list[int]]]:
+    """Primeira e última saída de cada rota por tipo de dia: rota -> {u|s|d: [início, fim]}.
+
+    Vem de `frequencies.txt` (faixas de saída) ligado às viagens (`service_id`) do próprio GTFS.
+    Os valores são minutos desde a meia-noite e podem passar de 1440 (madrugada do dia seguinte).
+    Se o GTFS não trouxer esses arquivos (a cópia do BigQuery não traz), devolve vazio e o mapa
+    não mostra o horário.
+    """
+    try:
+        viagens = {
+            v["trip_id"]: (v["route_id"], _TIPO_DE_DIA.get((v.get("service_id") or "")[:1].upper()))
+            for v in _ler(zf, "trips.txt")
+            if v["route_id"] in rotas and v.get("service_id")
+        }
+        saida: dict[str, dict[str, list[int]]] = {}
+        for f in _ler(zf, "frequencies.txt"):
+            rota, dia = viagens.get(f["trip_id"], (None, None))
+            ini, fim = _minutos(f.get("start_time", "")), _minutos(f.get("end_time", ""))
+            if not rota or not dia or ini is None or fim is None:
+                continue
+            atual = saida.setdefault(rota, {}).setdefault(dia, [ini, fim])
+            atual[0], atual[1] = min(atual[0], ini), max(atual[1], fim)
+        return saida
+    except KeyError:
+        return {}
+
+
+_BRT_ID = re.compile(r"^2000")
+_COD_NUMERICO = re.compile(r"^\d+$")
+
+
+def e_brt(route_id: str, codigo: str) -> bool:
+    """Rota do BRT: `route_id` começa em 2000 e o código é só número (sem o ESP01)."""
+    return bool(_BRT_ID.match(route_id)) and bool(_COD_NUMERICO.match(codigo))
+
+
 _COR_HEX = re.compile(r"^[0-9A-Fa-f]{6}$")
 
 
@@ -276,6 +322,10 @@ def gerar(
             for s in _ler(zf, "stops.txt")
             if s.get("stop_lat") and s.get("stop_lon")
         }
+        ids_brt = {
+            rid for rid, r in rotas.items() if e_brt(rid, (r.get("route_short_name") or "").strip())
+        }
+        horarios_brt = horarios_por_rota(zf, ids_brt) if ids_brt else {}
 
     # Código do painel = route_short_name do GTFS (os zeros à esquerda vêm do próprio GTFS).
     por_codigo: dict[str, list[str]] = defaultdict(list)
@@ -330,6 +380,21 @@ def gerar(
             },
         )
         escritas += 1
+
+    # Lista do BRT (tela "BRT" do mapa): código, trajeto, tipo (Expresso, Parador...) e horário.
+    linhas_brt = []
+    for rid in sorted(ids_brt, key=lambda r: int(rotas[r]["route_short_name"])):
+        r = rotas[rid]
+        codigo = r["route_short_name"].strip()
+        linhas_brt.append(
+            {
+                "codigo": codigo,
+                "nome": r["route_long_name"],
+                "tipo": (r.get("route_desc") or "").strip() or None,
+                "horario": horarios_brt.get(rid) or None,
+            }
+        )
+    _escrever(destino / "brt.json", {"gtfs": versao, "linhas": linhas_brt})
 
     sem_tracado = sorted(set(codigos_painel) - com_tracado) if codigos_painel is not None else None
     cores = cores_das_linhas(rotas)

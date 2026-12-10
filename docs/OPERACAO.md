@@ -1249,3 +1249,30 @@ npm run e2e              # tudo de uma vez, com o wrangler em http://127.0.0.1:8
 ```
 Pendências para o gabinete: conferir as tarifas e os atos (nada foi verificado nos Diários Oficiais), revisar os textos novos
 (boas-vindas, Radar, Rankings, Meus gastos, privacidade e termos) e decidir sobre o merge na `main` e a publicação.
+
+## Mapa ao vivo: rodada de refinamento de 10/12/2026 (branch `mapa-ao-vivo`, sem merge na `main`, sem publicar)
+
+- **Navbar:** Nosso Projeto · Mapa ao vivo · Painel de dados. No Menu: os mesmos três, o cartão azul-marinho "Meus gastos",
+  Todas as linhas / Rankings / Bairros / BRT e, separado no rodapé, Ver apresentação, Sobre os dados, Privacidade e
+  permissões e Termos de Uso. Sobre, Privacidade e Termos abrem na janela do mapa (`PaginaNaJanela.jsx`, com "← Voltar");
+  as rotas `/privacidade/` e `/termos/` continuam existindo.
+- **Bairros e BRT na janela:** índice `public/dados/mapa/bairros-linhas.json` (gerado no build por
+  `scripts/gerar-indice-bairros.mjs`) e `public/dados/vivo/brt.json` (gerado pelo robô, `mapa.py`). O horário do BRT vem
+  do `frequencies.txt` do GTFS público; sem ele (cópia do BigQuery), o horário é omitido.
+- **Radar:** modo "Trajetos congestionados" (3 níveis, legenda de 3 cores, clique abre a linha) e marcadores pulsantes
+  (`MarcadoresRadar.js`, respeitam `prefers-reduced-motion`). Clusters no estilo fintech. Estrela de favorito no cartão do ônibus.
+- **Meus gastos:** valor no letreiro LED (`LetreiroLed.jsx`, `lib/mapa-led.js`, sem dependência externa; o texto real fica
+  para leitor de tela). O contador "X ônibus agora" não inclui VLT (o detalhe ainda mostra Ônibus, BRT, VLT e linhas).
+- **Avisos de trânsito (COR-Rio):** só os de hoje (America/Sao_Paulo) ou de dias anteriores com impacto contínuo claro
+  ("até dia X", "entre os dias", "durante X dias", obras prolongadas). Código em `functions/_lib/avisos.js`.
+- **IQT por cores** (`lib/mapa-iqt.js`): ≥ 0,80 verde "Boa"; 0,60–0,79 amarelo "Regular"; 0,40–0,59 laranja "Baixa";
+  < 0,40 vermelho "Muito baixa". Sempre com o texto do nível; cores com contraste AA nos dois temas.
+- **Casa/Trabalho por endereço** (`lib/mapa-endereco.js`, `BarraLugares.jsx`): sugestões locais de bairros e estações na
+  hora; rua e número só ao tocar em "Buscar endereço completo", que envia **somente o texto digitado** ao Nominatim
+  (OpenStreetMap), restrito ao Rio (`connect-src` em `public/_headers`). O lugar salvo fica só no aparelho. "Escolher no mapa"
+  segue como opção secundária.
+- **Armazenamento seguro** (`lib/mapa-armazem.js`): `localStorage` bloqueado ou cheio não quebra o mapa (cai numa memória da aba).
+- **Volta à aba:** depois de mais de 30 s fora, mostra "Atualizando sinal ao vivo...", busca na hora e, se falhar ou passar de
+  6 s, avisa com "Tentar agora".
+- **Bugs corrigidos:** o card "Chegando perto de você" não corta mais o conteúdo (filhos do painel não encolhem); rodapé de
+  `/inicio/` mais enxuto a partir de 768 px.

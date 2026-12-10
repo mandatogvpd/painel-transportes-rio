@@ -113,7 +113,7 @@ O repositório continua público (decisão do gabinete em 01/12/2026: "estamos u
   contorno (sem círculo). Detalhes em `docs/OPERACAO.md` ("Mapa ao vivo: rodada de refinamento visual").
 - **Mapa na porta de entrada (10/12/2026, branch `mapa-ao-vivo`, sem merge na `main` e sem publicar):** o mapa é o `/`; a barra do topo
   (computador) e o Menu do painel/boas-vindas (celular e computador) levam aos três pilares: **Mapa ao vivo** (`/`), **Painel de dados**
-  (`/painel/`) e **Início / O projeto** (`/inicio/`). Na primeira visita abre uma apresentação de boas-vindas (chave `mapa-boas-vindas`,
+  (`/painel/`) e **Nosso Projeto** (`/inicio/`). Na primeira visita abre uma apresentação de boas-vindas (chave `mapa-boas-vindas`,
   "Pular" sempre visível, "Ver apresentação" no Menu). Ônibus têm três aparências (Simples, **Pílula** = padrão, Realista em 3D; o
   Realista cai para pílula com "reduzir movimento" ou aparelho fraco). Rankings, **Radar de atrasos e lentidão** (só fatos medidos;
   regras em `docs/METODOLOGIA-MAPA.md`) e **Meus gastos** (100% no aparelho, chaves `meus-gastos:`; tarifas 2026 informadas pelo

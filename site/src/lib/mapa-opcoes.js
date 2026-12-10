@@ -1,4 +1,6 @@
 // Preferências do mapa (Camadas > "Aparência" e interruptores). Ficam só neste aparelho (localStorage); sem rede.
+import { armazemPadrao } from "./mapa-armazem.js";
+
 const CHAVE = "mapa-opcoes";
 
 export const OPCOES_PADRAO = {
@@ -10,7 +12,7 @@ export const OPCOES_PADRAO = {
   tema: "auto", // 'auto' | 'claro' | 'escuro'
 };
 
-export function lerOpcoes(armazem = globalThis.localStorage) {
+export function lerOpcoes(armazem = armazemPadrao()) {
   try {
     const bruto = JSON.parse(armazem?.getItem(CHAVE) ?? "{}");
     const o = { ...OPCOES_PADRAO };
@@ -22,7 +24,7 @@ export function lerOpcoes(armazem = globalThis.localStorage) {
   }
 }
 
-export function guardarOpcoes(opcoes, armazem = globalThis.localStorage) {
+export function guardarOpcoes(opcoes, armazem = armazemPadrao()) {
   try {
     armazem?.setItem(CHAVE, JSON.stringify(opcoes));
   } catch {
@@ -34,7 +36,7 @@ export function guardarOpcoes(opcoes, armazem = globalThis.localStorage) {
 export const aparelhoFraco = (nav = globalThis.navigator) => Boolean(nav && ((nav.deviceMemory && nav.deviceMemory <= 2) || (nav.hardwareConcurrency && nav.hardwareConcurrency <= 2)));
 
 /** Tema guardado pela barra do topo ('painel-tema': 'dark' | 'light') -> 'escuro' | 'claro' | 'auto'. */
-export function temaDaBarra(armazem = globalThis.localStorage) {
+export function temaDaBarra(armazem = armazemPadrao()) {
   try {
     const t = armazem?.getItem("painel-tema");
     return t === "dark" ? "escuro" : t === "light" ? "claro" : "auto";
@@ -44,7 +46,7 @@ export function temaDaBarra(armazem = globalThis.localStorage) {
 }
 
 /** Aplica o tema na página e no armazenamento da barra do topo. 'auto' segue o aparelho. */
-export function definirTemaDaPagina(tema, doc = document, armazem = globalThis.localStorage, claroDoAparelho = () => !matchMedia("(prefers-color-scheme: dark)").matches) {
+export function definirTemaDaPagina(tema, doc = document, armazem = armazemPadrao(), claroDoAparelho = () => !matchMedia("(prefers-color-scheme: dark)").matches) {
   try {
     if (tema === "auto") armazem.removeItem("painel-tema");
     else armazem.setItem("painel-tema", tema === "escuro" ? "dark" : "light");

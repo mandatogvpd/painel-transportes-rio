@@ -146,3 +146,15 @@ Radar só repete o texto oficial.
 - O código do veículo (ordem) aparece só no cartão do ônibus tocado, com o aviso de que pode não ser o número
   pintado na lateral. Placas não saem do robô.
 - A localização da pessoa nunca sai do aparelho; a busca por bairro, linha e estação roda toda no navegador.
+
+## Rodada de 10/12/2026: o que mudou nas regras
+
+- **Retenção medida:** veículos parados nos primeiros e últimos 150 m do traçado (terminais e pontos finais) não contam
+  como retidos, nem entram nos "medidos".
+- **Trajetos congestionados:** só trechos com retenção ou espaço grande medido. Retenção: ≥ 8 veículos parados = vermelho,
+  6–7 = laranja, 4–5 = amarelo. Vão entre ônibus: ≥ 60% do traçado = vermelho, ≥ 40% = laranja; com frota abaixo de 50% do
+  habitual, o traçado todo fica vermelho. VLT fica fora. "Sem sinal" aparece só na lista do Radar, não como trajeto.
+- **Linguagem:** "passa a cada ~13 min (previsto: 10 min)", "demora 30% a mais que o previsto"; a metodologia fica em
+  "Entenda o cálculo". Os números continuam os mesmos, só mudou a forma de dizer.
+- **IQT:** faixas de cor em `lib/mapa-iqt.js` (ver `docs/OPERACAO.md`). A nota é a oficial da Prefeitura, sem alteração.
+- **Endereço de Casa/Trabalho:** a geocodificação é explícita e sob demanda; nada é enviado sem a pessoa tocar no botão.

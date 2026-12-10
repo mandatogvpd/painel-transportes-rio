@@ -214,7 +214,7 @@ export default function BoasVindas({ aberto, onFechar, onPedirLocalizacao, geo, 
               </div>
               <nav className="bv-atalhos" aria-label="Outros caminhos do site">
                 <a href="/painel/"><Icone icone={InformationCircleIcon} tamanho={18} /><span><strong>Painel de Dados</strong><small>Números e notas oficiais</small></span></a>
-                <a href="/inicio/"><Icone icone={Home01Icon} tamanho={18} /><span><strong>Conhecer o Projeto</strong><small>Como está a sua linha?</small></span></a>
+                <a href="/inicio/"><Icone icone={Home01Icon} tamanho={18} /><span><strong>Nosso Projeto</strong><small>Como está a sua linha?</small></span></a>
               </nav>
             </div>
           </>

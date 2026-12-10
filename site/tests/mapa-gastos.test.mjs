@@ -419,7 +419,7 @@ test("MeusGastos.jsx: texto de privacidade exato, chaves meus-gastos:, tema do c
 
 test("MenuRapido.jsx abre o Meus gastos no lugar da calculadora antiga", () => {
   const menu = readFileSync(new URL("../src/components/ilhas/MenuRapido.jsx", import.meta.url), "utf8");
-  assert.match(menu, /titulo="Meus gastos"/);
+  assert.match(menu, /<strong>Meus gastos<\/strong>/);
   assert.match(menu, /Calculator01Icon/);
   assert.match(menu, /MeusGastos/);
   assert.doesNotMatch(menu, /VIAGENS_POR_TARIFA_JAE|calcularGasto|Quanto você gasta de passagem|mv-calc/);

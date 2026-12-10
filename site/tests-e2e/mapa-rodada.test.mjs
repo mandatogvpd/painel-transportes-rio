@@ -24,7 +24,7 @@ test('o mapa é a página inicial ("/"), "/mapa/" continua abrindo o mesmo mapa 
     assert.equal(await pagina.locator('link[rel="canonical"]').getAttribute('href').then((h) => new URL(h).pathname), '/');
     const nav = pagina.getByRole('navigation', { name: 'Seções do site' });
     const itens = await nav.getByRole('link').evaluateAll((els) => els.map((a) => [a.textContent.trim(), new URL(a.href).pathname, a.getAttribute('aria-current')]));
-    assert.deepEqual(itens, [['Mapa ao vivo', '/', 'page'], ['Painel de dados', '/painel/', null], ['Início / O projeto', '/inicio/', null]]);
+    assert.deepEqual(itens, [['Nosso Projeto', '/inicio/', null], ['Mapa ao vivo', '/', 'page'], ['Painel de dados', '/painel/', null]]);
     // o endereço antigo do mapa segue funcionando (e aponta o canônico para "/")
     await pagina.goto(BASE + '/mapa/', { waitUntil: 'domcontentloaded' });
     await mapaPronto(pagina);
@@ -63,7 +63,7 @@ test('boas-vindas: abrem só na primeira visita, têm "Pular", guiam capa → 2 
     await bv.waitFor({ state: 'visible', timeout: 10_000 });
     assert.equal(await bv.getAttribute('data-boas-vindas'), 'capa');
     assert.ok(await pagina.getByRole('button', { name: /Pular/ }).isVisible(), '"Pular" sempre à vista');
-    for (const t of ['Mapa de Transportes do Rio', 'Gabinete do Vereador Pedro Duarte', 'Ônibus, BRT e VLT ao vivo, com metrô, trem e barcas no mesmo mapa', 'Painel de Dados', 'Conhecer o Projeto', 'Ir direto para o mapa']) {
+    for (const t of ['Mapa de Transportes do Rio', 'Gabinete do Vereador Pedro Duarte', 'Ônibus, BRT e VLT ao vivo, com metrô, trem e barcas no mesmo mapa', 'Painel de Dados', 'Nosso Projeto', 'Ir direto para o mapa']) {
       assert.ok((await bv.textContent()).replace(/\s+/g, ' ').includes(t), `a capa mostra "${t}"`);
     }
     await bv.getByPlaceholder('Linha, bairro ou estação').waitFor();
@@ -225,15 +225,15 @@ test('Radar: botão na régua (aria-pressed), painel com linhas críticas, reten
     controle.definir(retrato(4, 60_000));
     await controle.buscar();
     await radar.getByText(/6 ônibus quase parados/).waitFor({ timeout: 10_000 });
-    await pagina.waitForFunction(() => document.querySelector('.mv__mapa').__mapa.querySourceFeatures('radar').some((f) => f.properties.tipo === 'retencao'), null, { timeout: 8000 }).catch(() => {});
-    assert.ok(await pagina.evaluate(() => document.querySelector('.mv__mapa').__mapa.querySourceFeatures('radar').some((f) => f.properties.tipo === 'retencao')), 'halo de retenção no mapa');
+    await pagina.waitForSelector('.mv-rd--retencao', { timeout: 8000 }).catch(() => {});
+    assert.ok((await pagina.locator('.mv-rd--retencao').count()) > 0, 'marcador pulsante de retenção no mapa');
     // desligar pelo X do painel e pelo botão da régua
     await radar.getByRole('button', { name: /Fechar|Desligar/ }).first().click();
     await radar.waitFor({ state: 'detached' });
     assert.equal(await botao.getAttribute('aria-pressed'), 'false');
     // a fonte esvazia um instante depois do painel sair (o mapa processa o setData em segundo plano)
-    await pagina.waitForFunction(() => document.querySelector('.mv__mapa').__mapa.querySourceFeatures('radar').length === 0, null, { timeout: 8000 }).catch(() => {});
-    assert.equal(await pagina.evaluate(() => document.querySelector('.mv__mapa').__mapa.querySourceFeatures('radar').length), 0, 'sem marcas no mapa com o Radar desligado');
+    await pagina.waitForFunction(() => document.querySelectorAll('.mv-rd').length === 0, null, { timeout: 8000 }).catch(() => {});
+    assert.equal(await pagina.locator('.mv-rd').count(), 0, 'sem marcadores no mapa com o Radar desligado');
     await botao.click();
     await radar.waitFor();
     await botao.click();

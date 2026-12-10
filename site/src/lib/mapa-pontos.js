@@ -210,12 +210,14 @@ export function textoErroLocalizacao(codigo, interno = false) {
   return "Este aparelho não informa a localização. Escolha um ponto no mapa.";
 }
 
+import { armazemPadrao } from "./mapa-armazem.js";
+
 const CHAVE_LUGARES = "painel-mapa-lugares";
 const CHAVE_FAVORITAS = "painel-mapa-favoritas";
 
 function lerJson(chave, padrao) {
   try {
-    const x = JSON.parse(localStorage.getItem(chave) ?? "null");
+    const x = JSON.parse(armazemPadrao().getItem(chave) ?? "null");
     return x ?? padrao;
   } catch {
     return padrao;
@@ -223,8 +225,7 @@ function lerJson(chave, padrao) {
 }
 function gravarJson(chave, valor) {
   try {
-    localStorage.setItem(chave, JSON.stringify(valor));
-    return true;
+    return armazemPadrao().setItem(chave, JSON.stringify(valor)) !== false;
   } catch {
     return false; // navegador privado ou cheio: o atalho só não fica salvo
   }

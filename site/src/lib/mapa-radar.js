@@ -5,7 +5,7 @@
 //  2. Retenção medida no asfalto: onde vários ônibus em viagem andaram muito pouco entre duas leituras
 //     consecutivas do GPS. Regra exata em docs/METODOLOGIA-MAPA.md ("Radar de atrasos e lentidão").
 import { chaveDoVeiculo } from "./mapa-movimento.js";
-import { distanciaReta } from "./mapa-pontos.js";
+import { distanciaReta, posicoesPossiveis } from "./mapa-pontos.js";
 import { FRACAO_VAO_ATENCAO, alertasDaLinha, tracadosPreparados } from "./mapa-alertas.js";
 import { minutosRio, partidasPlanejadasAgora, tipoDeDiaRio } from "./landing-comum.js";
 
@@ -24,6 +24,19 @@ export const MIN_LINHAS_RETIDAS = 3;
 export const FRACAO_RETIDOS_NO_TRECHO = 0.6;
 /** Leitura mais velha que isto (s) não conta como "agora". */
 export const IDADE_MAX_S = 240;
+/** Ônibus parado nos primeiros ou últimos 150 m do traçado da linha (terminal, ponto final, regulação) não conta como retenção. */
+export const PONTA_DO_TRACADO_M = 150;
+
+/**
+ * O veículo está nas pontas do traçado da linha dele (terminal, ponto de regulação)? `tracadoDe(linha, sentido)` devolve o
+ * traçado preparado (ou null). Sem traçado não dá para saber: devolve false (não descarta).
+ */
+export function naPontaDoTracado(m, tracadoDe) {
+  const t = tracadoDe?.(m.linha, m.sentido);
+  if (!t) return false;
+  const posicoes = posicoesPossiveis(t, m.lat, m.lon);
+  return posicoes.some((a) => a <= PONTA_DO_TRACADO_M || a >= t.total - PONTA_DO_TRACADO_M);
+}
 
 /** Memória das últimas leituras por veículo: chave -> { ts, lat, lon, par }. `par` = último par medido. */
 export const novaMemoriaDeMovimento = () => new Map();
@@ -60,7 +73,7 @@ export function registrarMovimentos(memoria, vivo) {
  * Trechos com retenção medida agora. Devolve [{ lat, lon, veiculos, linhas: [código], medidos, raioM }] do maior
  * para o menor. `agoraMs`: para descartar leitura velha.
  */
-export function retencoesMedidas(memoria, agoraMs = Date.now()) {
+export function retencoesMedidas(memoria, agoraMs = Date.now(), { tracadoDe = null } = {}) {
   const celulas = new Map(); // "x:y" -> { retidos: [], medidos: n }
   const chaveDe = (lat, lon) => {
     const y = Math.floor(lat / CELULA_GRAUS);
@@ -69,6 +82,8 @@ export function retencoesMedidas(memoria, agoraMs = Date.now()) {
   };
   for (const m of memoria.values()) {
     if (!m.par || (m.sentido !== 0 && m.sentido !== 1) || agoraMs - m.ts > IDADE_MAX_S * 1000) continue;
+    // Parado no terminal ou na ponta do traçado é regulação, não retenção: fora da conta (nem entra nos "medidos").
+    if (m.par.deslocamentoM <= DESLOCAMENTO_RETIDO_M && naPontaDoTracado(m, tracadoDe)) continue;
     const [x, y] = chaveDe(m.lat, m.lon);
     const k = `${x}:${y}`;
     const c = celulas.get(k) ?? { x, y, retidos: [], medidos: 0 };
@@ -109,7 +124,7 @@ export function retencoesMedidas(memoria, agoraMs = Date.now()) {
     const lat = g.retidos.reduce((t, m) => t + m.lat, 0) / g.retidos.length;
     const lon = g.retidos.reduce((t, m) => t + m.lon, 0) / g.retidos.length;
     const raioM = Math.max(120, ...g.retidos.map((m) => distanciaReta(lat, lon, m.lat, m.lon)));
-    saida.push({ lat, lon, veiculos: g.retidos.length, linhas: linhas.sort((a, b) => a.localeCompare(b, "pt-BR", { numeric: true })), medidos: g.medidos, raioM: Math.round(raioM) });
+    saida.push({ lat, lon, veiculos: g.retidos.length, linhas: linhas.sort((a, b) => a.localeCompare(b, "pt-BR", { numeric: true })), medidos: g.medidos, raioM: Math.round(raioM), retidos: g.retidos.map(({ linha, sentido, lat: la, lon: lo }) => ({ linha, sentido, lat: la, lon: lo })) });
   }
   return saida.sort((a, b) => b.veiculos - a.veiculos);
 }

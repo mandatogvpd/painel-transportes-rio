@@ -19,6 +19,8 @@ export const FONTE_MAPA = ['Noto Sans Regular'];
 export const FONTE_NEGRITO = ['Noto Sans Bold'];
 
 export const COR_RADAR = { retencao: '#e5322d', critico: '#ff9f0a' };
+// Trajetos congestionados (Radar): vermelho vivo, laranja e amarelo (lib/mapa-congestionamento.js).
+export const COR_CONGESTIONAMENTO = { vermelho: '#e5322d', laranja: '#f28c00', amarelo: '#ffd60a' };
 
 // Cores do mapa por tema. O escuro é azul-marinho profundo (o estilo base é tingido em mapa-tema-escuro.js).
 export const CORES = {
@@ -38,6 +40,10 @@ export const CORES = {
     clusterFundo: '#0e2c4f',
     clusterTexto: '#ffffff',
     clusterBorda: '#ffffff',
+    // escala de densidade dos agrupamentos (do marinho ao azul vivo): pares contagem, cor
+    clusterEscala: [2, '#0e2c4f', 50, '#0b4a7d', 200, '#005a91', 1000, '#0072b8'],
+    clusterSombra: 'rgba(14,44,79,0.45)',
+    congContorno: '#0e2c4f',
   },
   escuro: {
     tema: 'escuro',
@@ -55,6 +61,9 @@ export const CORES = {
     clusterFundo: '#0e1d33',
     clusterTexto: '#ffda00',
     clusterBorda: '#35507a',
+    clusterEscala: [2, '#112543', 50, '#16376a', 200, '#1b4a8a', 1000, '#2160b0'],
+    clusterSombra: 'rgba(0,0,0,0.6)',
+    congContorno: '#07101e',
   },
 };
 
@@ -156,7 +165,7 @@ export function instalarCamadas(map, cores, opcoes = {}) {
   const simples = opcoes.detalhado === false;
   const vazio = { type: 'FeatureCollection', features: [] };
   map.addSource('v-cidade', { type: 'geojson', data: vazio, cluster: true, clusterMaxZoom: ZOOM_AGRUPAR, clusterRadius: 52 });
-  for (const id of ['v-linha', 'v-dest', 'trac', 'trac-fav', 'pts', 'pts-todos', 'perto', 'tril', 'bairro', 'bus3d', 'radar']) map.addSource(id, { type: 'geojson', data: vazio });
+  for (const id of ['v-linha', 'v-dest', 'trac', 'trac-fav', 'pts', 'pts-todos', 'perto', 'tril', 'bairro', 'bus3d', 'radar', 'cong']) map.addSource(id, { type: 'geojson', data: vazio });
 
   map.addLayer({ id: 'bairro-fundo', type: 'fill', source: 'bairro', paint: { 'fill-color': cores.tracado, 'fill-opacity': 0.08 } });
   map.addLayer({ id: 'bairro-borda', type: 'line', source: 'bairro', paint: { 'line-color': cores.tracado, 'line-width': 2.5, 'line-dasharray': [1.5, 1.5] } });
@@ -210,15 +219,22 @@ export function instalarCamadas(map, cores, opcoes = {}) {
   });
   map.addLayer({ id: 'perto-nome', type: 'symbol', source: 'perto', filter: ['!=', ['get', 'tipo'], 'eu'], minzoom: 14, layout: { 'text-field': ['get', 'nome'], 'text-font': FONTE_MAPA, 'text-size': 12, 'text-offset': [0, 1.4], 'text-anchor': 'top', 'text-max-width': 9 }, paint: { 'text-color': cores.neutro, 'text-halo-color': cores.aro, 'text-halo-width': 1.5 } });
 
-  // Agrupamentos (zoom baixo): um número num círculo, sem cor de modal.
-  map.addLayer({ id: 'v-cluster', type: 'circle', source: 'v-cidade', filter: ['has', 'point_count'], paint: { 'circle-color': cores.clusterFundo, 'circle-stroke-color': cores.clusterBorda, 'circle-stroke-width': 1.5, 'circle-radius': ['step', ['get', 'point_count'], 15, 50, 19, 200, 24] } });
-  map.addLayer({ id: 'v-cluster-n', type: 'symbol', source: 'v-cidade', filter: ['has', 'point_count'], layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-font': FONTE_NEGRITO, 'text-size': 12.5, 'text-allow-overlap': true }, paint: { 'text-color': cores.clusterTexto }  });
+  // Agrupamentos (zoom baixo): um número num círculo (visual "fintech"): núcleo com cor e tamanho que crescem com a densidade,
+  // anel translúcido fino em volta e sombra suave por baixo. O núcleo (v-cluster) é o alvo de clique.
+  const nCluster = ['get', 'point_count'];
+  const tamanhoCluster = ['interpolate', ['linear'], nCluster, 2, 13, 10, 15.5, 50, 19, 200, 24, 1000, 30];
+  const corCluster = ['interpolate', ['linear'], nCluster, ...cores.clusterEscala];
+  const soCluster = ['has', 'point_count'];
+  map.addLayer({ id: 'v-cluster-sombra', type: 'circle', source: 'v-cidade', filter: soCluster, paint: { 'circle-radius': ['+', tamanhoCluster, 3], 'circle-color': cores.clusterSombra, 'circle-blur': 0.9, 'circle-translate': [0, 2], 'circle-opacity': 0.55 } });
+  map.addLayer({ id: 'v-cluster-anel', type: 'circle', source: 'v-cidade', filter: soCluster, paint: { 'circle-radius': ['+', tamanhoCluster, 6], 'circle-color': corCluster, 'circle-opacity': 0.16, 'circle-stroke-color': corCluster, 'circle-stroke-width': 1, 'circle-stroke-opacity': 0.4 } });
+  map.addLayer({ id: 'v-cluster', type: 'circle', source: 'v-cidade', filter: soCluster, paint: { 'circle-color': corCluster, 'circle-stroke-color': cores.clusterBorda, 'circle-stroke-width': 1.5, 'circle-radius': tamanhoCluster } });
+  map.addLayer({ id: 'v-cluster-n', type: 'symbol', source: 'v-cidade', filter: soCluster, layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-font': FONTE_NEGRITO, 'text-size': ['interpolate', ['linear'], nCluster, 2, 11.5, 200, 13, 1000, 14], 'text-allow-overlap': true }, paint: { 'text-color': cores.clusterTexto } });
 
-  // Radar de atrasos e lentidão (só aparece com o Radar ligado): halo vermelho nos trechos com retenção medida e
-  // aro âmbar nos veículos das linhas em situação crítica. Ficam por baixo dos veículos.
-  map.addLayer({ id: 'radar-retencao', type: 'circle', source: 'radar', filter: ['==', ['get', 'tipo'], 'retencao'], paint: { 'circle-radius': ['interpolate', ['exponential', 2], ['zoom'], 9, 5, 14, 34, 17, 190], 'circle-color': COR_RADAR.retencao, 'circle-opacity': 0.2, 'circle-stroke-color': COR_RADAR.retencao, 'circle-stroke-width': 2.2, 'circle-stroke-opacity': 0.9, 'circle-blur': 0.15 } });
-  map.addLayer({ id: 'radar-retencao-n', type: 'symbol', source: 'radar', filter: ['==', ['get', 'tipo'], 'retencao'], layout: { 'text-field': ['concat', ['get', 'n'], ' parados'], 'text-font': FONTE_NEGRITO, 'text-size': 12, 'text-offset': [0, -2.2], 'text-allow-overlap': true }, paint: { 'text-color': cores.tema === 'escuro' ? '#ffd2cf' : '#9b1c17', 'text-halo-color': cores.aro, 'text-halo-width': 2 } });
-  map.addLayer({ id: 'radar-critico', type: 'circle', source: 'radar', filter: ['==', ['get', 'tipo'], 'critico'], paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, 5, 14, 13, 17, 20], 'circle-color': COR_RADAR.critico, 'circle-opacity': 0.22, 'circle-stroke-color': COR_RADAR.critico, 'circle-stroke-width': 2.4 } });
+  // Radar de atrasos e lentidão: as linhas críticas e os trechos com retenção são marcadores pulsantes (HTML, ver
+  // MarcadoresRadar.js), no mesmo nível de acabamento do marcador de localização; aqui só ficam os "trajetos congestionados"
+  // (modo do Radar): só os trechos com retenção ou atraso medido, em vermelho, laranja e amarelo, com contorno para ler em qualquer fundo.
+  map.addLayer({ id: 'cong-contorno', type: 'line', source: 'cong', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': cores.congContorno, 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 4.5, 14, 8, 17, 11], 'line-opacity': 0.6 } });
+  map.addLayer({ id: 'cong-l', type: 'line', source: 'cong', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['get', 'cor'], 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 2.4, 14, 5, 17, 7.5], 'line-opacity': 1 } });
 
   // Ônibus em 3D (modo "Realista"): blocos com volume, na cor da linha, por cima dos prédios e por baixo das pílulas.
   map.addLayer({ id: 'bus3d', type: 'fill-extrusion', source: 'bus3d', minzoom: ZOOM_3D_MINIMO - 0.2, paint: { 'fill-extrusion-color': ['get', 'c'], 'fill-extrusion-base': ['get', 'b'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 1, 'fill-extrusion-vertical-gradient': true } });

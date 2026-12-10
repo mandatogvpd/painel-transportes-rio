@@ -207,3 +207,142 @@
   font-weight: 600;
   font-size: 0.92rem;
 }
+
+/* --- marcadores pulsantes do Radar (HTML sobre o mapa; mesmo acabamento do marcador de localização) --- */
+.mv-rd {
+  --rd-cor: #c9261f;
+  --rd-texto: #ffffff;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.mv-rd--critico {
+  --rd-cor: #f59e0b;
+  --rd-texto: #1c2733;
+}
+.mv-rd__nucleo {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1.25px solid #ffffff;
+  border-radius: 50%;
+  background: var(--rd-cor);
+  color: var(--rd-texto);
+  font: 700 11px/1 "Source Sans 3", system-ui, sans-serif;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 35%), 0 0 0 1px rgb(0 0 0 / 8%);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+.mv-rd__pulso {
+  position: absolute;
+  inset: 6px;
+  border: 1.25px solid var(--rd-cor);
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--rd-cor) 42%, transparent) 0%, color-mix(in srgb, var(--rd-cor) 8%, transparent) 70%, transparent 100%);
+  opacity: 0;
+  animation: mv-rd-pulso 2.4s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+  pointer-events: none;
+}
+.mv-rd__pulso--2 {
+  animation-delay: 1.2s;
+}
+.mv-rd:hover .mv-rd__nucleo,
+.mv-rd:focus-visible .mv-rd__nucleo {
+  transform: scale(1.18);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 45%), 0 0 0 3px color-mix(in srgb, var(--rd-cor) 35%, transparent);
+}
+.mv-rd:focus-visible {
+  outline: 2px solid var(--azul);
+  outline-offset: 0;
+}
+@keyframes mv-rd-pulso {
+  0% {
+    transform: scale(0.55);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mv-rd__pulso {
+    animation: none;
+    opacity: 0.55;
+    transform: scale(1.35);
+  }
+  .mv-rd__pulso--2 {
+    display: none;
+  }
+  .mv-rd__nucleo {
+    transition: none;
+  }
+}
+
+/* modo do Radar (linhas e retenções | trajetos congestionados) e legenda de cores */
+.mv-radar__modos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--raio-pilula, 18px);
+  background: var(--realce, transparent);
+}
+.mv-radar__modos button {
+  min-height: 38px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: calc(var(--raio-pilula, 18px) - 3px);
+  background: transparent;
+  color: var(--tinta);
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.15;
+  cursor: pointer;
+}
+.mv-radar__modos button[aria-pressed="true"] {
+  background: #0e2c4f;
+  color: #ffffff;
+}
+.mv-radar__modos button:focus-visible {
+  outline: 2px solid var(--azul);
+  outline-offset: 1px;
+}
+.mv-radar__legenda {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.mv-radar__legenda li {
+  display: grid;
+  grid-template-columns: 18px 1fr;
+  gap: 10px;
+  align-items: start;
+  font-size: 0.86rem;
+  line-height: 1.3;
+}
+.mv-radar__legenda small {
+  display: block;
+  color: var(--cinza);
+  font-size: 0.78rem;
+}
+.mv-radar__amostra {
+  width: 18px;
+  height: 6px;
+  margin-top: 6px;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px rgb(14 44 79 / 55%);
+}

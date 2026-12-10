@@ -122,11 +122,11 @@ export const minutos = (v) => (ehNumero(v) ? `${numero(v, Number.isInteger(v) ? 
 export function diferencaDeEspera(razao) {
   if (!ehNumero(razao)) return { texto: "—", tipo: "sem-dado", rotulo: "sem dado", rotuloCurto: "sem dado", ruim: false };
   const dif = Math.round((razao - 1) * 100);
-  if (dif === 0) return { texto: "0%", tipo: "igual", rotulo: "igual ao programado", rotuloCurto: "no programado", ruim: false };
+  if (dif === 0) return { texto: "0%", tipo: "igual", rotulo: "igual ao previsto", rotuloCurto: "como previsto", ruim: false };
   const texto = `${dif > 0 ? "+" : "−"}${Math.abs(dif)}%`;
   return dif > 0
-    ? { texto, tipo: "mais", rotulo: "mais espera que o programado", rotuloCurto: "mais espera", ruim: numeroRuim(razao - 1, "menor") }
-    : { texto, tipo: "menos", rotulo: "menos espera que o programado", rotuloCurto: "menos espera", ruim: false };
+    ? { texto, tipo: "mais", rotulo: "demora a mais que o previsto", rotuloCurto: "a mais que o previsto", ruim: numeroRuim(razao - 1, "menor") }
+    : { texto, tipo: "menos", rotulo: "demora a menos que o previsto", rotuloCurto: "a menos que o previsto", ruim: false };
 }
 
 /** Um sentido da linha com os dois números em minutos, ou null se faltar dado válido. */
