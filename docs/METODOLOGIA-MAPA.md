@@ -158,3 +158,13 @@ Radar só repete o texto oficial.
   "Entenda o cálculo". Os números continuam os mesmos, só mudou a forma de dizer.
 - **IQT:** faixas de cor em `lib/mapa-iqt.js` (ver `docs/OPERACAO.md`). A nota é a oficial da Prefeitura, sem alteração.
 - **Endereço de Casa/Trabalho:** a geocodificação é explícita e sob demanda; nada é enviado sem a pessoa tocar no botão.
+
+## Rodada de 10/12/2026 (3): linha, relatos e avisos
+
+- **Distância ao próximo ponto**: calculada sobre o traçado oficial da linha, a partir da posição do ônibus. Não mostramos minutos de espera, porque não há previsão oficial.
+- **Como costuma ser**: espera média medida pelo robô (dia útil, manhã) comparada ao intervalo previsto do quadro oficial. Sábado e domingo só aparecem quando há dado.
+- **Selo de ar-condicionado**: aparece com 90% ou mais de frota com ar no cartão oficial da linha.
+- **Melhor opção agora**: entre as linhas que passam no ponto, ordena por proximidade do ônibus mais perto, depois IQT e depois % de ar. É uma sugestão e não um ranking oficial.
+- **Relatos**: avisos anônimos de quem espera a linha, válidos por 1 hora. Não são dados oficiais e aparecem sempre como "relatos". Limite por hash de IP diário; nada de identificação pessoal.
+- **Sino**: aviso quando o ônibus fica a menos de 500 m do ponto ou a 2 pontos; silêncio de 10 min por linha/ponto depois de avisar.
+- **Como chegar**: coordenadas dos destinos são de referência; a distância a pé usa o OSRM/OpenStreetMap com coordenadas arredondadas.

@@ -96,7 +96,7 @@ export function contarDaLinha(vivo, linha) {
 }
 
 /** GeoJSON do traçado de cada sentido de uma linha (arquivo de dados/vivo/linhas/<código>.json). */
-export function tracadosGeoJson(dadosLinha, sentidoEscolhido = null) {
+export function tracadosGeoJson(dadosLinha, sentidoEscolhido = null, cor = null) {
   const features = (dadosLinha?.sentidos ?? []).map((s) => ({
     type: "Feature",
     geometry: { type: "LineString", coordinates: decodificarPolilinha(s.tracado) },
@@ -104,6 +104,7 @@ export function tracadosGeoJson(dadosLinha, sentidoEscolhido = null) {
       sentido: s.id,
       destino: s.destino ?? "",
       selecionado: sentidoEscolhido === null || sentidoEscolhido === s.id ? 1 : 0,
+      cor: cor ?? "", // cor escolhida pela pessoa para o traçado desta linha ("" = padrão do mapa)
     },
   }));
   return { type: "FeatureCollection", features };

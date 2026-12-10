@@ -1276,3 +1276,18 @@ Pendências para o gabinete: conferir as tarifas e os atos (nada foi verificado 
   6 s, avisa com "Tentar agora".
 - **Bugs corrigidos:** o card "Chegando perto de você" não corta mais o conteúdo (filhos do painel não encolhem); rodapé de
   `/inicio/` mais enxuto a partir de 768 px.
+
+## Mapa ao vivo: rodada de 10/12/2026 (3) (branch `mapa-ao-vivo`, sem merge na `main`, sem publicar)
+
+Telas novas dentro da janela flutuante do mapa. Tudo é rascunho até a revisão do gabinete.
+
+- **Todas as linhas** (Menu): busca por número ou bairro, chips Todas / Com mapa (tem sinal ao vivo agora) / Ônibus / BRT / Executivo / VLT e contador. A lista vem de `public/dados/mapa/lista-linhas.json`, gerado no build por `site/scripts/gerar-lista-linhas.mjs` (chamado em `scripts/construir-site.sh`). Executivo = código de 4 dígitos começando em 2. O bairro usa `mapa/bairros-linhas.json`.
+- **Cartão da linha** (`CartaoLinha.jsx`): letreiro LED (`LetreiroLed.jsx`, alfabeto em `lib/mapa-led.js`), abas de sentido, contagem ao vivo, relato colaborativo, linha do tempo com a distância real ao próximo ponto (nunca minutos inventados), horários, "Como costuma ser" (espera medida só em dia útil de manhã; `intervalo_tarde` não está no cartão do mapa), IQT (escala avermelhada até 0,60), % de ar-condicionado, bairros e "Cor no seu mapa" (localStorage). Horários do GTFS só existem para o BRT; nas demais linhas usa-se a faixa do quadro oficial (`planejado`).
+- **Relatos** (`/api/relatos-linha`, `functions/_lib/relatos.js`): guardados no Cloudflare D1 por 1 hora, sem dado pessoal (só um hash diário do IP, para limite de 10 por hora e dedupe de 10 min). **Para ligar em produção é preciso criar o banco D1, rodar `infra/relatos.sql` e ligar o binding `RELATOS` no projeto Pages.** Sem o binding a API responde 503 e o mapa guarda o relato só no aparelho (localStorage); é o que acontece no wrangler local.
+- **Como chegar** (Menu): 17 destinos em `lib/mapa-destinos.js` (coordenadas de referência, a conferir). Mostra linhas que deixam mais perto, estações e caminho a pé real (`/api/caminho-pe`, que envia só coordenadas arredondadas ao OSRM/OpenStreetMap).
+- **Sino com som** (`lib/mapa-sino.js`, `BotaoSino.jsx`, `AvisosSino.jsx`): avisa quando um ônibus fica a menos de 500 m do ponto ou a 2 pontos ou menos. Som sintetizado (Web Audio, liga por padrão, dá para silenciar e testar), notificação do navegador (se negada, segue só com toast) e selo de alertas ativos. Tudo no aparelho.
+- **Diferenciais**: selo ❄ nas linhas com 90% ou mais de ar-condicionado; "Melhor opção agora" no ponto (proximidade + IQT + ar, `lib/mapa-melhor-opcao.js`); "Cobrar melhoria desta linha" com texto contextualizado e link para o 1746 (`lib/mapa-cobrar.js`).
+- **LED** também no quadro de chegadas do ponto e no visor de "Meus gastos".
+- **Rodapé de `/inicio/`**: voltou ao formato anterior, só com espaços verticais reduzidos no computador.
+- **Privacidade** (`/privacidade/`): notas sobre caminho a pé, relatos e avisos do sino.
+- Testes: `tests/mapa-rodada3.test.mjs`, `tests/funcoes/relatos.test.mjs`.

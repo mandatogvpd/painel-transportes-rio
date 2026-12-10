@@ -3383,78 +3383,48 @@ html:not(.js) .lp-rota .parada {
 /* Rodada 10/12: rodapé mais enxuto no computador (>= 768px). O celular segue como estava. */
 @media (min-width: 768px) {
   .lp-rodape__dentro {
-    padding-top: 28px;
-    padding-bottom: 16px;
+    padding-top: 22px;
+    padding-bottom: 10px;
   }
 
   .lp-rodape__corpo {
-    gap: 20px;
+    gap: 14px;
+  }
+
+  .lp-rodape__lado {
+    gap: 16px;
   }
 
   .lp-rodape__marca {
-    gap: 0.6rem;
+    gap: 0.4rem;
   }
 
   .lp-rodape__logo {
-    height: 38px;
+    height: 34px;
   }
 
   .lp-rodape__marca p {
     font-size: 0.92rem;
-    line-height: 1.5;
+    line-height: 1.4;
   }
 
   .lp-rodape__rotulo {
-    margin-bottom: 0.5rem !important;
+    margin-bottom: 0.3rem !important;
   }
 
   .lp-rodape__nota {
-    margin-top: 18px !important;
-    padding-top: 12px;
-  }
-}
-
-/* Rodada 10/12 (2): rodapé de verdade compacto no computador (>= 768px). Linha 1: marca e descrição à esquerda, parceria à
-   direita. Linha 2: todos os links numa linha só (quebra se faltar espaço). Fio e fontes embaixo. Altura total ~170 px. */
-@media (min-width: 768px) {
-  .lp-rodape__dentro {
-    padding: 24px 16px 14px;
+    margin-top: 10px !important;
+    padding-top: 8px;
   }
 
-  .lp-rodape__corpo {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: "marca parceria" "links links";
-    align-items: center;
-    gap: 14px 32px;
+  .lp-rodape__links ul {
+    gap: 0.25rem;
   }
 
-  .lp-rodape__lado {
-    display: contents;
-  }
-
-  .lp-rodape__marca {
-    grid-area: marca;
-    display: flex;
-    align-items: center;
-    gap: 20px;
-  }
-
-  .lp-rodape__marca p {
-    max-width: 60ch;
-    font-size: 0.9rem;
-    line-height: 1.45;
-  }
-
-  .lp-rodape__parceria {
-    grid-area: parceria;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-
-  .lp-rodape__parceria .lp-rodape__rotulo {
-    margin: 0 !important;
+  @media (pointer: fine) {
+    .lp-rodape__links a {
+      min-height: 28px;
+    }
   }
 
   .lp-rodape__parceiro {
@@ -3462,40 +3432,6 @@ html:not(.js) .lp-rota .parada {
   }
 
   .lp-rodape__parceiro img {
-    height: 38px;
-  }
-
-  .lp-rodape__links {
-    grid-area: links;
-    display: flex;
-    align-items: center;
-    gap: 16px;
-  }
-
-  .lp-rodape__links .lp-rodape__rotulo {
-    margin: 0 !important;
-    white-space: nowrap;
-  }
-
-  .lp-rodape__links ul {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 20px;
-  }
-
-  .lp-rodape__links a {
-    min-height: 32px;
-  }
-
-  @media (pointer: coarse) {
-    .lp-rodape__links a {
-      min-height: 44px;
-    }
-  }
-
-  .lp-rodape__nota {
-    margin-top: 10px !important;
-    padding-top: 10px;
-    line-height: 1.4;
+    height: 44px;
   }
 }

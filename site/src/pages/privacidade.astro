@@ -9,7 +9,7 @@ import { contatoLgpd } from "../lib/contato-lgpd";
   titulo="Política de Privacidade"
   descricao="O que o Painel de Transportes do Rio guarda sobre você: quase nada. Entenda o cadastro opcional, a localização que fica no seu aparelho e como pedir a exclusão dos seus dados."
 >
-  <p><strong>Última atualização: 9 de dezembro de 2026.</strong></p>
+  <p><strong>Última atualização: 10 de dezembro de 2026.</strong></p>
   <p>
     O Painel de Transportes do Rio é uma iniciativa do Gabinete do Vereador Pedro Duarte (o
     “Gabinete”). Esta página explica, em linguagem simples, quais dados o site usa, para quê, e como você
@@ -59,6 +59,7 @@ import { contatoLgpd } from "../lib/contato-lgpd";
   <ul>
     <li><strong>Tema</strong> claro ou escuro e a barra lateral aberta ou recolhida;</li>
     <li><strong>Preferências do mapa</strong>: camadas ligadas, mapa 2D ou 3D, ônibus simples, pílula ou realista (3D), e se você já viu a apresentação de boas-vindas;</li>
+    <li><strong>Avisos de chegada (🔔)</strong> que você ligar, a opção de som ligado ou mudo e a <strong>cor</strong> que você escolher para o traçado de cada linha;</li>
     <li><strong>Suas linhas favoritas</strong> e os lugares <strong>Casa</strong> e <strong>Trabalho</strong> que você marcar no mapa;</li>
     <li><strong>Meus gastos</strong>: os valores que você lançar, sua rotina de trajetos e os dias de uso (chaves <code>meus-gastos:lancamentos</code>, <code>meus-gastos:rotina</code> e <code>meus-gastos:dias</code>). Ficam só neste aparelho: o Painel não envia esses dados para lugar nenhum.</li>
   </ul>
@@ -69,6 +70,30 @@ import { contatoLgpd } from "../lib/contato-lgpd";
     navegador pergunta se você permite. A posição é usada <strong>apenas no seu aparelho</strong>, para mostrar os
     pontos e ônibus perto de você. <strong>Ela não é enviada, gravada nem compartilhada</strong> com o Gabinete
     nem com terceiros. Você pode negar ou revogar a permissão quando quiser, nas configurações do navegador.
+  </p>
+
+  <h3 id="caminho-a-pe">Caminho a pé (OpenStreetMap)</h3>
+  <p>
+    Para mostrar a distância e o tempo reais a pé até um ponto de ônibus, o site envia o trajeto ao serviço de
+    rotas a pé do <strong>OpenStreetMap (OSRM)</strong>, por meio de um serviço próprio (<code>/api/caminho-pe</code>).
+    Vão <strong>apenas coordenadas arredondadas</strong> (cerca de 11 metros de precisão) da origem e do ponto, sem
+    histórico, sem identificação pessoal e sem gravar quem pediu. Se o serviço estiver fora do ar, o mapa mostra a
+    distância em linha reta.
+  </p>
+
+  <h3 id="relatos">Relatos sobre as linhas (“O que tá rolando com o 12?”)</h3>
+  <p>
+    Se você tocar em um relato (“Tudo certo”, “Lotado”, “Não passou” etc.), o site guarda <strong>só a linha, o tipo
+    do relato e a hora</strong>, por no máximo 1 hora. Não guardamos quem avisou: para limitar abuso, o endereço IP vira
+    um código embaralhado (hash) que também expira sozinho. Sem o serviço de relatos disponível, o relato fica só
+    no seu aparelho.
+  </p>
+
+  <h3 id="avisos-aparelho">Avisos de chegada (sino)</h3>
+  <p>
+    O aviso de “ônibus chegando perto” é calculado <strong>no seu aparelho</strong>, a cada atualização das posições
+    dos ônibus. O navegador pode pedir permissão para mostrar notificações; se você negar, o aviso aparece só na
+    tela e com som. Nada disso envia a sua localização para o Gabinete.
   </p>
 
   <h2 id="cookies">4. Cookies e medição de visitas</h2>

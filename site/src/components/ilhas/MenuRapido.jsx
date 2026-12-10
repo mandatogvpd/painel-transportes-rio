@@ -4,11 +4,13 @@
 // "← Voltar" para o Menu; só "Painel de dados" e "Nosso Projeto" levam a outra página. Abre só quando a pessoa toca em "Menu".
 import { useState } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { Analytics01Icon, ArrowLeft01Icon, ArrowRight01Icon, Bus01Icon, Calculator01Icon, Home01Icon, InformationCircleIcon, Location01Icon, MapsIcon, PlayCircleIcon, ShieldKeyIcon, Sorting05Icon, Train01Icon, File01Icon } from '@hugeicons/core-free-icons';
+import { Analytics01Icon, ArrowLeft01Icon, ArrowRight01Icon, Bus01Icon, Calculator01Icon, Home01Icon, InformationCircleIcon, Navigation03Icon, Location01Icon, MapsIcon, PlayCircleIcon, ShieldKeyIcon, Sorting05Icon, Train01Icon, File01Icon } from '@hugeicons/core-free-icons';
 import MeusGastos from './MeusGastos.jsx';
 import PaginaNaJanela from './PaginaNaJanela.jsx';
 import TelaBairros from './TelaBairros.jsx';
 import TelaBrt from './TelaBrt.jsx';
+import TelaComoChegar from './TelaComoChegar.jsx';
+import TelaTodasLinhas from './TelaTodasLinhas.jsx';
 import '../../styles/mapa-menu.css';
 
 const Icone = ({ icone, tamanho = 20 }) => <HugeiconsIcon icon={icone} size={tamanho} strokeWidth={1.7} aria-hidden="true" />;
@@ -47,6 +49,7 @@ export default function MenuRapido({
   onAbrirLinha,
   onVoarPara,
   onEstacao,
+  onEscolherDestino,
 }) {
   const [tela, setTela] = useState('lista');
   const voltar = () => setTela('lista');
@@ -73,6 +76,32 @@ export default function MenuRapido({
         onEstacao={(e) => {
           onFechar();
           onEstacao(e);
+        }}
+      />
+    );
+  }
+  if (tela === 'linhas') {
+    return (
+      <TelaTodasLinhas
+        vivo={vivo}
+        coresLinhas={coresLinhas}
+        bairros={bairros}
+        aoAbrirBairros={aoAbrirBairros}
+        onVoltar={voltar}
+        onAbrirLinha={(c) => {
+          onFechar();
+          onAbrirLinha(c);
+        }}
+      />
+    );
+  }
+  if (tela === 'chegar') {
+    return (
+      <TelaComoChegar
+        onVoltar={voltar}
+        onEscolher={(d) => {
+          onFechar();
+          onEscolherDestino(d);
         }}
       />
     );
@@ -108,7 +137,8 @@ export default function MenuRapido({
         <Icone icone={ArrowRight01Icon} tamanho={18} />
       </button>
       <div className="mv-menu__grupo">
-        <Atalho icone={Bus01Icon} titulo="Todas as linhas" nota="Busque pelo número ou pelo nome" onClick={onBuscarLinha} />
+        <Atalho icone={Bus01Icon} titulo="Todas as linhas" nota="Busque pelo número ou pelo bairro" onClick={() => setTela('linhas')} />
+        <Atalho icone={Navigation03Icon} titulo="Como chegar" nota="Maracanã, aeroportos, praias e outros destinos" onClick={() => setTela('chegar')} />
         <Atalho icone={Sorting05Icon} titulo="Rankings" nota="Quais linhas são melhores e piores" onClick={onRankings} />
         <Atalho icone={MapsIcon} titulo="Bairros" nota="As linhas que passam em cada bairro" onClick={() => setTela('bairros')} />
         <Atalho icone={Train01Icon} titulo="BRT" nota="Todas as linhas, horários e veículos ao vivo" onClick={() => setTela('brt')} />

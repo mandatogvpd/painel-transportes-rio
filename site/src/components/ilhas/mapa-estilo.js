@@ -223,7 +223,7 @@ export function instalarCamadas(map, cores, opcoes = {}) {
   // Traçado da linha escolhida.
   map.addLayer({ id: 'trac-contorno', type: 'line', source: 'trac', filter: ['==', ['get', 'selecionado'], 1], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': cores.aro, 'line-width': 8, 'line-opacity': 0.9 } });
   map.addLayer({ id: 'trac-outro', type: 'line', source: 'trac', filter: ['==', ['get', 'selecionado'], 0], layout: { 'line-join': 'round' }, paint: { 'line-color': cores.tracado, 'line-width': 3, 'line-opacity': 0.4, 'line-dasharray': [2, 2] } });
-  map.addLayer({ id: 'trac-sel', type: 'line', source: 'trac', filter: ['==', ['get', 'selecionado'], 1], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': cores.tracado, 'line-width': 4.5 } });
+  map.addLayer({ id: 'trac-sel', type: 'line', source: 'trac', filter: ['==', ['get', 'selecionado'], 1], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['case', ['!=', ['get', 'cor'], ''], ['get', 'cor'], cores.tracado], 'line-width': 4.5 } });
   // Setas pequenas ao longo do traçado escolhido: mostram para que lado o ônibus anda naquela rua (a ordem do traçado é a do percurso).
   map.addLayer({ id: 'trac-setas', type: 'symbol', source: 'trac', minzoom: 11.5, filter: ['==', ['get', 'selecionado'], 1], layout: { 'symbol-placement': 'line', 'symbol-spacing': 70, 'icon-image': `tseta|${cores.tema}|`, 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'icon-size': ['interpolate', ['linear'], ['zoom'], 11.5, 0.7, 16, 1] } });
 

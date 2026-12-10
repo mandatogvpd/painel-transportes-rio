@@ -69,8 +69,10 @@ import { traduzirEstilo, TEXTOS_DO_MAPA } from '../../lib/mapa-idioma.js';
 import { aparelhoFraco, definirTemaDaPagina, guardarOpcoes, lerOpcoes, temaDaBarra } from '../../lib/mapa-opcoes.js';
 import { baixarCsv } from '../../lib/mapa-csv.js';
 import { acharVeiculo } from '../../lib/mapa-seguir.js';
-import { linkWhatsApp, textoWhatsApp } from '../../lib/mapa-compartilhar.js';
+
 import { criarImagem } from './mapa-imagens.js';
+import { alternarAlerta, chaveDoAlerta, conferirProximidade, guardarAlertas, guardarSom, lerAlertas, lerSom, liberarAudio, notificar, pedirNotificacao, textoDoAviso, tocarAviso } from '../../lib/mapa-sino.js';
+import AvisosSino from './AvisosSino.jsx';
 import { criarMarcadorLocalizacao } from './MarcadorLocalizacao.js';
 import BarraLugares from './BarraLugares.jsx';
 import ControlesMapa from './ControlesMapa.jsx';
@@ -80,11 +82,10 @@ const PertoDeMim = lazy(() => import('./PertoDeMim.jsx'));
 const PreviaDados = lazy(() => import('./PreviaDados.jsx'));
 const MenuRapido = lazy(() => import('./MenuRapido.jsx'));
 const Movimento = lazy(() => import('./Movimento.jsx'));
-const AlertasDaLinha = lazy(() => import('./AlertasDaLinha.jsx'));
+const CartaoLinha = lazy(() => import('./CartaoLinha.jsx'));
 const BoasVindas = lazy(() => import('./BoasVindas.jsx'));
 const RadarMapa = lazy(() => import('./RadarMapa.jsx'));
 const RankingsMapa = lazy(() => import('./RankingsMapa.jsx'));
-const Qualidade = lazy(() => import('./QualidadeDaLinha.jsx'));
 const AvisosTransito = lazy(() => import('./AvisosTransito.jsx'));
 
 
@@ -135,7 +136,7 @@ function usarEstadoNoMapa(map, e) {
   fonte('cong')?.setData(trajetosLigado ? e.radar.trajetosGeo : vazio);
   fonte('v-cidade')?.setData(e.linha ? outros : veiculos);
   fonte('v-linha')?.setData(e.linha ? veiculos : vazio);
-  fonte('trac')?.setData(e.dadosLinha ? tracadosGeoJson(e.dadosLinha, e.sentido) : { type: 'FeatureCollection', features: [] });
+  fonte('trac')?.setData(e.dadosLinha ? tracadosGeoJson(e.dadosLinha, e.sentido, e.corTracado) : { type: 'FeatureCollection', features: [] });
   fonte('trac-fav')?.setData(e.opcoes.tracadoMinhas ? e.favTracados : vazio);
   fonte('pts')?.setData(e.dadosLinha && e.camadas.pontos ? pontosGeoJson(e.dadosLinha, e.sentido) : { type: 'FeatureCollection', features: [] });
   fonte('pts-todos')?.setData(!e.linha && e.camadas.pontos && e.pontosVista ? e.pontosVista : vazio);
@@ -365,6 +366,13 @@ export default function MapaVivo() {
   const tracosPedidos = useRef(new Set());
   const ultimaPosSeguida = useRef(null);
   const [coresLinhas, setCoresLinhas] = useState(null); // código da linha -> "rrggbb" (cor oficial do GTFS)
+  const [coresPessoais, setCoresPessoais] = useState({}); // linha -> "#rrggbb" escolhida pela pessoa para o traçado (só neste aparelho)
+  const [alertas, setAlertas] = useState(() => lerAlertas()); // sinos ligados (aviso de chegada perto)
+  const [avisosSino, setAvisosSino] = useState([]);
+  const [somLigado, setSomLigado] = useState(() => lerSom());
+  const [permissaoNotif, setPermissaoNotif] = useState(() => (typeof Notification === 'undefined' ? 'indisponivel' : Notification.permission));
+  const memoriaSino = useRef(new Map());
+  const sinoRef = useRef({ alertas: [], somLigado: true });
   const pontosVistaRef = useRef(null); // todos os pontos de ônibus da tela (zoom >= 15), direto na fonte do mapa
   const [painelFechado, setPainelFechado] = useState(false); // desktop: painel recolhido para a esquerda
   const maplibreRef = useRef(null);
@@ -405,7 +413,7 @@ export default function MapaVivo() {
   const radarEstado = useMemo(() => ({ ligado: radarLigado, modo: radarModo, codigos: radar.codigosCriticos, retencoes: radar.retencoes, trajetosGeo }), [radarLigado, radarModo, radar.codigosCriticos, radar.retencoes, trajetosGeo]);
   const realistaEfetivo = opcoes.realista && !aparelhoFraco() && !semMovimento();
   realistaRef.current = realistaEfetivo;
-  estado.current = { vivo, linha, sentido, dadosLinha, deslocamentoS, perto: pertoGeo, camadas, trilhos, bairro: bairroSel, cores: coresLinhas, pontosVista: pontosVistaRef.current, opcoes, favoritas, isolar, favTracados, radar: radarEstado };
+  estado.current = { vivo, linha, sentido, dadosLinha, deslocamentoS, perto: pertoGeo, camadas, trilhos, bairro: bairroSel, cores: coresLinhas, pontosVista: pontosVistaRef.current, opcoes, favoritas, isolar, favTracados, radar: radarEstado, corTracado: linha ? coresPessoais[linha] ?? null : null };
 
   // --- anéis de destaque (veículo selecionado e veículo sob o mouse) -------------------------------
   // `animado` = quadro do movimento suave (posições intermediárias): é nele que a câmera acompanha o ônibus seguido.
@@ -524,6 +532,87 @@ export default function MapaVivo() {
       .then((d) => d?.cores && setCoresLinhas(d.cores))
       .catch(() => {});
   }, []);
+
+  // --- sino: aviso de proximidade ----------------------------------------------------------------
+  sinoRef.current = { alertas, somLigado };
+  const mostrarAviso = useCallback((texto) => {
+    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    setAvisosSino((v) => [...v, { id, texto }].slice(-3));
+    window.setTimeout(() => setAvisosSino((v) => v.filter((a) => a.id !== id)), 25_000);
+    return id;
+  }, []);
+  // Liga/desliga o sino de uma linha num lugar. O AudioContext é liberado já no clique (gesto do usuário), senão o navegador bloqueia o som depois.
+  const alternarSino = useCallback(
+    (novo) => {
+      liberarAudio();
+      const ligando = !sinoRef.current.alertas.some((a) => chaveDoAlerta(a) === chaveDoAlerta(novo));
+      setAlertas((l) => {
+        const n = alternarAlerta(l, novo);
+        guardarAlertas(n);
+        return n;
+      });
+      if (ligando) {
+        pedirNotificacao().then(setPermissaoNotif); // sem travar: se negar, o aviso na tela e o som continuam
+        mostrarAviso(`Aviso ligado: a linha ${novo.linha} vai avisar quando chegar perto${novo.alvoNome ? ` de ${novo.alvoNome}` : ''}.`);
+      }
+    },
+    [mostrarAviso],
+  );
+  const cancelarSino = useCallback((a) => {
+    setAlertas((l) => {
+      const n = l.filter((x) => chaveDoAlerta(x) !== chaveDoAlerta(a));
+      guardarAlertas(n);
+      return n;
+    });
+  }, []);
+  useEffect(() => {
+    if (!vivo) return;
+    const { alertas: lista, somLigado: som } = sinoRef.current;
+    const achados = conferirProximidade(vivo, lista, memoriaSino.current);
+    if (!achados.length) return;
+    for (const a of achados) {
+      const texto = textoDoAviso(a.alerta, a.metros);
+      mostrarAviso(texto);
+      notificar('Ônibus chegando perto', texto, `sino-${a.alerta.linha}-${a.ordem}`);
+    }
+    if (som) tocarAviso();
+  }, [vivo, mostrarAviso]);
+  const mudarSom = useCallback(() => {
+    liberarAudio();
+    setSomLigado((s) => {
+      guardarSom(!s);
+      return !s;
+    });
+  }, []);
+  const testarSom = useCallback(() => {
+    liberarAudio();
+    tocarAviso();
+  }, []);
+  // Cor do traçado escolhida pela pessoa (por linha, só no aparelho).
+  const corDaLinhaAberta = linha ? coresPessoais[linha] ?? null : null;
+  useEffect(() => {
+    if (!linha || coresPessoais[linha] !== undefined) return;
+    let c = null;
+    try {
+      c = localStorage.getItem(`mapa-cor-linha:${linha}`);
+    } catch {
+      /* sem armazenamento */
+    }
+    setCoresPessoais((o) => ({ ...o, [linha]: c && /^#[0-9a-f]{6}$/i.test(c) ? c : null }));
+  }, [linha, coresPessoais]);
+  const escolherCor = useCallback(
+    (cor) => {
+      if (!linha) return;
+      try {
+        if (cor) localStorage.setItem(`mapa-cor-linha:${linha}`, cor);
+        else localStorage.removeItem(`mapa-cor-linha:${linha}`);
+      } catch {
+        /* sem armazenamento */
+      }
+      setCoresPessoais((o) => ({ ...o, [linha]: cor }));
+    },
+    [linha],
+  );
 
   // --- lista de linhas (busca) -------------------------------------------------------------------
   useEffect(() => {
@@ -842,7 +931,7 @@ export default function MapaVivo() {
         } else if (alvo.tipo === 'ponto') {
           if (f.layer.id === 'perto-pts' || f.layer.id === 'pts-todos') abrirPontoRef.current?.(p);
           else if (f.layer.id === 'tril-e' || f.layer.id.startsWith('term-')) setTrilhoSel({ modo: p.modo, nome: p.nome, estacao: true });
-          else setPontoLinha({ nome: p.nome, ordem: Number(p.ordem), sentido: Number(p.sentido) });
+          else setPontoLinha({ nome: p.nome, ordem: Number(p.ordem), sentido: Number(p.sentido), lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0] });
         } else if (alvo.tipo === 'trajeto') {
           abrirLinhaRef.current?.(p.linha, Number.isInteger(Number(p.sentido)) ? Number(p.sentido) : null);
         } else if (alvo.tipo === 'trilho') {
@@ -989,7 +1078,7 @@ export default function MapaVivo() {
     // Sem `isStyleLoaded()`: ele fica falso enquanto os tiles carregam e os dados se perderiam.
     // usarEstadoNoMapa ignora fontes que ainda não existem (troca de tema em andamento).
     if (mapaRef.current && mapaPronto) aplicarNoMapa();
-  }, [vivo, linha, sentido, dadosLinha, pertoGeo, mapaPronto, camadas, trilhos, bairroSel, coresLinhas, opcoes, favoritas, isolar, favTracados, radarEstado, aplicarNoMapa]);
+  }, [vivo, linha, sentido, dadosLinha, pertoGeo, mapaPronto, camadas, trilhos, bairroSel, coresLinhas, opcoes, favoritas, isolar, favTracados, radarEstado, coresPessoais, aplicarNoMapa]);
 
   // Todos os pontos de ônibus da tela, em zoom próximo (>= 15): baixa só as células H3 que cobrem a tela, depois de
   // o mapa parar de mexer. A camada "Pontos de ônibus" liga e desliga. Com uma linha escolhida valem só os pontos dela.
@@ -1174,8 +1263,41 @@ export default function MapaVivo() {
     }
   };
 
+  // Sino do cartão da linha: se há um ponto escolhido na linha do tempo, avisa para ele; senão, usa a sua localização (já ligada ou pedida agora).
+  const sinoDaLinha = () => {
+    if (alertas.some((a) => a.linha === linha)) {
+      liberarAudio();
+      setAlertas((l) => {
+        const n = l.filter((a) => a.linha !== linha);
+        guardarAlertas(n);
+        return n;
+      });
+      return;
+    }
+    const com = (alvo) => alternarSino({ linha, sentido: Number.isInteger(sentido) ? sentido : null, ...alvo });
+    if (pontoLinha?.lat != null) {
+      com({ alvoId: `${linha}:${pontoLinha.ordem}:${pontoLinha.sentido}`, alvoNome: pontoLinha.nome, lat: pontoLinha.lat, lon: pontoLinha.lon, sentido: Number.isInteger(pontoLinha.sentido) ? pontoLinha.sentido : null });
+      return;
+    }
+    liberarAudio();
+    const aviso = () => mostrarAviso('Para avisar, toque num ponto da linha do tempo ou permita a sua localização e toque no sino de novo.');
+    const [lon, lat] = eu?.geometry.coordinates ?? [];
+    if (Number.isFinite(lat)) {
+      com({ alvoNome: 'você', lat, lon });
+      return;
+    }
+    if (!navigator.geolocation) {
+      aviso();
+      return;
+    }
+    navigator.geolocation.getCurrentPosition((pos) => com({ alvoNome: 'você', lat: pos.coords.latitude, lon: pos.coords.longitude }), aviso, { timeout: 10_000, maximumAge: 60_000 });
+  };
+  // "Como chegar": centraliza no destino e lista as linhas e estações mais perto (mesmo fluxo do "perto de mim").
+  const escolherDestino = (d) => {
+    setMenuAberto(false);
+    usarOrigem({ lat: d.lat, lon: d.lon, fonte: 'destino', nome: d.nome });
+  };
   const linkDaLinha = `${location.origin}${location.pathname}${montarBusca({ linha, sentido, ponto })}`;
-  const linkZap = linha ? linkWhatsApp(textoWhatsApp({ linha, nome: nomeLinha, cartao: dadosLinha?.cartao, link: linkDaLinha })) : '';
   const avisoFeed = avisoDoFeed(vivo, agora);
   const ehFavorita = linha ? favoritas.includes(linha) : false;
   const idadeVeiculo = veiculo ? veiculo.idade + (Date.now() - veiculo.em) / 1000 : 0;
@@ -1340,6 +1462,7 @@ export default function MapaVivo() {
           <span><i style={{ background: '#ffd60a' }} aria-hidden="true" />Atenção</span>
         </div>
       )}
+      <AvisosSino alertas={alertas} avisos={avisosSino} somLigado={somLigado} permissao={permissaoNotif} onCancelar={cancelarSino} onSom={mudarSom} onTestar={testarSom} onDispensar={(id) => setAvisosSino((v) => v.filter((a) => a.id !== id))} />
       {seguindo && veiculo && (
         <div className="mv-seguindo" role="status">
           <span className="mv-seguindo__ponto" aria-hidden="true" />
@@ -1442,6 +1565,7 @@ export default function MapaVivo() {
                   onAbrirLinha={abrirLinha}
                   onVoarPara={voarPara}
                   onEstacao={escolherEstacao}
+                  onEscolherDestino={escolherDestino}
                   onApresentacao={() => {
                     setMenuAberto(false);
                     setBoasVindas(true);
@@ -1511,6 +1635,11 @@ export default function MapaVivo() {
                 <Distintivo codigo={linha} modo={veiculosDaLinhaModo} cores={coresLinhas} /> <span className="mv-trilho__modo">Ponto de ônibus</span>
                 {Number.isFinite(pontoLinha.ordem) ? ` · parada ${numero(pontoLinha.ordem)} da ${pontoLinha.sentido === 0 ? 'ida' : 'volta'}` : ''}
               </p>
+              {pontoLinha.lat != null && (
+                <button type="button" className="mv-botao mv-botao--claro" aria-pressed={alertas.some((a) => a.alvoId === `${linha}:${pontoLinha.ordem}:${pontoLinha.sentido}`)} onClick={() => alternarSino({ linha, sentido: Number.isInteger(pontoLinha.sentido) ? pontoLinha.sentido : null, alvoId: `${linha}:${pontoLinha.ordem}:${pontoLinha.sentido}`, alvoNome: pontoLinha.nome, lat: pontoLinha.lat, lon: pontoLinha.lon })}>
+                  Avisar quando a linha {linha} chegar perto deste ponto
+                </button>
+              )}
             </div>
           )}
 
@@ -1562,6 +1691,9 @@ export default function MapaVivo() {
                     onLimpar={limparLocalizacao}
                     onEsquecer={esquecerLugar}
                     coresLinhas={coresLinhas}
+                    estacoes={estacoesBusca}
+                    alertas={alertas}
+                    onSino={alternarSino}
                   />
                 </Suspense>
               ) : (
@@ -1600,93 +1732,44 @@ export default function MapaVivo() {
           )}
 
           {linha && (
-            <div className="mv-linha">
-              <div className="mv-linha__topo">
-                <Voltar onClick={fechar} rotulo="Voltar ao início" />
-                <div className="mv-linha__titulo">
-                  <h1 className="mv-titulo">
-                    <Distintivo codigo={linha} modo={veiculosDaLinhaModo} cores={coresLinhas} /> <span className="visualmente-oculto">Linha {linha}</span>
-                  </h1>
-                  <p className="mv-linha__nome">{nomeLinha}{dadosLinha?.cartao?.consorcio ? ` · ${dadosLinha.cartao.consorcio}` : ''}</p>
-                </div>
-                <button
-                  type="button"
-                  className="mv-fechar mv-estrela"
-                  aria-pressed={ehFavorita}
-                  aria-label={ehFavorita ? `Tirar a linha ${linha} das suas linhas` : `Guardar a linha ${linha} nas suas linhas`}
-                  onClick={() => setFavoritas(alternarFavorita(linha))}
-                >
-                  <Icone icone={StarIcon} />
-                </button>
-              </div>
-
-              {estadoLinha === 'carregando' && <p className="mv-nota">Carregando a linha…</p>}
-              {estadoLinha === 'sem_tracado' && (
-                <p className="mv-aviso">
-                  <Icone icone={Alert02Icon} />
-                  <span>Sem traçado no cadastro oficial (GTFS) desta linha. Os ônibus dela, se houver, aparecem no mapa.</span>
-                </p>
-              )}
-
-              {dadosLinha && dadosLinha.sentidos.length > 0 && (
-                <div className="mv-sentidos" role="group" aria-label="Sentido">
-                  <button type="button" aria-pressed={sentido === null} onClick={() => setSentido(null)}>Os dois</button>
-                  {dadosLinha.sentidos.map((s) => (
-                    <button key={s.id} type="button" aria-pressed={sentido === s.id} onClick={() => setSentido(s.id)}>
-                      {s.id === 0 ? 'Ida' : 'Volta'}{s.destino ? ` · ${s.destino}` : ''}
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              <div className="mv-agora">
-                <p className="mv-numero">
-                  <strong>{vivo ? numero(resumoLinha?.total ?? 0) : '…'}</strong>
-                  <span>
-                    {resumoLinha?.total === 1 ? 'ônibus agora' : 'ônibus agora'}
-                    {saidasAgora != null ? ` · ${numero(saidasAgora)} ${saidasAgora === 1 ? 'saída prevista' : 'saídas previstas'} na faixa` : ''}
-                  </span>
-                </p>
-                <details className="mv-mais">
-                  <summary>Sobre este número</summary>
-                  <div>
-                    {resumoLinha && resumoLinha.total > 0 && (
-                      <p>{numero(resumoLinha[0])} na ida, {numero(resumoLinha[1])} na volta{resumoLinha.sem ? `, ${numero(resumoLinha.sem)} sem sentido` : ''}.</p>
-                    )}
-                    {agoraApi?.situacao === 'ok' && (
-                      <p>
-                        {numero(agoraApi.total)} {agoraApi.total === 1 ? 'ônibus mandou' : 'ônibus mandaram'} sinal de GPS nos últimos {agoraApi.janela_minutos} minutos (inclui ônibus que o mapa não consegue ligar a uma viagem).
-                      </p>
-                    )}
-                    {agoraApi && agoraApi.situacao !== 'ok' && agoraApi.mensagem && <p>{agoraApi.mensagem}</p>}
-                    {resumoLinha?.total === 0 && vivo && <p>Nenhum ônibus desta linha no mapa agora.</p>}
-                    <p>GPS ligado não quer dizer que há passageiros. As saídas previstas são as da faixa horária de agora, no quadro oficial.</p>
-                  </div>
-                </details>
-              </div>
-
-              {estadoLinha !== 'carregando' && <Suspense fallback={null}><Qualidade cartao={dadosLinha?.cartao} periodos={periodos} /></Suspense>}
-
-              {vivo && estadoLinha !== 'carregando' && (
-                <Suspense fallback={null}>
-                  <AlertasDaLinha linha={linha} vivo={vivo} dadosLinha={dadosLinha} agora={agora} calendario={calendarioFrota} />
-                </Suspense>
-              )}
-
-              <button type="button" className="mv-botao mv-botao--claro mv-isolar" aria-pressed={isolar} onClick={() => setIsolar((v) => !v)}>
-                {isolar ? 'Mostrar os outros ônibus, esmaecidos' : 'Isolar esta linha'}
-              </button>
-
-              <div className="mv-acoes">
-                <a className="mv-botao" href={`/linha/${encodeURIComponent(linha)}/`}>Ver o cartão completo</a>
-                <a className="mv-botao mv-botao--claro mv-whatsapp" href={linkZap} target="_blank" rel="noopener noreferrer">
-                  <Icone icone={WhatsappIcon} tamanho={16} /> WhatsApp
-                </a>
-                <button type="button" className="mv-botao mv-botao--claro" onClick={compartilhar}>
-                  <Icone icone={Link01Icon} tamanho={16} /> {copiado ? 'Link copiado' : 'Compartilhar'}
-                </button>
-              </div>
-            </div>
+            <Suspense fallback={<p className="mv-nota">Carregando a linha…</p>}>
+              <CartaoLinha
+                linha={linha}
+                modo={veiculosDaLinhaModo}
+                nomeLinha={nomeLinha}
+                cores={coresLinhas}
+                dadosLinha={dadosLinha}
+                estadoLinha={estadoLinha}
+                sentido={sentido}
+                onSentido={setSentido}
+                vivo={vivo}
+                deslocamentoS={deslocamentoS}
+                agoraApi={agoraApi}
+                periodos={periodos}
+                calendario={calendarioFrota}
+                agora={agora}
+                favorita={ehFavorita}
+                onFavorita={() => setFavoritas(alternarFavorita(linha))}
+                onVoltar={fechar}
+                isolar={isolar}
+                onIsolar={() => setIsolar((v) => !v)}
+                linkLinha={linkDaLinha}
+                onCompartilhar={compartilhar}
+                copiado={copiado}
+                bairros={bairros}
+                onAbrirBairros={carregarBairros}
+                onBairro={(b) => {
+                  fechar();
+                  escolherBairro(b);
+                }}
+                corPessoal={corDaLinhaAberta}
+                onCor={escolherCor}
+                sinoAtivo={alertas.some((a) => a.linha === linha)}
+                onSino={sinoDaLinha}
+                pontoSelecionado={pontoLinha}
+                onPontoLinha={setPontoLinha}
+              />
+            </Suspense>
           )}
 
             </>

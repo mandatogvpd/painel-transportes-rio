@@ -20,6 +20,16 @@ import {
   WhatsappIcon,
 } from '@hugeicons/core-free-icons';
 import '../../styles/mapa-rankings.css'; // só o bloco .mvr-info (Como funciona)
+import '../../styles/mapa-rodada3.css';
+import LetreiroLed from './LetreiroLed.jsx';
+import BotaoSino from './BotaoSino.jsx';
+import SeloAr from './SeloAr.jsx';
+import { carregarListaDeLinhas } from '../../lib/mapa-lista-dados.js';
+import { caberNoVisor } from '../../lib/mapa-led.js';
+import { melhorOpcao } from '../../lib/mapa-melhor-opcao.js';
+import { estacoesPerto } from '../../lib/mapa-destinos.js';
+import { NOMES_DO_MODO } from '../../lib/mapa-camadas.js';
+import { contarDaLinha } from '../../lib/mapa-vivo.js';
 import { horaRio } from '../../lib/landing-comum.js';
 import { linkWhatsApp } from '../../lib/mapa-compartilhar.js';
 import { gridDisk, latLngToCell } from 'h3-js';
@@ -112,35 +122,31 @@ function linhasDoPonto(p, modoDe) {
   return lista;
 }
 
-/** Letreiro marinho com o número da linha em amarelo: pontos que faltam e distância (sem estimativa de minutos). */
+/** Distância curta para o visor LED: "450 M" / "2,2 KM". */
+const distanciaLed = (m) => (m < 1000 ? `${Math.max(10, Math.round(m / 10) * 10)} M` : `${(m / 1000).toFixed(1).replace('.', ',')} KM`);
+
+/**
+ * Quadro de chegadas em LED (matriz de pontos, amarelo sobre #08111F): número da linha, destino e a distância REAL do ônibus mais perto, no
+ * traçado oficial. Embaixo de cada linha, os pontos que faltam e a idade do sinal. Nunca mostra minutos de espera estimados.
+ */
 function Letreiro({ linhas, aoAbrirLinha, grande = false }) {
   return (
-      <ul className={`mv-letreiro${grande ? ' mv-letreiro--grande' : ''}`} aria-label="Ônibus a caminho deste ponto">
-        {linhas.map((l) => {
-          const c = l.chegadas[0];
-          return (
-            <li key={`${l.codigo}-${l.sentido}`} className="mv-letreiro__linha">
-              <button type="button" className="mv-letreiro__codigo" onClick={() => aoAbrirLinha(l.codigo, l.sentido)} aria-label={`Abrir a linha ${l.codigo} no mapa`}>
-                {l.codigo}
-              </button>
-              <div className="mv-letreiro__texto">
-                <span className="mv-letreiro__destino">{l.destino ? `rumo a ${l.destino}` : l.nome}</span>
-                {c ? (
-                  <>
-                    <span>
-                      {textoPontos(c.pontosAteAqui)} · {textoDistancia(c.metros)} · sinal de há {textoIdade(c.idade)}
-                    </span>
-                    {c.ordem && <span className="mv-letreiro__veiculo">Veículo {c.ordem}</span>}
-                    {l.chegadas.length > 1 && <span className="mv-letreiro__veiculo">Mais {l.chegadas.length - 1} atrás.</span>}
-                  </>
-                ) : (
-                  <span className="mv-letreiro__vazio">{l.semTracado ? 'Sem traçado para medir' : 'Nenhum ônibus a caminho no mapa agora'}</span>
-                )}
-              </div>
-            </li>
-          );
-        })}
-      </ul>
+    <ul className={`mv-letreiro mvl-quadro${grande ? ' mv-letreiro--grande mvl-quadro--grande' : ''}`} aria-label="Ônibus a caminho deste ponto">
+      {linhas.map((l) => {
+        const c = l.chegadas[0];
+        const destino = l.destino || l.nome || '';
+        return (
+          <li key={`${l.codigo}-${l.sentido}`} className="mvl-quadro__linha mv-letreiro__linha">
+            <button type="button" className="mvl-quadro__led" onClick={() => aoAbrirLinha(l.codigo, l.sentido)} aria-label={`Abrir a linha ${l.codigo} no mapa${c ? `: ônibus a ${textoDistancia(c.metros)}` : ''}`}>
+              <LetreiroLed texto={caberNoVisor(`${l.codigo}  ${destino}`, 82)} direita={c ? distanciaLed(c.metros) : '--'} colunas={132} rotulo={`Linha ${l.codigo}, rumo a ${destino}${c ? `, ônibus a ${textoDistancia(c.metros)}` : ', sem ônibus a caminho'}`} />
+            </button>
+            <small className="mvl-quadro__sub">
+              {c ? `${textoPontos(c.pontosAteAqui)} · sinal de há ${textoIdade(c.idade)}${c.ordem ? ` · veículo ${c.ordem}` : ''}${l.chegadas.length > 1 ? ` · mais ${l.chegadas.length - 1} atrás` : ''}` : l.semTracado ? 'Sem traçado para medir' : 'Nenhum ônibus a caminho no mapa agora'}
+            </small>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
@@ -210,7 +216,7 @@ function CartaoPonto({ ponto, rota, modoDe, corDe, onEscolher }) {
   );
 }
 
-function PertoDeMim({ vivo, deslocamentoS, ponto, aoPonto, aoMapa, voarPara, escolhaRef, cliquePontoRef, aoAbrirLinha, origemInicial, lugares, setLugares, onLimpar, onEsquecer, coresLinhas }) {
+function PertoDeMim({ vivo, deslocamentoS, ponto, aoPonto, aoMapa, voarPara, escolhaRef, cliquePontoRef, aoAbrirLinha, origemInicial, lugares, setLugares, onLimpar, onEsquecer, coresLinhas, estacoes = [], alertas = [], onSino }) {
   const [origem, setOrigem] = useState(null); // { lat, lon, fonte }
   const [escolhendo, setEscolhendo] = useState(false);
   const [perto, setPerto] = useState(null); // lista de pontos em volta, ou null enquanto não busca
@@ -224,6 +230,15 @@ function PertoDeMim({ vivo, deslocamentoS, ponto, aoPonto, aoMapa, voarPara, esc
   const [telaCheia, setTelaCheia] = useState(false);
   const fecharTelaCheia = useCallback(() => setTelaCheia(false), []);
   const [mudando, setMudando] = useState(false); // com um ponto aberto, os atalhos ficam recolhidos
+  const [qualidade, setQualidade] = useState(null); // código -> { ar, nota } (lista leve do build)
+  const [estPerto, setEstPerto] = useState([]); // "Como chegar": estações perto do destino, com a distância a pé
+  useEffect(() => {
+    let ativo = true;
+    carregarListaDeLinhas().then((d) => ativo && setQualidade(d.porCodigo));
+    return () => {
+      ativo = false;
+    };
+  }, []);
   const vivoRef = useRef(vivo);
   vivoRef.current = { vivo, deslocamentoS };
 
@@ -252,6 +267,20 @@ function PertoDeMim({ vivo, deslocamentoS, ponto, aoPonto, aoMapa, voarPara, esc
     });
     return () => controle.abort();
   }, [origem, perto]);
+
+  // "Como chegar": estações de metrô, trem, VLT, barca e BRT mais perto do destino, com a distância real a pé.
+  useEffect(() => {
+    setEstPerto([]);
+    if (origem?.fonte !== 'destino') return undefined;
+    const itens = estacoesPerto(estacoes, origem.lat, origem.lon, distanciaReta);
+    if (!itens.length) return undefined;
+    setEstPerto(itens.map((e) => ({ ...e, rota: null })));
+    const controle = new AbortController();
+    buscarCaminhos(origem, itens.map((e) => ({ lat: e.centro[1], lon: e.centro[0] })), { sinal: controle.signal }).then((rotas) => {
+      if (!controle.signal.aborted) setEstPerto(itens.map((e, i) => ({ ...e, rota: rotas[i] })));
+    });
+    return () => controle.abort();
+  }, [origem, estacoes]);
 
   // Ponto aberto + origem -> caminho a pé (com traçado) até ele.
   useEffect(() => {
@@ -370,7 +399,7 @@ function PertoDeMim({ vivo, deslocamentoS, ponto, aoPonto, aoMapa, voarPara, esc
   useEffect(() => {
     if (!origemInicial || origemUsada.current === origemInicial.em) return;
     origemUsada.current = origemInicial.em;
-    usarOrigem({ lat: origemInicial.lat, lon: origemInicial.lon, fonte: origemInicial.fonte, precisao: origemInicial.precisao });
+    usarOrigem({ lat: origemInicial.lat, lon: origemInicial.lon, fonte: origemInicial.fonte, precisao: origemInicial.precisao, nome: origemInicial.nome });
   }, [origemInicial, usarOrigem]);
 
   const comecarEscolha = () => {
@@ -392,13 +421,30 @@ function PertoDeMim({ vivo, deslocamentoS, ponto, aoPonto, aoMapa, voarPara, esc
   }, [vivo]);
   const corDe = useCallback((codigo, modo) => corDaLinha(codigo, modo, coresLinhas), [coresLinhas]);
   const visiveis = useMemo(() => (chegadas ? (verTodas ? chegadas : chegadas.slice(0, LINHAS_INICIAIS)) : []), [chegadas, verTodas]);
+  const linhasPerto = useMemo(() => {
+    const vistos = new Map();
+    for (const p of perto ?? []) for (const u of p.usos) if (!vistos.has(u.codigo)) vistos.set(u.codigo, { codigo: u.codigo, modo: modoDe(u.codigo), vivos: vivo ? contarDaLinha(vivo, u.codigo).total : 0 });
+    return [...vistos.values()].slice(0, 12);
+  }, [perto, vivo, modoDe]);
+  const melhor = useMemo(() => {
+    if (!chegadas) return null;
+    const porCodigo = new Map();
+    for (const l of chegadas) {
+      const m = l.chegadas[0]?.metros;
+      if (m == null) continue;
+      const q = qualidade?.get(l.codigo);
+      const atual = porCodigo.get(l.codigo);
+      if (!atual || m < atual.metros) porCodigo.set(l.codigo, { codigo: l.codigo, metros: m, nota: q?.nota ?? null, ar: q?.ar ?? null });
+    }
+    return melhorOpcao([...porCodigo.values()]);
+  }, [chegadas, qualidade]);
   const distanciaAoPonto = origem && pontoSel ? textoCaminho(caminhoSel, distanciaReta(origem.lat, origem.lon, pontoSel.lat, pontoSel.lon)) : null;
-  const rotuloOrigem = { gps: 'sua localização', mapa: 'o ponto que você escolheu no mapa', bairro: 'o centro do bairro escolhido', casa: 'Casa', trabalho: 'Trabalho' };
+  const rotuloOrigem = { gps: 'sua localização', mapa: 'o ponto que você escolheu no mapa', bairro: 'o centro do bairro escolhido', casa: 'Casa', trabalho: 'Trabalho', destino: origem?.nome ?? 'o destino' };
 
   return (
     <section className="mv-perto" aria-labelledby="mv-perto-titulo">
       <div className="mv-perto__cab">
-        <h2 id="mv-perto-titulo" className="mv-subtitulo">Chegando perto de você</h2>
+        <h2 id="mv-perto-titulo" className="mv-subtitulo">{origem?.fonte === 'destino' ? `Como chegar: ${origem.nome}` : 'Chegando perto de você'}</h2>
         {onLimpar && (
           <button type="button" className="mv-limpar" onClick={onLimpar} aria-label="Limpar a localização e voltar ao início">
             <Icone icone={Cancel01Icon} tamanho={15} /> Limpar
@@ -446,6 +492,31 @@ ${location.origin}${location.pathname}?ponto=${encodeURIComponent(pontoSel.id)}&
                   <Icone icone={WhatsappIcon} tamanho={16} /> WhatsApp
                 </a>
               </div>
+              <section className="mvl-passam" aria-label="Linhas que passam aqui">
+                <h4>Linhas que passam aqui</h4>
+                <ul>
+                  {chegadas.map((l) => {
+                    const q = qualidade?.get(l.codigo);
+                    const modo = modoDe(l.codigo);
+                    const ativo = alertas.some((a) => a.linha === l.codigo && a.alvoId === pontoSel.id);
+                    return (
+                      <li key={`${l.codigo}-${l.sentido}`}>
+                        <button type="button" className="mvl-passam__linha" onClick={() => aoAbrirLinha(l.codigo, l.sentido)}>
+                          <span className="mv-badge" style={estiloDoDistintivo(corDe(l.codigo, modo))}>{l.codigo}</span>
+                          <span className="mvl-passam__texto">
+                            <strong>→ {l.destino || l.nome}</strong>
+                            <small>{l.nome}</small>
+                          </span>
+                          <SeloAr ar={q?.ar} />
+                          {melhor?.codigo === l.codigo && l.chegadas[0] && <span className="mvl-melhor" title={`Combina ${melhor.motivos.join(', ')}`}>Melhor opção agora</span>}
+                        </button>
+                        {onSino && <BotaoSino linha={l.codigo} ativo={ativo} onClick={() => onSino({ linha: l.codigo, sentido: l.sentido, alvoId: pontoSel.id, alvoNome: pontoSel.nome, lat: pontoSel.lat, lon: pontoSel.lon })} />}
+                      </li>
+                    );
+                  })}
+                </ul>
+                {melhor && <small className="mvl-passam__nota">Melhor opção agora: {melhor.motivos.join(', ')} (dados oficiais e ônibus ao vivo, sem estimar minutos).</small>}
+              </section>
               {telaCheia && <PainelDePonto nome={pontoSel.nome} linhas={chegadas} geradoEm={vivo?.gerado_em} aoAbrirLinha={aoAbrirLinha} aoFechar={fecharTelaCheia} />}
               <details className="mvr-info">
                 <summary>
@@ -470,6 +541,39 @@ ${location.origin}${location.pathname}?ponto=${encodeURIComponent(pontoSel.id)}&
       <div className="mv-perto__lugar" hidden={Boolean(pontoSel) && !mudando}>
         {origem && <p className="mv-nota">Pontos em volta de {rotuloOrigem[origem.fonte]}.</p>}
         {buscando && <p className="mv-nota">Procurando pontos em volta…</p>}
+        {origem?.fonte === 'destino' && !pontoSel && (perto?.length > 0 || estPerto.length > 0) && (
+          <div className="mvl-destino">
+            {perto?.length > 0 && (
+              <>
+                <h3 className="mv-tela__subtitulo">Linhas que deixam mais perto</h3>
+                <ul className="mvl-destino__linhas">
+                  {linhasPerto.map((l) => (
+                    <li key={l.codigo}>
+                      <button type="button" className="mvl-destino__linha" onClick={() => aoAbrirLinha(l.codigo)} aria-label={`Abrir a linha ${l.codigo}`}>
+                        <span className="mv-badge" style={estiloDoDistintivo(corDe(l.codigo, l.modo))}>{l.codigo}</span>
+                        <SeloAr ar={qualidade?.get(l.codigo)?.ar} />
+                        <small className={l.vivos > 0 ? 'mvl-destino__vivo' : ''}>{l.vivos > 0 ? `${l.vivos} ${l.vivos === 1 ? 'veículo' : 'veículos'} agora` : 'sem sinal agora'}</small>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+            {estPerto.length > 0 && (
+              <>
+                <h3 className="mv-tela__subtitulo">Estações perto</h3>
+                <ul className="mvl-destino__estacoes">
+                  {estPerto.map((e) => (
+                    <li key={`${e.modo}-${e.nome}`}>
+                      <strong>{e.nome}</strong>
+                      <small>{NOMES_DO_MODO[e.modo] ?? e.modo} · {textoCaminho(e.rota, e.metros)}</small>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </div>
+        )}
         {perto && !pontoSel && (
           <>
             {perto.length === 0 ? (

@@ -26,4 +26,6 @@ node scripts/gerar-pontos-h3.mjs
 node scripts/gerar-trilhos.mjs
 # Linhas, pontos e estações de cada bairro (tela "Bairros" do mapa), cruzando o GTFS com os contornos.
 node scripts/gerar-indice-bairros.mjs
+# Lista leve de todas as linhas (tela "Todas as linhas", selos de ar-condicionado e "melhor opção agora").
+node scripts/gerar-lista-linhas.mjs
 npm run build
