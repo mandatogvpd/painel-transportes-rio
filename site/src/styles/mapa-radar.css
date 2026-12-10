@@ -1,0 +1,209 @@
+/* Radar de atrasos e lentidão: painel-resumo, botão da régua, pílula "Seguindo". Só tokens do mapa (valem nos dois temas).
+   Vermelho e âmbar sempre vêm com ícone e texto (nunca só cor). */
+.mv-radar {
+  display: grid;
+  gap: 14px;
+  padding: 14px;
+  border: 1px solid var(--borda-forte);
+  border-radius: 20px;
+  background: var(--papel);
+}
+.mv-radar__topo {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+}
+.mv-radar__icone {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #0e2c4f;
+  color: #ffda00;
+}
+.mv-radar__titulo {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.2;
+}
+.mv-radar__sub {
+  margin: 2px 0 0;
+  color: var(--cinza);
+  font-size: 0.78rem;
+}
+.mv-radar__bloco h3 {
+  margin: 0 0 6px;
+  font-size: 0.82rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--cinza);
+}
+.mv-radar__lista,
+.mv-radar__avisos {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mv-radar__lista button {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 10px;
+  border: 1px solid var(--borda);
+  border-left: 4px solid #ff9f0a;
+  border-radius: 14px;
+  background: var(--papel);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.mv-radar__lista button:hover {
+  background: var(--realce);
+}
+.mv-radar__texto strong {
+  display: block;
+  font-size: 0.9rem;
+  line-height: 1.2;
+}
+.mv-radar__texto small {
+  display: block;
+  color: var(--cinza);
+  font-size: 0.78rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.mv-radar__ponto {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #e5322d;
+  color: #fff;
+}
+.mv-radar__lista:has(.mv-radar__ponto) button {
+  border-left-color: #e5322d;
+}
+.mv-radar__avisos li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 0.88rem;
+}
+.mv-radar__avisos small {
+  display: block;
+  color: var(--cinza);
+}
+.mv-radar__avisos a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+
+/* botão do Radar na régua */
+.mv-controle--radar[aria-pressed="true"] {
+  background: #0e2c4f;
+  border-color: #0e2c4f;
+  color: #ffda00;
+}
+:root[data-theme="dark"] .mv-controle--radar[aria-pressed="true"] {
+  background: #ffda00;
+  border-color: #ffda00;
+  color: #0e2c4f;
+}
+
+/* pílula "Seguindo [linha] · Parar" */
+.mv-seguindo {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 4px 6px 4px 12px;
+  transform: translateX(-50%);
+  border: 1px solid var(--borda-forte);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--papel) 96%, transparent);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow: var(--sombra-flutuante);
+  color: var(--marinho);
+  font-size: 0.9rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.mv-seguindo__ponto {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #2f80ff;
+  box-shadow: 0 0 0 4px rgb(47 128 255 / 25%);
+}
+.mv-seguindo button {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: #0e2c4f;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+:root[data-theme="dark"] .mv-seguindo button {
+  background: #ffda00;
+  color: #0e2c4f;
+}
+@media (max-width: 760px) {
+  .mv-seguindo {
+    top: 64px;
+    max-width: calc(100% - 92px);
+  }
+}
+
+/* linhas salvas: pílula + nome */
+.mv-favoritas__titulo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  margin: 0;
+  color: var(--cinza);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.mv-favoritas--lista {
+  display: grid;
+  gap: 6px;
+}
+.mv-favoritas--lista .mv-favorita {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 12px;
+  text-align: left;
+  border-radius: 16px;
+}
+.mv-favorita__nome {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  font-size: 0.92rem;
+}

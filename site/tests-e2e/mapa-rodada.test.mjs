@@ -1,0 +1,310 @@
+// Testes de navegador da rodada de 10/12/2026: mapa na página inicial, boas-vindas, três pilares no topo, aba "›",
+// "Suas linhas", Rankings dentro do painel, Radar de atrasos e lentidão e ônibus Realista (3D).
+// Rodar:  npm run e2e   (BASE_URL padrão http://127.0.0.1:8788 = wrangler pages dev site/dist)
+import test, { after, before } from 'node:test';
+import assert from 'node:assert/strict';
+import { abrirMapa, abrirNavegador, BASE, controlarVivo, redirecionarApi } from './ajudas.mjs';
+
+let navegador;
+before(async () => {
+  navegador = await abrirNavegador();
+});
+after(async () => {
+  await navegador?.close();
+});
+
+const painel = (pagina) => pagina.getByRole('region', { name: 'Painel do mapa' });
+const mapaPronto = (pagina) => pagina.waitForFunction(() => document.querySelector('.mv__mapa')?.__mapa?.getSource?.('v-cidade'), null, { timeout: 60_000 });
+
+// --- 1. endereços e os três pilares -----------------------------------------------------------------------
+test('o mapa é a página inicial ("/"), "/mapa/" continua abrindo o mesmo mapa e a landing mora em "/inicio/"', async () => {
+  const { ctx, pagina } = await abrirMapa(navegador, { largura: 1280, altura: 800, caminho: '/' });
+  try {
+    assert.match(await pagina.title(), /Mapa de Transportes do Rio/);
+    assert.equal(await pagina.locator('link[rel="canonical"]').getAttribute('href').then((h) => new URL(h).pathname), '/');
+    const nav = pagina.getByRole('navigation', { name: 'Seções do site' });
+    const itens = await nav.getByRole('link').evaluateAll((els) => els.map((a) => [a.textContent.trim(), new URL(a.href).pathname, a.getAttribute('aria-current')]));
+    assert.deepEqual(itens, [['Mapa ao vivo', '/', 'page'], ['Painel de dados', '/painel/', null], ['Início / O projeto', '/inicio/', null]]);
+    // o endereço antigo do mapa segue funcionando (e aponta o canônico para "/")
+    await pagina.goto(BASE + '/mapa/', { waitUntil: 'domcontentloaded' });
+    await mapaPronto(pagina);
+    assert.equal(await pagina.locator('link[rel="canonical"]').getAttribute('href').then((h) => new URL(h).pathname), '/');
+    // a landing continua inteira em /inicio/ (busca e rankings)
+    const r = await pagina.goto(BASE + '/inicio/', { waitUntil: 'domcontentloaded' });
+    assert.equal(r.status(), 200);
+    assert.ok((await pagina.locator('main').textContent()).length > 2000, 'a landing tem o conteúdo de antes');
+    assert.ok(await pagina.getByRole('link', { name: /Mapa ao vivo/ }).first().getAttribute('href').then((h) => new URL(h, BASE).pathname === '/'), 'a landing leva ao mapa em "/"');
+  } finally {
+    await ctx.close();
+  }
+});
+
+test('no celular os três pilares ficam no Menu do painel (e "Mapa ao vivo" só fecha o menu)', async () => {
+  const { ctx, pagina } = await abrirMapa(navegador, { largura: 390, altura: 844, toque: true });
+  try {
+    await painel(pagina).getByRole('button', { name: /^Menu$/ }).click();
+    const menu = pagina.getByRole('navigation', { name: 'Menu rápido' });
+    const secoes = menu.getByRole('group', { name: 'Seções do site' });
+    await secoes.waitFor();
+    const hrefs = await secoes.getByRole('link').evaluateAll((els) => els.map((a) => new URL(a.href).pathname));
+    assert.deepEqual(hrefs, ['/painel/', '/inicio/']);
+    await secoes.getByRole('button', { name: /Mapa ao vivo/ }).click();
+    await menu.waitFor({ state: 'detached' });
+  } finally {
+    await ctx.close();
+  }
+});
+
+// --- 2. boas-vindas (primeira visita) ---------------------------------------------------------------------
+test('boas-vindas: abrem só na primeira visita, têm "Pular", guiam capa → 2 passos → pronto e voltam por "Ver apresentação"', async () => {
+  const { ctx, pagina } = await abrirMapa(navegador, { largura: 1280, altura: 800, primeiraVisita: true });
+  try {
+    const bv = pagina.locator('[data-boas-vindas]');
+    await bv.waitFor({ state: 'visible', timeout: 10_000 });
+    assert.equal(await bv.getAttribute('data-boas-vindas'), 'capa');
+    assert.ok(await pagina.getByRole('button', { name: /Pular/ }).isVisible(), '"Pular" sempre à vista');
+    for (const t of ['Mapa de Transportes do Rio', 'Gabinete do Vereador Pedro Duarte', 'Ônibus, BRT e VLT ao vivo, com metrô, trem e barcas no mesmo mapa', 'Painel de Dados', 'Conhecer o Projeto', 'Ir direto para o mapa']) {
+      assert.ok((await bv.textContent()).replace(/\s+/g, ' ').includes(t), `a capa mostra "${t}"`);
+    }
+    await bv.getByPlaceholder('Linha, bairro ou estação').waitFor();
+    await bv.getByRole('button', { name: /Começar/ }).click();
+    await pagina.waitForFunction(() => document.querySelector('[data-boas-vindas]')?.dataset.boasVindas === 'perto');
+    assert.match(await bv.textContent(), /Passo 1 de 2/i);
+    assert.match(await bv.textContent(), /Não guardamos onde você esteve/);
+    await bv.getByRole('button', { name: 'Agora não' }).click();
+    assert.match(await bv.textContent(), /Passo 2 de 2/i);
+    assert.match(await bv.textContent(), /Qualidade, alertas e fiscalização em tempo real/i);
+    await bv.getByRole('button', { name: /Continuar/ }).click();
+    assert.match(await bv.textContent(), /Pronto/i);
+    assert.match(await bv.textContent(), /Localização:\s*Desligada/);
+    await bv.getByRole('button', { name: 'Ver o mapa', exact: true }).click();
+    await bv.waitFor({ state: 'detached' });
+    assert.equal(await pagina.evaluate(() => localStorage.getItem('mapa-boas-vindas')), '1');
+    // recarregar: não abre de novo
+    await pagina.reload({ waitUntil: 'domcontentloaded' });
+    await mapaPronto(pagina);
+    await pagina.waitForTimeout(1200);
+    assert.equal(await pagina.locator('[data-boas-vindas]').count(), 0);
+    // Menu → Ver apresentação: abre de novo; Esc fecha
+    await painel(pagina).getByRole('button', { name: /^Menu$/ }).click();
+    await pagina.getByRole('navigation', { name: 'Menu rápido' }).getByText('Ver apresentação', { exact: true }).click();
+    await pagina.locator('[data-boas-vindas]').waitFor({ state: 'visible' });
+    await pagina.keyboard.press('Escape');
+    await pagina.locator('[data-boas-vindas]').waitFor({ state: 'detached' });
+  } finally {
+    await ctx.close();
+  }
+});
+
+test('boas-vindas: "Pular" e "Ir direto para o mapa" fecham e lembram; o botão da capa também funciona no celular', async () => {
+  for (const [largura, altura, toque, fechar] of [[1280, 800, false, /Pular/], [390, 844, true, /Ir direto para o mapa/]]) {
+    const { ctx, pagina } = await abrirMapa(navegador, { largura, altura, toque, primeiraVisita: true });
+    try {
+      const bv = pagina.locator('[data-boas-vindas]');
+      await bv.waitFor({ state: 'visible', timeout: 10_000 });
+      const caixa = await bv.boundingBox();
+      assert.ok(caixa.y >= 0 && caixa.y + caixa.height <= altura + 1, `a capa cabe em ${largura}x${altura} sem rolar a página`);
+      await bv.getByRole(fechar.source.includes('Pular') ? 'button' : 'button', { name: fechar }).or(bv.getByRole('link', { name: fechar })).first().click();
+      await bv.waitFor({ state: 'detached' });
+      assert.equal(await pagina.evaluate(() => localStorage.getItem('mapa-boas-vindas')), '1');
+    } finally {
+      await ctx.close();
+    }
+  }
+});
+
+test('boas-vindas: a busca da capa abre uma linha e fecha a apresentação', async () => {
+  const { ctx, pagina } = await abrirMapa(navegador, { largura: 1280, altura: 800, primeiraVisita: true });
+  try {
+    const bv = pagina.locator('[data-boas-vindas]');
+    await bv.waitFor({ state: 'visible', timeout: 10_000 });
+    await bv.getByPlaceholder('Linha, bairro ou estação').fill('474');
+    await bv.getByRole('option').first().or(bv.getByRole('button', { name: /474/ })).first().click();
+    await bv.waitFor({ state: 'detached' });
+    await pagina.locator('.mv-linha').waitFor({ timeout: 20_000 });
+    assert.match(await pagina.locator('.mv-linha').textContent(), /474/);
+  } finally {
+    await ctx.close();
+  }
+});
+
+// --- 3. painel: aba "›", "Suas linhas" e Rankings dentro do mapa --------------------------------------------
+test('painel recolhido deixa uma aba "›" na borda esquerda (alvo de 44 px, dica "Abrir painel") que reabre o painel', async () => {
+  const { ctx, pagina } = await abrirMapa(navegador, { largura: 1280, altura: 800 });
+  try {
+    await pagina.getByRole('button', { name: 'Recolher o painel e ver o mapa inteiro' }).click();
+    const aba = pagina.getByRole('button', { name: 'Abrir painel' });
+    await aba.waitFor({ state: 'visible' });
+    assert.equal(await aba.getAttribute('title'), 'Abrir painel');
+    const caixa = await aba.boundingBox();
+    assert.ok(caixa.x <= 1, 'colada na borda esquerda');
+    assert.ok(caixa.height >= 44, 'pelo menos 44 px de altura');
+    // a área de toque passa de 44 px de largura (a parte visível é menor): clicar 40 px adentro ainda abre
+    await pagina.mouse.click(40, caixa.y + caixa.height / 2);
+    await painel(pagina).getByRole('button', { name: /^Menu$/ }).waitFor();
+  } finally {
+    await ctx.close();
+  }
+});
+
+test('"Suas linhas": a linha guardada (★) aparece com a pílula colorida e o nome, e abre a linha ao tocar', async () => {
+  const ctx = await navegador.newContext({ viewport: { width: 1280, height: 800 } });
+  await ctx.addInitScript(() => localStorage.setItem('painel-mapa-favoritas', JSON.stringify(['474'])));
+  const pagina = await ctx.newPage();
+  await redirecionarApi(pagina);
+  try {
+    await pagina.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
+    await mapaPronto(pagina);
+    const linha = pagina.locator('.mv-favorita').first();
+    await linha.waitFor({ timeout: 20_000 });
+    await pagina.waitForFunction(() => /\S/.test(document.querySelector('.mv-favorita__nome')?.textContent ?? ''), null, { timeout: 20_000 });
+    assert.match(await linha.locator('.mv-favorita__nome').textContent(), /Jacaré.*Copacabana/i, 'nome da linha ao lado do número');
+    assert.equal((await linha.locator('.mv-badge').first().textContent()).trim(), '474');
+    await linha.click();
+    await pagina.locator('.mv-linha').waitFor({ timeout: 20_000 });
+  } finally {
+    await ctx.close();
+  }
+});
+
+test('Rankings dentro do painel: abas Qualidade (IQT) e Ranking de espera, clicar na linha a abre no mapa e Voltar retorna', async () => {
+  const { ctx, pagina } = await abrirMapa(navegador, { largura: 1280, altura: 800 });
+  try {
+    await painel(pagina).getByRole('button', { name: /^Menu$/ }).click();
+    await pagina.getByRole('navigation', { name: 'Menu rápido' }).getByText('Rankings', { exact: true }).click();
+    await pagina.getByRole('tab', { name: /Qualidade \(IQT\)/ }).waitFor();
+    assert.equal(new URL(pagina.url()).pathname, '/', 'não saiu do mapa');
+    await pagina.locator('.mvr-lista li, .mvr-lista > *').first().waitFor({ timeout: 20_000 });
+    const tabs = await pagina.getByRole('tab').allTextContents();
+    assert.ok(tabs.some((t) => /Ranking de espera/.test(t)));
+    await pagina.getByRole('tab', { name: /Ranking de espera/ }).click();
+    await pagina.getByRole('button', { name: /Mais regulares/ }).waitFor();
+    await pagina.getByRole('button', { name: /Mais regulares/ }).click();
+    // tocar numa linha abre a linha no mapa (seleciona e foca)
+    await pagina.locator('.mvr-lista button').first().click();
+    await pagina.locator('.mv-linha').waitFor({ timeout: 20_000 });
+    // Voltar do menu: Menu → Rankings → Voltar
+    await pagina.getByRole('button', { name: /Voltar|Fechar a linha/ }).first().click();
+    await painel(pagina).getByRole('button', { name: /^Menu$/ }).click();
+    await pagina.getByRole('navigation', { name: 'Menu rápido' }).getByText('Rankings', { exact: true }).click();
+    await pagina.getByRole('button', { name: 'Voltar' }).first().click();
+    await painel(pagina).getByRole('button', { name: /^Menu$/ }).waitFor();
+    assert.equal(await pagina.getByRole('tab').count(), 0, 'voltou à tela inicial do painel');
+  } finally {
+    await ctx.close();
+  }
+});
+
+// --- 4. Radar de atrasos e lentidão ----------------------------------------------------------------------
+test('Radar: botão na régua (aria-pressed), painel com linhas críticas, retenção medida em duas leituras e desligar', async () => {
+  const ctx = await navegador.newContext({ viewport: { width: 1280, height: 800 } });
+  const pagina = await ctx.newPage();
+  const controle = await controlarVivo(pagina);
+  try {
+    await pagina.goto(BASE + '/');
+    await mapaPronto(pagina);
+    const botao = pagina.locator('button.mv-controle--radar'); // o painel do Radar também tem um botão com esse nome (desligar)
+    assert.equal(await botao.getAttribute('title'), 'Radar de atrasos e lentidão');
+    assert.equal(await botao.getAttribute('aria-pressed'), 'false');
+    // seis ônibus de três linhas quase parados no mesmo cruzamento, medidos em duas leituras do GPS, 60 s uma da outra
+    const real = await controle.real();
+    const T0 = Date.parse(real.gerado_em);
+    const retrato = (deslocamento, extra) => ({
+      ...real,
+      gerado_em: new Date(T0 + extra).toISOString(),
+      v: [0, 1, 2, 3, 4, 5].map((k) => [k % 3, k % 2, -22.9 + (k * 8) / 110540 + deslocamento / 110540, -43.2, 0, 5, `RADAR${k}`]),
+    });
+    controle.definir(retrato(0, 0));
+    await controle.buscar();
+    await botao.click();
+    assert.equal(await botao.getAttribute('aria-pressed'), 'true');
+    const radar = pagina.getByRole('region', { name: 'Radar de atrasos e lentidão' });
+    await radar.waitFor({ timeout: 10_000 });
+    assert.match(await radar.textContent(), /Só fatos medidos/);
+    assert.match(await radar.textContent(), /Medindo/, 'com uma leitura só ainda não dá para medir retenção');
+    controle.definir(retrato(4, 60_000));
+    await controle.buscar();
+    await radar.getByText(/6 ônibus quase parados/).waitFor({ timeout: 10_000 });
+    await pagina.waitForFunction(() => document.querySelector('.mv__mapa').__mapa.querySourceFeatures('radar').some((f) => f.properties.tipo === 'retencao'), null, { timeout: 8000 }).catch(() => {});
+    assert.ok(await pagina.evaluate(() => document.querySelector('.mv__mapa').__mapa.querySourceFeatures('radar').some((f) => f.properties.tipo === 'retencao')), 'halo de retenção no mapa');
+    // desligar pelo X do painel e pelo botão da régua
+    await radar.getByRole('button', { name: /Fechar|Desligar/ }).first().click();
+    await radar.waitFor({ state: 'detached' });
+    assert.equal(await botao.getAttribute('aria-pressed'), 'false');
+    // a fonte esvazia um instante depois do painel sair (o mapa processa o setData em segundo plano)
+    await pagina.waitForFunction(() => document.querySelector('.mv__mapa').__mapa.querySourceFeatures('radar').length === 0, null, { timeout: 8000 }).catch(() => {});
+    assert.equal(await pagina.evaluate(() => document.querySelector('.mv__mapa').__mapa.querySourceFeatures('radar').length), 0, 'sem marcas no mapa com o Radar desligado');
+    await botao.click();
+    await radar.waitFor();
+    await botao.click();
+    await radar.waitFor({ state: 'detached' });
+  } finally {
+    await ctx.close();
+  }
+});
+
+// --- 5. ônibus Realista (3D) ------------------------------------------------------------------------------
+test('Realista: Pílula é o padrão; "Realista" inclina a câmera e desenha blocos 3D com prédios em volume; voltar à Pílula desfaz', async () => {
+  const { ctx, pagina } = await abrirMapa(navegador, { largura: 1280, altura: 800 });
+  try {
+    await pagina.getByRole('button', { name: /Camadas do mapa/ }).click();
+    assert.equal(await pagina.getByRole('button', { name: 'Pílula', exact: true }).getAttribute('aria-pressed'), 'true', 'a pílula continua sendo o padrão');
+    assert.equal(await pagina.getByRole('button', { name: 'Realista', exact: true }).getAttribute('aria-pressed'), 'false');
+    await pagina.getByRole('button', { name: 'Realista', exact: true }).click();
+    await pagina.keyboard.press('Escape');
+    const v = await pagina.evaluate(async () => {
+      const m = document.querySelector('.mv__mapa').__mapa;
+      m.jumpTo({ center: [-43.1835, -22.9055], zoom: 14.2 });
+      await new Promise((r) => m.once('idle', r));
+      await new Promise((r) => setTimeout(r, 1500));
+      const f = m.querySourceFeatures('v-cidade').find((x) => !x.properties.point_count && x.properties.modo === 'onibus');
+      m.jumpTo({ center: f.geometry.coordinates, zoom: 17, pitch: 55 });
+      return { coords: f.geometry.coordinates };
+    });
+    await pagina.waitForFunction(() => document.querySelector('.mv__mapa').__mapa.querySourceFeatures('bus3d').length >= 3, null, { timeout: 15_000 });
+    const r = await pagina.evaluate(() => {
+      const m = document.querySelector('.mv__mapa').__mapa;
+      const l = m.getLayer('bus3d');
+      return { tipo: l.type, pitch: m.getPitch(), predios: Boolean(m.getLayer('predios-3d')), partes: [...new Set(m.querySourceFeatures('bus3d').map((f) => f.properties.parte))].sort(), altura: Math.max(...m.querySourceFeatures('bus3d').map((f) => f.properties.h)) };
+    });
+    assert.equal(r.tipo, 'fill-extrusion');
+    assert.ok(r.pitch > 20, `câmera inclinada (${r.pitch}°)`);
+    assert.ok(r.predios, 'prédios do mapa-base em volume');
+    assert.deepEqual(r.partes, ['corpo', 'frente', 'teto']);
+    // todo ônibus da tela ganha o seu bloco (não só os primeiros da lista da cidade)
+    const semBloco = await pagina.evaluate(() => {
+      const m = document.querySelector('.mv__mapa').__mapa;
+      const b = m.getBounds();
+      const unicos = new Map(m.querySourceFeatures('v-cidade').filter((f) => !f.properties.point_count && b.contains(f.geometry.coordinates)).map((f) => [f.properties.linha + '|' + f.properties.ordem, f]));
+      const corpos = m.querySourceFeatures('bus3d').filter((f) => f.properties.parte === 'corpo').map((f) => f.geometry.coordinates[0][0]);
+      const perto = (a, c) => Math.hypot((a[0] - c[0]) * 102600, (a[1] - c[1]) * 110540);
+      const faltam = [...unicos.values()].filter((v) => !corpos.some((c) => perto(v.geometry.coordinates, c) < 40));
+      return { total: unicos.size, faltam: faltam.length };
+    });
+    assert.ok(semBloco.total >= 1 && semBloco.faltam / semBloco.total <= 0.25, `ônibus da tela sem bloco 3D: ${semBloco.faltam} de ${semBloco.total}`);
+    assert.ok(r.altura > 2, 'o ônibus tem altura');
+    // volta à pílula: os blocos somem
+    await pagina.getByRole('button', { name: /Camadas do mapa/ }).click();
+    await pagina.getByRole('button', { name: 'Pílula', exact: true }).click();
+    await pagina.waitForFunction(() => document.querySelector('.mv__mapa').__mapa.querySourceFeatures('bus3d').length === 0, null, { timeout: 10_000 });
+    assert.equal(v.coords.length, 2);
+  } finally {
+    await ctx.close();
+  }
+});
+
+test('Realista não liga com "reduzir movimento": o botão fica desligado e explica', async () => {
+  const ctx = await navegador.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
+  const pagina = await ctx.newPage();
+  await redirecionarApi(pagina);
+  try {
+    await pagina.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
+    await mapaPronto(pagina);
+    await pagina.getByRole('button', { name: /Camadas do mapa/ }).click();
+    const realista = pagina.getByRole('button', { name: 'Realista', exact: true });
+    assert.equal(await realista.isDisabled(), true);
+    assert.match((await realista.getAttribute('title')) ?? '', /reduzir movimento/);
+  } finally {
+    await ctx.close();
+  }
+});

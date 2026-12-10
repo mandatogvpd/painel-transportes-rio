@@ -1,10 +1,10 @@
 // Régua flutuante do canto direito do mapa, de cima para baixo: Minha localização (liga e desliga), Camadas,
-// Aproximar, Afastar e "Dados e CSV" (mini-popover ancorado no botão: baixar agora ou ver a prévia; nunca mexe no painel). O botão "Norte para cima" só aparece quando o mapa está
+// Radar de atrasos e lentidão (liga e desliga), Aproximar, Afastar e "Dados e CSV" (mini-popover ancorado no botão: baixar agora ou ver a prévia; nunca mexe no painel). O botão "Norte para cima" só aparece quando o mapa está
 // girado (bearing diferente de 0). O tema (claro/escuro) fica na barra do topo. Botões redondos de 44 px.
 // Falam com o mapa por `mapaRef` (o mapa não é estado do React).
 import { useEffect, useRef, useState } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { Add01Icon, Download01Icon, Gps01Icon, MinusSignIcon, Navigation03Icon, TableIcon } from '@hugeicons/core-free-icons';
+import { Add01Icon, Download01Icon, Gps01Icon, MinusSignIcon, Navigation03Icon, Pulse01Icon, TableIcon } from '@hugeicons/core-free-icons';
 import CamadasMapa from './CamadasMapa.jsx';
 
 function Icone({ icone, tamanho = 20 }) {
@@ -47,7 +47,7 @@ function BotaoDados({ temDados, onBaixar, onPrevia }) {
   );
 }
 
-export default function ControlesMapa({ mapaRef, mapaPronto, camadas, onMudarCamada, contagem, tema, onGps, gpsAtivo, pedindoGps, temDados, onBaixarCsv, onPreviaDados, opcoes, onOpcao, temaEscolha, onTema, nFavoritas }) {
+export default function ControlesMapa({ mapaRef, mapaPronto, camadas, onMudarCamada, contagem, tema, onGps, gpsAtivo, pedindoGps, temDados, onBaixarCsv, onPreviaDados, opcoes, onOpcao, temaEscolha, onTema, nFavoritas, radar, onRadar, onOnibus, realistaDisponivel }) {
   const [rumo, setRumo] = useState(0);
   useEffect(() => {
     const map = mapaRef.current;
@@ -73,7 +73,17 @@ export default function ControlesMapa({ mapaRef, mapaPronto, camadas, onMudarCam
       >
         <Icone icone={Gps01Icon} />
       </button>
-      <CamadasMapa camadas={camadas} onMudar={onMudarCamada} contagem={contagem} tema={tema} opcoes={opcoes} onOpcao={onOpcao} temaEscolha={temaEscolha} onTema={onTema} nFavoritas={nFavoritas} />
+      <CamadasMapa camadas={camadas} onMudar={onMudarCamada} contagem={contagem} tema={tema} opcoes={opcoes} onOpcao={onOpcao} temaEscolha={temaEscolha} onTema={onTema} nFavoritas={nFavoritas} onOnibus={onOnibus} realistaDisponivel={realistaDisponivel} />
+      <button
+        type="button"
+        className={`mv-controle mv-controle--radar${radar ? ' mv-controle--ativo' : ''}`}
+        onClick={onRadar}
+        aria-pressed={Boolean(radar)}
+        aria-label="Radar de atrasos e lentidão"
+        title="Radar de atrasos e lentidão"
+      >
+        <Icone icone={Pulse01Icon} />
+      </button>
       <div className="mv-controles__zoom" role="group" aria-label="Zoom">
         <button type="button" className="mv-controle" onClick={mexer((m, o) => m.zoomIn(o))} aria-label="Aproximar o mapa">
           <Icone icone={Add01Icon} />

@@ -12,9 +12,13 @@ import { COR_DO_MODO, COR_DO_VEICULO } from '../../lib/mapa-camadas.js';
 import { COR_DAS_BARCAS, COR_DO_TRILHO } from '../../lib/trilhos-id.js';
 import { COR_DO_VLT, D_MAX, D_MIN } from '../../lib/mapa-pilula.js';
 import { SINAL_ANTIGO_S } from '../../lib/mapa-vivo.js';
+import { instalarTerminais } from '../../lib/mapa-terminais.js';
+import { ZOOM_3D_MINIMO, onibus3dGeoJson } from '../../lib/mapa-onibus3d.js';
 
 export const FONTE_MAPA = ['Noto Sans Regular'];
 export const FONTE_NEGRITO = ['Noto Sans Bold'];
+
+export const COR_RADAR = { retencao: '#e5322d', critico: '#ff9f0a' };
 
 // Cores do mapa por tema. O escuro é azul-marinho profundo (o estilo base é tingido em mapa-tema-escuro.js).
 export const CORES = {
@@ -152,7 +156,7 @@ export function instalarCamadas(map, cores, opcoes = {}) {
   const simples = opcoes.detalhado === false;
   const vazio = { type: 'FeatureCollection', features: [] };
   map.addSource('v-cidade', { type: 'geojson', data: vazio, cluster: true, clusterMaxZoom: ZOOM_AGRUPAR, clusterRadius: 52 });
-  for (const id of ['v-linha', 'v-dest', 'trac', 'trac-fav', 'pts', 'pts-todos', 'perto', 'tril', 'bairro']) map.addSource(id, { type: 'geojson', data: vazio });
+  for (const id of ['v-linha', 'v-dest', 'trac', 'trac-fav', 'pts', 'pts-todos', 'perto', 'tril', 'bairro', 'bus3d', 'radar']) map.addSource(id, { type: 'geojson', data: vazio });
 
   map.addLayer({ id: 'bairro-fundo', type: 'fill', source: 'bairro', paint: { 'fill-color': cores.tracado, 'fill-opacity': 0.08 } });
   map.addLayer({ id: 'bairro-borda', type: 'line', source: 'bairro', paint: { 'line-color': cores.tracado, 'line-width': 2.5, 'line-dasharray': [1.5, 1.5] } });
@@ -210,6 +214,15 @@ export function instalarCamadas(map, cores, opcoes = {}) {
   map.addLayer({ id: 'v-cluster', type: 'circle', source: 'v-cidade', filter: ['has', 'point_count'], paint: { 'circle-color': cores.clusterFundo, 'circle-stroke-color': cores.clusterBorda, 'circle-stroke-width': 1.5, 'circle-radius': ['step', ['get', 'point_count'], 15, 50, 19, 200, 24] } });
   map.addLayer({ id: 'v-cluster-n', type: 'symbol', source: 'v-cidade', filter: ['has', 'point_count'], layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-font': FONTE_NEGRITO, 'text-size': 12.5, 'text-allow-overlap': true }, paint: { 'text-color': cores.clusterTexto }  });
 
+  // Radar de atrasos e lentidão (só aparece com o Radar ligado): halo vermelho nos trechos com retenção medida e
+  // aro âmbar nos veículos das linhas em situação crítica. Ficam por baixo dos veículos.
+  map.addLayer({ id: 'radar-retencao', type: 'circle', source: 'radar', filter: ['==', ['get', 'tipo'], 'retencao'], paint: { 'circle-radius': ['interpolate', ['exponential', 2], ['zoom'], 9, 5, 14, 34, 17, 190], 'circle-color': COR_RADAR.retencao, 'circle-opacity': 0.2, 'circle-stroke-color': COR_RADAR.retencao, 'circle-stroke-width': 2.2, 'circle-stroke-opacity': 0.9, 'circle-blur': 0.15 } });
+  map.addLayer({ id: 'radar-retencao-n', type: 'symbol', source: 'radar', filter: ['==', ['get', 'tipo'], 'retencao'], layout: { 'text-field': ['concat', ['get', 'n'], ' parados'], 'text-font': FONTE_NEGRITO, 'text-size': 12, 'text-offset': [0, -2.2], 'text-allow-overlap': true }, paint: { 'text-color': cores.tema === 'escuro' ? '#ffd2cf' : '#9b1c17', 'text-halo-color': cores.aro, 'text-halo-width': 2 } });
+  map.addLayer({ id: 'radar-critico', type: 'circle', source: 'radar', filter: ['==', ['get', 'tipo'], 'critico'], paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, 5, 14, 13, 17, 20], 'circle-color': COR_RADAR.critico, 'circle-opacity': 0.22, 'circle-stroke-color': COR_RADAR.critico, 'circle-stroke-width': 2.4 } });
+
+  // Ônibus em 3D (modo "Realista"): blocos com volume, na cor da linha, por cima dos prédios e por baixo das pílulas.
+  map.addLayer({ id: 'bus3d', type: 'fill-extrusion', source: 'bus3d', minzoom: ZOOM_3D_MINIMO - 0.2, paint: { 'fill-extrusion-color': ['get', 'c'], 'fill-extrusion-base': ['get', 'b'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 1, 'fill-extrusion-vertical-gradient': true } });
+
   // Veículos ao vivo (por cima de tudo, menos dos anéis).
   for (const c of camadasDeVeiculos('v-cidade', 'v-cidade', cores, { filtro: ['!', ['has', 'point_count']], rotuloDesde: ZOOM_PILULA, simples })) map.addLayer(c);
   for (const c of camadasDeVeiculos('v-linha', 'v-linha', cores, { maior: true, rotuloDesde: 12, sobrepor: true, simples })) map.addLayer(c);
@@ -226,6 +239,8 @@ export function instalarCamadas(map, cores, opcoes = {}) {
   for (const [id, tipo, largura] of [['v-dest-sel', 'sel', 2.5], ['v-dest-hover', 'hover', 2]]) {
     map.addLayer({ id, type: 'circle', source: 'v-dest', maxzoom: 12, filter: ['==', ['get', 'tipo'], tipo], paint: { 'circle-radius': 9, 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-color': cores.destaque, 'circle-stroke-width': largura } });
   }
+  // Pontas das linhas de metrô e trem (Uruguai, Pavuna, Central do Brasil, Japeri…): marcador próprio, acima das estações comuns.
+  instalarTerminais(map, cores);
 }
 
 /** Liga ou desliga o jeito "simples" (pílula só com a cor e o número, sem ícone nem seta presa) sem refazer o mapa. */
@@ -268,4 +283,41 @@ export function aplicarMapa3d(map, cores, ligado, { semMovimento = false, aparel
     map.getLayer('bairro-fundo') ? 'bairro-fundo' : undefined,
   );
   return true;
+}
+
+// --- modo "Realista" (ônibus em 3D) ----------------------------------------------------------------
+const DESLOCAMENTO_DA_PILULA_3D = ['interpolate', ['linear'], ['zoom'], ZOOM_3D_MINIMO - 0.2, ['literal', [0, 0]], ZOOM_3D_MINIMO + 0.2, ['literal', [0, -24]]];
+
+/**
+ * Liga ou desliga o jeito "Realista": o ônibus vira bloco 3D (camada `bus3d`) e a pílula do número passa a flutuar
+ * logo acima dele, sem seta presa; o ponto de baixo some de perto. Desligado, tudo volta ao jeito pílula (ou simples).
+ * As pílulas passam a ignorar colisão no Realista, para o código da linha estar sempre ao alcance do clique.
+ */
+export function aplicarOnibusRealista(map, cores, realista, detalhado) {
+  const pilulas = ['v-rotulo', 'v-linha-rotulo', 'v-dest-sel-pil', 'v-dest-hover-pil'];
+  for (const id of pilulas) {
+    if (!map.getLayer(id)) continue;
+    map.setLayoutProperty(id, 'icon-offset', realista ? DESLOCAMENTO_DA_PILULA_3D : ['literal', [0, 0]]);
+    if (id === 'v-rotulo') map.setLayoutProperty(id, 'icon-allow-overlap', realista);
+  }
+  for (const id of ['v-seta-g', 'v-linha-seta-g', 'v-dest-sel-seta', 'v-dest-hover-seta']) {
+    if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', realista || !detalhado ? 'none' : 'visible');
+  }
+  // O ponto colorido fica só até o zoom em que o bloco 3D aparece.
+  for (const id of ['v-cidade', 'v-linha']) if (map.getLayer(id)) map.setLayerZoomRange(id, 0, realista ? ZOOM_3D_MINIMO : 24);
+  if (map.getSource('bus3d') && !realista) map.getSource('bus3d').setData({ type: 'FeatureCollection', features: [] });
+}
+
+/** Redesenha os blocos 3D a partir dos veículos desenhados agora (chamado a cada quadro de movimento e a cada zoom). */
+export function atualizarOnibus3d(map, features, tema) {
+  const fonte = map.getSource('bus3d');
+  if (!fonte) return;
+  // Só os veículos da tela (e uma margem): a cidade tem milhares e o limite de blocos pegaria os primeiros da lista, não os de perto.
+  const b = map.getBounds();
+  const folga = 0.004;
+  const visiveis = (features ?? []).filter((f) => {
+    const [lon, lat] = f.geometry.coordinates;
+    return lon > b.getWest() - folga && lon < b.getEast() + folga && lat > b.getSouth() - folga && lat < b.getNorth() + folga;
+  });
+  fonte.setData(onibus3dGeoJson(visiveis, { zoom: map.getZoom(), tema, limite: 500 }));
 }

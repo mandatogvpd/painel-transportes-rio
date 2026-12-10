@@ -77,7 +77,7 @@ const notaBaixa = linha.nota !== null && linha.nota.nota < NOTA_DE_ALERTA;
       </h2>
       <OnibusAgora client:visible linha={linha.codigo} planejado={linha.planejado} />
       <p class="agora__mapa">
-        <a href={`/mapa/?linha=${encodeURIComponent(linha.codigo)}`}>Ver esta linha no mapa ao vivo</a>
+        <a href={`/?linha=${encodeURIComponent(linha.codigo)}`}>Ver esta linha no mapa ao vivo</a>
       </p>
       {
         frota && (

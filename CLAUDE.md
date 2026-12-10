@@ -106,11 +106,20 @@ O repositório continua público (decisão do gabinete em 01/12/2026: "estamos u
   é compacto, os cartões "Critério" dos rankings (página inicial e página da linha) começam recolhidos e o
   campo de busca sai da barra do topo do painel; os cartões "Critério" e as listas dos rankings têm hover suave e
   um Border Glow bem sutil (mais fraco que o dos cartões finais).
-- **Exceção do `/mapa/` (09/12/2026, rodada fintech):** a tela cheia do mapa tem barra do topo de 50 px com "Mapa de Transportes
+- **Exceção do mapa (`/`, antes `/mapa/`; 09/12/2026, rodada fintech):** a tela cheia do mapa tem barra do topo de 50 px com "Mapa de Transportes
   do Rio", a assinatura do Gabinete e o botão de tema no canto direito (no celular, só dois botões flutuantes). O modo escuro do
   mapa é azul-marinho profundo (`#07101E`, painéis `#0E1D33`). Marcadores: pílula com selo na **cor oficial da linha**
   (`route_color` do GTFS, arquivo `dados/vivo/cores.json`) + número + seta presa à borda; hover e seleção são a própria pílula com
   contorno (sem círculo). Detalhes em `docs/OPERACAO.md` ("Mapa ao vivo: rodada de refinamento visual").
+- **Mapa na porta de entrada (10/12/2026, branch `mapa-ao-vivo`, sem merge na `main` e sem publicar):** o mapa é o `/`; a barra do topo
+  (computador) e o Menu do painel/boas-vindas (celular e computador) levam aos três pilares: **Mapa ao vivo** (`/`), **Painel de dados**
+  (`/painel/`) e **Início / O projeto** (`/inicio/`). Na primeira visita abre uma apresentação de boas-vindas (chave `mapa-boas-vindas`,
+  "Pular" sempre visível, "Ver apresentação" no Menu). Ônibus têm três aparências (Simples, **Pílula** = padrão, Realista em 3D; o
+  Realista cai para pílula com "reduzir movimento" ou aparelho fraco). Rankings, **Radar de atrasos e lentidão** (só fatos medidos;
+  regras em `docs/METODOLOGIA-MAPA.md`) e **Meus gastos** (100% no aparelho, chaves `meus-gastos:`; tarifas 2026 informadas pelo
+  gabinete e **ainda não conferidas nos atos oficiais**) vivem dentro do mapa. Regra do Jaé: uma tarifa por trajeto (ida ou volta,
+  janela de 3 h) cobre até 2 viagens municipais, ou 3 com BRT; a regra antiga "1 tarifa a cada 4 viagens" foi removida. Detalhes
+  em `docs/OPERACAO.md` ("Mapa ao vivo: rodada de 10/12/2026").
 - Os componentes ficam em `site/src/components/rb/` (cópia do React Bits, com as adaptações
   comentadas no código) e rodam como ilhas React; tabelas e gráficos continuam em HTML estático.
 - As ilustrações prontas dos componentes que mostram números de exemplo **não** são usadas.
@@ -158,7 +167,9 @@ O repositório continua público (decisão do gabinete em 01/12/2026: "estamos u
   chama a API da Prefeitura direto: passa pela camada de cache.
 - A landing é serviço de informação: nada de pedido de voto, menção a candidatura ou pesquisa
   eleitoral. Textos e política de privacidade passam pela assessoria jurídica antes de publicar.
-- Endereços: `/` é a landing, `/painel/` é a visão geral do painel, `/linha/<código>/` é o cartão
+- Endereços (decisão de 10/12/2026, branch `mapa-ao-vivo`): **`/` é o Mapa de Transportes do Rio** (porta de entrada); `/mapa/` abre o
+  mesmo mapa (endereço antigo, fora do sitemap); **`/inicio/` é a landing "Como está a sua linha?"** (era o `/`); `/painel/` é a visão geral
+  do painel, `/linha/<código>/` é o cartão
   de cada linha (com imagem de compartilhamento `/linha/<código>.png`, gerada no build com a data
   do dado), `/linhas/` lista todas e `/como-calculamos/` explica as regras.
 - Logo do Gabinete: sempre pelo componente `site/src/components/marca/Logo.astro` (curvas geradas de

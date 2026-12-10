@@ -1,4 +1,4 @@
-# Metodologia do mapa ao vivo (`/mapa/`)
+# Metodologia do mapa ao vivo (`/`; o endereço antigo `/mapa/` abre o mesmo mapa)
 
 Regras de cada número e alerta do mapa. Texto do site é rascunho até o gabinete revisar. Nada aqui é estimado:
 tudo é fato medido em dado oficial, e o mapa diz de quando é.
@@ -18,7 +18,8 @@ estações e diz isso ao tocar num deles.
 
 ## Camadas
 
-Ônibus, BRT, VLT, Metrô, Trem, Barcas e Pontos de ônibus podem ser ligados e desligados. Cada camada se distingue
+Ônibus, BRT, VLT, Metrô, Trem, Barcas e Pontos de ônibus podem ser ligados e desligados. Os ônibus têm três aparências (Simples, Pílula e
+Realista em 3D); a escolha muda só o desenho, não os dados. Cada camada se distingue
 por texto, traço (cheio ou tracejado) e cor da paleta validada dos gráficos; nunca só pela cor.
 
 ## Alertas operacionais
@@ -87,8 +88,56 @@ leitura. Em consequência, o ícone aparece com cerca de uma leitura (30 s) de a
 - sem animação se o ônibus sai do traçado (mais de 80 m), anda para trás, está parado (menos de 3 m) ou "anda" mais
   de 1,2 km entre duas leituras (salto de GPS): nesses casos o ícone só pula;
 - pausa na hora com a aba escondida e, com `prefers-reduced-motion`, vai direto para a posição nova;
+- **Seguir este ônibus:** a câmera acompanha o veículo **quadro a quadro** enquanto ele desliza (o centro do mapa é o próprio
+  ícone) e solta ao arrastar o mapa ou em "Parar"; sem movimento suave (zoom longe, "reduzir movimento") segue a cada leitura;
 - controle de fluidez: se atualizar o mapa custa mais de metade do tempo de um quadro a 50 quadros por segundo, as
   atualizações são espaçadas (33, 66, 100 e 200 ms) e, passando disso, a suavização desliga sozinha.
+
+## Radar de atrasos e lentidão
+
+Botão na régua do mapa (`Radar de atrasos e lentidão`). **Só fatos medidos**: cada item sai de uma leitura real do GPS da Prefeitura ou
+de um quadro oficial da SMTR, e o mapa diz de quando é. Nada é estimado, previsto ou "sentido". Código: `site/src/lib/mapa-radar.js`
+(sem tela, testado em `site/tests/mapa-radar.test.mjs`) e `site/src/components/ilhas/useRadar.js`.
+
+### 1. Linhas críticas agora
+São as mesmas regras de "Alertas operacionais" (acima), só o nível **atenção**, aplicadas a todas as linhas com arquivo de traçado:
+
+| Situação no Radar | Regra (a mesma do alerta da linha) | Marca no mapa |
+|---|---|---|
+| **Frota abaixo do normal** | ônibus em circulação agora abaixo de **50% da mediana das últimas 8 semanas** para esta faixa de horário e tipo de dia | aro âmbar nos ônibus da linha |
+| **Grande vão** ("Trecho sem ônibus") | trecho do traçado sem nenhum ônibus com **50% ou mais** da extensão do sentido | aro âmbar |
+| **Sem sinal** | **partidas programadas na faixa** (quadro oficial) e **nenhum ônibus** da linha com sinal agora | aro âmbar |
+
+A lista ordena **sem sinal, depois vão maior, depois frota**; no empate, mais ônibus e depois o código. As linhas que **não** estão
+críticas ficam **esmaecidas** no mapa enquanto o Radar está ligado. A frota habitual só vale para ônibus e só quando o retrato está
+íntegro (se o feed de ônibus está atrasado ou incompleto, o alerta de frota **não é emitido**: um falso alarme na cidade inteira é pior
+que o silêncio). **Limitação:** a linha de base de 8 semanas (`habitual`) vem do BigQuery; sem ela, o alerta de frota não existe e o
+Radar só mostra vão e sem sinal.
+
+### 2. Retenção medida no asfalto
+Mede **onde vários ônibus em viagem andaram quase nada entre duas leituras seguidas do GPS**. Regra exata:
+
+1. **Leituras que contam.** Para cada ônibus (linha + código do veículo, `ordem`), guarda-se a leitura anterior. Só forma um **par** quando
+   a **hora do próprio GPS do veículo mudou** (hora do GPS = hora do retrato − idade da leitura); retrato repetido ou fora de ordem não
+   cria par. O intervalo entre as duas leituras tem de ser de **20 a 180 segundos**.
+2. **Ônibus retido** = par com **deslocamento de até 25 m** entre as duas leituras (em linha reta; ~1,25 m/s no mínimo de 20 s).
+3. **Quem entra na conta.** Só ônibus **em viagem** (sentido ida ou volta) e **com código do veículo**; ônibus sem viagem atribuída (garagem,
+   deslocamento vazio) ficam de fora. Leitura mais velha que **240 s** não conta como "agora".
+4. **Trecho.** Os retidos são agrupados em **células de ~275 m** (0,0025° de latitude); células vizinhas (8 direções) com retidos se
+   unem, porque um engarrafamento passa de uma célula para outra.
+5. **Quando vira "retenção".** O trecho precisa ter **pelo menos 4 ônibus retidos**, de **pelo menos 3 linhas diferentes**, e os retidos
+   têm de ser **60% ou mais** dos ônibus medidos ali (rua cheia de ônibus andando normalmente não é retenção). Isso evita confundir
+   uma parada de ponto com engarrafamento.
+6. **Quando mostra.** A primeira medida aparece depois de **duas leituras do mesmo ônibus** (cerca de 1 minuto depois de abrir o mapa);
+   antes disso o painel diz "Medindo…".
+
+**Limitação conhecida:** terminais e garagens com vários ônibus parados em viagem (por exemplo, esperando a hora de sair) ainda podem
+aparecer como retenção, porque o GPS não diz se o ônibus está parado por ordem ou por engarrafamento. O painel mostra o número de
+ônibus e as linhas para a pessoa julgar. O Radar não substitui o COR-Rio.
+
+### 3. Interdições oficiais
+Lista as interdições e avisos de trânsito do **COR-Rio** (mesma fonte e mesmas regras de "Fonte dos avisos de trânsito" do painel); o
+Radar só repete o texto oficial.
 
 ## Dados e privacidade
 

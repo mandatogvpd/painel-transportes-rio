@@ -2,9 +2,9 @@
 // compartilhar e opções. (sem DOM nem MapLibre)
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { COR_DAS_BARCAS, COR_DO_TRILHO, fatiar, idDoTrilho, rotasDasBarcas } from "../src/lib/trilhos-id.js";
+import { COR_DAS_BARCAS, COR_DO_TRILHO, fatiar, idDoTrilho } from "../src/lib/trilhos-id.js";
+import { rotasDasBarcas } from "../src/lib/barcas-rotas.js";
 import { NOME_EM_PORTUGUES, TEXTOS_DO_MAPA, traduzirEstilo } from "../src/lib/mapa-idioma.js";
-import { MODAIS_TARIFA, calcularGasto } from "../src/lib/mapa-tarifas.js";
 import { acharVeiculo } from "../src/lib/mapa-seguir.js";
 import { linkWhatsApp, textoWhatsApp } from "../src/lib/mapa-compartilhar.js";
 import { OPCOES_PADRAO, definirTemaDaPagina, lerOpcoes, temaDaBarra } from "../src/lib/mapa-opcoes.js";
@@ -21,13 +21,18 @@ test("cada linha de metrô e ramal de trem tem identificador e a cor viva pedida
   assert.match(COR_DAS_BARCAS.claro, /^#[0-9a-f]{6}$/);
 });
 
-test("barcas: a rota sai da Praça XV para as outras estações e é marcada como aproximada", () => {
+test("barcas: 4 rotas saem da Praça XV, são curvas (não retas) e ficam marcadas como aproximadas", () => {
   const est = (nome, c) => ({ type: "Feature", geometry: { type: "Point", coordinates: c }, properties: { modo: "barcas", nome } });
-  const rotas = rotasDasBarcas([est("Praça XV", [-43.17, -22.9]), est("Cocotá", [-43.18, -22.8]), est("Ilha de Paquetá", [-43.1, -22.76])]);
-  assert.equal(rotas.length, 2);
-  assert.ok(rotas.every((r) => r.properties.aproximado && r.properties.modo === "barcas" && r.geometry.type === "LineString"));
-  assert.deepEqual(rotas.map((r) => r.properties.linha), ["barcas-cocota", "barcas-ilha-de-paqueta"]);
-  assert.deepEqual(rotasDasBarcas([est("Cocotá", [0, 0])]), []);
+  const { linhas, estacoes } = rotasDasBarcas([est("Praça XV", [-43.172, -22.9025]), est("Cocotá", [-43.1785, -22.8041]), est("Ilha de Paquetá", [-43.1071, -22.7622])]);
+  assert.equal(linhas.length, 4);
+  assert.ok(linhas.every((r) => r.properties.aproximado && r.properties.modo === "barcas" && r.geometry.type === "LineString" && r.geometry.coordinates.length > 20));
+  assert.deepEqual(linhas.map((r) => r.properties.linha).sort(), ["barcas-charitas", "barcas-cocota", "barcas-ilha-de-paqueta", "barcas-praca-arariboia"]);
+  // Praça Araribóia e Charitas não vêm da camada do Rio: entram como estações complementares.
+  assert.deepEqual(estacoes.map((e) => e.properties.nome).sort(), ["Charitas", "Praça Araribóia"]);
+  // Sem nenhuma estação da camada (Prefeitura fora do ar), as 4 rotas saem do mesmo jeito, com as coordenadas de reserva.
+  const reserva = rotasDasBarcas([]);
+  assert.equal(reserva.linhas.length, 4);
+  assert.equal(reserva.estacoes.length, 5);
 });
 
 test("todo rótulo com nome do estilo usa name:pt > name:latin > name; outros rótulos ficam", () => {
@@ -55,21 +60,7 @@ test("os textos do MapLibre estão em português (nenhum resto de inglês)", () 
   assert.equal(TEXTOS_DO_MAPA["NavigationControl.ZoomIn"], "Aproximar o mapa");
 });
 
-test("calculadora: semana e mês, só com o que a pessoa informa; sem tarifa, o modal fica de fora e é avisado", () => {
-  const tarifas = { onibus: 5, brt: 5, vlt: 5, metro: 7.9, trem: null, barcas: null };
-  const r = calcularGasto({ dias: 5, viagens: { onibus: 2 }, integracao: false }, tarifas);
-  assert.equal(r.diario, 10);
-  assert.equal(r.semanal, 50);
-  assert.ok(Math.abs(r.mensal - 50 * (52 / 12)) < 1e-9);
-  const t = calcularGasto({ dias: 5, viagens: { trem: 2, metro: 1 }, integracao: false }, tarifas);
-  assert.equal(t.diario, 7.9);
-  assert.deepEqual(t.semValor, ["trem"]);
-  const i = calcularGasto({ dias: 1, viagens: { onibus: 2, brt: 2, vlt: 1 }, integracao: true }, tarifas);
-  assert.equal(i.diario, 10, "5 viagens municipais = 2 tarifas com a integração de 4 viagens");
-  assert.equal(calcularGasto({ dias: 9, viagens: { onibus: 1 } }, tarifas).semanal, 35, "no máximo 7 dias");
-  assert.equal(MODAIS_TARIFA.find((m) => m.id === "trem").tarifa, null, "trem e barcas não têm valor inventado");
-  assert.equal(MODAIS_TARIFA.find((m) => m.id === "barcas").tarifa, null);
-});
+// As tarifas, a regra do Jaé e as contas do "Meus gastos" (que substituiu a calculadora) são testadas em mapa-gastos.test.mjs.
 
 test("seguir ônibus: acha pelo código e, sem código, o mais perto na mesma linha", () => {
   const vivo = { linhas: ["100", "200"], v: [[0, 0, -22.9, -43.2, 0, 10, "A1"], [0, 0, -22.91, -43.21, 0, 10, "A2"], [1, 0, -22.9, -43.2, 0, 10, "B1"]] };

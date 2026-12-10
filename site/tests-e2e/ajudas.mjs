@@ -15,10 +15,30 @@ const CAMINHOS = [
   '/usr/bin/chromium',
 ].filter(Boolean);
 
+/**
+ * Abre o Chrome. Todo contexto novo já vem com a apresentação de boas-vindas marcada como vista (chave
+ * `mapa-boas-vindas`), para ela não cobrir o mapa nos testes; quem quer testar a primeira visita pede
+ * `newContext({ primeiraVisita: true })` (abrirMapa também aceita `primeiraVisita`).
+ */
 export async function abrirNavegador() {
   const executablePath = CAMINHOS.find((c) => existsSync(c));
   if (!executablePath) throw new Error('Nenhum Chrome/Edge encontrado (defina CHROME_PATH).');
-  return chromium.launch({ executablePath, headless: true, args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const navegador = await chromium.launch({ executablePath, headless: true, args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const novoContexto = navegador.newContext.bind(navegador);
+  navegador.newContext = async ({ primeiraVisita = false, ...opcoes } = {}) => {
+    const ctx = await novoContexto(opcoes);
+    if (!primeiraVisita) {
+      await ctx.addInitScript(() => {
+        try {
+          localStorage.setItem('mapa-boas-vindas', '1');
+        } catch {
+          /* about:blank não tem armazenamento */
+        }
+      });
+    }
+    return ctx;
+  };
+  return navegador;
 }
 
 /** Com o `astro dev` (sem funções), manda /api/* para o wrangler (API_URL). No wrangler não faz nada. */
@@ -31,9 +51,10 @@ export async function redirecionarApi(pagina) {
   });
 }
 
-/** Abre /mapa/ e espera o mapa e os ônibus. `tema`: 'claro' | 'escuro'. */
-export async function abrirMapa(navegador, { largura = 1280, altura = 800, tema = 'claro', caminho = '/mapa/', toque = false } = {}) {
+/** Abre o mapa (a página inicial, "/") e espera o mapa e os ônibus. `tema`: 'claro' | 'escuro'. */
+export async function abrirMapa(navegador, { largura = 1280, altura = 800, tema = 'claro', caminho = '/', toque = false, primeiraVisita = false } = {}) {
   const ctx = await navegador.newContext({
+    primeiraVisita,
     viewport: { width: largura, height: altura },
     colorScheme: tema === 'escuro' ? 'dark' : 'light',
     hasTouch: toque,

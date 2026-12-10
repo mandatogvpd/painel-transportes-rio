@@ -57,6 +57,7 @@ Usado pela página `/mapa/`. Plano completo em [PLANO-MAPA-AO-VIVO.md](PLANO-MAP
 | GTFS estático | `GET https://dados.mobilidade.rio/gtfs/schedule` (ZIP de 25 MB, 494 rotas, CC BY 4.0). `Last-Modified` de 10/06/2026: **defasado**. 29 linhas do painel não têm traçado nele (`014`, `109`, `391`, `LECD152`, `SV774`, entre outras) e ~2% dos veículos ao vivo vêm de rotas que ele não conhece |
 | Código da linha | o código do painel é o `route_short_name` do GTFS (mantém os zeros: `006`) |
 | Fora do mapa | metrô, trem e barcas não têm posição aberta; o VLT só aparece na API `its.mobilidade.rio`, que o mapa ainda não usa. Vans: nenhum GPS aberto |
+| Barcas (estações e trajeto) | A camada "Estações das Barcas" da Prefeitura (pgeo3, camada 1) cobre só o município do Rio e traz Praça XV, Cocotá e Paquetá; não há trajeto na água. Praça Araribóia e Charitas (Niterói) e os 4 trajetos curvilíneos (Praça XV a Araribóia, Charitas, Cocotá e Paquetá) são **coordenadas aproximadas, conferidas sobre o mapa-base OpenStreetMap/OpenFreeMap; não são dado oficial** (com apoio visual das rotas de balsa mapeadas no OSM, ODbL). Código e método de conferência em `site/src/lib/barcas-rotas.js`; o mapa marca as linhas como `aproximado` |
 | Pendente | confirmar com a SMTR a unidade da velocidade (m/s ou km/h; o mapa **não mostra velocidade**) e o texto de atribuição exigido |
 
 Os traçados e pontos saem do GTFS pelo comando `painel preparar-mapa` (módulo `pipeline/src/painel/mapa.py`),

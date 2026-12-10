@@ -1,0 +1,415 @@
+/* Rankings dentro do painel flutuante do mapa (ilhas/RankingsMapa.jsx). Só tokens de global.css e do tema do
+   mapa (mapa.css): tudo vale nos dois temas (claro e escuro). Alvos de toque de 44 px ou mais, foco visível,
+   nada depende só de cor e a única animação respeita "reduzir movimento".
+   A largura vem do painel (380 a 420 px no computador; 280 a 360 px de espaço útil no celular), por isso o
+   encaixe da linha usa container query (`mvr`) e não a largura da janela. */
+
+.mvr {
+  container: mvr / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.mvr :focus-visible {
+  outline: 3px solid var(--azul);
+  outline-offset: 2px;
+}
+.mvr button {
+  font: inherit;
+}
+.mvr-oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* --- cabeçalho --- */
+.mvr-topo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+/* O botão de voltar é o do mapa (.mv-voltar, 40 px no computador): aqui ele sobe para o alvo de 44 px. */
+.mvr-topo .mv-voltar {
+  width: 44px;
+  height: 44px;
+}
+.mvr-titulo {
+  margin: 0;
+  font-family: var(--fonte-titulo);
+  font-size: 1.25rem;
+  line-height: 1.1;
+  text-transform: uppercase;
+  color: var(--titulo-secao);
+}
+
+/* --- abas (tablist) --- */
+.mvr-abas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-bottom: 1px solid var(--borda);
+}
+.mvr-abas button {
+  min-height: 48px;
+  padding: 4px 8px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -1px;
+  background: transparent;
+  color: var(--cinza);
+  font-size: 0.92rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-wrap: balance;
+  cursor: pointer;
+}
+.mvr-abas button:hover {
+  color: var(--tinta);
+}
+.mvr-abas button[aria-selected="true"] {
+  border-bottom-color: var(--azul);
+  color: var(--marinho);
+  font-weight: 700;
+}
+.mvr-abas button:focus-visible {
+  outline-offset: -3px;
+  border-radius: 10px;
+}
+
+.mvr-painel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.mvr-painel[hidden] {
+  display: none;
+}
+
+/* --- alternância (Piores | Melhores, Mais espera | Mais regulares) --- */
+.mvr-alternancia {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--marinho) 8%, var(--papel));
+}
+.mvr-alternancia button {
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--cinza);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.mvr-alternancia button:hover:not([aria-pressed="true"]) {
+  color: var(--tinta);
+}
+.mvr-alternancia button[aria-pressed="true"] {
+  background: var(--marinho);
+  color: var(--papel);
+}
+
+/* --- textos --- */
+.mvr-nota {
+  margin: 0;
+  font-size: 0.83rem;
+  line-height: 1.4;
+  color: var(--cinza);
+}
+.mvr-resumo {
+  margin: 0 0 8px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--tinta);
+}
+.mvr-resumo:empty {
+  display: none;
+}
+.mvr-bloco .mvr-nota {
+  margin-top: 8px;
+}
+.mvr-vazio {
+  margin: 0;
+  padding: 18px 12px;
+  border: 1px dashed var(--borda-forte);
+  border-radius: 18px;
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--cinza);
+}
+
+/* --- lista --- */
+.mvr-lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--borda);
+  border-radius: 18px;
+  overflow: hidden;
+  background: var(--papel);
+}
+.mvr-lista > li {
+  border-bottom: 1px solid var(--borda);
+}
+.mvr-lista > li:last-child {
+  border-bottom: 0;
+}
+.mvr-item {
+  display: grid;
+  grid-template-columns: 1.1rem 4rem minmax(0, 1fr) auto;
+  grid-template-areas:
+    "pos pilula nome valor"
+    "pos pilula apoio valor"
+    ". sentidos sentidos sentidos";
+  align-items: center;
+  column-gap: 8px;
+  row-gap: 2px;
+  width: 100%;
+  min-height: 56px;
+  padding: 9px 12px 9px 8px;
+  border: 0;
+  background: transparent;
+  color: var(--tinta);
+  text-align: left;
+  cursor: pointer;
+}
+.mvr-item:hover {
+  background: color-mix(in srgb, var(--marinho) 6%, var(--papel));
+}
+.mvr-item:focus-visible {
+  outline-offset: -3px;
+}
+.mvr-item__pos {
+  grid-area: pos;
+  text-align: right;
+  font-family: var(--fonte-titulo);
+  font-size: 0.9rem;
+  color: var(--cinza);
+}
+/* Pílula do código na cor oficial da linha (estilo inline: fundo e texto com contraste, de mapa-pilula.js). */
+.mvr-pilula {
+  grid-area: pilula;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  height: 28px;
+  padding: 0 5px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  box-sizing: border-box;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 12%);
+}
+.mvr-item__nome {
+  grid-area: nome;
+  min-width: 0;
+  font-size: 0.92rem;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.mvr-item__apoio {
+  grid-area: apoio;
+  min-width: 0;
+  font-size: 0.78rem;
+  line-height: 1.3;
+  color: var(--cinza);
+}
+
+/* Número de cada linha: nota ou diferença da espera, sempre com texto (e ícone no aviso). */
+.mvr-valor {
+  grid-area: valor;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  text-align: right;
+  white-space: nowrap;
+}
+.mvr-valor__numero {
+  font-family: var(--fonte-titulo);
+  font-size: 1.4rem;
+  font-weight: 400;
+  line-height: 1;
+  color: var(--marinho);
+}
+.mvr-valor small {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--cinza);
+}
+.mvr-valor[data-alerta="sim"] .mvr-valor__numero,
+.mvr-valor[data-alerta="sim"] small {
+  color: var(--alerta);
+}
+
+/* Minutos por sentido (ranking de espera): registrado × programado, com o cabeçalho uma vez só. */
+.mvr-sentidos {
+  grid-area: sentidos;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--borda);
+  font-size: 0.82rem;
+  line-height: 1.3;
+  color: var(--cinza);
+}
+.mvr-sentidos__grade {
+  display: grid;
+  grid-template-columns: 3.2rem minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: 8px;
+  row-gap: 3px;
+  align-items: baseline;
+}
+.mvr-sentidos__cab {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--cinza);
+}
+.mvr-sentidos__grade b {
+  font-weight: 700;
+  color: var(--tinta);
+}
+.mvr-sentidos__grade strong {
+  font-weight: 700;
+  color: var(--tinta);
+}
+
+/* Espaço útil de menos de 300 px (celular pequeno): o nome desce para a largura toda. */
+@container mvr (max-width: 299px) {
+  .mvr-item {
+    grid-template-columns: 1.1rem 4rem minmax(0, 1fr);
+    grid-template-areas:
+      "pos pilula valor"
+      "nome nome nome"
+      "apoio apoio apoio"
+      "sentidos sentidos sentidos";
+    row-gap: 4px;
+  }
+  .mvr-item__pos {
+    align-self: center;
+  }
+  .mvr-valor {
+    justify-self: end;
+  }
+}
+
+/* --- "Incluir linhas com poucos dados" --- */
+.mvr-filtro {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--borda);
+  border-radius: 14px;
+  background: var(--papel);
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--tinta);
+  cursor: pointer;
+}
+.mvr-filtro input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--azul);
+  cursor: pointer;
+}
+
+/* --- carregando, erro e botão --- */
+.mvr-estado {
+  margin: 0;
+  padding: 28px 8px;
+  text-align: center;
+  font-size: 0.92rem;
+  color: var(--cinza);
+}
+.mvr-estado--erro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  color: var(--tinta);
+}
+.mvr-estado--erro p {
+  margin: 0;
+}
+.mvr-botao {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--raio-pilula);
+  background: var(--papel);
+  color: var(--marinho);
+  font-weight: 600;
+  cursor: pointer;
+}
+.mvr-botao:hover {
+  border-color: var(--azul);
+}
+
+/* --- rodapé: caminho para as tabelas avançadas --- */
+.mvr-rodape {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 48px;
+  margin-top: 2px;
+  border-top: 1px solid var(--borda);
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--azul);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.mvr-rodape:hover {
+  color: var(--marinho);
+}
+.mvr-rodape:focus-visible {
+  border-radius: 10px;
+}
+
+/* A lista chega com um fade curto ao trocar de aba ou de ordem (só sem "reduzir movimento"). */
+@media (prefers-reduced-motion: no-preference) {
+  .mvr-bloco {
+    animation: mvr-entra 0.22s ease-out;
+  }
+  .mvr-item,
+  .mvr-alternancia button,
+  .mvr-abas button {
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  }
+}
+@keyframes mvr-entra {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

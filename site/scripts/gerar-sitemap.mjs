@@ -1,5 +1,5 @@
 // Gera dist/sitemap.xml a partir das páginas que o build realmente criou (uma por index.html), para o mapa do
-// site nunca ficar desatualizado. Roda depois do "astro build" (npm run build). Fora do mapa: 404, páginas de
+// site nunca ficar desatualizado. Roda depois do "astro build" (npm run build). Fora do mapa: 404, /mapa/ (alias da raiz), páginas de
 // uso interno (/frota/ só existe no computador do gabinete) e arquivos que não são páginas.
 // Uso: node scripts/gerar-sitemap.mjs [pasta-do-build] [endereço-do-site]
 import fs from "node:fs";
@@ -7,7 +7,8 @@ import path from "node:path";
 
 const dist = path.resolve(process.argv[2] ?? "dist");
 const site = (process.argv[3] ?? "https://mapatransportes.com").replace(/\/$/, "");
-const FORA = new Set(["/frota/"]);
+// /mapa/ serve o mesmo mapa da raiz (alias com canonical "/"): fica fora do sitemap para não duplicar.
+const FORA = new Set(["/frota/", "/mapa/"]);
 
 function paginas(pasta, rel = "") {
   const achadas = [];

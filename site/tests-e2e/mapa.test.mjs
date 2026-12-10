@@ -104,11 +104,19 @@ const retratoCom = (v, geradoMs, ponto, idadeS) => {
   return base;
 };
 
-const posicaoDe = (pagina, ordem) =>
-  pagina.evaluate((o) => {
-    const f = document.querySelector('.mv__mapa').__mapa.querySourceFeatures('v-cidade').find((x) => x.properties.ordem === o);
-    return f ? f.geometry.coordinates : null;
-  }, ordem);
+// querySourceFeatures repete a feição de quem cruza a divisa de dois blocos do mapa e, no instante em que a fonte é atualizada,
+// as cópias podem estar em versões diferentes. Só vale a leitura em que todas as cópias concordam (senão, tenta de novo).
+const posicaoDe = async (pagina, ordem) => {
+  let ultima = null;
+  for (let k = 0; k < 8; k++) {
+    const copias = await pagina.evaluate((o) => document.querySelector('.mv__mapa').__mapa.querySourceFeatures('v-cidade').filter((x) => x.properties.ordem === o).map((x) => x.geometry.coordinates), ordem);
+    if (!copias.length) return null;
+    ultima = copias[0];
+    if (copias.every((c) => c[0] === copias[0][0] && c[1] === copias[0][1])) return ultima;
+    await pagina.waitForTimeout(60);
+  }
+  return ultima;
+};
 const metros = (a, b) => Math.hypot((b[0] - a[0]) * 102600, (b[1] - a[1]) * 110540);
 
 test('veículo com retrato repetido ou fora de ordem NÃO volta para trás (sem movimento, determinístico)', async () => {
@@ -186,6 +194,76 @@ test('com movimento ligado o veículo só anda para a frente, desacelera e para 
     await controle.buscar();
     await pagina.waitForTimeout(1500);
     assert.ok(proj(await posicaoDe(pagina, v.ordem)) > 0.97, 'retrato antigo não puxa o veículo de volta');
+  } finally {
+    await ctx.close();
+  }
+});
+
+// --- 2b. Seguir este ônibus: a câmera acompanha o veículo quadro a quadro (e não só a cada leitura) -------------
+test('seguir este ônibus: o centro do mapa anda junto com o veículo, mostra "Seguindo … Parar" e solta ao arrastar', async () => {
+  const ctx = await navegador.newContext({ viewport: { width: 1280, height: 800 } });
+  const pagina = await ctx.newPage();
+  const controle = await controlarVivo(pagina);
+  try {
+    await pagina.goto(BASE + '/');
+    await pagina.waitForFunction(() => document.querySelector('.mv__mapa')?.__mapa?.getSource?.('v-cidade'), null, { timeout: 60_000 });
+    const v = await prepararVeiculoEmLinha(pagina, controle);
+    const G = v.T0 + 120_000;
+    controle.definir(retratoCom(v, G, v.P1, 5));
+    await controle.buscar();
+    await pagina.evaluate(([c]) => document.querySelector('.mv__mapa').__mapa.jumpTo({ center: c, zoom: 16 }), [v.P1]);
+    await pagina.waitForTimeout(2500);
+    // clica no ônibus (posição na tela) e pede para seguir
+    const tela = await pagina.evaluate(([c]) => {
+      const el = document.querySelector('.mv__mapa');
+      const p = el.__mapa.project(c);
+      const r = el.getBoundingClientRect();
+      return { x: r.left + p.x, y: r.top + p.y };
+    }, [v.P1]);
+    await pagina.mouse.click(tela.x, tela.y);
+    await pagina.locator('.mv-veiculo').waitFor({ state: 'visible', timeout: 3000 });
+    await pagina.getByRole('button', { name: /Seguir este ônibus/ }).click();
+    const pilula = pagina.locator('.mv-seguindo');
+    await pilula.waitFor({ state: 'visible', timeout: 3000 });
+    assert.match((await pilula.textContent()).replace(/\s+/g, ' '), /Seguindo .*Parar/);
+    await pagina.waitForTimeout(1200); // a câmera chega até o ônibus
+    // nova leitura: o ônibus anda uns 250 a 450 m em ~20 s; o centro do mapa tem que ir junto, o tempo todo
+    controle.definir(retratoCom(v, G + 20_000, v.P2, 5));
+    await controle.buscar();
+    const centro = () => pagina.evaluate(() => { const c = document.querySelector('.mv__mapa').__mapa.getCenter(); return [c.lng, c.lat]; });
+    const inicio = await centro();
+    let seguiu = 0;
+    let amostras = 0;
+    let maxDistancia = 0;
+    for (let k = 0; k < 36; k++) {
+      const p = await posicaoDe(pagina, v.ordem);
+      const c = await centro();
+      if (p) {
+        const d = metros(p, c);
+        amostras++;
+        if (d < 25) seguiu++;
+        maxDistancia = Math.max(maxDistancia, metros(inicio, c));
+      }
+      await pagina.waitForTimeout(400);
+    }
+    assert.ok(maxDistancia > 150, `o centro do mapa andou com o ônibus (foi ${Math.round(maxDistancia)} m)`);
+    assert.ok(seguiu / amostras >= 0.9, `o centro ficou a menos de 25 m do ônibus em ${seguiu} de ${amostras} quadros`);
+    // arrastar o mapa solta o ônibus e some a pílula
+    await pagina.mouse.move(700, 420);
+    await pagina.mouse.down();
+    await pagina.mouse.move(760, 460, { steps: 5 });
+    await pagina.mouse.up();
+    await pilula.waitFor({ state: 'hidden', timeout: 3000 });
+    // "Parar" também solta, e o mapa deixa de andar
+    await pagina.getByRole('button', { name: /Seguir este ônibus/ }).click();
+    await pilula.waitFor({ state: 'visible', timeout: 3000 });
+    await pilula.getByRole('button', { name: 'Parar' }).click();
+    await pilula.waitFor({ state: 'hidden', timeout: 3000 });
+    const parado = await centro();
+    controle.definir(retratoCom(v, G + 60_000, v.P1, 5));
+    await controle.buscar();
+    await pagina.waitForTimeout(2500);
+    assert.ok(metros(parado, await centro()) < 5, 'depois de "Parar" a câmera não anda mais com o ônibus');
   } finally {
     await ctx.close();
   }
@@ -514,7 +592,7 @@ test('Camadas novo: 6 chips, 3 interruptores e Aparência; tema conversa com a b
     await pop.getByRole('button', { name: 'Simples' }).click();
     const vis = await pagina.evaluate(() => document.querySelector('.mv__mapa').__mapa.getLayoutProperty('v-seta-g', 'visibility'));
     assert.equal(vis, 'none');
-    await pop.getByRole('button', { name: 'Detalhado' }).click();
+    await pop.getByRole('button', { name: 'Pílula' }).click();
     // Mapa 3D: inclina; 2D volta
     await pop.getByRole('button', { name: '3D' }).click();
     await pagina.waitForFunction(() => document.querySelector('.mv__mapa').__mapa.getPitch() > 30, null, { timeout: 5000 });
@@ -538,6 +616,8 @@ test('cores vivas dos trilhos, barcas tracejadas e pontos em azul ciano', async 
     assert.ok(Array.isArray(r.tracejado) && r.tracejado.length >= 2, 'barcas sempre tracejadas');
     assert.match(r.barcas, /^#/);
     assert.equal(r.pontos.toLowerCase(), '#00bce8');
+    // o arquivo dos trilhos chega depois do mapa: espera haver traçados na fonte antes de conferir os ids
+    await pagina.waitForFunction(() => document.querySelector('.mv__mapa').__mapa.querySourceFeatures('tril').some((f) => f.geometry.type !== 'Point'), null, { timeout: 30_000 });
     const ids = await pagina.evaluate(() => [...new Set(document.querySelector('.mv__mapa').__mapa.querySourceFeatures('tril').filter((f) => f.geometry.type !== 'Point').map((f) => f.properties.linha))]);
     assert.ok(ids.includes('metro-1') && ids.some((i) => i.startsWith('trem-')) && ids.some((i) => i.startsWith('barcas-')), `ids nos trilhos: ${ids}`);
   } finally {
@@ -565,21 +645,78 @@ test('100% em português: rótulos do mapa-base, controles e atributos do MapLib
   }
 });
 
-test('Menu rápido: atalhos e a calculadora de passagem (conta local, sem inventar tarifa de trem e barcas)', async () => {
+test('Menu rápido: atalhos e o Meus gastos (lançar R$ 5,00, persiste ao recarregar; tudo só no aparelho)', async () => {
   const { ctx, pagina } = await abrirMapa(navegador, { largura: 1280, altura: 800 });
   try {
-    await pagina.getByRole('button', { name: /^Menu$/ }).click();
+    // nada do Meus gastos pode sair para a rede: só o mapa fala com /api e com os mapas-base
+    const saidas = [];
+    pagina.on('request', (r) => r.method() !== 'GET' && saidas.push(`${r.method()} ${r.url()}`));
+    // na primeira visita as boas-vindas cobrem o mapa: "Pular" (e o aparelho lembra que já foram vistas)
+    const pular = pagina.locator('.bv').getByRole('button', { name: /Pular/ });
+    await pular.waitFor({ state: 'visible', timeout: 2500 }).then(() => pular.click(), () => {});
+    await pagina.getByRole('region', { name: 'Painel do mapa' }).getByRole('button', { name: /^Menu$/ }).click();
     const menu = pagina.getByRole('navigation', { name: 'Menu rápido' });
     await menu.waitFor();
-    for (const t of ['Todas as linhas', 'Rankings de qualidade (IQT)', 'Bairros', 'BRT', 'Sobre os dados', 'Privacidade e permissões']) await menu.getByText(t, { exact: true }).waitFor();
-    await menu.getByText('Quanto você gasta de passagem').click();
-    await pagina.getByLabel('Viagens por dia de Ônibus').fill('2');
-    await pagina.getByLabel('Dias por semana').fill('5');
-    const resultado = pagina.locator('.mv-calc__resultado');
-    await resultado.getByText(/R\$\s?50,00/).waitFor();
-    assert.equal(await pagina.getByLabel('Tarifa de Trem, em reais').inputValue(), '', 'trem não vem com valor chutado');
-    await pagina.getByLabel('Viagens por dia de Trem').fill('2');
-    await resultado.getByText(/Falta informar a tarifa de: Trem/).waitFor();
+    for (const t of ['Meus gastos', 'Todas as linhas', 'Bairros', 'BRT', 'Sobre os dados', 'Privacidade e permissões']) await menu.getByText(t, { exact: true }).waitFor();
+    await menu.getByText('Meus gastos', { exact: true }).click();
+    await pagina.getByRole('heading', { name: 'Meus gastos' }).waitFor();
+    const total = pagina.locator('.mg-resumo__total');
+    const lerTotal = async () => (await total.textContent()).replace(/\s/g, ' ');
+    assert.match(await lerTotal(), /^R\$ 0,00$/);
+    assert.match(await pagina.locator('.mg-resumo__rotulo').textContent(), /^[A-ZÇÃ][a-zçã]+ até agora$/);
+    assert.ok(await pagina.getByText('Seus gastos ficam só neste aparelho. O Painel não envia esses dados para lugar nenhum.', { exact: true }).isVisible());
+    // os quatro botões de um toque e os valores informados pelo gabinete
+    for (const [nome, valor] of [[/Ônibus\/BRT\/VLT/, 'R$ 5,00'], [/Trem \(SuperVia\)/, 'R$ 7,60'], [/MetrôRio/, 'R$ 7,90'], [/^Barcas/, 'R$ 5,00']]) {
+      const botao = pagina.locator('.mg-atalhos').first().getByRole('button', { name: nome });
+      assert.equal((await botao.textContent()).replace(/\s/g, ' ').includes(valor), true, `${nome} deve mostrar ${valor}`);
+      assert.ok((await botao.boundingBox()).height >= 44, 'alvo de toque de pelo menos 44 px');
+    }
+    // lançar R$ 5,00 em um toque: o cartão mostra o valor no mês, na semana e hoje
+    await pagina.locator('.mg-atalhos').first().getByRole('button', { name: /Ônibus\/BRT\/VLT/ }).click();
+    await pagina.waitForFunction(() => /5,00/.test(document.querySelector('.mg-resumo__total').textContent));
+    assert.match(await lerTotal(), /^R\$ 5,00$/);
+    assert.match((await pagina.locator('.mg-resumo__sub').textContent()).replace(/\s/g, ' '), /Semana R\$ 5,00 · Hoje R\$ 5,00/);
+    // valor avulso: aceita vírgula e recusa vazio, zero e texto
+    const campo = pagina.getByLabel('Outro valor (ex.: 12,50)');
+    await pagina.getByRole('button', { name: 'Lançar', exact: true }).click();
+    await pagina.getByRole('alert').filter({ hasText: /Digite um valor/ }).waitFor();
+    await campo.fill('0');
+    await pagina.getByRole('button', { name: 'Lançar', exact: true }).click();
+    await pagina.getByRole('alert').filter({ hasText: /maior que zero/ }).waitFor();
+    await campo.fill('12,50');
+    await pagina.getByRole('button', { name: 'Lançar', exact: true }).click();
+    await pagina.waitForFunction(() => /17,50/.test(document.querySelector('.mg-resumo__total').textContent));
+    // desfazer o último e conferir o histórico
+    await pagina.getByText(/^Histórico \(2\)$/).click();
+    assert.equal(await pagina.locator('.mg-hist li').count(), 2);
+    await pagina.getByRole('button', { name: 'Desfazer o último lançamento' }).click();
+    await pagina.waitForFunction(() => /^R\$\s5,00$/.test(document.querySelector('.mg-resumo__total').textContent.trim()));
+    assert.equal(await pagina.locator('.mg-hist li').count(), 1);
+    // recarrega: o gasto continua lá, guardado só neste aparelho (chaves meus-gastos:)
+    const chaves = await pagina.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('meus-gastos:')).sort());
+    assert.ok(chaves.includes('meus-gastos:lancamentos'), `chaves: ${chaves}`);
+    await pagina.reload({ waitUntil: 'domcontentloaded' });
+    await pagina.getByRole('region', { name: 'Painel do mapa' }).getByRole('button', { name: /^Menu$/ }).click();
+    await pagina.getByRole('navigation', { name: 'Menu rápido' }).getByText('Meus gastos', { exact: true }).click();
+    await pagina.waitForFunction(() => /^R\$\s5,00$/.test(document.querySelector('.mg-resumo__total')?.textContent.trim()), null, { timeout: 15_000 });
+    // bloco 2: a rotina de exemplo (ida e volta) dá 2 tarifas = R$ 10,00 por dia; um BRT no meio de 3 trechos, 1 tarifa
+    await pagina.getByRole('heading', { name: 'Quanto vou gastar por dia?' }).waitFor();
+    const doDia = pagina.locator('.mg-totais');
+    await doDia.getByText(/^R\$\s10,00$/).first().waitFor();
+    assert.match((await doDia.textContent()).replace(/\s/g, ' '), /Por semana \(5 dias\)R\$ 50,00/);
+    await pagina.getByRole('button', { name: 'Adicionar trecho' }).click();
+    await pagina.getByLabel('Meio de transporte do trecho 3').selectOption('metro');
+    await doDia.getByText(/^R\$\s17,90$/).first().waitFor();
+    // apagar tudo pede confirmação na própria tela; só depois zera (e continua zerado ao recarregar)
+    await pagina.getByText(/^Histórico \(1\)$/).click();
+    await pagina.getByRole('button', { name: 'Apagar tudo' }).click();
+    await pagina.getByRole('button', { name: 'Cancelar' }).click();
+    assert.match(await lerTotal(), /^R\$ 5,00$/, 'cancelar não apaga nada');
+    await pagina.getByRole('button', { name: 'Apagar tudo' }).click();
+    await pagina.getByRole('button', { name: 'Sim, apagar tudo' }).click();
+    await pagina.waitForFunction(() => /^R\$\s0,00$/.test(document.querySelector('.mg-resumo__total').textContent.trim()));
+    assert.equal(await pagina.evaluate(() => JSON.parse(localStorage.getItem('meus-gastos:lancamentos')).itens.length), 0);
+    assert.deepEqual(saidas, [], 'o Meus gastos não envia nada a servidor algum');
   } finally {
     await ctx.close();
   }
@@ -640,11 +777,18 @@ test('pontos: em zoom 16 todos os pontos da tela aparecem e clicar num abre o ca
   try {
     await irPara(pagina, 16);
     await pagina.waitForFunction(() => document.querySelector('.mv__mapa').__mapa.querySourceFeatures('pts-todos').length > 10, null, { timeout: 30_000 });
-    // desligar a camada limpa os pontos; ligar de novo traz de volta
+    // as feições da fonte chegam um quadro antes do desenho: espera haver pontos desenhados na área livre do mapa
+    await pagina.waitForFunction(() => {
+      const m = document.querySelector('.mv__mapa').__mapa;
+      return m.queryRenderedFeatures({ layers: ['pts-todos'] }).some((f) => { const p = m.project(f.geometry.coordinates); return p.x > 520 && p.x < 1180 && p.y > 140 && p.y < 700; });
+    }, null, { timeout: 30_000 });
     const alvo = await pagina.evaluate(() => {
       const m = document.querySelector('.mv__mapa').__mapa;
       const dpr = 1;
-      const candidatos = m.queryRenderedFeatures({ layers: ['pts-todos'] }).map((f) => ({ f, p: m.project(f.geometry.coordinates) })).filter(({ p }) => p.x > 520 && p.x < 1180 && p.y > 140 && p.y < 700);
+      // Ônibus ao vivo andam por cima dos pontos (e têm prioridade no clique): escolhe um ponto sem veículo nem estação por perto.
+      const sobrepostos = ['v-linha', 'v-linha-rotulo', 'v-cidade', 'v-rotulo', 'v-cluster', 'tril-e', 'term-miolo', 'term-aro', 'term-halo'].filter((id) => m.getLayer(id));
+      const livre = (p) => !m.queryRenderedFeatures([[p.x - 32, p.y - 32], [p.x + 32, p.y + 32]], { layers: sobrepostos }).length;
+      const candidatos = m.queryRenderedFeatures({ layers: ['pts-todos'] }).map((f) => ({ f, p: m.project(f.geometry.coordinates) })).filter(({ p }) => p.x > 520 && p.x < 1180 && p.y > 140 && p.y < 700 && livre(p));
       if (!candidatos.length) return null;
       const { f, p } = candidatos[0];
       const r = document.querySelector('.mv__mapa canvas').getBoundingClientRect();
@@ -686,7 +830,7 @@ test('painel recolhe para a esquerda e reabre; atribuição fechada é fina', as
   try {
     await pagina.getByRole('button', { name: /recolher o painel/i }).click();
     await pagina.waitForFunction(() => document.querySelector('.mv-painel').getBoundingClientRect().right <= 0 || getComputedStyle(document.querySelector('.mv-painel')).visibility === 'hidden');
-    const aba = pagina.getByRole('button', { name: /abrir o painel de busca/i });
+    const aba = pagina.getByRole('button', { name: /abrir painel/i });
     await aba.waitFor({ state: 'visible' });
     const h = await pagina.evaluate(() => document.querySelector('.maplibregl-ctrl-attrib').getBoundingClientRect().height);
     assert.ok(h <= 26, `atribuição fina (${h} px)`);

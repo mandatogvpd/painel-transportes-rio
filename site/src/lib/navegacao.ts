@@ -62,7 +62,7 @@ export const grupos: Grupo[] = [
     abas: [
       {
         rotulo: "Mapa ao vivo",
-        href: "/mapa/",
+        href: "/",
         resumo: "Onde estão os ônibus e os BRTs agora, com a nota e o ar-condicionado de cada linha.",
         pronta: true,
       },

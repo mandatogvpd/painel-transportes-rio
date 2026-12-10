@@ -1,0 +1,89 @@
+---
+// Página "Início / O projeto" (/inicio/): a landing "Como está a sua linha?" (parceria com o Diário do Rio). O painel
+// completo fica em /painel/. Sequência: topo com o mapa do Rio na tela toda (a pergunta e a busca
+// paradas por cima; o mapa avança com a rolagem: HeroMapa.astro) → os números da cidade →
+// rankings em passos → convite para receber novidades (Fase 3) → painel completo → rodapé com a
+// parceria. Depois do mapa, a linha ciano do vídeo desce pela página e cada seção é uma parada
+// (Rota.astro); o ponto final é o convite para o painel completo.
+import Landing from "../layouts/Landing.astro";
+import HeroMapa from "../components/landing/HeroMapa.astro";
+import ResumoCidade from "../components/landing/ResumoCidade.astro";
+import AcoesDaPagina from "../components/landing/AcoesDaPagina.astro";
+import RelatorioGeral from "../components/relatorio/RelatorioGeral.astro";
+import RankingsPassos from "../components/landing/RankingsPassos.astro";
+import Convite from "../components/landing/Convite.astro";
+import Fechamento from "../components/landing/Fechamento.astro";
+import Rota from "../components/landing/Rota.astro";
+import { dataDoDadoEmPartes, lerLanding, textoDataDoDado } from "../lib/landing";
+import { metricasDaCidade, textoWhatsAppDaCidade, urlCurta, urlWhatsApp } from "../lib/compartilhar-texto.js";
+import { lerManifestoDosQuadros, quadrosIniciais } from "../lib/hero-mapa-manifesto";
+
+const { dados, cidade, rankings } = lerLanding();
+const data = textoDataDoDado(null, dados?.periodos ?? null);
+const url = new URL(Astro.url.pathname, Astro.site).href;
+const cartao = cidade && {
+  kicker: "Como andam os ônibus do",
+  titulo: "Rio",
+  subtitulo: `${cidade.total_de_linhas} linhas acompanhadas`,
+  meta: [dataDoDadoEmPartes(null, dados?.periodos ?? null), { rotulo: "Fonte", valor: "Prefeitura do Rio" }],
+  metricas: metricasDaCidade(cidade),
+  chamada: "Busque a sua linha no painel",
+};
+// 1º quadro do mapa do topo (a maior imagem da primeira dobra), pedido logo no <head>: um por
+// combinação de tema do aparelho e formato da tela, cada um com uma consulta de mídia exclusiva.
+const quadros = quadrosIniciais(lerManifestoDosQuadros());
+---
+
+<Landing
+  titulo="Como está a sua linha? · Painel de Transportes do Rio"
+  descricao={`Busque a sua linha de ônibus e veja quantos ônibus estão rodando agora, se a linha cumpre o planejado, se tem ar-condicionado e a que horas mais gente embarca. ${data}, com dados abertos da Prefeitura do Rio.`}
+  imagem="/compartilhar.png"
+  imagemAlt={`Como está a sua linha? Painel de Transportes do Rio. ${data}.`}
+>
+  {
+    quadros.map((q) => (
+      <link
+        slot="cabeca"
+        rel="preload"
+        as="image"
+        href={q.url}
+        type="image/webp"
+        fetchpriority="high"
+        media={q.midiaExclusiva || undefined}
+      />
+    ))
+  }
+  <HeroMapa slot="abertura" totalDeLinhas={cidade?.total_de_linhas ?? null} />
+  <Rota>
+    {
+      cidade ? (
+        <ResumoCidade cidade={cidade}>
+          <AcoesDaPagina
+            slot="acoes"
+            tipo="cidade"
+            titulo="Ônibus do Rio"
+            url={url}
+            urlCurta={urlCurta(url)}
+            whatsapp={urlWhatsApp(textoWhatsAppDaCidade({ ...cidade, url }))}
+            cartao={cartao!}
+          >
+            <RelatorioGeral cidade={cidade} dados={dados} rankings={rankings} url={url} />
+          </AcoesDaPagina>
+        </ResumoCidade>
+      ) : (
+        <section class="lp-secao" id="resumo">
+          <h2 class="lp-secao__titulo">
+            <span class="parada" data-parada aria-hidden="true" />Como andam os ônibus do Rio
+          </h2>
+          <p class="lp-secao__nota">
+            <span class="selo">Em construção</span> Os números da cidade aparecem quando o robô gerar os
+            arquivos da landing.
+          </p>
+        </section>
+      )
+    }
+    {rankings && dados && <RankingsPassos rankings={rankings} criterios={dados.criterios} />}
+    <Convite />
+    <Fechamento />
+  </Rota>
+</Landing>

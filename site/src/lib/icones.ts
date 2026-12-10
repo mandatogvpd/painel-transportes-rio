@@ -29,6 +29,7 @@ export const ICONE_ABA: Record<string, unknown> = {
   "/consorcios/": Building03Icon,
   "/rankings/": RankingIcon,
   "/comparar/": ArrowDataTransferHorizontalIcon,
+  "/": GpsSignal01Icon,
   "/mapa/": GpsSignal01Icon,
   "/mapa-de-calor/": FireIcon,
   "/demanda/": UserGroupIcon,

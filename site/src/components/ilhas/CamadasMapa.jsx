@@ -40,12 +40,13 @@ function Interruptor({ icone, titulo, nota, ligado, onMudar, aviso }) {
 }
 
 function Segmentos({ rotulo, valor, opcoes, onMudar }) {
+  // opcoes: [valor, nome, desabilitado?, dica?]
   return (
     <div className="mv-segmentos">
       <span className="mv-segmentos__rotulo" id={`seg-${rotulo}`}>{rotulo}</span>
       <div className="mv-segmentos__grupo" role="group" aria-labelledby={`seg-${rotulo}`}>
-        {opcoes.map(([v, nome]) => (
-          <button key={String(v)} type="button" aria-pressed={valor === v} onClick={() => onMudar(v)}>
+        {opcoes.map(([v, nome, desabilitado, dica]) => (
+          <button key={String(v)} type="button" aria-pressed={valor === v} disabled={Boolean(desabilitado)} title={dica} onClick={() => onMudar(v)}>
             {nome}
           </button>
         ))}
@@ -54,7 +55,7 @@ function Segmentos({ rotulo, valor, opcoes, onMudar }) {
   );
 }
 
-export default function CamadasMapa({ camadas, onMudar, contagem, tema, opcoes, onOpcao, temaEscolha, onTema, nFavoritas }) {
+export default function CamadasMapa({ camadas, onMudar, contagem, tema, opcoes, onOpcao, temaEscolha, onTema, nFavoritas, onOnibus, realistaDisponivel = true }) {
   const [aberto, setAberto] = useState(false);
   const raiz = useRef(null);
   const desligadas = CHIPS.filter((c) => !camadas[c.id]).length;
@@ -104,7 +105,13 @@ export default function CamadasMapa({ camadas, onMudar, contagem, tema, opcoes, 
           <p className="mv-camadas__titulo mv-camadas__titulo--aparencia">Aparência</p>
           <div className="mv-aparencia">
             <Segmentos rotulo="Mapa" valor={opcoes.mapa3d} opcoes={[[false, '2D'], [true, '3D']]} onMudar={(v) => onOpcao('mapa3d', v)} />
-            <Segmentos rotulo="Ônibus" valor={opcoes.detalhado} opcoes={[[false, 'Simples'], [true, 'Detalhado']]} onMudar={(v) => onOpcao('detalhado', v)} />
+            <Segmentos
+              rotulo="Ônibus"
+              valor={opcoes.realista ? 'realista' : opcoes.detalhado ? 'pilula' : 'simples'}
+              opcoes={[['simples', 'Simples'], ['pilula', 'Pílula'], ['realista', 'Realista', !realistaDisponivel, realistaDisponivel ? 'Ônibus em 3D, com a câmera inclinada' : 'Neste aparelho (ou com "reduzir movimento") o Realista fica desligado']]}
+              onMudar={onOnibus}
+            />
+            {opcoes.realista && !realistaDisponivel && <p className="mv-nota">Realista desligado neste aparelho: usando pílulas.</p>}
             <Segmentos rotulo="Tema" valor={temaEscolha} opcoes={[['auto', 'Auto'], ['claro', 'Claro'], ['escuro', 'Escuro']]} onMudar={onTema} />
           </div>
         </div>

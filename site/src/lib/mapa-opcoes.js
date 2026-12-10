@@ -6,6 +6,7 @@ export const OPCOES_PADRAO = {
   tracadoMinhas: false, // desenha por onde passam as linhas marcadas com ★
   mapa3d: false,
   detalhado: true, // ônibus: pílula completa (selo + ícone + número + seta); false = simples (cápsula com o número)
+  realista: false, // ônibus em 3D de verdade (blocos com volume, na cor da linha); o padrão continua sendo a pílula
   tema: "auto", // 'auto' | 'claro' | 'escuro'
 };
 

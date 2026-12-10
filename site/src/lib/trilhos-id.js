@@ -45,18 +45,33 @@ export const COR_DO_TRILHO = {
 export const COR_DAS_BARCAS = { claro: "#0a6cff", escuro: "#3d9bff" };
 
 /**
- * Rotas das barcas: a Prefeitura só publica as ESTAÇÕES (camada "Estações das Barcas"), não o trajeto na água.
- * Cada rota é a reta entre a estação-base (Praça XV) e as outras; fica marcada `aproximado: true` e o mapa avisa.
+ * Estações-ponta (terminais) de metrô e trem, em nome normalizado (`fatiar`). Lista EXPLÍCITA, conferida com a
+ * lista de referência do gabinete e com as pontas dos traçados da camada da Prefeitura (pgeo3):
+ * - Metrô: Uruguai e Ipanema / General Osório (pontas da Linha 1), Pavuna e Botafogo (pontas da Linha 2) e
+ *   Ipanema / General Osório e Jardim Oceânico (pontas da Linha 4).
+ * - Trem: Central do Brasil (origem de todos os ramais), Deodoro (ponta do ramal Deodoro, que a camada traz inteiro
+ *   mas o gerador esconde por sobrepor Japeri e Santa Cruz), Japeri, Paracambi, Santa Cruz, Belford Roxo,
+ *   Saracuruna, Vila Inhomirim e Guapimirim.
+ * A derivação automática (estações mais próximas das pontas de cada traçado) acerta todas, mas aponta também o
+ * Estácio, por causa de um trecho de ligação da Linha 2 que a camada publica solto: por isso a lista é explícita.
+ * O nome da estação casa se for igual ao termo ou começar com ele (a camada traz "Ipanema / General Osório" e
+ * "Central do Brasil (antiga Dom Pedro II )"; "Uruguaiana", "Jardim Guapimirim" e "Acari / Fazenda Botafogo" NÃO casam).
+ * Se a Prefeitura renomear uma estação da lista, o gerador avisa (e a estação deixa de ser marcada).
  */
-export function rotasDasBarcas(estacoes) {
-  const bar = estacoes.filter((e) => e.properties.modo === "barcas");
-  const base = bar.find((e) => semAcento(e.properties.nome).startsWith("praca xv"));
-  if (!base) return [];
-  return bar
-    .filter((e) => e !== base)
-    .map((e) => ({
-      type: "Feature",
-      geometry: { type: "LineString", coordinates: [base.geometry.coordinates, e.geometry.coordinates] },
-      properties: { modo: "barcas", nome: `Barcas, ${base.properties.nome} a ${e.properties.nome}`, linha: `barcas-${fatiar(e.properties.nome)}`, aproximado: true },
-    }));
+export const TERMINAIS = {
+  metro: ["uruguai", "jardim-oceanico", "pavuna", "botafogo", "ipanema-general-osorio"],
+  trem: ["central-do-brasil", "deodoro", "japeri", "paracambi", "santa-cruz", "belford-roxo", "saracuruna", "vila-inhomirim", "guapimirim"],
+};
+
+/** O termo da lista que casa com a estação (ou `null`). Só vale para metrô e trem. */
+export function termoDoTerminal(modo, nome) {
+  const lista = TERMINAIS[modo];
+  if (!lista) return null;
+  const f = fatiar(nome);
+  return lista.find((t) => f === t || f.startsWith(`${t}-`)) ?? null;
+}
+
+/** A estação é ponta de linha de metrô ou trem? (Estações de VLT e barcas: sempre falso.) */
+export function ehTerminal(modo, nome) {
+  return termoDoTerminal(modo, nome) !== null;
 }

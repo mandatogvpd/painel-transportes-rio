@@ -846,21 +846,17 @@ nem `name:latin` diferente para aquele lugar: a correção é no OSM.
 O download é direto (`src/lib/mapa-csv.js`); a prévia é uma janela própria (`PreviaDados.jsx`). O painel da esquerda não muda.
 
 **Camadas.** Grade 2×3 de chips (Ônibus, BRT, Metrô, Trem, VLT, Barcas), interruptores (Todos os pontos, Só as minhas linhas,
-Traçado das minhas linhas) e "Aparência": Mapa 2D/3D, Ônibus Simples/Detalhado, Tema Auto/Claro/Escuro. As escolhas ficam só no
+Traçado das minhas linhas) e "Aparência": Mapa 2D/3D, Ônibus Simples/Pílula/Realista (3D; a pílula é o padrão), Tema Auto/Claro/Escuro. As escolhas ficam só no
 aparelho (`localStorage`, chave `mapa-opcoes`; o tema usa a mesma chave `painel-tema` do botão da barra, então os dois andam juntos).
 - 3D: inclinação de 45° e prédios em volume (camada `building` do OpenFreeMap) só em aparelho com mais de 2 GB / 2 núcleos e sem
   "reduzir movimento"; senão só inclina (ou, com "reduzir movimento", inclina sem animação e sem prédios).
-- Ônibus "Detalhado" é a pílula de antes (selo + ícone + número + seta presa) e continua sendo o padrão; "Simples" é uma cápsula
+- Ônibus "Pílula" (antes "Detalhado") é a pílula de antes (selo + ícone + número + seta presa) e continua sendo o padrão; "Simples" é uma cápsula
   na cor da linha só com o número.
 - "Só as minhas linhas" e "Traçado das minhas linhas" usam as linhas com ★ (favoritas, guardadas no aparelho).
 
-**Menu rápido.** Botão "Menu" ao lado da busca: calculadora "Quanto você gasta de passagem" (100% local) e atalhos (todas as linhas,
-rankings IQT, bairros, BRT, sobre os dados, privacidade). Tarifas em `src/lib/mapa-tarifas.js`, com fonte: ônibus, BRT e VLT
-R$ 5,00 desde 4/1/2026 (Diário do Transporte, 30/12/2025); MetrôRio R$ 7,90 (Brasil de Fato, 12/01/2026, pode ter mudado). **Trem e barcas
-ficam em branco**: não conseguimos conferir o valor, e a regra do projeto é não inventar números. A integração do Jaé (uma tarifa a
-cada 4 viagens municipais no dia) vem de reportagem de 20/08/2026; **o gabinete deve conferir tarifas e regra no site oficial do Jaé / Prefeitura**.
+**Menu rápido.** Botão "Menu" ao lado da busca: os três pilares do site, **Meus gastos** (100% local; substituiu a calculadora "Quanto você gasta de passagem" em 10/12/2026), rankings, bairros, BRT, "Ver apresentação", sobre os dados, privacidade e termos. Veja "Mapa ao vivo: rodada de 10/12/2026", mais abaixo.
 
-**Recursos novos.** Seguir este ônibus (câmera acompanha a cada retrato de 30 s; solta ao arrastar o mapa; `mapa-seguir.js`);
+**Recursos novos.** Seguir este ônibus (câmera acompanha o ônibus quadro a quadro desde 10/12/2026; solta ao arrastar o mapa ou em "Parar"; `mapa-seguir.js`);
 Isolar esta linha (com linha escolhida, os outros ônibus saem; o botão os mostra esmaecidos); setas de sentido ao longo do traçado
 escolhido; WhatsApp com texto pronto (linha, nota IQT e ar-condicionado só se existirem, e o link) na linha e no ponto; Painel de Ponto
 em tela cheia (marinho `#0E2C4F` + amarelo `#FFDA00`, pontos que faltam e metros, sem minutos).
@@ -911,3 +907,345 @@ registradas: a aba de recolher do mapa e o "i" do crédito (24 px com mouse, 44 
    (segredo do Pages). Ligar as duas juntas.
 4. Web Analytics: Analytics & Logs → Web Analytics → adicionar o site → copiar o token para a variável `PUBLIC_CF_ANALYTICS_TOKEN`.
 5. Security → Bots → "Bot Fight Mode" ligado (grátis).
+
+## Mapa ao vivo: rodada de 10/12/2026 (branch `mapa-ao-vivo`, sem merge na `main` e sem publicar)
+
+Esta rodada fez do mapa a **porta de entrada do site**, acrescentou boas-vindas, ônibus em 3D, o Radar de atrasos e lentidão,
+Rankings e "Meus gastos" dentro do mapa e corrigiu o "Seguir este ônibus". Tudo na branch `mapa-ao-vivo`; nada foi publicado.
+O texto dos novos botões e telas é **rascunho** até o gabinete revisar.
+
+### Endereços e os três pilares
+- **`/`** é o **Mapa de Transportes do Rio** (`site/src/pages/index.astro`; título "Mapa de Transportes do Rio" e assinatura
+  "Gabinete do Vereador Pedro Duarte" na barra do topo). **`/mapa/`** continua abrindo o mesmo mapa (`mapa.astro`), para os links,
+  os favoritos e os compartilhamentos antigos (com `?linha=` e `?ponto=`) não quebrarem; o canônico dos dois é `/` e `/mapa/` **não
+  entra no `sitemap.xml`** (`FORA` em `scripts/gerar-sitemap.mjs`).
+- **`/inicio/`** é a landing "Como está a sua linha?" de antes (rolagem do vídeo, rankings, busca e formulários de aviso intactos;
+  era o `/`). **`/painel/`** segue sendo o painel de dados.
+- Os três pilares aparecem **na barra do topo** (computador: `Mapa ao vivo` `/`, `Painel de dados` `/painel/`, `Início / O projeto`
+  `/inicio/`; o ativo fica destacado, `aria-current="page"`) e **no Menu do painel** e nas boas-vindas (celular e computador). No
+  celular a barra do topo só tem o botão "Painel" e os de tema e localização; os três caminhos ficam no Menu.
+- Links internos atualizados: logo e "Mapa ao vivo" da landing (`layouts/Landing.astro`), cartões e rodapé da landing, 404 ("Buscar a
+  minha linha" → `/inicio/`, "Abrir o mapa ao vivo" → `/`), `lib/navegacao.ts` e a lateral do painel. Conferir: `npm --prefix site run
+  links` (0 quebrados) e os testes de pré-lançamento (`tests/` e `tests-e2e/`).
+
+### Boas-vindas na primeira visita (`BoasVindas.jsx`, `mapa-boasvindas.css`, `lib/mapa-boasvindas.js`)
+- Abre **sozinha só na primeira visita** a este aparelho (chave `mapa-boas-vindas` = `1` no `localStorage`, gravada ao fechar). Sem
+  armazenamento (navegação privativa que bloqueia) ela **não** abre, porque não teria como lembrar. **"Pular"** fica sempre visível;
+  `Esc` fecha; o foco fica preso dentro da janela e volta ao mapa. Para rever: **Menu → Ver apresentação**.
+- Telas: **Capa** (identidade, subtítulo "Ônibus, BRT e VLT ao vivo, com metrô, trem e barcas no mesmo mapa", `Começar`, `Ir direto
+  para o mapa`, busca "Linha, bairro ou estação" que já abre a linha, o bairro ou a estação, ícones dos seis modais e atalhos para
+  `Painel de Dados` e `Conhecer o Projeto`); **Passo 1 de 2** "Ônibus perto de você" (`Usar minha localização` / `Agora não`, texto
+  "Com a sua localização, mostramos o que está chegando no ponto mais próximo. Não guardamos onde você esteve."); **Passo 2 de 2**
+  "Qualidade, alertas e fiscalização em tempo real" (IQT, ar-condicionado, desvios na frota, alertas no futuro aplicativo e
+  interdições do COR; `Continuar` e atalho para o Painel de Dados); **Pronto** (mostra "Localização: Ativa" ou "Desligada" e
+  "Dá para mudar quando quiser em Privacidade"; `Ver o mapa`).
+- A localização só é pedida ao navegador **quando a pessoa toca em "Usar minha localização"**; nada é guardado em servidor.
+- Nos testes de navegador, `abrirNavegador` (`tests-e2e/ajudas.mjs`) já marca a apresentação como vista em todo contexto novo; quem
+  quer testar a primeira visita usa `newContext({ primeiraVisita: true })` ou `abrirMapa(..., { primeiraVisita: true })`.
+
+### Ônibus "Realista" (3D) e "Seguir este ônibus"
+- **Camadas → Aparência → Ônibus:** `Simples | Pílula | Realista`. **Pílula continua o padrão.** O Realista liga também o mapa 3D
+  (câmera inclinada e prédios em volume, camada `predios-3d` sobre o `building` do OpenFreeMap) e desenha cada ônibus como **blocos
+  de verdade** (camada `bus3d`, `fill-extrusion`): corpo na **cor oficial da linha** (cores quase brancas escurecem um pouco para
+  aparecer no mapa claro), frente escura e teto claro, **orientado pelo rumo (heading)** do GPS. Escala por zoom
+  (`lib/mapa-onibus3d.js`): blocos só a partir do zoom 14,5; abaixo disso ficam as pílulas. O código da linha continua em **pílula
+  acima do bloco** (visível, clicável, com hover e seleção como antes).
+- **Fallback:** com "reduzir movimento" (`prefers-reduced-motion`) ou em aparelho fraco (até 2 GB de memória ou até 2 núcleos) o Realista
+  **fica desligado** (botão desabilitado, com a explicação) e o mapa usa as pílulas.
+- **Seguir este ônibus (correção):** antes a câmera só andava quando chegava uma leitura nova (30 a 60 s) e o ícone deslizava o tempo
+  todo, então o mapa parecia parado. Agora, enquanto o ônibus está sendo seguido, **cada quadro da animação do movimento suave leva o
+  centro do mapa junto** (`destacar(features, animado)` em `MapaVivo.jsx`); a câmera primeiro vai até ele (zoom mínimo 15,5) e só
+  depois trava. Sem movimento suave (zoom longe, "reduzir movimento") continua o `easeTo` a cada leitura. Uma pílula flutuante no
+  alto do mapa mostra **`Seguindo [código] · Parar`**; **arrastar o mapa** (`dragstart`) ou tocar em **Parar** solta o ônibus.
+  Teste de navegador: `tests-e2e/mapa.test.mjs`, "seguir este ônibus: o centro do mapa anda junto com o veículo…" (confere que
+  `map.getCenter()` fica a menos de 25 m do ônibus em 90% dos quadros e se afasta mais de 150 m do ponto de partida).
+
+### Painel: aba "›", "Suas linhas" e Rankings
+- **Aba "›":** com o painel recolhido, um botão colado na borda esquerda (setinha "›", `title`/`aria-label` "Abrir painel") faz par
+  com o "‹" de recolher. Visível 28 × 64 px; a **área de toque tem 44 px** (extensão invisível em `::after`).
+- **Suas linhas (★):** cada linha guardada vira uma linha da lista com a **pílula na cor da linha + o nome** (ex.: `[474] Jacaré –
+  Copacabana`), um toque abre a linha. Sem nome na base (ex.: VLT), aparece só a pílula.
+- **Rankings dentro do mapa:** Menu → **Rankings** abre dentro do próprio painel (botão de voltar), com as abas **Qualidade (IQT)**
+  (piores e melhores) e **Ranking de espera** (regularidade: intervalo registrado × programado; "Mais espera" e "Mais regulares").
+  Tocar numa linha **seleciona e foca a linha no mapa**; o link discreto "Ver análise completa no Painel" leva a `/rankings/`.
+  Regras e fontes na seção "Rankings dentro do painel flutuante", mais abaixo.
+
+### Radar de atrasos e lentidão
+- Botão na régua do lado direito (ícone de pulso, `title` "Radar de atrasos e lentidão", `aria-pressed`). Ao ligar, o painel mostra
+  o resumo (com X para desligar) e o mapa **destaca em âmbar** as linhas críticas e **esmaece as demais**; os trechos com retenção
+  ganham um halo vermelho com "N parados". **Tudo é fato medido** nos dados oficiais (GPS da Prefeitura e quadros da SMTR); nada é
+  estimado. As regras exatas estão em `docs/METODOLOGIA-MAPA.md` ("Radar de atrasos e lentidão").
+- O resumo tem: **linhas com maior irregularidade agora** (clicáveis; abrem a linha), **trechos com retenção medida agora**
+  (clicáveis; levam o mapa até o trecho), **interdições oficiais do COR** (mesma fonte dos avisos de trânsito do painel) e "Como
+  medimos". Os arquivos das linhas (traçado, quadro planejado e frota habitual, cerca de 7 MB) só baixam **quando o Radar é ligado**,
+  6 de cada vez, uma vez por visita; as linhas sem traçado (`rotas.json` → `cobertura.painel_sem_tracado`) não são pedidas.
+- **Limitação:** a regra "frota abaixo do normal" precisa da linha de base de 8 semanas (`habitual`, BigQuery). No computador onde esta
+  rodada foi feita o `gcloud` **não estava autenticado**, então essa parte do Radar só foi verificada nos testes de unidade; "grande vão"
+  e "sem sinal" usam os arquivos de cada linha e funcionam sem BigQuery. Onde a linha de base não existe o alerta de frota fica calado.
+- Testes: `tests/mapa-radar.test.mjs` (regras de retenção, ordem e marcação) e, no navegador, `tests-e2e/mapa-rodada.test.mjs` ("Radar").
+
+### Rankings dentro do painel flutuante
+
+Dentro do painel do mapa, a pessoa vê quem está melhor e pior **sem sair do mapa** (sem ir para `/rankings/` ou
+`/painel/`). Peças: ilha `src/components/ilhas/RankingsMapa.jsx`, estilos `src/styles/mapa-rankings.css`
+(importado pelo próprio componente) e regras puras `src/lib/mapa-rankings.js` (testes em
+`tests/mapa-rankings.test.mjs`). Props do componente: `onVoltar`, `onAbrirLinha(codigo)` (o mapa seleciona e foca a
+linha, sem trocar de página), `coresLinhas` (código → `rrggbb`, do GTFS) e `vivo` (retrato ao vivo, opcional).
+
+**De onde vêm os números.** Só de `/dados/landing/linhas.json` (o mesmo arquivo da página inicial e da página da
+linha, gerado pelo robô em `pipeline/src/painel/landing.py`; ver `docs/METODOLOGIA-LANDING.md`). O componente baixa o
+arquivo uma vez ao abrir (o navegador o guarda) e **nada é calculado de novo nem estimado**: o código só escolhe,
+ordena e escreve. Sem dado, a tela diz "Sem dado no período".
+
+#### Aba "Qualidade (IQT)"
+- **O que mostra:** as 10 piores ou as 10 melhores notas oficiais da Prefeitura (alternância "Piores | Melhores").
+  Cada linha: posição, pílula com o código na cor oficial da linha, nome, consórcio, a nota (0 a 1, duas casas) e, abaixo
+  dela, "nota" ou, se for menor que 0,80, o aviso com ícone e texto ("abaixo de 0,80", mesma linha de corte da aba
+  Rankings do painel; a cor vermelha nunca vem sozinha).
+- **Campos:** `linhas[código].nota.nota` e `.trimestre` (hoje `2026T3` → "3º trimestre de 2026"), `nome`, `consorcio`.
+  Fonte escrita na tela: "Nota oficial da Prefeitura (IQT, de 0 a 1), 3º trimestre de 2026. Fonte: SMTR, sem alteração."
+- **Mínimo de dados.** O IQT não é ranqueado na página inicial (ela ranqueia tempo entre ônibus, quilometragem e ar), então
+  a regra é emprestada dela: por padrão só entram linhas **com o indicador de quilometragem** (`linhas[código].km`), que o
+  robô só gera com pelo menos `criterios.dias_minimos` (14) dias com dado nas últimas 4 semanas. Isso evita pôr no topo ou
+  no fim da lista uma linha que mal rodou. A tela explica em uma linha ("Entram só linhas com pelo menos 14 dias de dado
+  nas últimas 4 semanas, como nos rankings da página inicial. 28 linhas com nota ficaram de fora.") e a caixa "Incluir
+  linhas com poucos dados" liga o ranking com todas as linhas que têm nota (a nota continua sendo a oficial). Em 10/12/2026:
+  433 linhas, 423 com nota, 395 com dados suficientes.
+- **Empate:** a nota tem só duas casas e empata muito. Entre notas iguais vêm primeiro as de maior quilometragem planejada
+  (`km.km_planejada` das 4 semanas), depois o código; é a mesma ideia da aba Rankings do painel (que usa a km do trimestre
+  do IQT). Se o corte de 10 cai num empate que deixa linhas de fora, a tela avisa ("5 linhas têm a nota 0,67: aparecem as
+  2 de maior quilometragem planejada").
+
+#### Aba "Ranking de espera"
+- **O que mostra:** o tempo entre um ônibus e o seguinte, **registrado pelo GPS**, comparado ao **programado**, no pico da
+  manhã (saídas das 6h às 8h59) dos dias úteis, no período do robô (hoje de 27/10 a 23/11/2026). Cada linha: pílula,
+  nome, consórcio, a diferença em destaque ("+156%" com seta e o texto "mais espera") e, por sentido (ida, volta ou
+  circular), os dois números em minutos: **Registrado** e **Programado** (ex.: Ida 30,5 min × 15 min).
+- **Campos:** `linhas[código].intervalo.razao` (registrado ÷ programado, média dos sentidos; é a ordem e a diferença),
+  `intervalo.ida|volta|circular.registrado_min` e `.planejado_min` (os minutos), `periodos.intervalo` (período) e
+  `criterios.pico_manha`, `criterios.intervalos_minimos`, `criterios.intervalo_planejado_maximo_min` (os textos de amostra).
+  A diferença é escrita como a página inicial escreve (`esperaComparada`: razão 1,6 → "+60%", 0,5 → "−50%"). O vermelho
+  entra só quando a espera passa de 25% acima do programado (`numeroRuim`, regra única do site) e sempre com seta e texto.
+- **Como ordena.** "**Mais espera**": da maior para a menor razão (`razao`), a mesma razão do ranking de tempo da página
+  inicial, de trás para frente. "**Mais regulares**": da menor para a maior distância até o programado, `|razão − 1|`
+  (para cima ou para baixo): regular é a espera registrada ficar **como o plano**. Atenção: a página inicial chama de
+  "melhores" as de **menor** razão (inclusive abaixo de 1, ônibus saindo mais vezes que o programado, o que pode ser GPS
+  duplicado); no mapa, "mais regulares" **não** é a mesma lista dos "melhores" de lá. Os empates de arredondamento (várias
+  linhas em "0%") se desempatam pela razão exata e depois pelo código.
+- **Mínimo de dados:** vem pronto do robô: só tem `intervalo.razao` a linha com pelo menos 20 intervalos registrados por
+  sentido e programada com até 30 minutos entre ônibus (linhas muito espaçadas ficam de fora). A tela diz isso e quantas
+  linhas ficaram sem dado ("123 linhas ficam sem dado no período"). Cobertura em 10/12/2026: **310 de 433 linhas**
+  (244 com ida e volta, 35 circulares, 22 só ida, 7 só volta, 2 com os três). A tarde (`intervalo_tarde`) existe no arquivo,
+  mas o ranking da página inicial é só da manhã e este também.
+- **Cuidado de leitura:** o registro é feito na saída do ônibus, pelo GPS; no meio do caminho a espera pode ser outra (frase
+  na tela). Viagem que o GPS não reconheceu aumenta o intervalo.
+
+#### Outros detalhes
+- **Ao vivo:** com o retrato do mapa (`vivo`), cada linha mostra "N ônibus agora" ao lado do consórcio; sem retrato (ou sem
+  veículo da linha), nada aparece. É só a contagem do que o mapa já tem.
+- **Estados:** "Carregando os rankings…", "Não foi possível carregar os rankings agora." (com "Tentar de novo") e, com
+  lista vazia, "Sem dado no período: ...". Rodapé: link discreto "Ver análise completa no Painel" → `/rankings/`.
+- **Acessibilidade:** abas com `role="tablist"` / `tab` / `tabpanel`, `aria-selected`, foco rolante e setas (esquerda,
+  direita, Home, End); alternâncias com `aria-pressed`; alvos de 44 px ou mais; foco visível; leitor de tela recebe frases
+  inteiras (nota, "abaixo de 0,80", "Ida: registrado 30,5 min, programado 15 min"). Sem "reduzir movimento", só há um fade
+  curto ao trocar de lista.
+- **Layout:** cabe nos 380 a 420 px do painel e em 320 px (a linha usa container query: abaixo de 300 px de espaço útil o
+  nome desce para a largura toda). Tema claro e escuro herdam os tokens do mapa. Usa o botão `mv-voltar` do `mapa.css`
+  (a classe sobe para 44 px dentro do componente).
+- **Texto:** a tela fala "programado" (como a página da linha), não "planejado"; no código os campos seguem o JSON
+  (`planejado_min`).
+- **Testes:** `tests/mapa-rankings.test.mjs` (24 testes): ordem, mínimo de dados, empate, "mais regulares", linhas sem dado,
+  formatação e conferência com os dados reais (os códigos e a ordem do ranking de espera batem com
+  `rankings.json` → `intervalo`).
+
+### Meus gastos (Menu do mapa)
+
+
+**O que é.** No Menu do mapa, o item **Meus gastos** (ícone de calculadora) abre uma tela com três partes, todas **só neste
+aparelho** (`localStorage`; nada é enviado a servidor, não há cadastro nem rede):
+
+1. **Cartão-resumo** no alto: fundo marinho `#0E2C4F`, números em amarelo `#FFDA00` (nos dois temas, contraste de 10:1 ou mais).
+   Mostra o mês atual por extenso ("Dezembro até agora"), o total do mês em fonte condensada grande e, abaixo,
+   `Semana R$ 0,00 · Hoje R$ 0,00`.
+2. **Lançar um gasto**: botões de um toque (`+ Ônibus/BRT/VLT R$ 5,00`, `+ Trem (SuperVia) R$ 7,60`, `+ MetrôRio R$ 7,90`,
+   `+ Barcas R$ 5,00`), nota recolhível com as outras tarifas das barcas (Charitas R$ 7,70 e Tarifa Social estadual R$ 5,00, também
+   com botão de um toque), campo "Outro valor (ex.: 12,50)" com o botão "Lançar" e **histórico** recolhível (data e hora de Brasília,
+   rótulo e valor; apagar um item, "Desfazer o último" e "Apagar tudo" com confirmação na própria tela). Depois de cada toque aparece
+   "Lançado: ... Desfazer".
+3. **Quanto vou gastar por dia?**: a pessoa monta o dia em ordem (`Casa → Trabalho → Faculdade → Casa`), escolhe o meio de transporte
+   de cada trecho (Ônibus, BRT, VLT, Metrô, Trem, Barcas), pode dar nome às paradas (texto livre, opcional), reordenar e remover
+   trechos (até 12). O painel mostra os trajetos cobrados, a tarifa de cada um, o total **por dia**, **por semana** (1 a 7 dias,
+   ajustável; padrão 5) e **por mês** (semana × 52/12), e avisa quando a integração do Jaé se aplica e quanto ela poupa.
+
+**Valores aceitos no campo "Outro valor".** Vírgula é o decimal ("12,50"); ponto vale como decimal ("12.50") ou como milhar quando
+tem 3 dígitos depois ("1.234" = 1234); aceita "R$" e espaços. Rejeita, com mensagem na tela: vazio, zero ou negativo, letras,
+mais de 2 casas decimais e valor acima de **R$ 9.999,99**.
+
+**Tarifas de 2026.** *Informadas pelo gabinete em 10/12/2026; conferir no ato oficial.* O Painel **não verificou** os decretos nem a
+deliberação: os números e os nomes dos atos são os que o gabinete passou (regra do projeto: não inventar nem estimar números).
+
+| Modal | Tarifa | Ato informado pelo gabinete |
+|---|---|---|
+| Ônibus, BRT, VLT (e vans municipais) | R$ 5,00 | Decreto Rio nº 57.473/2025 |
+| Trem (SuperVia) | R$ 7,60 | Deliberação Agetransp nº 1.687/2025 |
+| MetrôRio | R$ 7,90 | Decreto Estadual nº 50.208/2026 |
+| Barcas (Araribóia, Cocotá, Paquetá) | R$ 5,00 | Decreto Estadual nº 50.087/2026 |
+| Barcas, linha Charitas (nota) | R$ 7,70 | informado junto com o das barcas |
+| Tarifa Social estadual (nota) | R$ 5,00 | informado junto com o das barcas |
+
+**Regra do Jaé (Bilhete Único Carioca), corrigida.** A regra antiga ("1 tarifa a cada 4 viagens") foi **removida**. Vale a regra
+informada pelo gabinete (fonte: transportes.prefeitura.rio/integracoes): cada **trajeto** (uma ida **ou** uma volta, numa janela de até
+**3 horas**) paga **uma** tarifa de R$ 5,00, que cobre até **2 viagens municipais** (ônibus, VLT, vans) ou até **3** se o trajeto
+incluir **BRT**. Ida e volta são trajetos diferentes: ida + volta integradas no dia = 2 tarifas = **R$ 10,00 por dia**.
+
+**Como a sequência do dia vira trajetos** (`agruparTrajetos` em `site/src/lib/mapa-tarifas.js`). Cada seta é um **trecho**; os
+trechos são percorridos na ordem:
+
+1. Trecho **municipal** (ônibus, BRT, VLT) entra no trajeto aberto se ainda couber: no máximo 2 trechos, ou 3 se algum deles (contando
+   o novo) for BRT. Se estourar, o trajeto fecha e o trecho abre outro. Ex.: ônibus + ônibus + ônibus = 2 trajetos (2 + 1) = R$ 10,00;
+   ônibus + ônibus + BRT = 1 trajeto = R$ 5,00.
+2. O trecho marcado **"Mais de 3 h depois do trecho anterior"** abre um trajeto novo (é como a volta para casa, horas depois da ida,
+   vira outro trajeto). A marca só aparece entre dois trechos municipais. Sem a marca, o painel não sabe a hora e assume que os trechos
+   seguidos cabem na mesma janela de 3 horas. **A rotina de exemplo (Casa → Trabalho → Casa, de ônibus) já vem com a volta marcada**,
+   por isso dá R$ 10,00.
+3. Trecho de **metrô, trem ou barcas** não integra: paga a **tarifa própria**, sozinho, e fecha o trajeto municipal aberto; o ônibus
+   seguinte abre um trajeto novo. Descontos de integração entre esses modais e o ônibus, se existirem, **não entram na conta**.
+
+A conta também não considera gratuidades nem meia-passagem. É uma estimativa do que a pessoa monta, não um extrato.
+
+**Datas.** "Hoje", "semana" e "mês" usam a **data de Brasília** (America/Sao_Paulo), não a do aparelho; a semana vai de **segunda a
+domingo**. O cartão se atualiza sozinho na virada do dia, com a tela aberta. Os valores são somados em centavos, sem erro de ponto
+flutuante.
+
+**O que fica no aparelho (`localStorage`).** Todas as chaves começam com `meus-gastos:`; só essas são lidas e gravadas.
+
+| Chave | Conteúdo |
+|---|---|
+| `meus-gastos:lancamentos` | `{ v: 1, itens: [{ id, valor, rotulo, em }] }`: cada gasto lançado (`valor` em reais, `rotulo` como "Ônibus/BRT/VLT", `em` em ISO). No máximo 2000; acima disso saem os mais antigos. |
+| `meus-gastos:rotina` | `{ v: 1, origem, trechos: [{ id, modal, destino, intervalo }] }`: a sequência do dia (nomes de lugares são só texto local, até 24 letras, e **nunca saem do aparelho**). |
+| `meus-gastos:dias` | `{ v: 1, dias: 1 a 7 }`: dias por semana. |
+
+Navegador sem `localStorage`, cota cheia ou JSON corrompido **não quebram a tela**: a leitura volta ao padrão (nenhum lançamento,
+rotina de exemplo, 5 dias), itens inválidos são descartados e, se a gravação falhar, a tela avisa que o que foi feito vale só até
+fechar a página. Outras abas do Painel acompanham as mudanças (evento `storage`). Para apagar tudo: "Apagar tudo" no histórico (só
+os lançamentos) ou limpar os dados do site no navegador.
+
+**Privacidade.** A tela termina com o texto exato: "Seus gastos ficam só neste aparelho. O Painel não envia esses dados para lugar
+nenhum." Nenhum código do Meus gastos usa `fetch`, `sendBeacon` ou outra chamada de rede (um teste confere isso, e o teste de navegador
+confere que a tela não faz nenhuma requisição que não seja de leitura). A **Política de Privacidade** (`/privacidade/`, "O que fica só no seu aparelho") e os **Termos** (`/termos/`) já citam as três chaves e o "Meus gastos"; ambos continuam rascunho e passam pela assessoria jurídica.
+
+**Arquivos.**
+- `site/src/lib/mapa-tarifas.js`: tarifas, fontes, regra do Jaé, trajetos, totais de hoje/semana/mês, leitura de valores (funções puras).
+- `site/src/lib/mapa-gastos-armazem.js`: leitura e gravação em `localStorage` (recebe o armazém por parâmetro; testável sem navegador).
+- `site/src/components/ilhas/MeusGastos.jsx` e `site/src/styles/mapa-gastos.css` (classes `mg-*`; a tela reaproveita `mv-voltar` do mapa).
+- `site/src/components/ilhas/MenuRapido.jsx`: o item "Meus gastos" abre a tela.
+- Testes: `site/tests/mapa-gastos.test.mjs` (Node) e, em `site/tests-e2e/mapa.test.mjs`, "Menu rápido: atalhos e o Meus gastos".
+
+**Para conferir.** `npm --prefix site run testar` (o teste antigo da calculadora saiu de `tests/mapa-rodada-final.test.mjs`) e, com o
+mapa no ar, `BASE_URL=... API_URL=... node --test --test-name-pattern="gastos" tests-e2e/mapa.test.mjs` a partir de `site/`.
+
+**Pendências para o gabinete.** (1) Conferir os valores e os atos no Diário Oficial / sites oficiais, e a regra do Jaé em
+transportes.prefeitura.rio/integracoes (o endereço respondeu 503 quando tentamos abrir, então não foi possível ver a página);
+(2) confirmar a quais serviços a "Tarifa Social estadual" se aplica (ela veio na nota das barcas e aparece só como atalho de um toque);
+(3) texto de privacidade e termos pela assessoria jurídica; (4) decidir se a rotina de exemplo deve vir preenchida ou vazia.
+
+### Barcas curvilíneas e terminais de metrô e trem
+
+#### Barcas: 4 rotas pelos canais da Baía
+
+Antes eram retas da Praça XV até cada estação (cortavam a Ilha do Governador e a ponta de Niterói). Agora são quatro trajetos
+curvilíneos, sempre saindo da **Praça XV**: **Praça Araribóia** e **Charitas** (Niterói), **Cocotá** (Ilha do Governador) e
+**Paquetá**. Tudo fica em `site/src/lib/barcas-rotas.js` (sem DOM; o gerador e os testes importam dele).
+
+- **Como cada rota foi desenhada.** Uma lista de pontos de passagem (`via`, em longitude/latitude) escolhidos sobre os canais
+  de navegação e curvados com Catmull-Rom centrípeta (`suavizarRota`, vértice a cada ~120 m). Os pontos contornam o que há no
+  caminho: a Praça Araribóia passa ao sul da Ilha Fiscal e ao norte da ponta de Niterói; Charitas passa ao norte do Santos
+  Dumont e segue rente à enseada de Icaraí/Ingá; Cocotá e Paquetá saem a leste da Ilha Fiscal (a Ilha das Cobras fica a oeste,
+  fora do caminho), sobem pelo canal central e **cruzam a Ponte Rio–Niterói sob o vão central** (o trecho de ~430 m que o
+  OpenStreetMap mapeia à parte, entre as longitudes -43,1582 e -43,1540, na latitude -22,871). Cocotá chega pela costa leste da
+  Ilha do Governador; Paquetá dá a volta na ponta sul da ilha por leste e entra na enseada do cais pelo nordeste.
+- **Comprimento e detalhe:** Praça Araribóia 5,0 km (47 vértices), Charitas 8,3 km (79), Cocotá 13,2 km (120), Paquetá 19,2 km
+  (179). As linhas saem com `aproximado: true` e o mapa as desenha tracejadas, com o aviso de sempre ("só o trajeto
+  aproximado"). Nada disso é dado oficial, e não há posição ao vivo.
+- **Estações.** A camada "Estações das Barcas" da Prefeitura (pgeo3, camada 1) cobre só o município do Rio: traz **Praça XV,
+  Cocotá e Paquetá**, e o gerador usa as coordenadas dela. **Praça Araribóia** (-43,12452; -22,8936) e **Charitas**
+  (-43,09959; -22,93135) ficam em Niterói e não estão na camada: são **coordenadas aproximadas das estações, conferidas sobre
+  o mapa-base OpenStreetMap/OpenFreeMap; não são dado oficial**. Entram em `trilhos.json` como estações com `modo: "barcas"`.
+  O mesmo módulo guarda uma coordenada de reserva para Praça XV, Cocotá e Paquetá (a camada tem prioridade; um valor a mais
+  de 1 km da posição conhecida é ignorado).
+- **Origem dos trajetos:** feitos à mão, com apoio visual do mapa-base e das rotas de balsa mapeadas no OpenStreetMap (ODbL;
+  o crédito "Dados do OpenStreetMap" já aparece no mapa). Linha em `docs/FONTES.md`.
+- **Gerador (`site/scripts/gerar-trilhos.mjs`).** Continua não falhando o build. Se a Prefeitura não responder, as barcas
+  saem do mesmo jeito (com as coordenadas de reserva) e metrô, trem e VLT ficam como estavam no `trilhos.json` anterior; sem
+  arquivo anterior, o mapa fica sem essas três camadas e o script avisa. O arquivo ganhou o campo `fonte_barcas` e o
+  `rotasDasBarcas` saiu de `trilhos-id.js` (agora é de `barcas-rotas.js`: devolve `{ linhas, estacoes }`).
+
+#### Como conferimos que as barcas só passam na água
+
+1. **Antes de desenhar (Node):** os tiles z14 do OpenFreeMap da região viram uma máscara de água de 10 m e um mapa de distância
+   até a terra; cada rota é conferida contra ele (folga mínima de 40 m da terra fora dos 100 m do cais).
+2. **No Chrome real (a prova):** a página `/mapa/` é aberta com o Playwright; para cada rota, um ponto a cada 50 m (e, numa
+   rodada mais fina, a cada 10 m) é levado à tela com o mapa em zoom fixo, e `queryRenderedFeatures` pergunta se o ponto cai
+   **dentro da camada `water`** e **fora** de `building`, `park`, `landuse_residential`, `landcover_wood`, `aeroway-area` e
+   `road_area_pier`. A janela do mapa só vale se o zoom é o pedido e os tiles terminaram de carregar.
+3. **Resultado (10/12/2026):** nas 4 rotas, **100% dos pontos na água** (a cada 50 m), em zoom 11, 12, 13 e 14, nos temas claro
+   e escuro, **fora os primeiros e os últimos 100 m de cada rota (o cais)**. Contando também o cais: Praça Araribóia 98,0%,
+   Charitas 98,8%, Cocotá 98,9% e Paquetá 99,2% (zoom 14). Numa rodada mais fina (a cada 10 m, zoom 14, tema claro), sobra um
+   ponto fora da água em Charitas (no píer da Praça XV, a 70 m da estação), um em Cocotá (no prédio do terminal, a 30 m do fim) e
+   um em Paquetá (no píer, a 30 m do fim); Praça Araribóia não tem nenhum. Todos estão no cais: a estação fica no píer (a Praça XV
+   tem um píer mapeado como área de rua, `road_area_pier`), então a ponta da linha encosta em terra por poucos metros. Para
+   comparar, as retas antigas (zoom 13, 50 m) ficavam na água em só 71% (Cocotá) e 93% (Paquetá) do caminho.
+4. **Teste guardado:** `tests-e2e/barcas-agua.test.mjs` repete a conferência (zoom 13, 50 m). Rode com o `astro dev` ou com
+   o `wrangler`: `BASE_URL=http://127.0.0.1:4402 API_URL=http://127.0.0.1:8788 node --test tests-e2e/barcas-agua.test.mjs`.
+   Precisa de internet (tiles do OpenFreeMap). Os testes em Node (`tests/barcas-terminais.test.mjs`) conferem forma e destino
+   das rotas, caixa da Baía, vão central da ponte e distância da Ilha Fiscal, mas **não** substituem o teste no Chrome.
+5. **Se mudar um ponto de passagem:** rode de novo `node scripts/gerar-trilhos.mjs` (dentro de `site/`) e o teste do item 4.
+
+**Limitações.** A máscara é a do mapa-base de hoje (OpenStreetMap): se o OSM mudar o contorno de uma ilha ou de um aterro, o
+teste pode apontar um ponto novo. Em zoom baixo (abaixo do 11) o mapa-base simplifica o litoral e a linha pode parecer encostar
+na costa, sem ser erro do trajeto. A rota real das barcas varia com maré, vento e embarcação: o desenho é uma aproximação dos
+canais, não o rastro de um barco.
+
+#### Terminais de metrô e trem (marcador próprio)
+
+- **Dado.** Em `trilhos.json` as estações-ponta de metrô e trem ganham `terminal: 1`. A lista é **explícita** e fica em
+  `site/src/lib/trilhos-id.js` (`TERMINAIS`, `ehTerminal(modo, nome)`), com os nomes normalizados (sem acento, em minúsculas,
+  com hífen). Casa se o nome da estação for igual ao termo ou começar com ele (a camada traz "Central do Brasil (antiga Dom
+  Pedro II )" e "Ipanema / General Osório"; "Uruguaiana", "Jardim Guapimirim" e "Acari / Fazenda Botafogo" **não** casam). Se a
+  Prefeitura renomear uma estação da lista, o gerador avisa (`AVISO: terminais da lista sem estação na camada`).
+- **Por que lista e não derivação.** Foi testada a derivação automática (estação mais próxima das pontas de cada traçado da
+  camada). Ela acerta todas as da lista do gabinete, mais Deodoro e Ipanema / General Osório, mas aponta também o **Estácio**,
+  por causa de um trecho de ligação da Linha 2 que a camada publica solto (5 vértices). A lista explícita evita esse falso positivo.
+- **Lista (14).**
+  - Metrô (5): Uruguai, Ipanema / General Osório (Linha 1 e Linha 4), Pavuna, Botafogo (Linha 2), Jardim Oceânico (Linha 4).
+  - Trem (9): Central do Brasil, Deodoro, Japeri, Paracambi, Santa Cruz, Belford Roxo, Saracuruna, Vila Inhomirim, Guapimirim.
+  - **Incluídos além da lista de referência do gabinete:** Deodoro (a camada traz o ramal Deodoro inteiro, de Central a Deodoro;
+    o gerador o esconde por sobrepor Japeri e Santa Cruz, mas a estação é ponta dele) e Ipanema / General Osório (fim da
+    Linha 1 e começo da Linha 4). **Excluídos:** Estácio (falso positivo da ligação da Linha 2), Jardim Guapimirim e Acari /
+    Fazenda Botafogo (nomes parecidos com terminais), Pavuna do trem (no trem é passagem; no metrô é ponta).
+- **Marcador.** `site/src/lib/mapa-terminais.js` exporta `instalarTerminais(map, cores, { antes })` e `ID_CAMADAS_TERMINAIS`.
+  Fonte `tril`, filtro `terminal == 1`. Quatro camadas: `term-halo` (disco claro/marinho do tema), `term-aro` (círculo com
+  anel grosso na cor do modal: metrô laranja, trem azul), `term-miolo` (miolo cheio na cor do modal) e `term-nome` (nome em
+  Noto Sans Bold). Raio de 5,5 a 10,5 px mais o anel (as estações comuns, `tril-e`, têm de 2,5 a 5 px), visível desde o zoom
+  10; o nome entra no 11,5 e não some por colisão. O terminal sai de `tril-e` e `tril-e-nome` (a função aplica o filtro). Idempotente
+  (o `style.load` repete). Ainda **não** é chamado pelo `mapa-estilo.js`: basta chamar `instalarTerminais(map, CORES[tema])` depois
+  de criar `tril-e-nome` e somar `ID_CAMADAS_TERMINAIS` ao alvo de clique (as feições trazem `modo` e `nome`, como as de `tril-e`).
+- **Conferência visual:** injetada num mapa de teste no Chrome (claro e escuro) nos zooms 10 a 16; o marcador e o nome aparecem
+  em Central do Brasil, Botafogo, Pavuna, Ipanema / General Osório, Uruguai, Japeri e Deodoro.
+
+#### Testes novos
+
+`site/tests/barcas-terminais.test.mjs` (Node): 4 rotas existem, começam na Praça XV e terminam na estação certa, não são retas
+(vértices, desvio, comprimento), curva suave, caixa da Baía, vão central da ponte e Ilha Fiscal, reserva sem camada,
+`suavizarRota`, `ehTerminal` (lista, nomes parecidos, outros modais) e `instalarTerminais` com um mapa de mentira (camadas,
+filtros, zoom, fonte, idempotência). `site/tests-e2e/barcas-agua.test.mjs` (Chrome): barcas só na água.
+
+### Para conferir esta rodada
+```
+cd site
+npm run conferir && npm run testar && npm run links
+npm run build            # e deixar o wrangler: npx wrangler pages dev site/dist --port 8788 (a partir da raiz)
+npm run e2e              # tudo de uma vez, com o wrangler em http://127.0.0.1:8788
+```
+Pendências para o gabinete: conferir as tarifas e os atos (nada foi verificado nos Diários Oficiais), revisar os textos novos
+(boas-vindas, Radar, Rankings, Meus gastos, privacidade e termos) e decidir sobre o merge na `main` e a publicação.

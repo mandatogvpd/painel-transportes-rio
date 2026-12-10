@@ -1,0 +1,628 @@
+/* "Meus gastos" do Menu do mapa (components/ilhas/MeusGastos.jsx). Só tokens de global.css, então vale nos dois
+   temas. O cartão-resumo é sempre marinho #0E2C4F com números em amarelo #FFDA00 (nos dois temas): por isso usa cores
+   fixas, e não --marinho (que no escuro vira claro). Contraste AA: amarelo sobre marinho passa de 10:1.
+   Alvos de toque de 44 px ou mais; movimento só sem "reduzir movimento". */
+
+.mg {
+  --mg-marinho: #0e2c4f;
+  --mg-visor: #08213b;
+  --mg-amarelo: #ffda00;
+  --mg-claro: #d3deea;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  color: var(--tinta);
+}
+.mg :focus-visible {
+  outline: 3px solid var(--azul);
+  outline-offset: 2px;
+}
+
+.mg-topo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.mg-topo .mv-voltar {
+  width: 44px;
+  height: 44px;
+}
+.mg-titulo {
+  margin: 0;
+  font-family: var(--fonte-titulo);
+  font-size: 1.25rem;
+  text-transform: uppercase;
+  color: var(--titulo-secao);
+}
+
+/* ------------------------------------------------------------------ cartão-resumo (mostrador) */
+.mg-resumo {
+  padding: 14px 16px 16px;
+  border: 1px solid rgb(255 218 0 / 28%);
+  border-radius: 20px;
+  background: var(--mg-marinho);
+  color: var(--mg-claro);
+}
+.mg-resumo__rotulo {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--mg-claro);
+}
+.mg-resumo__visor {
+  margin-top: 8px;
+  padding: 10px 14px 8px;
+  border: 1px solid rgb(255 255 255 / 9%);
+  border-radius: 12px;
+  background-color: var(--mg-visor);
+  /* trama de pontos bem leve atrás dos números, como num mostrador de LEDs (não atrapalha a leitura) */
+  background-image: radial-gradient(rgb(255 218 0 / 11%) 1px, transparent 1.3px);
+  background-size: 6px 6px;
+}
+.mg-resumo__total {
+  margin: 0;
+  font-family: var(--fonte-titulo);
+  font-size: clamp(2.7rem, 13vw, 3.7rem);
+  line-height: 1.05;
+  letter-spacing: 0.02em;
+  color: var(--mg-amarelo);
+  text-shadow: 0 0 14px rgb(255 218 0 / 32%);
+  font-variant-numeric: tabular-nums;
+  transform-origin: left center;
+}
+.mg-resumo__sub {
+  margin: 10px 0 0;
+  font-size: 0.95rem;
+  color: var(--mg-claro);
+}
+.mg-resumo__sub b {
+  font-family: var(--fonte-titulo);
+  font-size: 1.2rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--mg-amarelo);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ------------------------------------------------------------------ blocos */
+.mg-bloco {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--borda);
+  border-radius: 18px;
+}
+.mg-bloco__titulo {
+  margin: 0;
+  font-family: var(--fonte-titulo);
+  font-size: 1.05rem;
+  text-transform: uppercase;
+  color: var(--titulo-secao);
+}
+.mg-nota {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: var(--cinza);
+}
+
+/* campos, botões */
+.mg-campo {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--borda-forte);
+  border-radius: 12px;
+  background: var(--campo);
+  color: var(--tinta);
+  font: inherit;
+}
+.mg-campo::placeholder {
+  color: var(--cinza);
+  opacity: 0.85;
+}
+.mg-botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--marinho);
+  border-radius: var(--raio-pilula);
+  background: var(--marinho);
+  color: var(--papel);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.mg-botao--claro {
+  background: var(--papel);
+  color: var(--marinho);
+  border-color: var(--borda-forte);
+}
+.mg-botao--perigo {
+  background: var(--alerta);
+  border-color: var(--alerta);
+  color: var(--papel);
+}
+.mg-botao:disabled,
+.mg-icone:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.mg-icone {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--raio-pilula);
+  background: transparent;
+  color: var(--cinza);
+  cursor: pointer;
+}
+.mg-icone:hover:not(:disabled) {
+  color: var(--tinta);
+  background: var(--campo);
+}
+.mg-icone--contorno {
+  border-color: var(--borda-forte);
+  color: var(--marinho);
+}
+.mg-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--azul);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* ------------------------------------------------------------------ bloco 1: lançar */
+.mg-atalhos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.mg-pilula {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 1px;
+  min-width: 0;
+  min-height: 56px;
+  padding: 6px 12px;
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--raio-pilula);
+  background: var(--papel);
+  color: var(--tinta);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.mg-pilula:hover {
+  border-color: var(--azul);
+}
+.mg-pilula:active {
+  background: var(--campo);
+}
+.mg-pilula__nome {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.mg-pilula__nome svg {
+  flex: none;
+  color: var(--ambar-icone);
+}
+.mg-pilula__valor {
+  padding-left: 20px;
+  font-family: var(--fonte-titulo);
+  font-size: 1.15rem;
+  letter-spacing: 0.02em;
+  color: var(--titulo-secao);
+}
+.mg-pilula--pequena {
+  min-height: 50px;
+}
+.mg-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 10px;
+  min-height: 44px;
+  font-size: 0.88rem;
+  line-height: 1.4;
+  color: var(--cinza);
+}
+.mg-outro {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.mg-outro label {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+.mg-outro__linha {
+  display: flex;
+  gap: 8px;
+}
+.mg-erro {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--alerta);
+}
+
+/* recolhíveis */
+.mg-mais > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--azul);
+  cursor: pointer;
+}
+.mg-mais__corpo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 4px;
+}
+.mg-mais__corpo p {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: var(--cinza);
+}
+
+/* histórico */
+.mg-hist {
+  display: flex;
+  flex-direction: column;
+  max-height: 280px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.mg-hist li {
+  display: grid;
+  grid-template-columns: 1fr auto 44px;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  border-bottom: 1px solid var(--borda);
+}
+.mg-hist__texto {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+.mg-hist__rotulo {
+  font-weight: 600;
+}
+.mg-hist small {
+  color: var(--cinza);
+}
+.mg-hist strong {
+  font-family: var(--fonte-titulo);
+  font-size: 1.1rem;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.mg-hist__acoes,
+.mg-confirma__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.mg-confirma {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--aviso-borda);
+  border-radius: 14px;
+  background: var(--aviso-fundo);
+}
+.mg-confirma p {
+  color: var(--aviso-tinta);
+  font-weight: 600;
+}
+
+/* ------------------------------------------------------------------ bloco 2: por dia */
+.mg-saida {
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+.mg-trechos {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mg-trecho {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 8px 8px 10px;
+  border: 1px solid var(--borda);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--campo) 40%, var(--papel));
+}
+.mg-trecho__topo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mg-trecho__n {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--mg-marinho);
+  color: var(--mg-amarelo);
+  font-family: var(--fonte-titulo);
+  font-size: 0.95rem;
+  line-height: 1;
+}
+.mg-trecho__topo .mg-campo {
+  flex: 1;
+}
+.mg-trecho__acoes {
+  display: flex;
+  flex: none;
+}
+.mg-trecho__acoes .mg-icone {
+  width: 40px;
+}
+.mg-trecho__destino {
+  display: grid;
+  grid-template-columns: minmax(0, 34%) 1fr;
+  align-items: center;
+  gap: 8px;
+  padding-right: 2px;
+}
+.mg-trecho__de {
+  overflow: hidden;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--cinza);
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mg-intervalo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 0.85rem;
+  line-height: 1.3;
+}
+.mg-intervalo input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+}
+.mg-adicionar {
+  align-self: flex-start;
+}
+
+.mg-resultado {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 4px;
+  border-top: 1px solid var(--borda);
+}
+.mg-sequencia {
+  margin: 8px 0 0;
+  font-family: var(--fonte-titulo);
+  font-size: 1.1rem;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  color: var(--titulo-secao);
+  overflow-wrap: anywhere;
+}
+.mg-resultado__titulo {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+.mg-cobrancas {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mg-cobrancas li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--borda);
+}
+.mg-cobrancas__texto {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.3;
+}
+.mg-cobrancas small {
+  color: var(--cinza);
+  font-size: 0.82rem;
+}
+.mg-cobrancas b {
+  font-family: var(--fonte-titulo);
+  font-size: 1.2rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.mg-jae {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: var(--cinza);
+}
+.mg-jae--sim {
+  padding: 8px 10px;
+  border-left: 3px solid var(--ambar-icone);
+  border-radius: 4px 10px 10px 4px;
+  background: var(--aviso-fundo);
+  color: var(--aviso-tinta);
+  font-weight: 600;
+}
+.mg-dias {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+.mg-dias > span {
+  flex: 1;
+}
+.mg-dias__valor {
+  min-width: 28px;
+  font-family: var(--fonte-titulo);
+  font-size: 1.5rem;
+  text-align: center;
+}
+.mg-totais {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+.mg-totais > div:first-child {
+  grid-column: 1 / -1;
+}
+.mg-totais > div:first-child dd {
+  font-size: 1.7rem;
+}
+.mg-totais > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 10px 8px;
+  border: 1px solid var(--borda);
+  border-radius: 14px;
+  background: var(--realce-2);
+}
+.mg-totais dt {
+  font-size: 0.74rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--cinza);
+}
+.mg-totais dd {
+  margin: 0;
+  font-family: var(--fonte-titulo);
+  font-size: 1.4rem;
+  line-height: 1.05;
+  color: var(--titulo-secao);
+  font-variant-numeric: tabular-nums;
+}
+.mg-fontes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mg-fontes li {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.85rem;
+  line-height: 1.35;
+  color: var(--cinza);
+}
+.mg-fontes strong {
+  color: var(--tinta);
+}
+
+/* ------------------------------------------------------------------ rodapé */
+.mg-aviso {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--aviso-borda);
+  border-radius: 14px;
+  background: var(--aviso-fundo);
+  color: var(--aviso-tinta);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.mg-privacidade {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--borda);
+  font-size: 0.82rem;
+  line-height: 1.4;
+  color: var(--cinza);
+}
+.mg-privacidade svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+/* o total dá um leve "pulso" a cada lançamento (só sem "reduzir movimento") */
+@media (prefers-reduced-motion: no-preference) {
+  .mg-resumo__total[data-pulso] {
+    animation: mg-pulso 0.45s ease-out;
+  }
+  .mg-pilula,
+  .mg-botao,
+  .mg-icone {
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  }
+  @keyframes mg-pulso {
+    0% {
+      transform: scale(1.06);
+      text-shadow: 0 0 26px rgb(255 218 0 / 75%);
+    }
+    100% {
+      transform: none;
+      text-shadow: 0 0 14px rgb(255 218 0 / 32%);
+    }
+  }
+}
