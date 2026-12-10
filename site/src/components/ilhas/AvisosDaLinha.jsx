@@ -1,0 +1,82 @@
+// "Avisos da linha": agrupa, logo abaixo do letreiro, (1) os alertas operacionais medidos agora (frota abaixo do normal,
+// trecho sem ônibus, sem sinal) e (2) os boletins vigentes do COR-Rio que citam um bairro por onde a linha passa. Só aparece
+// quando há algo; "Fechar" esconde até trocar de linha. Regras e limites: docs/METODOLOGIA-MAPA.md.
+import { useEffect, useMemo, useState } from 'react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Alert02Icon, Cancel01Icon, InformationCircleIcon } from '@hugeicons/core-free-icons';
+import { avisoDoFeed } from '../../lib/mapa-vivo.js';
+import { alertasDaLinha, tracadosPreparados } from '../../lib/mapa-alertas.js';
+import { avisosQueAfetam, termosDaLinha } from '../../lib/mapa-avisos-linha.js';
+import { minutosRio, partidasPlanejadasAgora, tipoDeDiaRio } from '../../lib/landing-comum.js';
+
+const diaRio = (iso) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+const vigente = (a) => diaRio(a.em) === diaRio(new Date().toISOString()) || (a.valido_ate && a.valido_ate >= diaRio(new Date().toISOString()));
+
+let promessa = null;
+let quando = 0;
+const carregarAvisos = () => {
+  if (!promessa || Date.now() - quando > 5 * 60_000) {
+    quando = Date.now();
+    promessa = fetch('/api/avisos-transito', { headers: { Accept: 'application/json' } })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => (d?.situacao === 'ok' ? d.avisos.filter(vigente) : []))
+      .catch(() => []);
+  }
+  return promessa;
+};
+
+export default function AvisosDaLinha({ linha, nomeLinha, bairros, vivo, dadosLinha, agora, calendario }) {
+  const [fechado, setFechado] = useState(false);
+  const [cor, setCor] = useState([]);
+  useEffect(() => setFechado(false), [linha]);
+  useEffect(() => {
+    let ativo = true;
+    carregarAvisos().then((a) => ativo && setCor(a));
+    return () => {
+      ativo = false;
+    };
+  }, [linha]);
+
+  const operacionais = useMemo(() => {
+    if (!vivo) return [];
+    const i = vivo.linhas.indexOf(linha);
+    const veiculos = vivo.v.filter((x) => x[0] === i).map((x) => ({ sentido: x[1], lat: x[2], lon: x[3], ordem: x[6] }));
+    const faixas = partidasPlanejadasAgora(dadosLinha?.cartao?.planejado, tipoDeDiaRio(agora), minutosRio(agora));
+    const frota = vivo.modos?.[i] === 'onibus' && !avisoDoFeed(vivo, agora) ? { habitual: dadosLinha?.habitual, agoraMs: agora, calendario } : null;
+    return alertasDaLinha({ veiculos, tracados: tracadosPreparados(dadosLinha), faixas, frota });
+  }, [linha, vivo, dadosLinha, agora, calendario]);
+  const doCor = useMemo(() => avisosQueAfetam(cor, termosDaLinha({ nomeLinha, bairros })), [cor, nomeLinha, bairros]);
+
+  if (fechado || (!operacionais.length && !doCor.length)) return null;
+  return (
+    <section className="mvl-avisos" aria-label={`Avisos da linha ${linha}`}>
+      <header>
+        <strong>Avisos da linha</strong>
+        <button type="button" onClick={() => setFechado(true)}>Fechar</button>
+      </header>
+      <ul>
+        {operacionais.map((a) => (
+          <li key={a.id} className={a.nivel === 'info' ? 'mvl-avisos__info' : undefined}>
+            <HugeiconsIcon icon={a.nivel === 'info' ? InformationCircleIcon : Alert02Icon} size={17} strokeWidth={1.8} aria-hidden="true" />
+            <details>
+              <summary>
+                <strong>{a.titulo}</strong>
+                {a.curto ? ` · ${a.curto}` : ''}
+              </summary>
+              <p>{a.texto}</p>
+            </details>
+          </li>
+        ))}
+        {doCor.map((a) => (
+          <li key={`cor-${a.id}`}>
+            <HugeiconsIcon icon={Alert02Icon} size={17} strokeWidth={1.8} aria-hidden="true" />
+            <div>
+              <a href={a.link} target="_blank" rel="noopener noreferrer">{a.titulo}</a>
+              <small>COR-Rio · a linha passa por {a.motivo}</small>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

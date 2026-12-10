@@ -131,3 +131,23 @@ export function comoCostumaSer(cartao, dia) {
 
 /** "Na prática a cada 10 min · previsto 6 min". */
 export const textoEspera = (e) => `Na prática a cada ${e.praticaMin} min · previsto ${e.previstoMin} min`;
+
+/**
+ * Saídas previstas por hora (gráfico de barras do "Como costuma ser"). O quadro oficial traz saídas por FAIXA horária (1 h ou 3 h):
+ * cada hora da faixa recebe a média (saídas ÷ horas da faixa). Nada é estimado além dessa divisão, e o texto do gráfico diz isso.
+ * `chave` = 'ida' | 'volta' | 'circular' (sentido do cartão). Devolve { horas: [{ hora, valor, faixa: { inicio, fim, partidas } }], max } ou null sem quadro.
+ */
+export function saidasPorHora(planejado, dia, chave) {
+  const lista = planejado?.[dia]?.[chave] ?? (chave === "ida" ? planejado?.[dia]?.circular : null);
+  if (!lista?.length) return null;
+  const horas = [];
+  for (const [inicio, fim, partidas] of lista) {
+    const h0 = Number.parseInt(String(inicio).slice(0, 2), 10);
+    const h1 = Number.parseInt(String(fim).slice(0, 2), 10);
+    if (!Number.isFinite(h0) || !Number.isFinite(h1) || h1 < h0) continue;
+    const n = h1 - h0 + 1;
+    for (let h = h0; h <= h1; h++) horas.push({ hora: h, valor: partidas / n, faixa: { inicio: hhmmCurto(inicio), fim: hhmmCurto(fim), partidas } });
+  }
+  horas.sort((a, b) => a.hora - b.hora);
+  return horas.length ? { horas, max: Math.max(...horas.map((x) => x.valor)) } : null;
+}

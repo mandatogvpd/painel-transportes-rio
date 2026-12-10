@@ -6,6 +6,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { nomePadraoDoVlt } from '../src/lib/mapa-pilula.js';
 import { tipoDaLinha } from '../src/lib/mapa-lista-linhas.js';
+import { LINHAS_VLT, trajetoDoVlt } from '../src/lib/mapa-vlt.js';
+import { numeroDaLinhaVlt } from '../src/lib/mapa-pilula.js';
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..', 'public', 'dados');
 const ler = (c) => (existsSync(c) ? JSON.parse(readFileSync(c, 'utf8')) : null);
@@ -27,7 +29,12 @@ for (const f of ler(join(raiz, 'vivo', 'trilhos.json'))?.linhas?.features ?? [])
   const nome = nomePadraoDoVlt(f.properties.nome);
   if (vistos.has(nome)) continue;
   vistos.add(nome);
-  lista.push([nome, 'VLT Carioca', 'vlt', null, null]);
+  lista.push([nome, trajetoDoVlt(numeroDaLinhaVlt(nome)).replace(' ↔ ', ' - ') || 'VLT Carioca', 'vlt', null, null]);
+}
+// As 4 linhas do VLT Carioca informadas pelo gabinete (a 4 não tem traçado próprio na base oficial, mas existe na operação).
+for (const l of Object.values(LINHAS_VLT)) {
+  const nome = `VLT Linha ${l.numero}`;
+  if (!vistos.has(nome)) lista.push([nome, trajetoDoVlt(l.numero).replace(' ↔ ', ' - '), 'vlt', null, null]);
 }
 mkdirSync(join(raiz, 'mapa'), { recursive: true });
 writeFileSync(join(raiz, 'mapa', 'lista-linhas.json'), JSON.stringify({ colunas: ['codigo', 'nome', 'tipo', 'ar', 'nota'], linhas: lista }));

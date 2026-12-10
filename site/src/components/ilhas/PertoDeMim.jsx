@@ -25,7 +25,6 @@ import LetreiroLed from './LetreiroLed.jsx';
 import BotaoSino from './BotaoSino.jsx';
 import SeloAr from './SeloAr.jsx';
 import { carregarListaDeLinhas } from '../../lib/mapa-lista-dados.js';
-import { caberNoVisor } from '../../lib/mapa-led.js';
 import { melhorOpcao } from '../../lib/mapa-melhor-opcao.js';
 import { estacoesPerto } from '../../lib/mapa-destinos.js';
 import { NOMES_DO_MODO } from '../../lib/mapa-camadas.js';
@@ -138,7 +137,7 @@ function Letreiro({ linhas, aoAbrirLinha, grande = false }) {
         return (
           <li key={`${l.codigo}-${l.sentido}`} className="mvl-quadro__linha mv-letreiro__linha">
             <button type="button" className="mvl-quadro__led" onClick={() => aoAbrirLinha(l.codigo, l.sentido)} aria-label={`Abrir a linha ${l.codigo} no mapa${c ? `: ônibus a ${textoDistancia(c.metros)}` : ''}`}>
-              <LetreiroLed texto={caberNoVisor(`${l.codigo}  ${destino}`, 82)} direita={c ? distanciaLed(c.metros) : '--'} colunas={132} rotulo={`Linha ${l.codigo}, rumo a ${destino}${c ? `, ônibus a ${textoDistancia(c.metros)}` : ', sem ônibus a caminho'}`} />
+              <LetreiroLed fixo={l.codigo} textos={[destino]} direita={c ? distanciaLed(c.metros) : '--'} colunas={132} rotulo={`Linha ${l.codigo}, rumo a ${destino}${c ? `, ônibus a ${textoDistancia(c.metros)}` : ', sem ônibus a caminho'}`} />
             </button>
             <small className="mvl-quadro__sub">
               {c ? `${textoPontos(c.pontosAteAqui)} · sinal de há ${textoIdade(c.idade)}${c.ordem ? ` · veículo ${c.ordem}` : ''}${l.chegadas.length > 1 ? ` · mais ${l.chegadas.length - 1} atrás` : ''}` : l.semTracado ? 'Sem traçado para medir' : 'Nenhum ônibus a caminho no mapa agora'}

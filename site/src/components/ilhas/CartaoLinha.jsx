@@ -5,9 +5,10 @@ import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Alert02Icon, ArrowLeft01Icon, InformationCircleIcon, Link01Icon, StarIcon, WhatsappIcon } from '@hugeicons/core-free-icons';
 import { TIPOS_DIA, minutosRio, numero, partidasPlanejadasAgora, pct, periodoBR, tipoDeDiaRio, trimestreBR } from '../../lib/landing-comum.js';
-import { caberNoVisor, larguraDoTexto } from '../../lib/mapa-led.js';
+import { TARIFA_MUNICIPAL, reais } from '../../lib/mapa-tarifas.js';
+import { ehExecutivo, seloDeAr } from '../../lib/mapa-lista-linhas.js';
 import { nivelDoIqt } from '../../lib/mapa-iqt.js';
-import { comoCostumaSer, horariosDaLinha, prepararSentido, textoEspera } from '../../lib/mapa-linha.js';
+import { comoCostumaSer, horariosDaLinha, prepararSentido, saidasPorHora, textoEspera } from '../../lib/mapa-linha.js';
 import { linkWhatsApp } from '../../lib/mapa-compartilhar.js';
 import { textoDeCobranca, LINK_1746 } from '../../lib/mapa-cobrar.js';
 import { rotuloDoVeiculo } from '../../lib/mapa-pilula.js';
@@ -20,7 +21,7 @@ import BotaoSino from './BotaoSino.jsx';
 import SeloAr from './SeloAr.jsx';
 import '../../styles/mapa-rodada3.css';
 
-const AlertasDaLinha = lazy(() => import('./AlertasDaLinha.jsx'));
+const AvisosDaLinha = lazy(() => import('./AvisosDaLinha.jsx'));
 
 const Icone = ({ icone, tamanho = 18 }) => <HugeiconsIcon icon={icone} size={tamanho} strokeWidth={1.8} aria-hidden="true" />;
 
@@ -32,6 +33,7 @@ export const CORES_DO_TRACADO = [
   ['#1b6fd0', 'Azul'],
   ['#8e44ad', 'Roxo'],
   ['#e91e8c', 'Rosa'],
+  ['#ffda00', 'Amarelo'],
 ];
 
 let promessaBairros = null;
@@ -142,10 +144,15 @@ export default function CartaoLinha({
     }
   };
 
-  const textoVisor = caberNoVisor(`${rotulo}  ${destinoEf || nomeLinha.split(' - ').pop() || ''}`, 104);
-  const colunasVisor = Math.min(104, Math.max(72, larguraDoTexto(textoVisor) + 6));
+  // Letreiro: o número fica parado; o resto alterna (destino, trajeto completo, tarifa, ar) e rola se for maior que o visor.
+  const destinoLed = destinoEf || nomeLinha.split(' - ').pop() || '';
+  const textosVisor = [destinoLed, nomeLinha.replace(' ↔ ', ' - '), ehExecutivo(linha) ? null : `Tarifa ${reais(TARIFA_MUNICIPAL)}`, cartao?.ar && seloDeAr(cartao.ar.pct_com_ar) ? `Com ar ${Math.round(cartao.ar.pct_com_ar * 100)}%` : null].filter((t, i, l) => t && l.indexOf(t) === i);
+  const colunasVisor = 104;
+  const corLinha = corPessoal ?? (cores?.[linha] ? `#${cores[linha]}` : null);
   const nota = cartao?.nota ? nivelDoIqt(cartao.nota.nota) : null;
   const rotuloDia = TIPOS_DIA.find((t) => t.chave === dia)?.rotulo;
+  const grafico = useMemo(() => saidasPorHora(cartao?.planejado, dia, sentidoEf === 1 ? 'volta' : 'ida'), [cartao, dia, sentidoEf]);
+  const horaAgora = Math.floor(minutosRio(agora) / 60);
 
   return (
     <div className="mvl-cartao mv-linha">
@@ -164,7 +171,7 @@ export default function CartaoLinha({
         </div>
       </div>
       <div className="mvl-visor" data-cor-linha={cores?.[linha] ?? ''}>
-        <LetreiroLed texto={textoVisor} colunas={colunasVisor} rotulo={`Linha ${linha}${destinoEf ? `, rumo a ${destinoEf}` : ''}`} />
+        <LetreiroLed fixo={rotulo} textos={textosVisor} colunas={colunasVisor} rotulo={`Linha ${linha}${destinoEf ? `, rumo a ${destinoEf}` : ''}`} />
       </div>
       <div className="mvl-subtitulo">
         <p>{trajetoComSeta(nomeLinha).replace(' ↔ ', ' - ')}{cartao?.consorcio ? ` · ${cartao.consorcio}` : ''}</p>
@@ -182,6 +189,12 @@ export default function CartaoLinha({
           </div>
         </details>
       </div>
+
+      {vivo && estadoLinha !== 'carregando' && (
+        <Suspense fallback={null}>
+          <AvisosDaLinha linha={linha} nomeLinha={nomeLinha} bairros={bairrosDaLinha} vivo={vivo} dadosLinha={dadosLinha} agora={agora} calendario={calendario} />
+        </Suspense>
+      )}
 
       {estadoLinha === 'carregando' && <p className="mv-nota">Carregando a linha…</p>}
       {estadoLinha === 'sem_tracado' && (
@@ -214,13 +227,7 @@ export default function CartaoLinha({
 
       <RelatoLinha linha={linha} rotuloLinha={rotulo} onDados={setRelatos} />
 
-      <LinhaDoTempo sentido={sentidoPronto} veiculos={veiculosDoSentido} selecionado={pontoSelecionado?.nome} onPonto={(p, ordem) => onPontoLinha({ nome: p.nome, ordem: ordem + 1, sentido: sentidoEf, id: p.id, lat: p.lat, lon: p.lon })} />
-
-      {vivo && estadoLinha !== 'carregando' && (
-        <Suspense fallback={null}>
-          <AlertasDaLinha linha={linha} vivo={vivo} dadosLinha={dadosLinha} agora={agora} calendario={calendario} />
-        </Suspense>
-      )}
+      <LinhaDoTempo cor={corLinha} sentido={sentidoPronto} veiculos={veiculosDoSentido} selecionado={pontoSelecionado?.nome} onPonto={(p, ordem) => onPontoLinha({ nome: p.nome, ordem: ordem + 1, sentido: sentidoEf, id: p.id, lat: p.lat, lon: p.lon })} />
 
       {horarios.itens.length > 0 && (
         <section className="mvl-bloco" aria-label="Horários">
@@ -254,6 +261,21 @@ export default function CartaoLinha({
           </ul>
         ) : (
           dia === 'dia_util' && cartao && <p className="mv-nota">Sem medição de espera para esta linha no período.</p>
+        )}
+        {grafico && (
+          <figure className="mvl-grafico">
+            <div className="mvl-grafico__barras" role="img" aria-label={`Saídas previstas por hora, ${rotuloDia}, ${sentidoEf === 1 ? 'volta' : 'ida'}. ${grafico.horas.map((h) => `${h.hora} h: ${numero(Math.round(h.valor * 10) / 10)}`).join('; ')}`}>
+              {grafico.horas.map((h) => (
+                <span key={h.hora} className={h.hora === horaAgora && dia === tipoDeDiaRio(agora) ? 'mvl-grafico__agora' : undefined} style={{ '--altura': `${Math.max(6, Math.round((h.valor / grafico.max) * 100))}%` }} title={`${h.hora} h: ${numero(Math.round(h.valor * 10) / 10)} saídas por hora`} />
+              ))}
+            </div>
+            <div className="mvl-grafico__eixo" aria-hidden="true">
+              <span>{grafico.horas[0].hora} h</span>
+              <span>{grafico.horas[Math.floor(grafico.horas.length / 2)].hora} h</span>
+              <span>{grafico.horas[grafico.horas.length - 1].hora} h</span>
+            </div>
+            <figcaption>Saídas previstas por hora (média de cada faixa do quadro oficial){dia === tipoDeDiaRio(agora) ? '. Hora de agora em destaque' : ''}.</figcaption>
+          </figure>
         )}
         {costuma.faixas.length > 0 ? (
           <details className="mvl-faixas">

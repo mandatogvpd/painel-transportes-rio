@@ -19,18 +19,24 @@ export function criarMarcadorLocalizacao(maplibregl, map, { lat, lon, precisao, 
   el.className = 'mv-eu';
   el.setAttribute('role', 'img');
   el.innerHTML = '<span class="mv-eu__halo"></span><span class="mv-eu__pulso"></span><span class="mv-eu__ponto"></span>';
-  const marcador = new maplibregl.Marker({ element: el, anchor: 'center', pitchAlignment: 'map' }).setLngLat([lon, lat]).addTo(map);
+  const marcador = new maplibregl.Marker({ element: el, anchor: 'center', pitchAlignment: 'map', draggable: false }).setLngLat([lon, lat]).addTo(map);
   let atual = { lat, lon, precisao, fonte };
   const pintar = () => {
     const gps = atual.fonte === 'gps';
     el.classList.toggle('mv-eu--gps', gps);
     const lugar = atual.fonte === 'casa' || atual.fonte === 'trabalho';
     el.classList.toggle('mv-eu--lugar', lugar && Boolean(aoLugar));
+    // Casa e Trabalho: o pino pode ser arrastado para acertar a esquina ou a portaria.
+    marcador.setDraggable(lugar && Boolean(aoLugar));
     el.setAttribute('aria-label', gps ? 'Minha localização' : lugar ? (atual.fonte === 'casa' ? 'Casa' : 'Trabalho') : 'Lugar escolhido');
     el.style.setProperty('--halo', `${diametroDoHalo(atual.precisao, map.getZoom(), atual.lat)}px`);
   };
   pintar();
   map.on('zoom', pintar);
+  marcador.on('dragend', () => {
+    const { lat: la, lng: lo } = marcador.getLngLat();
+    if (aoLugar && (atual.fonte === 'casa' || atual.fonte === 'trabalho')) aoLugar(atual.fonte, 'mover', { lat: la, lon: lo });
+  });
   // Casa e Trabalho: tocar no marcador abre um menu pequeno para trocar o endereço ou esquecer o lugar.
   let menu = null;
   const fecharMenu = () => { menu?.remove(); menu = null; };

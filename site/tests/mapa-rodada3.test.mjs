@@ -205,3 +205,112 @@ test("cobrança usa só dados do painel: IQT, ar, espera e relatos", () => {
   const vazio = textoDeCobranca({ linha: "1", cartao: null });
   assert.match(vazio.texto, /Peço que a Prefeitura/);
 });
+
+import { LINHAS_VLT, sentidoDoVlt, trajetoDoVlt } from "../src/lib/mapa-vlt.js";
+
+test("VLT: nomes e sentidos oficiais das 4 linhas", () => {
+  assert.equal(trajetoDoVlt(1), "Santos Dumont ↔ Terminal Gentileza");
+  assert.equal(trajetoDoVlt(2), "Praça XV ↔ Praia Formosa");
+  assert.equal(trajetoDoVlt(3), "Santos Dumont ↔ Central");
+  assert.equal(trajetoDoVlt(4), "Praça XV ↔ Terminal Gentileza");
+  assert.deepEqual(Object.values(LINHAS_VLT).map((l) => l.corNome), ["Azul", "Verde", "Amarela", "Laranja"]);
+});
+
+test("VLT: o sentido do trem vem da direção em que ele anda", () => {
+  const trilhos = {
+    estacoes: { features: [
+      { properties: { modo: "vlt", nome: "Santos Dumont" }, geometry: { coordinates: [-43.1677, -22.9123] } },
+      { properties: { modo: "vlt", nome: "Terminal Gentileza" }, geometry: { coordinates: [-43.2112, -22.8992] } },
+    ] },
+    // Trilho reto de leste (Santos Dumont) a oeste (Gentileza), do primeiro para o segundo.
+    linhas: { features: [{ properties: { modo: "vlt" }, geometry: { type: "LineString", coordinates: [[-43.1677, -22.9123], [-43.19, -22.906], [-43.2112, -22.8992]] } }] },
+  };
+  const trem = (rumo) => ({ lat: -22.906, lon: -43.19, rumo });
+  assert.equal(sentidoDoVlt(1, trem(290), trilhos), "Terminal Gentileza"); // andando para oeste
+  assert.equal(sentidoDoVlt(1, trem(110), trilhos), "Santos Dumont"); // andando para leste
+  assert.equal(sentidoDoVlt(1, { lat: -22.8, lon: -43.4, rumo: 90 }, trilhos), null); // longe do trilho
+  assert.equal(sentidoDoVlt(9, trem(90), trilhos), null);
+});
+
+import { planoDoLetreiro } from "../src/lib/mapa-led.js";
+
+test("letreiro: texto maior que a janela rola; menor fica parado; a parte fixa e a direita reservam espaço", () => {
+  const p = planoDoLetreiro({ fixo: "474", textos: ["COPACABANA", "JACAREZINHO - COPACABANA VIA AVENIDA BRASIL E LINHA VERMELHA"], direita: "450 M", colunas: 130 });
+  assert.equal(p.total, 130);
+  assert.equal(p.textos[0].rola, false);
+  assert.equal(p.textos[1].rola, true);
+  assert.ok(p.textos[1].deslocamento > 0 && p.textos[1].ciclo > 3);
+  assert.ok(p.direita.x > p.janela.x + p.janela.largura - 1);
+  assert.ok(p.janela.x >= 1 + p.fixo.colunas);
+});
+
+import { saidasPorHora } from "../src/lib/mapa-linha.js";
+import { avisosQueAfetam, termosDaLinha } from "../src/lib/mapa-avisos-linha.js";
+
+test("saídas por hora: a faixa de 3 h vira a média por hora, sem inventar", () => {
+  const r = saidasPorHora({ dia_util: { ida: [["06:00", "08:59", 12], ["09:00", "09:59", 5]] } }, "dia_util", "ida");
+  assert.deepEqual(r.horas.map((h) => [h.hora, h.valor]), [[6, 4], [7, 4], [8, 4], [9, 5]]);
+  assert.equal(r.max, 5);
+  assert.equal(saidasPorHora({}, "dia_util", "ida"), null);
+});
+
+test("avisos do COR só aparecem para a linha que passa pelo bairro citado", () => {
+  const avisos = [
+    { id: 1, titulo: "Corrida: vias do Flamengo e de Botafogo serão interditadas" },
+    { id: 2, titulo: "Obras na Penha" },
+  ];
+  const termos = termosDaLinha({ nomeLinha: "Jacarezinho - Copacabana", bairros: [{ nome: "Flamengo" }, { nome: "Rio" }] });
+  const r = avisosQueAfetam(avisos, termos);
+  assert.equal(r.length, 1);
+  assert.equal(r[0].motivo, "Flamengo");
+});
+
+import { caminhoDoOnibus, fichaDoVeiculo, frenteDoOnibus, situacaoDoVeiculo, somarLeitura } from "../src/lib/mapa-onibus.js";
+import { prepararTracado, posicoesDosPontos } from "../src/lib/mapa-pontos.js";
+
+test("ônibus: 'Pelo caminho' mostra o próximo ponto, os 3 seguintes, o resumo e o final, com distância real", () => {
+  // Traçado reto de oeste para leste com 8 pontos a cada ~1 km.
+  const coords = Array.from({ length: 9 }, (_, i) => [-43.3 + i * 0.01, -22.9]);
+  const tracado = prepararTracado(coords);
+  const pontos = coords.slice(0, 8).map(([lon, lat], i) => ({ id: `p${i}`, nome: `Ponto ${i}`, lat, lon }));
+  const sentido = { tracado, pontos, along: posicoesDosPontos(tracado, pontos) };
+  const c = caminhoDoOnibus(sentido, { lat: -22.9, lon: -43.3 + 0.0095 });
+  assert.equal(c.indiceDoProximo, 1);
+  assert.ok(c.metrosAoProximo > 40 && c.metrosAoProximo < 70);
+  assert.deepEqual(c.proximos.map((p) => p.nome), ["Ponto 1", "Ponto 2", "Ponto 3"]);
+  assert.equal(c.restantes, 3);
+  assert.equal(c.final.nome, "Ponto 7");
+  const f = frenteDoOnibus({ tracado }, coords, c);
+  assert.ok(f.linha.length >= 2);
+  assert.deepEqual(f.pontos.map((p) => p.nome), ["Ponto 1", "Ponto 2", "Ponto 3", "Ponto 7"]);
+  assert.equal(caminhoDoOnibus(sentido, { lat: -22.5, lon: -43.0 }), null);
+});
+
+test("ônibus: movimento e parada vêm de leituras seguidas; sem histórico, nada é afirmado", () => {
+  const t0 = 1_000_000;
+  let h = somarLeitura([], { em: t0, lat: -22.9, lon: -43.2 });
+  assert.equal(situacaoDoVeiculo(h), null);
+  h = somarLeitura(h, { em: t0 + 30_000, lat: -22.9, lon: -43.1995 });
+  assert.equal(situacaoDoVeiculo(h).estado, "movimento");
+  let p = somarLeitura([], { em: t0, lat: -22.9, lon: -43.2 });
+  p = somarLeitura(p, { em: t0 + 30_000, lat: -22.90001, lon: -43.2 });
+  p = somarLeitura(p, { em: t0 + 60_000, lat: -22.9, lon: -43.20001 });
+  const s = situacaoDoVeiculo(p);
+  assert.equal(s.estado, "parado");
+  assert.equal(s.desde, t0);
+});
+
+test("ônibus: ficha técnica traduz o cadastro, sem inventar campo que ele não tem", () => {
+  const tabela = { data: "2026-11-24", carrocerias: ["INDUSCAR - CAIO"], chassis: ["MBB OF 1721 EURO V"], tecnologias: ["BASICO"], combustiveis: ["DIESEL"], v: { B71047: [2023, 0, 0, 0, 0, 1, 1, "2026-10-15"], X1: [0, -1, -1, -1, -1, -1, -1, ""] } };
+  const f = fichaDoVeiculo(tabela, "B71047");
+  assert.equal(f.ano, 2023);
+  assert.equal(f.chassi, "Mercedes-Benz OF 1721 EURO V");
+  assert.equal(f.carroceria, "Induscar Caio");
+  assert.equal(f.tecnologia, "Básico");
+  assert.equal(f.ar, true);
+  assert.equal(f.elevador, true);
+  const vazia = fichaDoVeiculo(tabela, "X1");
+  assert.equal(vazia.ano, null);
+  assert.equal(vazia.ar, null);
+  assert.equal(fichaDoVeiculo(tabela, "ZZ"), null);
+});

@@ -2,7 +2,7 @@
 // Rodapé da landing: a logo do Gabinete (versão branca, sobre o marinho) com a descrição, a
 // parceria com o Diário do Rio, os caminhos para o painel e, separada por um fio, a faixa com as
 // fontes dos dados. Ocupa a mesma largura das seções: no computador, marca e descrição à esquerda
-// (7 de 12 colunas) e parceria e links à direita (5 de 12); no celular, um embaixo do outro.
+// e, ao lado, a parceria e duas colunas curtas de links (4 colunas no total, a partir de 768 px); no celular, compacto.
 // A logo do Diário do Rio (public/parceiros/diario-do-rio.png, arquivo enviado pelo jornal) é preta e
 // vermelha sobre fundo transparente: por isso fica numa placa branca, igual nos temas claro e escuro
 // (o rodapé é marinho nos dois). Não mexer nas cores nem na proporção da logo. A placa é um link para o
@@ -56,6 +56,12 @@ const ano = new Date().getFullYear();
             <li><a href="/">Mapa ao vivo</a></li>
             <li><a href="/painel/">Painel completo</a></li>
             <li><a href="/linhas/">Todas as linhas</a></li>
+          </ul>
+        </nav>
+
+        <nav class="lp-rodape__links lp-rodape__links--dados" aria-labelledby="rodape-dados">
+          <p class="lp-rodape__rotulo" id="rodape-dados">Sobre os dados</p>
+          <ul>
             {!semCalculo && <li><a href="/como-calculamos/">Como calculamos</a></li>}
             <li><a href="/sobre-os-dados/">De onde vêm os dados</a></li>
             <li><a href="/privacidade/">Privacidade</a></li>

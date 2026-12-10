@@ -1268,8 +1268,8 @@ Pendências para o gabinete: conferir as tarifas e os atos (nada foi verificado 
 - **IQT por cores** (`lib/mapa-iqt.js`): ≥ 0,80 verde "Boa"; 0,60–0,79 amarelo "Regular"; 0,40–0,59 laranja "Baixa";
   < 0,40 vermelho "Muito baixa". Sempre com o texto do nível; cores com contraste AA nos dois temas.
 - **Casa/Trabalho por endereço** (`lib/mapa-endereco.js`, `BarraLugares.jsx`): sugestões locais de bairros e estações na
-  hora; rua e número só ao tocar em "Buscar endereço completo", que envia **somente o texto digitado** ao Nominatim
-  (OpenStreetMap), restrito ao Rio (`connect-src` em `public/_headers`). O lugar salvo fica só no aparelho. "Escolher no mapa"
+  hora; rua e número só ao tocar em "Buscar endereço completo", que envia **somente o texto digitado** ao nosso `/api/enderecos`
+  (ver "Endereços de alta precisão", rodada de 10/12/2026 (4)). O lugar salvo fica só no aparelho. "Escolher no mapa"
   segue como opção secundária.
 - **Armazenamento seguro** (`lib/mapa-armazem.js`): `localStorage` bloqueado ou cheio não quebra o mapa (cai numa memória da aba).
 - **Volta à aba:** depois de mais de 30 s fora, mostra "Atualizando sinal ao vivo...", busca na hora e, se falhar ou passar de
@@ -1291,3 +1291,37 @@ Telas novas dentro da janela flutuante do mapa. Tudo é rascunho até a revisão
 - **Rodapé de `/inicio/`**: voltou ao formato anterior, só com espaços verticais reduzidos no computador.
 - **Privacidade** (`/privacidade/`): notas sobre caminho a pé, relatos e avisos do sino.
 - Testes: `tests/mapa-rodada3.test.mjs`, `tests/funcoes/relatos.test.mjs`.
+
+## Mapa ao vivo: rodada de 10/12/2026 (4) (branch `mapa-ao-vivo`, sem merge na `main`, sem publicar)
+
+- **Rolagem ao trocar de tela:** o painel volta ao topo ao abrir qualquer tela do Menu, linha, ônibus, ponto, trilho ou bairro
+  (`irAoTopo` em `MapaVivo.jsx`, chamado pelo `onTela` do `MenuRapido`). Atualização em segundo plano não mexe na rolagem.
+- **Endereços de alta precisão** (`/api/enderecos`, `functions/_lib/enderecos.js`): cascata Prefeitura/IPP
+  (`pgeo3.rio.rj.gov.br`, `Geocode_composto_SIURB` e `Geocode_Logradouros_WGS84`, com `outSR=4326`) → CEP (`Geocode_CEP` + ViaCEP; com número,
+  geocodifica rua+número) → reserva Photon e Nominatim (só dentro da caixa do Rio). Cada resultado traz a precisão: **"número da
+  porta"**, **"só a rua"** (a base não tem aquele número) ou **"aproximado"** (OpenStreetMap); nos dois últimos a lista pede para arrastar
+  o pino. O pino de Casa/Trabalho é arrastável (`MarcadorLocalizacao.js`); soltar guarda o novo lugar no aparelho. Resposta guardada 1 dia
+  na borda, chave = texto normalizado; só o texto digitado sai do aparelho. O `connect-src` não precisa mais do Nominatim.
+  Conferido com endereços reais: Centro (Av. Rio Branco, 156), Tijuca (Rua Conde de Bonfim, 400), Bangu (Rua Fonseca, 240),
+  Copacabana (Rua Barata Ribeiro, 200) e Campo Grande/Zona Oeste (Estrada do Mendanha, 1000) voltaram como número da porta; a Av. N. S. de
+  Copacabana, 600 voltou só como rua. A base oficial não tem todo número: por isso a precisão aparece escrita.
+- **VLT** (`lib/mapa-vlt.js`): 4 linhas com nome, cor e extremos informados pelo gabinete (1 Azul Santos Dumont ↔ Terminal Gentileza; 2 Verde
+  Praça XV ↔ Praia Formosa; 3 Amarela Santos Dumont ↔ Central; 4 Laranja Praça XV ↔ Terminal Gentileza), **a conferir com a VLTRio**. A base
+  oficial de traçados (`trilhos.json`) só tem as linhas 1, 2 e 3: a 4 não ganha traçado inventado. O sentido do trem ("→ Terminal
+  Gentileza") sai da direção em que ele anda ao longo do trilho; sem leitura clara, não se afirma.
+- **Cor no seu mapa**: ganhou o amarelo `#FFDA00`, com contorno marinho no mapa claro.
+- **Rodapé de `/inicio/`**: 4 colunas no computador (marca, parceria, "Mais do painel", "Sobre os dados"), logo do Diário do Rio com 64 px de altura;
+  no celular segue compacto.
+- **Letreiro LED animado** (`LetreiroLed.jsx`, plano em `lib/mapa-led.js`): número fixo, texto que rola em loop se for maior que o visor (pausa no
+  começo e no fim) e alterna entre informações curtas; ao mudar de texto ou valor os pontos "acendem" da esquerda para a direita. Com "reduzir
+  movimento" nada rola, nada alterna e não há varredura. Usado no topo da linha e do ônibus, no quadro de chegadas do ponto e em Meus gastos.
+- **Cartão da linha**: bloco "Avisos da linha" (alertas medidos agora + boletins do COR que citam um bairro por onde a linha passa, com "Fechar"),
+  linha do tempo completa já aberta, pontos na cor da linha (também no mapa) e gráfico de **saídas previstas por hora** (média de cada faixa do quadro
+  oficial; a hora de agora em destaque). Não há dado de lotação, então o gráfico não afirma "costuma encher".
+- **Cartão do ônibus** (`CartaoOnibus.jsx`, `lib/mapa-onibus.js`): LED, status, "Seguir/Seguindo", "Pelo caminho" (próximo ponto com distância,
+  3 pontos, resumo e ponto final; o trecho à frente e os nomes acendem no mapa), "Ver a linha", relato rápido e "O carro". No celular ele fica na gaveta
+  (o VLT segue com a faixa). O GPS aberto **não traz velocidade**: "Em movimento"/"Parado" vêm de duas leituras seguidas da posição; sem isso, o cartão diz só "Sinal · há N s".
+- **"O carro"** (`scripts/gerar-fichas-veiculos.mjs` → `public/dados/vivo/veiculos.json`, no build): ficha técnica do cadastro de licenciamento da SMTR
+  (ano, carroceria, chassi, tipo, combustível, ar-condicionado, elevador, última vistoria). **Sem placa e sem permissão.** Lê só essas colunas de
+  `dados-sensiveis/frota/frota.json` (que o robô "Dados internos" atualiza; a data do cadastro aparece no cartão). O consórcio vem da linha. O cadastro
+  **não tem** lugares (sentados/em pé), USB nem Wi-Fi, então esses campos não aparecem. Carro fora do cadastro: o cartão diz isso.

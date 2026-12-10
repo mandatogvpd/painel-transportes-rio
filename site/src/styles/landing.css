@@ -3380,58 +3380,89 @@ html:not(.js) .lp-rota .parada {
   text-underline-offset: 3px;
 }
 
-/* Rodada 10/12: rodapé mais enxuto no computador (>= 768px). O celular segue como estava. */
+/* Rodada 10/12 (4): rodapé do computador (>= 768px) em 4 colunas: marca, parceria, "Mais do painel" e "Sobre os dados".
+   Sem o bloco vazio embaixo da marca; a logo do Diário do Rio volta a um tamanho à altura da do Gabinete. O celular
+   segue compacto (parceria à esquerda e as duas listas de links empilhadas à direita). */
+@media (max-width: 767px) {
+  .lp-rodape__lado {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    column-gap: 20px;
+    row-gap: 0;
+  }
+
+  .lp-rodape__parceria {
+    grid-row: 1 / span 2;
+  }
+
+  .lp-rodape__links--dados .lp-rodape__rotulo {
+    display: none;
+  }
+
+  .lp-rodape__links:not(.lp-rodape__links--dados) ul {
+    margin-bottom: 0.4rem;
+  }
+}
+
 @media (min-width: 768px) {
   .lp-rodape__dentro {
-    padding-top: 22px;
-    padding-bottom: 10px;
+    padding-top: 26px;
+    padding-bottom: 12px;
   }
 
   .lp-rodape__corpo {
-    gap: 14px;
-  }
-
-  .lp-rodape__lado {
-    gap: 16px;
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) auto minmax(0, 0.8fr) minmax(0, 1fr);
+    column-gap: clamp(24px, 4vw, 56px);
+    row-gap: 0;
+    align-items: start;
   }
 
   .lp-rodape__marca {
-    gap: 0.4rem;
+    grid-column: auto;
+    gap: 0.5rem;
+  }
+
+  .lp-rodape__lado {
+    display: contents;
   }
 
   .lp-rodape__logo {
-    height: 34px;
+    height: 38px;
   }
 
   .lp-rodape__marca p {
-    font-size: 0.92rem;
-    line-height: 1.4;
+    font-size: 0.94rem;
+    line-height: 1.45;
   }
 
   .lp-rodape__rotulo {
-    margin-bottom: 0.3rem !important;
-  }
-
-  .lp-rodape__nota {
-    margin-top: 10px !important;
-    padding-top: 8px;
+    margin-bottom: 0.4rem !important;
   }
 
   .lp-rodape__links ul {
-    gap: 0.25rem;
+    gap: 0.15rem;
   }
 
   @media (pointer: fine) {
     .lp-rodape__links a {
       min-height: 28px;
+      display: inline-flex;
+      align-items: center;
     }
   }
 
   .lp-rodape__parceiro {
-    padding: 6px 12px;
+    padding: 8px 14px;
+    border-radius: 16px;
   }
 
   .lp-rodape__parceiro img {
-    height: 44px;
+    height: 64px;
+  }
+
+  .lp-rodape__nota {
+    margin-top: 14px !important;
+    padding-top: 10px;
   }
 }

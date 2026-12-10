@@ -3,7 +3,7 @@
 // Os lugares e a localização ficam só neste aparelho; nada é enviado ao painel. Quem usa o resultado
 // é o PertoDeMim (carregado sob demanda): aqui só se escolhe a origem.
 import { useEffect, useState } from 'react';
-import { buscarEndereco, pareceEndereco, sugestoesLocais } from '../../lib/mapa-endereco.js';
+import { TEXTO_PRECISAO, buscarEndereco, pareceEndereco, sugestoesLocais } from '../../lib/mapa-endereco.js';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Alert02Icon, Briefcase01Icon, Home01Icon } from '@hugeicons/core-free-icons';
 
@@ -51,6 +51,7 @@ function EscolherEndereco({ nome, bairros, estacoes, onEscolher, onCancelar, onD
         <button type="button" onClick={() => onEscolher(s.lat, s.lon)}>
           <b>{s.nome}</b>
           {s.detalhe && <small> · {s.detalhe}</small>}
+          {s.precisao && <small className={`mv-endereco__precisao mv-endereco__precisao--${s.precisao}`}>{TEXTO_PRECISAO[s.precisao]}</small>}
         </button>
       </li>
     ));
@@ -62,7 +63,7 @@ function EscolherEndereco({ nome, bairros, estacoes, onEscolher, onCancelar, onD
           type="text"
           value={texto}
           onChange={(e) => { onDigitar?.(); setTexto(e.target.value); setAchados(null); setErro(''); }}
-          placeholder="Rua, número ou bairro"
+          placeholder="Rua e número, CEP ou bairro"
           autoComplete="off"
           enterKeyHint="search"
         />
@@ -73,7 +74,7 @@ function EscolherEndereco({ nome, bairros, estacoes, onEscolher, onCancelar, onD
           {buscando ? 'Buscando…' : 'Buscar endereço completo'}
         </button>
       )}
-      {achados && (achados.length > 0 ? <ul className="mv-endereco__lista">{itens(achados)}</ul> : <p className="mv-nota">Nenhum endereço encontrado no Rio.</p>)}
+      {achados && (achados.length > 0 ? <ul className="mv-endereco__lista">{itens(achados)}</ul> : <p className="mv-nota">Nenhum endereço encontrado no Rio. Confira o número ou use o CEP.</p>)}
       {erro && <p className="mv-nota" role="alert">{erro}</p>}
       <div className="mv-endereco__acoes">
         <button type="button" onClick={onCancelar}>Escolher no mapa</button>

@@ -82,3 +82,35 @@ export function caberNoVisor(texto, colunas) {
   while (corte > 0 && larguraDoTexto(`${t.slice(0, corte).trimEnd()}.`) > colunas) corte -= 1;
   return corte > 0 ? `${t.slice(0, corte).trimEnd()}.` : "";
 }
+
+/**
+ * Plano do visor (sem DOM, testável): parte fixa à esquerda (número da linha), janela do meio onde o texto aparece
+ * (rola em loop se for maior que a janela) e parte à direita (distância, valor). Tudo em colunas da matriz.
+ * Devolve { total, janela: { x, largura }, direita: { x, colunas } | null, fixo: { colunas }, textos: [{ texto, colunas, rola, deslocamento, ciclo }] }.
+ * `ciclo` é a duração (s) de uma volta completa: pausa no início, rolagem (~9 colunas por segundo), pausa no fim.
+ */
+export const COLUNAS_POR_SEGUNDO = 9;
+export const FRACAO_ROLANDO = 0.76; // do ciclo: 12% parado no começo, 76% rolando, 12% parado no fim (ver mapa-rodada3.css)
+export function planoDoLetreiro({ fixo = "", textos = [], direita = "", colunas = null, minimo = COLUNAS_MIN }) {
+  const f = fixo ? larguraDoTexto(fixo) : 0;
+  const d = direita ? larguraDoTexto(direita) : 0;
+  const largura = textos.map((t) => larguraDoTexto(t));
+  const natural = 1 + f + (f ? 3 : 0) + Math.max(0, ...largura) + (d ? d + 3 : 0) + 1;
+  const total = colunas ?? Math.max(minimo, natural);
+  const inicio = 1 + f + (f ? 3 : 0);
+  const fim = total - 1 - (d ? d + 3 : 0);
+  const janela = { x: inicio, largura: Math.max(0, fim - inicio) };
+  return {
+    total,
+    fixo: { colunas: f },
+    janela,
+    direita: d ? { x: total - 1 - d, colunas: d } : null,
+    textos: textos.map((texto, i) => {
+      const c = largura[i];
+      const rola = c > janela.largura;
+      const deslocamento = rola ? c - janela.largura + 2 : 0;
+      const ciclo = rola ? Math.round((deslocamento / COLUNAS_POR_SEGUNDO / FRACAO_ROLANDO) * 10) / 10 : 0;
+      return { texto, colunas: c, rola, deslocamento, ciclo };
+    }),
+  };
+}

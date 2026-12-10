@@ -50,8 +50,13 @@ export default function MenuRapido({
   onVoarPara,
   onEstacao,
   onEscolherDestino,
+  onTela,
 }) {
-  const [tela, setTela] = useState('lista');
+  const [tela, setTelaBruta] = useState('lista');
+  const setTela = (t) => {
+    setTelaBruta(t);
+    onTela?.();
+  };
   const voltar = () => setTela('lista');
   if (tela === 'gastos') return <MeusGastos onVoltar={voltar} />;
   if (tela === 'bairros') {

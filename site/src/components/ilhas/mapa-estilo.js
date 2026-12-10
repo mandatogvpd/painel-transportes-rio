@@ -197,7 +197,7 @@ export function instalarCamadas(map, cores, opcoes = {}) {
   const simples = opcoes.detalhado === false;
   const vazio = { type: 'FeatureCollection', features: [] };
   map.addSource('v-cidade', { type: 'geojson', data: vazio, cluster: true, clusterMaxZoom: ZOOM_AGRUPAR, clusterRadius: 52 });
-  for (const id of ['v-linha', 'v-dest', 'trac', 'trac-fav', 'pts', 'pts-todos', 'perto', 'tril', 'bairro', 'bus3d', 'radar', 'cong']) map.addSource(id, { type: 'geojson', data: vazio });
+  for (const id of ['v-linha', 'v-dest', 'trac', 'frente', 'trac-fav', 'pts', 'pts-todos', 'perto', 'tril', 'bairro', 'bus3d', 'radar', 'cong']) map.addSource(id, { type: 'geojson', data: vazio });
 
   map.addLayer({ id: 'bairro-fundo', type: 'fill', source: 'bairro', paint: { 'fill-color': cores.tracado, 'fill-opacity': 0.08 } });
   map.addLayer({ id: 'bairro-borda', type: 'line', source: 'bairro', paint: { 'line-color': cores.tracado, 'line-width': 2.5, 'line-dasharray': [1.5, 1.5] } });
@@ -221,14 +221,20 @@ export function instalarCamadas(map, cores, opcoes = {}) {
   map.addLayer({ id: 'trac-fav', type: 'line', source: 'trac-fav', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['get', 'cor'], 'line-width': 3.2, 'line-opacity': 0.95 } });
 
   // Traçado da linha escolhida.
-  map.addLayer({ id: 'trac-contorno', type: 'line', source: 'trac', filter: ['==', ['get', 'selecionado'], 1], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': cores.aro, 'line-width': 8, 'line-opacity': 0.9 } });
+  map.addLayer({ id: 'trac-contorno', type: 'line', source: 'trac', filter: ['==', ['get', 'selecionado'], 1], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': cores.tema === 'escuro' ? cores.aro : ['case', ['==', ['get', 'cor'], '#ffda00'], '#0e2c4f', cores.aro], 'line-width': 8, 'line-opacity': 0.9 } });
   map.addLayer({ id: 'trac-outro', type: 'line', source: 'trac', filter: ['==', ['get', 'selecionado'], 0], layout: { 'line-join': 'round' }, paint: { 'line-color': cores.tracado, 'line-width': 3, 'line-opacity': 0.4, 'line-dasharray': [2, 2] } });
   map.addLayer({ id: 'trac-sel', type: 'line', source: 'trac', filter: ['==', ['get', 'selecionado'], 1], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['case', ['!=', ['get', 'cor'], ''], ['get', 'cor'], cores.tracado], 'line-width': 4.5 } });
   // Setas pequenas ao longo do traçado escolhido: mostram para que lado o ônibus anda naquela rua (a ordem do traçado é a do percurso).
   map.addLayer({ id: 'trac-setas', type: 'symbol', source: 'trac', minzoom: 11.5, filter: ['==', ['get', 'selecionado'], 1], layout: { 'symbol-placement': 'line', 'symbol-spacing': 70, 'icon-image': `tseta|${cores.tema}|`, 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'icon-size': ['interpolate', ['linear'], ['zoom'], 11.5, 0.7, 16, 1] } });
 
+  // Ônibus selecionado: o trecho à frente dele aceso na cor da linha e os próximos pontos com nome.
+  map.addLayer({ id: 'frente-contorno', type: 'line', source: 'frente', filter: ['==', ['geometry-type'], 'LineString'], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': cores.aro, 'line-width': 10, 'line-opacity': 0.9 } });
+  map.addLayer({ id: 'frente-linha', type: 'line', source: 'frente', filter: ['==', ['geometry-type'], 'LineString'], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['case', ['!=', ['get', 'cor'], ''], ['get', 'cor'], cores.tracado], 'line-width': 6 } });
+  map.addLayer({ id: 'frente-pontos', type: 'circle', source: 'frente', minzoom: 11, filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-radius': 6, 'circle-color': ['case', ['!=', ['get', 'cor'], ''], ['get', 'cor'], cores.tracado], 'circle-stroke-color': cores.aro, 'circle-stroke-width': 2.5 } });
+  map.addLayer({ id: 'frente-nomes', type: 'symbol', source: 'frente', minzoom: 12.5, filter: ['==', ['geometry-type'], 'Point'], layout: { 'text-field': ['get', 'nome'], 'text-font': FONTE_MAPA, 'text-size': 12.5, 'text-offset': [0, 1.1], 'text-anchor': 'top', 'text-max-width': 9, 'text-allow-overlap': true }, paint: { 'text-color': cores.neutro, 'text-halo-color': cores.aro, 'text-halo-width': 2 } });
+
   // Pontos de ônibus: azul ciano das placas oficiais, com fio branco (claro) ou marinho (escuro) (contorno fino); só ganham nome bem de perto.
-  map.addLayer({ id: 'pts', type: 'circle', source: 'pts', minzoom: 12.5, paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 12.5, 2, 16, 3.6, 18, 4.5], 'circle-color': cores.ponto, 'circle-stroke-color': cores.pontoContorno, 'circle-stroke-width': 1.2, 'circle-opacity': 1, 'circle-stroke-opacity': 1 } });
+  map.addLayer({ id: 'pts', type: 'circle', source: 'pts', minzoom: 12.5, paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 12.5, 2.4, 16, 4.4, 18, 5.4], 'circle-color': ['case', ['!=', ['get', 'cor'], ''], ['get', 'cor'], cores.ponto], 'circle-stroke-color': cores.pontoContorno, 'circle-stroke-width': 1.2, 'circle-opacity': 1, 'circle-stroke-opacity': 1 } });
   map.addLayer({ id: 'pts-nome', type: 'symbol', source: 'pts', minzoom: 16, layout: { 'text-field': ['get', 'nome'], 'text-font': FONTE_MAPA, 'text-size': 11, 'text-offset': [0, 1], 'text-anchor': 'top', 'text-max-width': 9 }, paint: { 'text-color': cores.neutro, 'text-halo-color': cores.aro, 'text-halo-width': 1.5 } });
 
   // Todos os pontos de ônibus da tela (zoom >= ZOOM_PONTOS, carregados por célula H3): selo pequeno e uniforme.

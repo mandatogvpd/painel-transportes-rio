@@ -111,7 +111,7 @@ export function tracadosGeoJson(dadosLinha, sentidoEscolhido = null, cor = null)
 }
 
 /** GeoJSON dos pontos da linha (só os dos sentidos escolhidos), na ordem do percurso. */
-export function pontosGeoJson(dadosLinha, sentidoEscolhido = null) {
+export function pontosGeoJson(dadosLinha, sentidoEscolhido = null, cor = "") {
   const porId = new Map((dadosLinha?.pontos ?? []).map((p) => [p.id, p]));
   const vistos = new Set();
   const features = [];
@@ -124,7 +124,7 @@ export function pontosGeoJson(dadosLinha, sentidoEscolhido = null) {
       features.push({
         type: "Feature",
         geometry: { type: "Point", coordinates: [p.lon, p.lat] },
-        properties: { id, nome: p.nome, sentido: s.id, ordem: ordem + 1 },
+        properties: { id, nome: p.nome, sentido: s.id, ordem: ordem + 1, cor: cor || "" },
       });
     });
   }

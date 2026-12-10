@@ -7,8 +7,8 @@ import { linhaDoTempo, recolherLinhaDoTempo, textoAoProximo } from '../../lib/ma
 import { textoIdade } from '../../lib/mapa-vivo.js';
 import { numero } from '../../lib/landing-comum.js';
 
-export default function LinhaDoTempo({ sentido, veiculos, selecionado, onPonto }) {
-  const [aberta, setAberta] = useState(false);
+export default function LinhaDoTempo({ sentido, veiculos, selecionado, onPonto, cor = null }) {
+  const [aberta, setAberta] = useState(true);
   const { paradas, antesDoPrimeiro } = useMemo(() => linhaDoTempo(sentido, veiculos), [sentido, veiculos]);
   const itens = useMemo(() => (aberta ? paradas.map((parada) => ({ parada })) : recolherLinhaDoTempo(paradas)), [aberta, paradas]);
   if (!sentido || !paradas.length) return null;
@@ -22,7 +22,7 @@ export default function LinhaDoTempo({ sentido, veiculos, selecionado, onPonto }
     </li>
   );
   return (
-    <section className="mvl-tempo" aria-label="Trajeto da linha">
+    <section className="mvl-tempo" aria-label="Trajeto da linha" style={cor ? { '--tempo-cor': cor } : undefined}>
       <div className="mvl-tempo__cab">
         <h3>{numero(paradas.length)} pontos</h3>
         <button type="button" onClick={() => setAberta((a) => !a)} aria-expanded={aberta}>{aberta ? 'Recolher trajeto' : 'Ver trajeto'}</button>

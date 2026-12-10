@@ -168,3 +168,15 @@ Radar só repete o texto oficial.
 - **Relatos**: avisos anônimos de quem espera a linha, válidos por 1 hora. Não são dados oficiais e aparecem sempre como "relatos". Limite por hash de IP diário; nada de identificação pessoal.
 - **Sino**: aviso quando o ônibus fica a menos de 500 m do ponto ou a 2 pontos; silêncio de 10 min por linha/ponto depois de avisar.
 - **Como chegar**: coordenadas dos destinos são de referência; a distância a pé usa o OSRM/OpenStreetMap com coordenadas arredondadas.
+
+## Rodada de 10/12/2026 (4): ônibus, gráfico e avisos da linha
+
+- **Pelo caminho**: a posição do ônibus é projetada no traçado oficial; a distância até cada ponto é medida ao longo do traçado. Sem minutos de espera.
+  Ônibus a mais de ~150 m do traçado: não se mostram próximos pontos.
+- **Situação do ônibus**: "Em movimento" se andou 25 m ou mais entre duas leituras com 20 s ou mais de intervalo; "Parado" se ficou em até 12 m;
+  nos demais casos, só "Sinal · há N s". O retrato do GPS não traz velocidade.
+- **Gráfico por hora**: saídas previstas na faixa do quadro oficial ÷ horas da faixa (média). Nada além dessa divisão.
+- **Avisos da linha**: (1) alertas operacionais já descritos acima; (2) boletins vigentes do COR cujo título cita um bairro por onde a linha passa ou
+  uma ponta do trajeto. É um cruzamento de nomes: o aviso mostra o título do COR sem resumir, o motivo ("a linha passa por X") e o link.
+- **Endereços**: a base oficial (IPP) é a primeira fonte; "só a rua" e "aproximado" são avisados na lista. O pino arrastável é a correção final.
+- **VLT**: nomes, cores e extremos informados pelo gabinete; sentido do trem inferido pela direção ao longo do trilho.

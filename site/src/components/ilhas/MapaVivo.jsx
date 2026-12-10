@@ -56,7 +56,7 @@ import { estabilizarRetrato } from '../../lib/mapa-movimento.js';
 import { tracadoPreparado } from '../../lib/mapa-tracados.js';
 import { FOLGA_TOQUE_PX, caixaEmVolta, chaveDeFeicao, destaqueGeoJson, escolherAlvo, folgaDoEvento } from '../../lib/mapa-toque.js';
 import { tingirEstilo } from '../../lib/mapa-tema-escuro.js';
-import { estiloDoDistintivo, corDaLinha, nomePadraoDoVlt, rotuloDoVeiculo } from '../../lib/mapa-pilula.js';
+import { estiloDoDistintivo, corDaLinha, numeroDaLinhaVlt, rotuloDoVeiculo } from '../../lib/mapa-pilula.js';
 import { ZOOM_PONTOS_MIN, pontosDaCaixa } from '../../lib/mapa-pontos-vista.js';
 import { CORES, aplicarEstiloOnibus, aplicarMapa3d, aplicarOnibusRealista, atualizarOnibus3d, instalarCamadas } from './mapa-estilo.js';
 import { marcarRadar } from '../../lib/mapa-radar.js';
@@ -74,6 +74,7 @@ import { criarImagem } from './mapa-imagens.js';
 import { alternarAlerta, chaveDoAlerta, conferirProximidade, guardarAlertas, guardarSom, lerAlertas, lerSom, liberarAudio, notificar, pedirNotificacao, textoDoAviso, tocarAviso } from '../../lib/mapa-sino.js';
 import AvisosSino from './AvisosSino.jsx';
 import { criarMarcadorLocalizacao } from './MarcadorLocalizacao.js';
+import { LINHAS_VLT, sentidoDoVlt, trajetoDoVlt } from '../../lib/mapa-vlt.js';
 import BarraLugares from './BarraLugares.jsx';
 import ControlesMapa from './ControlesMapa.jsx';
 
@@ -82,6 +83,7 @@ const PertoDeMim = lazy(() => import('./PertoDeMim.jsx'));
 const PreviaDados = lazy(() => import('./PreviaDados.jsx'));
 const MenuRapido = lazy(() => import('./MenuRapido.jsx'));
 const Movimento = lazy(() => import('./Movimento.jsx'));
+const CartaoOnibus = lazy(() => import('./CartaoOnibus.jsx'));
 const CartaoLinha = lazy(() => import('./CartaoLinha.jsx'));
 const BoasVindas = lazy(() => import('./BoasVindas.jsx'));
 const RadarMapa = lazy(() => import('./RadarMapa.jsx'));
@@ -138,7 +140,8 @@ function usarEstadoNoMapa(map, e) {
   fonte('v-linha')?.setData(e.linha ? veiculos : vazio);
   fonte('trac')?.setData(e.dadosLinha ? tracadosGeoJson(e.dadosLinha, e.sentido, e.corTracado) : { type: 'FeatureCollection', features: [] });
   fonte('trac-fav')?.setData(e.opcoes.tracadoMinhas ? e.favTracados : vazio);
-  fonte('pts')?.setData(e.dadosLinha && e.camadas.pontos ? pontosGeoJson(e.dadosLinha, e.sentido) : { type: 'FeatureCollection', features: [] });
+  fonte('pts')?.setData(e.dadosLinha && e.camadas.pontos ? pontosGeoJson(e.dadosLinha, e.sentido, e.corTracado ?? (e.cores?.[e.linha] ? `#${e.cores[e.linha]}` : '')) : { type: 'FeatureCollection', features: [] });
+  fonte('frente')?.setData(e.frente ?? vazio);
   fonte('pts-todos')?.setData(!e.linha && e.camadas.pontos && e.pontosVista ? e.pontosVista : vazio);
   fonte('perto')?.setData(e.perto ?? { type: 'FeatureCollection', features: [] });
   fonte('bairro')?.setData(e.bairro ? { type: 'Feature', properties: {}, geometry: { type: 'MultiPolygon', coordinates: e.bairro.poligonos.map((anel) => [anel]) } } : vazio);
@@ -361,6 +364,7 @@ export default function MapaVivo() {
   const [opcoes, setOpcoes] = useState(() => lerOpcoes());
   const [temaEscolha, setTemaEscolha] = useState(() => temaDaBarra());
   const [seguindo, setSeguindo] = useState(false);
+  const [frente, setFrente] = useState(null); // trecho à frente do ônibus selecionado + próximos pontos (GeoJSON)
   const [isolar, setIsolar] = useState(true);
   const [tracosFav, setTracosFav] = useState({});
   const tracosPedidos = useRef(new Set());
@@ -413,7 +417,7 @@ export default function MapaVivo() {
   const radarEstado = useMemo(() => ({ ligado: radarLigado, modo: radarModo, codigos: radar.codigosCriticos, retencoes: radar.retencoes, trajetosGeo }), [radarLigado, radarModo, radar.codigosCriticos, radar.retencoes, trajetosGeo]);
   const realistaEfetivo = opcoes.realista && !aparelhoFraco() && !semMovimento();
   realistaRef.current = realistaEfetivo;
-  estado.current = { vivo, linha, sentido, dadosLinha, deslocamentoS, perto: pertoGeo, camadas, trilhos, bairro: bairroSel, cores: coresLinhas, pontosVista: pontosVistaRef.current, opcoes, favoritas, isolar, favTracados, radar: radarEstado, corTracado: linha ? coresPessoais[linha] ?? null : null };
+  estado.current = { vivo, linha, sentido, dadosLinha, deslocamentoS, perto: pertoGeo, camadas, trilhos, bairro: bairroSel, cores: coresLinhas, pontosVista: pontosVistaRef.current, opcoes, favoritas, isolar, favTracados, radar: radarEstado, corTracado: linha ? coresPessoais[linha] ?? null : null, frente };
 
   // --- anéis de destaque (veículo selecionado e veículo sob o mouse) -------------------------------
   // `animado` = quadro do movimento suave (posições intermediárias): é nele que a câmera acompanha o ônibus seguido.
@@ -524,6 +528,21 @@ export default function MapaVivo() {
     const c = corpoRef.current;
     if (c && rolagem.current > 0 && c.scrollTop === 0) c.scrollTop = rolagem.current;
   }, [vivo, agora]);
+
+  // Trocou de tela dentro do painel (Menu, linha, ônibus, ponto, trilho): a rolagem volta ao topo, para o título
+  // e o começo da tela nova aparecerem sempre. Atualização em segundo plano não passa por aqui (chaves estáveis).
+  const irAoTopo = useCallback(() => {
+    rolagem.current = 0;
+    const c = corpoRef.current;
+    if (c) c.scrollTop = 0;
+    window.requestAnimationFrame(() => {
+      if (corpoRef.current) corpoRef.current.scrollTop = 0;
+    });
+  }, []);
+  const chaveDaTela = `${menuAberto ? 'menu' : ''}|${linha ?? ''}|${veiculo ? `${veiculo.linha}:${veiculo.ordem}` : ''}|${ponto?.id ?? ''}|${pertoAberto ? 'perto' : ''}|${trilhoSel?.id ?? trilhoSel ?? ''}|${bairroSel?.nome ?? ''}`;
+  useLayoutEffect(() => {
+    irAoTopo();
+  }, [chaveDaTela, irAoTopo]);
 
   // Cores oficiais das linhas (route_color do GTFS da SMTR, ~10 KB): sem elas, a cor padrão do modal.
   useEffect(() => {
@@ -765,9 +784,12 @@ export default function MapaVivo() {
     [limparLocalizacao],
   );
   // Menu do marcador de Casa/Trabalho no mapa: esquecer ou trocar o endereço.
-  aoLugarRef.current = (nome, acao) => {
+  aoLugarRef.current = (nome, acao, novo) => {
     if (acao === 'esquecer') esquecerLugar(nome);
-    else {
+    else if (acao === 'mover' && novo) {
+      setLugares(salvarLugar(nome, { lat: novo.lat, lon: novo.lon }));
+      usarOrigem({ lat: novo.lat, lon: novo.lon, fonte: nome });
+    } else {
       limparLocalizacao();
       setEscolhendoLugar(nome);
       escolhaRef.current = (lat, lon) => {
@@ -1078,7 +1100,7 @@ export default function MapaVivo() {
     // Sem `isStyleLoaded()`: ele fica falso enquanto os tiles carregam e os dados se perderiam.
     // usarEstadoNoMapa ignora fontes que ainda não existem (troca de tema em andamento).
     if (mapaRef.current && mapaPronto) aplicarNoMapa();
-  }, [vivo, linha, sentido, dadosLinha, pertoGeo, mapaPronto, camadas, trilhos, bairroSel, coresLinhas, opcoes, favoritas, isolar, favTracados, radarEstado, coresPessoais, aplicarNoMapa]);
+  }, [vivo, linha, sentido, dadosLinha, pertoGeo, mapaPronto, camadas, trilhos, bairroSel, coresLinhas, opcoes, favoritas, isolar, favTracados, radarEstado, coresPessoais, frente, aplicarNoMapa]);
 
   // Todos os pontos de ônibus da tela, em zoom próximo (>= 15): baixa só as células H3 que cobrem a tela, depois de
   // o mapa parar de mexer. A camada "Pontos de ônibus" liga e desliga. Com uma linha escolhida valem só os pontos dela.
@@ -1128,7 +1150,7 @@ export default function MapaVivo() {
     const [lon, lat] = eu.geometry.coordinates;
     const dados = { lat, lon, precisao: eu.properties.precisao, fonte: eu.properties.fonte };
     if (marcadorRef.current) marcadorRef.current.atualizar(dados);
-    else marcadorRef.current = criarMarcadorLocalizacao(ml, map, dados, (nome, acao) => aoLugarRef.current?.(nome, acao));
+    else marcadorRef.current = criarMarcadorLocalizacao(ml, map, dados, (nome, acao, novo) => aoLugarRef.current?.(nome, acao, novo));
   }, [eu, mapaPronto]);
   useEffect(() => () => marcadorRef.current?.remover(), []);
 
@@ -1346,12 +1368,14 @@ export default function MapaVivo() {
 
   const voltarDoVeiculo = () => setVeiculo(null);
   const ehVlt = veiculo?.modo === 'vlt';
+  const numeroVlt = ehVlt ? numeroDaLinhaVlt(veiculo.linha) : null;
+  const destinoVlt = ehVlt && trilhos ? sentidoDoVlt(numeroVlt, { lat: veiculo.coordenadas[1], lon: veiculo.coordenadas[0], rumo: Number(veiculo.props?.rumo) }, trilhos) : null;
   const abrirVlt = () => {
     setVeiculo(null);
     setTrilhoSel({ modo: 'vlt', nome: 'VLT Carioca', estacao: false, geral: true });
   };
 
-  const cartaoVeiculo = veiculo && (
+  const cartaoVlt = veiculo && (
     <section className="mv-veiculo" aria-label={`${NOMES_DO_VEICULO[veiculo.modo] ?? 'Ônibus'} selecionado`}>
       <div className="mv-veiculo__topo">
         <Voltar onClick={voltarDoVeiculo} rotulo={veiculo.linha === linha ? `Voltar para a linha ${linha}` : 'Fechar o cartão do veículo'} />
@@ -1373,6 +1397,9 @@ export default function MapaVivo() {
           <Icone icone={StarIcon} />
         </button>
       </div>
+      {ehVlt && destinoVlt && (
+        <p className="mv-veiculo__linha"><strong>→ {destinoVlt}</strong> · {trajetoDoVlt(numeroVlt)}</p>
+      )}
       <p className="mv-veiculo__linha">
         {veiculo.linha === linha && destinoDe(veiculo.sentido) ? `Rumo a ${destinoDe(veiculo.sentido)} · ` : ''}
         sinal de há {textoIdade(idadeVeiculo)}
@@ -1400,8 +1427,40 @@ export default function MapaVivo() {
     </section>
   );
 
-  const nomesVlt = [...new Set(trilhos?.linhas.features.filter((f) => f.properties.modo === 'vlt').map((f) => nomePadraoDoVlt(f.properties.nome)) ?? [])];
   const estacoesVlt = trilhos?.estacoes.features.filter((f) => f.properties.modo === 'vlt').length ?? 0;
+
+  const irAoPontoDoOnibus = (p) => {
+    const l = veiculo.linha;
+    const ficha = { nome: p.nome, ordem: p.ordem, sentido: p.sentido, id: p.id, lat: p.lat, lon: p.lon };
+    if (l === linha) {
+      setVeiculo(null);
+      setPontoLinha(ficha);
+    } else abrirLinha(l, Number.isInteger(p.sentido) ? p.sentido : null).then(() => setPontoLinha(ficha));
+  };
+  const cartaoVeiculo =
+    veiculo && !ehVlt ? (
+      <Suspense fallback={<p className="mv-nota">Carregando o ônibus…</p>}>
+        <CartaoOnibus
+          veiculo={veiculo}
+          linhaAberta={linha}
+          dadosLinhaAberta={dadosLinha}
+          cores={coresLinhas}
+          vivo={vivo}
+          seguindo={seguindo}
+          onSeguir={() => setSeguindo((s) => !s)}
+          favorita={favoritas.includes(veiculo.linha)}
+          onFavorita={() => setFavoritas(alternarFavorita(veiculo.linha))}
+          onVoltar={voltarDoVeiculo}
+          rotuloVoltar={veiculo.linha === linha ? `Voltar para a linha ${linha}` : 'Fechar o cartão do veículo'}
+          onVerLinha={() => (veiculo.linha === linha ? voltarDoVeiculo() : abrirLinha(veiculo.linha, Number.isInteger(veiculo.sentido) && veiculo.sentido >= 0 ? veiculo.sentido : null))}
+          onPonto={irAoPontoDoOnibus}
+          onFrente={setFrente}
+          corPessoal={coresPessoais[veiculo.linha] ?? null}
+        />
+      </Suspense>
+    ) : (
+      cartaoVlt
+    );
 
   // Radar de atrasos e lentidão: liga/desliga (ao ligar, fecha a linha aberta e mostra o resumo no painel).
   const alternarRadar = () => {
@@ -1419,7 +1478,7 @@ export default function MapaVivo() {
     marcarBoasVindasVistas();
     setBoasVindas(false);
   }, []);
-  const painelOculto = pequena && Boolean(veiculo);
+  const painelOculto = pequena && Boolean(veiculo) && ehVlt; // celular: o VLT usa a faixa; ônibus e BRT usam o cartão na gaveta
   const classePainel = `mv-painel${nivel === 'baixa' ? ' mv-painel--recolhido' : ''}${nivel === 'alta' ? ' mv-painel--alta' : ''}${painelOculto ? ' mv-painel--oculto' : ''}${painelFechado && !pequena ? ' mv-painel--fechado' : ''}`;
   const gpsAtivo = pertoAberto && origemInicial?.fonte === 'gps';
   return (
@@ -1491,7 +1550,7 @@ export default function MapaVivo() {
         </Suspense>
       )}
 
-      {pequena && veiculo && <div className="mv-veiculo-faixa">{cartaoVeiculo}</div>}
+      {pequena && veiculo && ehVlt && <div className="mv-veiculo-faixa">{cartaoVeiculo}</div>}
 
       {!pequena && (
         <button
@@ -1549,6 +1608,7 @@ export default function MapaVivo() {
             <div id="mv-menu-rapido">
               <Suspense fallback={<p className="mv-nota">Carregando…</p>}>
                 <MenuRapido
+                  onTela={irAoTopo}
                   onFechar={() => setMenuAberto(false)}
                   onBuscarLinha={() => {
                     setMenuAberto(false);
@@ -1588,7 +1648,7 @@ export default function MapaVivo() {
 
           {!menuAberto && !rankingsAberto && (
             <>
-          {!pequena && cartaoVeiculo}
+          {(!pequena || !ehVlt) && cartaoVeiculo}
 
           {trilhoSel && (
             <div className="mv-trilho" role="status">
@@ -1608,13 +1668,17 @@ export default function MapaVivo() {
                       <span>trens com sinal agora</span>
                     </p>
                   </div>
-                  {nomesVlt.length > 0 && (
-                    <ul className="mv-lista-curta" aria-label="Linhas do VLT">
-                      {nomesVlt.map((n) => (
-                        <li key={n}>{n}</li>
-                      ))}
-                    </ul>
-                  )}
+                  <ul className="mvl-vlt-lista" aria-label="Linhas do VLT">
+                    {Object.values(LINHAS_VLT).map((l) => (
+                      <li key={l.numero}>
+                        <span className="mvl-vlt-cor" style={{ background: l.cor }} aria-hidden="true" />
+                        <span>
+                          <strong>VLT {l.nome} · {l.corNome}</strong>
+                          <small>{trajetoDoVlt(l.numero)}{l.semTracado ? ' · sem traçado próprio na base oficial' : ''}</small>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
                   <p className="mv-nota">
                     {estacoesVlt > 0 ? `${numero(estacoesVlt)} estações no traçado oficial. ` : ''}O VLT aparece ao vivo no mapa e não entra na nota (IQT) dos ônibus.
                   </p>

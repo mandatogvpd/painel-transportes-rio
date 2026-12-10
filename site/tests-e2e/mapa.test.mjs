@@ -35,7 +35,7 @@ for (const modo of ['onibus', 'vlt']) {
       await cartao.waitFor({ state: 'visible', timeout: 3000 });
       const caixa = await cartao.boundingBox();
       const painel = await pagina.locator('.mv-painel').boundingBox();
-      assert.ok(caixa.y + caixa.height <= painel.y + painel.height, 'o cartão aparece sem precisar rolar o painel');
+      assert.ok(caixa.y >= painel.y - 1 && caixa.y + Math.min(caixa.height, 220) <= painel.y + painel.height, 'o topo do cartão (letreiro e status) aparece sem precisar rolar o painel');
       assert.match(await cartao.textContent(), /linha/i);
       assert.ok((await anel(pagina, 'sel')) >= 1, 'o veículo selecionado fica marcado no mapa');
       await pagina.mouse.move(640, 20); // sai do mapa (barra do topo): o cursor volta ao normal
@@ -615,7 +615,7 @@ test('cores vivas dos trilhos, barcas tracejadas e pontos em azul ciano', async 
     for (const c of ['#ef4444', '#22c55e', '#2563eb', '#38bdf8', '#a855f7', '#f97316', '#84cc16', '#eab308']) assert.ok(r.trem.includes(c), `trem ${c}`);
     assert.ok(Array.isArray(r.tracejado) && r.tracejado.length >= 2, 'barcas sempre tracejadas');
     assert.match(r.barcas, /^#/);
-    assert.equal(r.pontos.toLowerCase(), '#00bce8');
+    assert.match(JSON.stringify(r.pontos).toLowerCase(), /#00bce8/);
     // o arquivo dos trilhos chega depois do mapa: espera haver traçados na fonte antes de conferir os ids
     await pagina.waitForFunction(() => document.querySelector('.mv__mapa').__mapa.querySourceFeatures('tril').some((f) => f.geometry.type !== 'Point'), null, { timeout: 30_000 });
     const ids = await pagina.evaluate(() => [...new Set(document.querySelector('.mv__mapa').__mapa.querySourceFeatures('tril').filter((f) => f.geometry.type !== 'Point').map((f) => f.properties.linha))]);
@@ -740,7 +740,7 @@ test('seguir este ônibus (solta ao arrastar) e isolar a linha; WhatsApp tem tex
     await pagina.mouse.up();
     await pagina.getByRole('button', { name: /Seguir este ônibus/ }).waitFor({ timeout: 3000 });
     // Isolar: abre a linha; as setas de sentido ficam no traçado e o WhatsApp leva o link da linha
-    await pagina.getByRole('button', { name: 'Isolar esta linha' }).click();
+    await pagina.getByRole('button', { name: /Ver a linha/ }).click(); // abre a linha já isolada
     await pagina.locator('.mv-linha').waitFor();
     const zap = pagina.getByRole('link', { name: /WhatsApp/ });
     await zap.waitFor();

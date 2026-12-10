@@ -278,3 +278,25 @@ antes do build, então `painel preparar-mapa` roda com o BigQuery e os arquivos 
 | Carga inicial | 13/10 a 08/12/2026 = 19,82 GB lidos, 56 dias gravados (26/10 retido: a SMTR classificou o dia quase todo como "Operando fora trajeto") |
 | Tamanho no Git | ~1,3 MB para as 8 semanas (só contagens, sem veículo nem posição) |
 | Uso | `painel.frota.habitual` -> `habitual` no arquivo de cada linha do mapa; regra do alerta em `docs/METODOLOGIA-MAPA.md` |
+
+### Fonte `endereços` do mapa (Casa e Trabalho; rodada de 10/12/2026)
+
+| Item | Detalhe |
+|---|---|
+| Rota | `/api/enderecos?q=...` (`functions/_lib/enderecos.js`) |
+| 1ª fonte | Prefeitura do Rio / IPP: `pgeo3.rio.rj.gov.br/arcgis/rest/services/Geocode/Geocode_composto_SIURB` e `Geocode_Logradouros_WGS84` (`findAddressCandidates`, `outSR=4326`) |
+| CEP | `Geocode_CEP` (mesmo servidor) e ViaCEP (`viacep.com.br/ws/<cep>/json`, só o logradouro) |
+| Reserva | Photon (`photon.komoot.io`) e Nominatim, dentro da caixa do Rio |
+| Privacidade | só o texto digitado sai; resposta guardada 1 dia por texto normalizado; nada por pessoa |
+| Precisão | `numero` (número da porta), `rua` (só o logradouro) ou `aproximado` (OSM); aparece escrito na lista |
+
+### Ficha do carro (cartão "O carro" do ônibus; rodada de 10/12/2026)
+
+| Item | Detalhe |
+|---|---|
+| Arquivo | `site/public/dados/vivo/veiculos.json`, gerado no build por `site/scripts/gerar-fichas-veiculos.mjs` |
+| Origem | `rj-smtr.cadastro.veiculo_licenciamento_dia` (SMTR), via `dados-sensiveis/frota/frota.json` do robô "Dados internos" |
+| Campos usados | id do carro, ano, carroceria, chassi, tecnologia, combustível, ar-condicionado, elevador, data da última vistoria |
+| Descartado | placa, permissão e qualquer outro campo; o arquivo público não tem dado de pessoa nem de empresa |
+| Não existe no cadastro | lugares (sentados/em pé), USB, Wi-Fi: não aparecem |
+| Limite | o cadastro tem a data do robô (aparece no cartão); sem o arquivo de origem, o cartão diz "sem ficha" |

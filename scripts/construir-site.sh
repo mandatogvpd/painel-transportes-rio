@@ -28,4 +28,5 @@ node scripts/gerar-trilhos.mjs
 node scripts/gerar-indice-bairros.mjs
 # Lista leve de todas as linhas (tela "Todas as linhas", selos de ar-condicionado e "melhor opção agora").
 node scripts/gerar-lista-linhas.mjs
+node scripts/gerar-fichas-veiculos.mjs
 npm run build
