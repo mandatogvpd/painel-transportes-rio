@@ -14,7 +14,7 @@ export function diametroDoHalo(precisao, zoom, lat) {
 }
 
 /** Cria o marcador; devolve { remover, atualizar({ lat, lon, precisao, fonte }) }. */
-export function criarMarcadorLocalizacao(maplibregl, map, { lat, lon, precisao, fonte }) {
+export function criarMarcadorLocalizacao(maplibregl, map, { lat, lon, precisao, fonte }, aoLugar) {
   const el = document.createElement('div');
   el.className = 'mv-eu';
   el.setAttribute('role', 'img');
@@ -24,11 +24,36 @@ export function criarMarcadorLocalizacao(maplibregl, map, { lat, lon, precisao, 
   const pintar = () => {
     const gps = atual.fonte === 'gps';
     el.classList.toggle('mv-eu--gps', gps);
-    el.setAttribute('aria-label', gps ? 'Minha localização' : 'Lugar escolhido');
+    const lugar = atual.fonte === 'casa' || atual.fonte === 'trabalho';
+    el.classList.toggle('mv-eu--lugar', lugar && Boolean(aoLugar));
+    el.setAttribute('aria-label', gps ? 'Minha localização' : lugar ? (atual.fonte === 'casa' ? 'Casa' : 'Trabalho') : 'Lugar escolhido');
     el.style.setProperty('--halo', `${diametroDoHalo(atual.precisao, map.getZoom(), atual.lat)}px`);
   };
   pintar();
   map.on('zoom', pintar);
+  // Casa e Trabalho: tocar no marcador abre um menu pequeno para trocar o endereço ou esquecer o lugar.
+  let menu = null;
+  const fecharMenu = () => { menu?.remove(); menu = null; };
+  const abrirMenu = (e) => {
+    e.stopPropagation();
+    if (!aoLugar || (atual.fonte !== 'casa' && atual.fonte !== 'trabalho')) return;
+    if (menu) return fecharMenu();
+    const nome = atual.fonte === 'casa' ? 'Casa' : 'Trabalho';
+    const caixa = document.createElement('div');
+    caixa.className = 'mv-eu-menu';
+    const botao = (texto, acao) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = texto;
+      b.addEventListener('click', () => { fecharMenu(); aoLugar(atual.fonte, acao); });
+      caixa.appendChild(b);
+    };
+    botao(`Trocar endereço de ${nome}`, 'trocar');
+    botao(`Esquecer ${nome}`, 'esquecer');
+    menu = new maplibregl.Popup({ closeButton: false, offset: 14, className: 'mv-eu-popup' }).setLngLat([atual.lon, atual.lat]).setDOMContent(caixa).addTo(map);
+    menu.on('close', () => { menu = null; });
+  };
+  el.addEventListener('click', abrirMenu);
   return {
     atualizar(novo) {
       atual = { ...atual, ...novo };
@@ -36,6 +61,7 @@ export function criarMarcadorLocalizacao(maplibregl, map, { lat, lon, precisao, 
       pintar();
     },
     remover() {
+      fecharMenu();
       map.off('zoom', pintar);
       marcador.remove();
     },

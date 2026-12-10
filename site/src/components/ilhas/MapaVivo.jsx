@@ -126,9 +126,6 @@ function usarEstadoNoMapa(map, e) {
     map.setPaintProperty('v-cluster', 'circle-opacity', f);
     map.setPaintProperty('v-cluster', 'circle-stroke-opacity', f);
     map.setPaintProperty('v-cluster-n', 'text-opacity', f);
-    map.setPaintProperty('v-cluster-anel', 'circle-opacity', 0.16 * f);
-    map.setPaintProperty('v-cluster-anel', 'circle-stroke-opacity', 0.4 * f);
-    map.setPaintProperty('v-cluster-sombra', 'circle-opacity', 0.55 * f);
   }
   // Radar ligado (sem linha escolhida): as demais linhas esmaecem e as críticas ganham marcador pulsante (MarcadoresRadar).
   // No modo "Trajetos congestionados" nenhum ônibus é desenhado: só os trechos com retenção ou atraso medido.
@@ -235,7 +232,7 @@ function EstadoDoSinal({ vivo, aviso, erro, aoTentar, soAviso, contagem, retorno
     return (
       <p className="mv-status mv-status--atualizando" role="status">
         <span className="mv-status__ponto" aria-hidden="true" />
-        <span>Atualizando sinal ao vivo...</span>
+        <span>Atualizando...</span>
       </p>
     );
   }
@@ -245,7 +242,7 @@ function EstadoDoSinal({ vivo, aviso, erro, aoTentar, soAviso, contagem, retorno
         <Icone icone={Alert02Icon} tamanho={16} />
         <span>O sinal ao vivo está demorando. Os ônibus podem estar desatualizados.</span>
         <button type="button" onClick={aoTentar}>
-          <Icone icone={RefreshIcon} tamanho={14} /> Tentar agora
+          <Icone icone={RefreshIcon} tamanho={14} /> Atualizar agora
         </button>
       </p>
     );
@@ -257,7 +254,7 @@ function EstadoDoSinal({ vivo, aviso, erro, aoTentar, soAviso, contagem, retorno
         <Icone icone={Alert02Icon} tamanho={16} />
         <span>Sem dado ao vivo agora. Tentando de novo.</span>
         <button type="button" onClick={aoTentar}>
-          <Icone icone={RefreshIcon} tamanho={14} /> Tentar agora
+          <Icone icone={RefreshIcon} tamanho={14} /> Atualizar agora
         </button>
       </p>
     );
@@ -354,6 +351,7 @@ export default function MapaVivo() {
   const [bairros, setBairros] = useState(null); // índice local dos bairros, baixado quando a pessoa digita
   const [bairroSel, setBairroSel] = useState(null);
   const [origemInicial, setOrigemInicial] = useState(null);
+  const aoLugarRef = useRef(null);
   const [lugares, setLugares] = useState({ casa: null, trabalho: null });
   const [escolhendoLugar, setEscolhendoLugar] = useState(null); // 'casa' | 'trabalho' | null
   const [geo, setGeo] = useState({ estado: 'ocioso', texto: '' });
@@ -432,7 +430,7 @@ export default function MapaVivo() {
   // --- posições ao vivo -------------------------------------------------------------------------
   const buscarVivo = useCallback(async () => {
     try {
-      const r = await fetch('/api/vivo', { headers: { Accept: 'application/json' } });
+      const r = await fetch('/api/vivo', { cache: 'no-store', headers: { Accept: 'application/json' } });
       const tipo = r.headers.get('Content-Type') ?? '';
       if (!tipo.includes('json')) throw new Error(`HTTP ${r.status}`);
       const corpo = await r.json();
@@ -460,8 +458,9 @@ export default function MapaVivo() {
       relogio = window.setTimeout(ciclo, INTERVALO_MS * 2 ** falhas / (falhas ? 2 : 1));
     };
     ciclo();
-    // Ao voltar para a aba, atualiza na hora (a aba escondida não consulta). Depois de mais de 30 s fora, o retrato
-    // antigo sai da tela: mostra "Atualizando..." e, se passar de 6 s ou falhar, avisa com "Tentar agora".
+    // Ao voltar para a aba (visibilitychange, pageshow, online), atualiza na hora (a aba escondida não consulta). Depois
+    // de mais de 15 s fora, joga fora o histórico de posições (nada de "correr atrás" de posições velhas): busca com
+    // cache: 'no-store', mostra "Atualizando..." e, se passar de 5 s ou falhar, avisa com "Atualizar agora".
     let saiuEm = document.hidden ? Date.now() : null;
     let limite;
     const voltou = async () => {
@@ -469,26 +468,31 @@ export default function MapaVivo() {
         saiuEm = Date.now();
         return;
       }
-      const longe = saiuEm != null && Date.now() - saiuEm > 30000;
+      const longe = saiuEm != null && Date.now() - saiuEm > 15000;
       saiuEm = null;
       if (!longe) {
         buscarVivo();
         return;
       }
+      memoriaVeiculos.current.clear();
       setRetornoAba('atualizando');
       window.clearTimeout(limite);
-      limite = window.setTimeout(() => setRetornoAba((r) => (r === 'atualizando' ? 'lento' : r)), 6000);
+      limite = window.setTimeout(() => setRetornoAba((r) => (r === 'atualizando' ? 'lento' : r)), 5000);
       const ok = await buscarVivo();
       window.clearTimeout(limite);
       setRetornoAba(ok ? null : 'lento');
     };
     document.addEventListener('visibilitychange', voltou);
     window.addEventListener('focus', voltou);
+    window.addEventListener('pageshow', voltou);
+    window.addEventListener('online', voltou);
     return () => {
       parar = true;
       window.clearTimeout(relogio);
       window.clearTimeout(limite);
       window.removeEventListener('focus', voltou);
+      window.removeEventListener('pageshow', voltou);
+      window.removeEventListener('online', voltou);
       document.removeEventListener('visibilitychange', voltou);
     };
   }, [buscarVivo]);
@@ -644,6 +648,11 @@ export default function MapaVivo() {
   abrirPontoRef.current = abrirPonto;
   const usarLugar = useCallback(
     (nome) => {
+      // Segundo toque no mesmo botão: desseleciona e fecha o campo de busca.
+      if (origemInicial?.fonte === nome || escolhendoLugar === nome) {
+        limparLocalizacao();
+        return;
+      }
       if (lugares[nome]) {
         usarOrigem({ ...lugares[nome], fonte: nome });
         return;
@@ -656,8 +665,29 @@ export default function MapaVivo() {
         usarOrigem({ lat, lon, fonte: nome });
       };
     },
-    [lugares, usarOrigem],
+    [lugares, usarOrigem, origemInicial, escolhendoLugar, limparLocalizacao],
   );
+  // Esquecer Casa/Trabalho: apaga do estado, do aparelho (localStorage) e do mapa.
+  const esquecerLugar = useCallback(
+    (nome) => {
+      setLugares(salvarLugar(nome, null));
+      limparLocalizacao();
+    },
+    [limparLocalizacao],
+  );
+  // Menu do marcador de Casa/Trabalho no mapa: esquecer ou trocar o endereço.
+  aoLugarRef.current = (nome, acao) => {
+    if (acao === 'esquecer') esquecerLugar(nome);
+    else {
+      limparLocalizacao();
+      setEscolhendoLugar(nome);
+      escolhaRef.current = (lat, lon) => {
+        setLugares(salvarLugar(nome, { lat, lon }));
+        setEscolhendoLugar(null);
+        usarOrigem({ lat, lon, fonte: nome });
+      };
+    }
+  };
   const cancelarEscolhaLugar = useCallback(() => {
     escolhaRef.current = null;
     setEscolhendoLugar(null);
@@ -1009,7 +1039,7 @@ export default function MapaVivo() {
     const [lon, lat] = eu.geometry.coordinates;
     const dados = { lat, lon, precisao: eu.properties.precisao, fonte: eu.properties.fonte };
     if (marcadorRef.current) marcadorRef.current.atualizar(dados);
-    else marcadorRef.current = criarMarcadorLocalizacao(ml, map, dados);
+    else marcadorRef.current = criarMarcadorLocalizacao(ml, map, dados, (nome, acao) => aoLugarRef.current?.(nome, acao));
   }, [eu, mapaPronto]);
   useEffect(() => () => marcadorRef.current?.remover(), []);
 
@@ -1428,7 +1458,7 @@ export default function MapaVivo() {
 
           {rankingsAberto && !menuAberto && (
             <Suspense fallback={<p className="mv-nota">Carregando os rankings…</p>}>
-              <RankingsMapa onVoltar={() => setRankingsAberto(false)} onAbrirLinha={abrirLinha} coresLinhas={coresLinhas} vivo={vivo} />
+              <RankingsMapa onVoltar={() => { setRankingsAberto(false); setMenuAberto(true); }} onAbrirLinha={abrirLinha} coresLinhas={coresLinhas} vivo={vivo} />
             </Suspense>
           )}
 
@@ -1530,6 +1560,7 @@ export default function MapaVivo() {
                     lugares={lugares}
                     setLugares={setLugares}
                     onLimpar={limparLocalizacao}
+                    onEsquecer={esquecerLugar}
                     coresLinhas={coresLinhas}
                   />
                 </Suspense>

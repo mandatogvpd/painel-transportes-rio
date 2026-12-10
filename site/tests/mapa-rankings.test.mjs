@@ -190,8 +190,26 @@ test("mais espera: da maior razão para a menor, com os dois números por sentid
 test("mais regulares: da mais perto do programado (razão 1) para a mais longe, para cima ou para baixo", () => {
   const r = montarRankingEspera(dadosDe(comEspera), { ordem: "mais-regulares" });
   assert.deepEqual(r.itens.map((i) => i.codigo), ["PERTO", "LEVE_MENOS", "MEIO", "MUITO_MENOS", "MAIOR"]);
-  assert.equal(r.itens[0].diferenca.tipo, "igual");
+  assert.equal(r.itens[0].diferenca.tipo, "desvio");
+  assert.equal(r.itens[0].diferenca.texto, "1%");
   assert.equal(r.ordem, "mais-regulares");
+  assert.ok(r.itens[0].gradiente < r.itens[4].gradiente); // verde → vermelho
+  assert.equal(r.itens[4].gradiente, 1);
+});
+
+test("mais regulares: ida abaixo e volta acima do previsto não se anulam (a média das razões enganava)", () => {
+  const dados = dadosDe([
+    linha("CANCELA", { intervalo: { ida: sentido(6, 12), volta: sentido(18, 12), razao: 1.0 } }),
+    linha("REGULAR", { intervalo: { ida: sentido(13, 12), volta: sentido(12.5, 12), razao: 1.07 } }),
+  ]);
+  const r = montarRankingEspera(dados, { ordem: "mais-regulares" });
+  assert.deepEqual(r.itens.map((i) => i.codigo), ["REGULAR", "CANCELA"]);
+  assert.equal(r.itens[1].diferenca.texto, "50%");
+});
+
+test("razão zero ou negativa não entra no ranking de espera", () => {
+  const dados = dadosDe([linha("ZERO", { intervalo: { ida: sentido(6, 12), razao: 0 } }), linha("NEG", { intervalo: { ida: sentido(6, 12), razao: -0.4 } })]);
+  assert.equal(montarRankingEspera(dados).itens.length, 0);
 });
 
 test("ordem desconhecida cai em mais espera", () => {
@@ -302,7 +320,8 @@ test("dados reais: toda linha do ranking de espera mostra minutos válidos e a n
     for (const i of r.itens) {
       assert.ok(i.sentidos.length > 0);
       for (const s of i.sentidos) assert.ok(s.registradoMin > 0 && s.planejadoMin > 0);
-      assert.equal(i.diferenca.texto, esperaComparada(i.razao));
+      if (ordem === "mais-espera") assert.equal(i.diferenca.texto, esperaComparada(i.razao));
+      assert.ok(i.gradiente >= 0 && i.gradiente <= 1);
     }
   }
 });

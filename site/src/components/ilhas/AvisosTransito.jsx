@@ -9,15 +9,19 @@ import { Alert02Icon, ArrowDown01Icon } from '@hugeicons/core-free-icons';
 const hora = (iso) => new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' });
 const dia = (iso) => new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', timeZone: 'America/Sao_Paulo' });
 const ehHoje = (iso) => dia(iso) === dia(new Date().toISOString());
+const diaIso = (iso) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+// Só vale o publicado hoje ou o que traz `valido_ate` (data comprovada no texto) de hoje em diante: reconfere no navegador
+// (a resposta pode ter ficado guardada até a virada do dia).
+const vigente = (a) => ehHoje(a.em) || (a.valido_ate && a.valido_ate >= diaIso(new Date().toISOString()));
 
 export default function AvisosTransito() {
   const [avisos, setAvisos] = useState([]);
   useEffect(() => {
     let vivo = true;
     const ler = () =>
-      fetch('/api/avisos-transito', { headers: { Accept: 'application/json' } })
+      fetch('/api/avisos-transito', { cache: 'no-store', headers: { Accept: 'application/json' } })
         .then((r) => (r.ok ? r.json() : null))
-        .then((d) => vivo && setAvisos(d?.situacao === 'ok' ? d.avisos : []))
+        .then((d) => vivo && setAvisos(d?.situacao === 'ok' ? d.avisos.filter(vigente) : []))
         .catch(() => {});
     ler();
     const t = window.setInterval(ler, 10 * 60_000);

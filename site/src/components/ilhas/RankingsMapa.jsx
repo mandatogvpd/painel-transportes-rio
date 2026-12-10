@@ -10,7 +10,7 @@
 // (retrato ao vivo, opcional: só para mostrar "N ônibus agora" na linha).
 import { Fragment, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { Alert02Icon, ArrowDown01Icon, ArrowLeft01Icon, ArrowUp01Icon, ArrowUpRight01Icon, MinusSignIcon } from '@hugeicons/core-free-icons';
+import { Alert02Icon, ArrowDown01Icon, InformationCircleIcon, ArrowLeft01Icon, ArrowUp01Icon, ArrowUpRight01Icon, MinusSignIcon } from '@hugeicons/core-free-icons';
 import { corDaLinha, estiloDoDistintivo, rotuloDoVeiculo } from '../../lib/mapa-pilula.js';
 import { numero } from '../../lib/landing-comum.js';
 import { nivelDoIqt } from '../../lib/mapa-iqt.js';
@@ -114,12 +114,24 @@ function ValorNota({ item }) {
 
 const ICONE_DA_DIFERENCA = { mais: ArrowUp01Icon, menos: ArrowDown01Icon, igual: MinusSignIcon };
 
+/** Notas e critérios, recolhidos por padrão (a tela fica só com a lista). */
+function ComoFunciona({ children }) {
+  return (
+    <details className="mvr-info">
+      <summary>
+        <Icone icone={InformationCircleIcon} tamanho={15} /> Como funciona
+      </summary>
+      <div className="mvr-info__corpo">{children}</div>
+    </details>
+  );
+}
+
 /** Diferença da espera: "+156%" com seta e texto ("mais espera"). Vermelho só quando passa de 25%, e sempre com o ícone e o texto. */
 function ValorEspera({ item }) {
   const d = item.diferenca;
   return (
     <span className="mvr-valor" data-alerta={d.ruim ? 'sim' : undefined}>
-      <strong className="mvr-valor__numero">{d.texto}</strong>
+      <strong className="mvr-valor__numero" data-grad="" style={{ '--t': item.gradiente }}>{d.texto}</strong>
       <small>
         {ICONE_DA_DIFERENCA[d.tipo] && <Icone icone={ICONE_DA_DIFERENCA[d.tipo]} tamanho={13} forca={2} />} {d.rotuloCurto}
         <span className="mvr-oculto"> ({d.rotulo})</span>
@@ -165,11 +177,8 @@ function PainelQualidade({ dados, lado, aoMudarLado, incluirPoucos, aoMudarPouco
   return (
     <>
       <Alternancia rotulo="Quais notas mostrar" opcoes={LADOS} valor={lado} aoMudar={aoMudarLado} />
-      <p className="mvr-nota">{fonteDaQualidade(r.trimestre)}</p>
       <div className="mvr-bloco" key={`q-${lado}-${incluirPoucos}`}>
-        <p className="mvr-resumo">
-          {r.itens.length > 0 ? `As ${r.itens.length} ${lado === 'piores' ? 'piores' : 'melhores'} notas, entre ${numero(r.total)} linhas.` : ''}
-        </p>
+        <p className="mvr-resumo">{r.itens.length > 0 ? `As ${r.itens.length} ${lado === 'piores' ? 'piores' : 'melhores'} notas (IQT):` : ''}</p>
         <Lista
           itens={r.itens}
           vazio="Sem dado no período: nenhuma linha com nota oficial."
@@ -186,23 +195,27 @@ function PainelQualidade({ dados, lado, aoMudarLado, incluirPoucos, aoMudarPouco
             />
           )}
         />
-        {empate && (
-          <p className="mvr-nota">
-            {numero(empate.quantidade)} linhas têm a nota {empate.valorTexto}: aparecem as {numero(empate.mostradas)} de maior quilometragem planejada.
-          </p>
-        )}
       </div>
       <label className="mvr-filtro">
         <input type="checkbox" checked={incluirPoucos} onChange={e => aoMudarPoucos(e.target.checked)} />
         <span>Incluir linhas com poucos dados</span>
       </label>
-      <p className="mvr-nota">
-        {incluirPoucos
-          ? `Mostrando também linhas com menos de ${r.diasMinimos} dias de dado nas últimas 4 semanas: a nota é a oficial, mas a linha pode ter rodado pouco.`
-          : `Entram só linhas com pelo menos ${r.diasMinimos} dias de dado nas últimas 4 semanas, como nos rankings da página inicial.${
-              r.deixadasDeFora > 0 ? ` ${numero(r.deixadasDeFora)} linhas com nota ficaram de fora.` : ''
-            }`}
-      </p>
+      <ComoFunciona>
+        <p>{fonteDaQualidade(r.trimestre)}</p>
+        <p>
+          Entre {numero(r.total)} linhas.{' '}
+          {incluirPoucos
+            ? `Mostrando também linhas com menos de ${r.diasMinimos} dias de dado nas últimas 4 semanas: a nota é a oficial, mas a linha pode ter rodado pouco.`
+            : `Entram só linhas com pelo menos ${r.diasMinimos} dias de dado nas últimas 4 semanas, como nos rankings da página inicial.${
+                r.deixadasDeFora > 0 ? ` ${numero(r.deixadasDeFora)} linhas com nota ficaram de fora.` : ''
+              }`}
+        </p>
+        {empate && (
+          <p>
+            {numero(empate.quantidade)} linhas têm a nota {empate.valorTexto}: aparecem as {numero(empate.mostradas)} de maior quilometragem planejada.
+          </p>
+        )}
+      </ComoFunciona>
     </>
   );
 }
@@ -213,16 +226,13 @@ function PainelEspera({ dados, ordem, aoMudarOrdem, ...resto }) {
   return (
     <>
       <Alternancia rotulo="Como ordenar" opcoes={ORDENS} valor={ordem} aoMudar={aoMudarOrdem} />
-      <p className="mvr-nota">
-        Tempo entre um ônibus e o seguinte, registrado pelo GPS, comparado ao programado.
-        {r.horario && r.periodoTexto ? ` Dias úteis, saídas das ${r.horario}, ${r.periodoTexto}.` : ''}
-      </p>
+      <p className="mvr-rotulo">Espera média (manhã)</p>
       <div className="mvr-bloco" key={`e-${ordem}`}>
         <p className="mvr-resumo">
           {quantas > 0
             ? ordem === 'mais-espera'
-              ? `As ${quantas} linhas com mais espera que o programado, entre ${numero(r.total)} com dado.`
-              : `As ${quantas} linhas mais regulares (espera mais perto da programada), entre ${numero(r.total)} com dado.`
+              ? `As ${quantas} linhas com mais espera que o programado:`
+              : `As ${quantas} linhas mais regulares (menor desvio do programado):`
             : ''}
         </p>
         <Lista
@@ -243,13 +253,22 @@ function PainelEspera({ dados, ordem, aoMudarOrdem, ...resto }) {
           )}
         />
       </div>
-      {quantas > 0 && (
-        <p className="mvr-nota">
-          Medido na saída do ônibus: no meio do caminho, a espera pode ser diferente. Entram só linhas com pelo menos {numero(r.intervalosMinimos)} intervalos
-          por sentido e programadas com até {numero(r.planejadoMaximoMin)} minutos entre ônibus.
-          {r.semDado > 0 ? ` ${numero(r.semDado)} linhas ficam sem dado no período.` : ''}
+      <ComoFunciona>
+        <p>
+          Tempo entre um ônibus e o seguinte, registrado pelo GPS, comparado ao programado.
+          {r.horario && r.periodoTexto ? ` Dias úteis, saídas das ${r.horario}, ${r.periodoTexto}.` : ''}
         </p>
-      )}
+        {ordem === 'mais-regulares' && (
+          <p>Mais regulares: menor desvio médio entre o intervalo registrado e o programado, somando os sentidos para cima e para baixo (ida com menos espera e volta com mais não se anulam).</p>
+        )}
+        {quantas > 0 && (
+          <p>
+            Medido na saída do ônibus: no meio do caminho, a espera pode ser diferente. Entram só linhas com pelo menos {numero(r.intervalosMinimos)} intervalos
+            por sentido e programadas com até {numero(r.planejadoMaximoMin)} minutos entre ônibus. Entre {numero(r.total)} linhas com dado.
+            {r.semDado > 0 ? ` ${numero(r.semDado)} linhas ficam sem dado no período.` : ''}
+          </p>
+        )}
+      </ComoFunciona>
     </>
   );
 }
@@ -298,7 +317,7 @@ export default function RankingsMapa({ onVoltar, onAbrirLinha, coresLinhas = nul
   return (
     <section className="mvr" aria-labelledby={`${id}-titulo`}>
       <div className="mvr-topo">
-        <button type="button" className="mv-voltar" onClick={onVoltar} aria-label="Voltar">
+        <button type="button" className="mv-voltar" onClick={onVoltar} aria-label="Voltar ao Menu">
           <Icone icone={ArrowLeft01Icon} tamanho={20} forca={1.8} />
         </button>
         <h2 className="mvr-titulo" id={`${id}-titulo`}>

@@ -120,7 +120,7 @@ export const minutos = (v) => (ehNumero(v) ? `${numero(v, Number.isInteger(v) ? 
  * (`numeroRuim`: espera mais de 25% acima do programado).
  */
 export function diferencaDeEspera(razao) {
-  if (!ehNumero(razao)) return { texto: "—", tipo: "sem-dado", rotulo: "sem dado", rotuloCurto: "sem dado", ruim: false };
+  if (!ehNumero(razao) || razao <= 0) return { texto: "—", tipo: "sem-dado", rotulo: "sem dado", rotuloCurto: "sem dado", ruim: false };
   const dif = Math.round((razao - 1) * 100);
   if (dif === 0) return { texto: "0%", tipo: "igual", rotulo: "igual ao previsto", rotuloCurto: "como previsto", ruim: false };
   const texto = `${dif > 0 ? "+" : "−"}${Math.abs(dif)}%`;
@@ -143,12 +143,26 @@ function sentidoDeEspera(chave, rotulo, s) {
   };
 }
 
+/**
+ * Desvio médio do programado (0 = igual ao previsto): média, entre os sentidos, de |registrado ÷ programado − 1|.
+ * Não se usa a razão média dos sentidos: ida 50% abaixo e volta 50% acima dariam razão 1,0 e a linha pareceria
+ * perfeita, quando está irregular nos dois sentidos.
+ */
+export function desvioDoPrevisto(sentidos) {
+  if (!sentidos?.length) return null;
+  const soma = sentidos.reduce((t, s) => t + Math.abs(s.registradoMin / s.planejadoMin - 1), 0);
+  return soma / sentidos.length;
+}
+
+/** Quanto mais perto de 1, mais vermelho: 0 = verde (melhor) e 1 = vermelho (pior), para pintar os números. */
+const entre01 = (x) => Math.min(1, Math.max(0, x));
+
 /** Os dois critérios de ordenação do ranking de espera. */
 export const ORDENS_ESPERA = {
   /** Da maior para a menor razão (registrado ÷ programado). */
-  "mais-espera": { rotulo: "Mais espera", valor: (razao) => -razao },
-  /** Da mais perto para a mais longe do programado (razão 1): a espera registrada ficou como o plano. */
-  "mais-regulares": { rotulo: "Mais regulares", valor: (razao) => Math.abs(razao - 1) },
+  "mais-espera": { rotulo: "Mais espera", valor: (x) => -x.razao },
+  /** Do menor para o maior desvio médio do programado, para cima ou para baixo (ver desvioDoPrevisto). */
+  "mais-regulares": { rotulo: "Mais regulares", valor: (x) => x.desvio },
 };
 
 /**
@@ -166,19 +180,29 @@ export function montarRankingEspera(dados, { ordem = "mais-espera", tamanho = TA
   const comDado = listaDeLinhas(dados)
     .map((l) => {
       const sentidos = SENTIDOS.map(([chave, rotulo]) => sentidoDeEspera(chave, rotulo, l.intervalo?.[chave])).filter(Boolean);
-      return { linha: l, razao: l.intervalo?.razao, sentidos };
+      return { linha: l, razao: l.intervalo?.razao, sentidos, desvio: desvioDoPrevisto(sentidos) };
     })
-    .filter((x) => ehNumero(x.razao) && x.sentidos.length > 0);
-  comDado.sort((a, b) => regra.valor(a.razao) - regra.valor(b.razao) || comparaCodigo(a.linha.codigo, b.linha.codigo));
-  const itens = comDado.slice(0, tamanho).map((x, i) => ({
-    posicao: i + 1,
-    codigo: x.linha.codigo,
-    nome: x.linha.nome ?? null,
-    consorcio: x.linha.consorcio ?? null,
-    razao: x.razao,
-    diferenca: diferencaDeEspera(x.razao),
-    sentidos: x.sentidos,
-  }));
+    .filter((x) => ehNumero(x.razao) && x.razao > 0 && x.sentidos.length > 0);
+  comDado.sort((a, b) => regra.valor(a) - regra.valor(b) || comparaCodigo(a.linha.codigo, b.linha.codigo));
+  const itens = comDado.slice(0, tamanho).map((x, i) => {
+    const regular = chaveOrdem === "mais-regulares";
+    const pct = Math.round(x.desvio * 100);
+    return {
+      posicao: i + 1,
+      codigo: x.linha.codigo,
+      nome: x.linha.nome ?? null,
+      consorcio: x.linha.consorcio ?? null,
+      razao: x.razao,
+      desvio: x.desvio,
+      // Mais regulares: o número é o desvio médio (sempre positivo); mais espera: a diferença oficial (+156%).
+      diferenca: regular
+        ? { texto: `${pct}%`, tipo: "desvio", rotulo: "de diferença média em relação ao previsto", rotuloCurto: "do previsto", ruim: x.desvio > 0.25 }
+        : diferencaDeEspera(x.razao),
+      // 0 (verde, melhor) a 1 (vermelho, pior): desvio de 40% ou mais, ou espera 100% acima do previsto, já é o vermelho cheio.
+      gradiente: entre01(regular ? x.desvio / 0.4 : (x.razao - 1) / 1),
+      sentidos: x.sentidos,
+    };
+  });
   const todas = listaDeLinhas(dados).length;
   return {
     ordem: chaveOrdem,

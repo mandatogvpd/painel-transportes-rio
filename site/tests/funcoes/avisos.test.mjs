@@ -79,6 +79,14 @@ test("impactoContinuaHoje: prazos, durações e obras valem; evento pontual ence
   assert.equal(impactoContinuaHoje("Entre os dias 7 e 14 haverá desvio", pub, AGORA), true);
   assert.equal(impactoContinuaHoje("Desvio durante 5 dias", pub, AGORA), true);
   assert.equal(impactoContinuaHoje("Desvio durante 2 dias", pub, AGORA), false);
-  assert.equal(impactoContinuaHoje("Obras no túnel por tempo indeterminado", pub, AGORA), true);
+  // Regra estrita: sem data ou período que comprove vigência hoje, o aviso de dia anterior é descartado.
+  assert.equal(impactoContinuaHoje("Obras no túnel por tempo indeterminado", pub, AGORA), false);
+  assert.equal(impactoContinuaHoje("Obras prolongadas na Av. Brasil", pub, AGORA), false);
+  assert.equal(impactoContinuaHoje("Interdição hoje na Linha Vermelha", pub, AGORA), false);
+  assert.equal(impactoContinuaHoje("Desvio de 08/12 a 14/12", pub, AGORA), true);
+  assert.equal(impactoContinuaHoje("Desvio de 01/12 a 08/12", pub, AGORA), false);
+  assert.equal(impactoContinuaHoje("Desvio de 12/12 a 14/12", pub, AGORA), false);
+  assert.equal(impactoContinuaHoje("Interdição em 09/12", pub, AGORA), true);
+  assert.equal(impactoContinuaHoje("Interdição em 08/12", pub, AGORA), false);
   assert.equal(impactoContinuaHoje("Acidente na Linha Vermelha", pub, AGORA), false);
 });

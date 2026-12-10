@@ -3,7 +3,7 @@
 // Tarifas, regra do Jaé e contas em src/lib/mapa-tarifas.js; leitura e gravação em src/lib/mapa-gastos-armazem.js.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { ArrowDown01Icon, ArrowLeft01Icon, ArrowUp01Icon, Delete02Icon, LockIcon, MinusSignIcon, PlusSignIcon, UndoIcon } from '@hugeicons/core-free-icons';
+import { ArrowDown01Icon, ArrowLeft01Icon, ArrowUp01Icon, Cancel01Icon, Delete02Icon, InformationCircleIcon, LockIcon, MinusSignIcon, PlusSignIcon, UndoIcon } from '@hugeicons/core-free-icons';
 import '../../styles/mapa-gastos.css';
 import LetreiroLed from './LetreiroLed.jsx';
 import {
@@ -19,7 +19,6 @@ import {
   calcularProjecao,
   criarLancamento,
   dataHoraCurta,
-  desfazerUltimo,
   lerValor,
   maisRecentesPrimeiro,
   modalDe,
@@ -28,12 +27,14 @@ import {
   paradasDaRotina,
   removerLancamento,
   reais,
+  rotinaPadrao,
   rotaDoTrajeto,
   totaisDosLancamentos,
 } from '../../lib/mapa-tarifas.js';
 import { PREFIXO_CHAVES, gravarDias, gravarLancamentos, gravarRotina, lerDias, lerLancamentos, lerRotina } from '../../lib/mapa-gastos-armazem.js';
 
 const PRIVACIDADE = 'Seus gastos ficam só neste aparelho. O Painel não envia esses dados para lugar nenhum.';
+const PRIVACIDADE_CURTA = 'Fica só neste aparelho.';
 const MOSTRADOS_NO_HISTORICO = 20;
 
 const Icone = ({ icone, tamanho = 18 }) => <HugeiconsIcon icon={icone} size={tamanho} strokeWidth={1.8} aria-hidden="true" />;
@@ -68,14 +69,8 @@ function LancarGasto({ lancamentos, onMudar, onLancou }) {
   const [texto, setTexto] = useState('');
   const [erro, setErro] = useState('');
   const [aviso, setAviso] = useState(null); // { texto, desfazerId? }
-  const [confirmando, setConfirmando] = useState(false);
   const [todos, setTodos] = useState(false);
   const campo = useRef(null);
-  const cancelar = useRef(null);
-
-  useEffect(() => {
-    if (confirmando) cancelar.current?.focus();
-  }, [confirmando]);
 
   const lancar = (valor, rotulo) => {
     const novo = criarLancamento({ valor, rotulo });
@@ -99,20 +94,9 @@ function LancarGasto({ lancamentos, onMudar, onLancou }) {
     onMudar(removerLancamento(lancamentos, id));
     setAviso({ texto: 'Lançamento desfeito.' });
   };
-  const desfazerOUltimo = () => {
-    const ultimo = maisRecentesPrimeiro(lancamentos)[0];
-    if (!ultimo) return;
-    onMudar(desfazerUltimo(lancamentos));
-    setAviso({ texto: `Último lançamento desfeito: ${reais(ultimo.valor)} em ${ultimo.rotulo}.` });
-  };
   const apagarItem = (l) => {
     onMudar(removerLancamento(lancamentos, l.id));
     setAviso({ texto: `Lançamento apagado: ${reais(l.valor)} em ${l.rotulo}.` });
-  };
-  const apagarTudo = () => {
-    onMudar([]);
-    setConfirmando(false);
-    setAviso({ texto: 'Todos os lançamentos foram apagados.' });
   };
 
   const recentes = useMemo(() => maisRecentesPrimeiro(lancamentos), [lancamentos]);
@@ -146,7 +130,6 @@ function LancarGasto({ lancamentos, onMudar, onLancou }) {
       <details className="mg-mais">
         <summary>Outras tarifas das barcas</summary>
         <div className="mg-mais__corpo">
-          <p>Charitas custa {reais(7.7)} e a Tarifa Social estadual, {reais(5)}. O botão das barcas acima é a tarifa de Araribóia, Cocotá e Paquetá ({reais(5)}).</p>
           <div className="mg-atalhos">
             {OUTRAS_TARIFAS_BARCAS.map((o) => (
               <button type="button" className="mg-pilula mg-pilula--pequena" key={o.id} onClick={() => lancar(o.valor, o.rotulo)}>
@@ -155,7 +138,6 @@ function LancarGasto({ lancamentos, onMudar, onLancou }) {
               </button>
             ))}
           </div>
-          <p>Informado pelo gabinete em 10/12/2026 (Decreto Estadual nº 50.087/2026); conferir no ato oficial.</p>
         </div>
       </details>
       <form className="mg-outro" onSubmit={enviar} noValidate>
@@ -181,52 +163,34 @@ function LancarGasto({ lancamentos, onMudar, onLancou }) {
         </div>
         {erro && <p className="mg-erro" id="mg-valor-erro" role="alert">{erro}</p>}
       </form>
-      <details className="mg-mais mg-historico">
-        <summary>Histórico ({lancamentos.length})</summary>
-        <div className="mg-mais__corpo">
-          {recentes.length === 0 ? (
-            <p>Nenhum lançamento ainda.</p>
-          ) : (
-            <>
-              <ul className="mg-hist">
-                {visiveis.map((l) => (
-                  <li key={l.id}>
-                    <span className="mg-hist__texto">
-                      <span className="mg-hist__rotulo">{l.rotulo}</span>
-                      <small>{dataHoraCurta(l.em)}</small>
-                    </span>
-                    <strong>{reais(l.valor)}</strong>
-                    <button type="button" className="mg-icone" onClick={() => apagarItem(l)} aria-label={`Apagar o lançamento de ${reais(l.valor)} em ${l.rotulo}, ${dataHoraCurta(l.em)}`}>
-                      <Icone icone={Delete02Icon} />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-              {recentes.length > MOSTRADOS_NO_HISTORICO && (
-                <button type="button" className="mg-link" onClick={() => setTodos((t) => !t)}>
-                  {todos ? `Mostrar só os ${MOSTRADOS_NO_HISTORICO} mais recentes` : `Ver todos os ${recentes.length} lançamentos`}
-                </button>
-              )}
-              {confirmando ? (
-                <div className="mg-confirma" role="group" aria-label="Confirmar a exclusão de todos os lançamentos">
-                  <p>Apagar os {lancamentos.length} lançamentos deste aparelho? Isso não pode ser desfeito.</p>
-                  <div className="mg-confirma__acoes">
-                    <button type="button" className="mg-botao mg-botao--perigo" onClick={apagarTudo}>Sim, apagar tudo</button>
-                    <button type="button" className="mg-botao mg-botao--claro" ref={cancelar} onClick={() => setConfirmando(false)}>Cancelar</button>
-                  </div>
-                </div>
-              ) : (
-                <div className="mg-hist__acoes">
-                  <button type="button" className="mg-botao mg-botao--claro" onClick={desfazerOUltimo} aria-label="Desfazer o último lançamento">
-                    <Icone icone={UndoIcon} tamanho={16} />Desfazer o último
+      <div className="mg-historico">
+        <h4 className="mg-historico__titulo">Lançamentos ({lancamentos.length})</h4>
+        {recentes.length === 0 ? (
+          <p className="mg-nota">Nenhum lançamento ainda.</p>
+        ) : (
+          <>
+            <ul className="mg-hist">
+              {visiveis.map((l) => (
+                <li key={l.id}>
+                  <span className="mg-hist__texto">
+                    <span className="mg-hist__rotulo">{l.rotulo}</span>
+                    <small>{dataHoraCurta(l.em)}</small>
+                  </span>
+                  <strong>{reais(l.valor)}</strong>
+                  <button type="button" className="mg-icone mg-icone--x" onClick={() => apagarItem(l)} aria-label={`Apagar o lançamento de ${reais(l.valor)} em ${l.rotulo}, ${dataHoraCurta(l.em)}`}>
+                    <Icone icone={Cancel01Icon} />
                   </button>
-                  <button type="button" className="mg-botao mg-botao--claro" onClick={() => setConfirmando(true)}>Apagar tudo</button>
-                </div>
-              )}
-            </>
-          )}
-        </div>
-      </details>
+                </li>
+              ))}
+            </ul>
+            {recentes.length > MOSTRADOS_NO_HISTORICO && (
+              <button type="button" className="mg-link" onClick={() => setTodos((t) => !t)}>
+                {todos ? `Mostrar só os ${MOSTRADOS_NO_HISTORICO} mais recentes` : `Ver todos os ${recentes.length} lançamentos`}
+              </button>
+            )}
+          </>
+        )}
+      </div>
     </section>
   );
 }
@@ -366,27 +330,37 @@ function PlanoDoDia({ rotina, dias, onRotina, onDias }) {
         </div>
       )}
 
-      <p className="mg-nota">
-        Como o Jaé entra na conta: uma tarifa de {reais(5)} vale por um trajeto (ida ou volta, em até 3 horas) com até {VIAGENS_POR_TARIFA_JAE} viagens de ônibus, VLT ou van, ou até {VIAGENS_POR_TARIFA_JAE_COM_BRT} se
-        tiver BRT. Ida e volta são trajetos diferentes. Metrô, trem e barcas cobram a tarifa própria e não entram na integração.
-      </p>
-      <details className="mg-mais">
-        <summary>De onde vêm as tarifas</summary>
-        <div className="mg-mais__corpo">
-          <ul className="mg-fontes">
-            {FONTES_TARIFAS.map((f) => (
-              <li key={f.id}>
-                <strong>{f.titulo}</strong>
-                <span>{f.ato}</span>
-                {f.nota && <span>{f.nota}</span>}
-              </li>
-            ))}
-          </ul>
-          <p>{AVISO_FONTES}</p>
-          <p>A conta não considera gratuidades, meia-passagem nem descontos de integração entre metrô, trem ou barcas e o ônibus. O painel não estima nada além do que você monta aqui.</p>
-        </div>
-      </details>
     </section>
+  );
+}
+
+// ------------------------------------------------------------------------------------------------ regras e tarifas (recolhido)
+
+/** Todas as notas longas num acordeão só, recolhido: regra do Jaé, atos das tarifas, tarifas das barcas e privacidade. */
+function RegrasETarifas() {
+  return (
+    <details className="mg-mais mg-regras">
+      <summary><Icone icone={InformationCircleIcon} tamanho={16} /> Regras e tarifas</summary>
+      <div className="mg-mais__corpo">
+        <p>
+          Como o Jaé entra na conta: uma tarifa de {reais(5)} vale por um trajeto (ida ou volta, em até 3 horas) com até {VIAGENS_POR_TARIFA_JAE} viagens de ônibus, VLT ou van, ou até {VIAGENS_POR_TARIFA_JAE_COM_BRT} se
+          tiver BRT. Ida e volta são trajetos diferentes. Metrô, trem e barcas cobram a tarifa própria e não entram na integração.
+        </p>
+        <p>Barcas: Charitas custa {reais(7.7)} e a Tarifa Social estadual, {reais(5)}. A tarifa de Araribóia, Cocotá e Paquetá é {reais(5)}. Informado pelo gabinete em 10/12/2026 (Decreto Estadual nº 50.087/2026); conferir no ato oficial.</p>
+        <ul className="mg-fontes">
+          {FONTES_TARIFAS.map((f) => (
+            <li key={f.id}>
+              <strong>{f.titulo}</strong>
+              <span>{f.ato}</span>
+              {f.nota && <span>{f.nota}</span>}
+            </li>
+          ))}
+        </ul>
+        <p>{AVISO_FONTES}</p>
+        <p>A conta não considera gratuidades, meia-passagem nem descontos de integração entre metrô, trem ou barcas e o ônibus. O painel não estima nada além do que você monta aqui.</p>
+        <p>{PRIVACIDADE}</p>
+      </div>
+    </details>
   );
 }
 
@@ -399,6 +373,7 @@ export default function MeusGastos({ onVoltar }) {
   const [agora, setAgora] = useState(() => new Date());
   const [pulso, setPulso] = useState(0);
   const [semArmazenamento, setSemArmazenamento] = useState(false);
+  const [apagado, setApagado] = useState(null); // cópia do que o "Limpar tudo" apagou, para desfazer
 
   // O "hoje" e o "mês" mudam à meia-noite de Brasília, com a tela aberta.
   useEffect(() => {
@@ -441,6 +416,21 @@ export default function MeusGastos({ onVoltar }) {
     guardar(gravarDias(limitado));
   };
 
+  // Limpar tudo: 1 toque, sem pergunta. Apaga os lançamentos e o dia montado; "Desfazer" devolve (fica à vista até mexer em algo).
+  const limparTudo = () => {
+    setApagado({ lancamentos, rotina, dias });
+    mudarLancamentos([]);
+    mudarRotina(rotinaPadrao());
+  };
+  const desfazerLimpar = () => {
+    if (!apagado) return;
+    mudarLancamentos(apagado.lancamentos);
+    mudarRotina(apagado.rotina);
+    mudarDias(apagado.dias);
+    setApagado(null);
+  };
+  const temAlgo = lancamentos.length > 0 || rotina.trechos.length > 0;
+
   const totais = useMemo(() => totaisDosLancamentos(lancamentos, agora), [lancamentos, agora]);
 
   return (
@@ -448,14 +438,22 @@ export default function MeusGastos({ onVoltar }) {
       <div className="mg-topo">
         <button type="button" className="mv-voltar" onClick={onVoltar} aria-label="Voltar ao menu"><Icone icone={ArrowLeft01Icon} tamanho={20} /></button>
         <h2 className="mg-titulo">Meus gastos</h2>
+        {temAlgo && <button type="button" className="mg-botao mg-botao--claro mg-limpar" onClick={limparTudo}>Limpar tudo</button>}
       </div>
+      {apagado && (
+        <p className="mg-aviso mg-aviso--info" role="status">
+          Tudo apagado.{' '}
+          <button type="button" className="mg-link" onClick={desfazerLimpar}><Icone icone={UndoIcon} tamanho={16} />Desfazer</button>
+        </p>
+      )}
       <Resumo totais={totais} pulso={pulso} />
-      <LancarGasto lancamentos={lancamentos} onMudar={mudarLancamentos} onLancou={() => setPulso((p) => p + 1)} />
+      <LancarGasto lancamentos={lancamentos} onMudar={mudarLancamentos} onLancou={() => { setPulso((p) => p + 1); setApagado(null); }} />
       <PlanoDoDia rotina={rotina} dias={dias} onRotina={mudarRotina} onDias={mudarDias} />
       {semArmazenamento && (
         <p className="mg-aviso" role="alert">Este navegador não deixou guardar os dados no aparelho. O que você fizer vale só até fechar a página.</p>
       )}
-      <p className="mg-privacidade"><Icone icone={LockIcon} tamanho={16} />{PRIVACIDADE}</p>
+      <RegrasETarifas />
+      <p className="mg-privacidade"><Icone icone={LockIcon} tamanho={16} />{PRIVACIDADE_CURTA}</p>
     </div>
   );
 }

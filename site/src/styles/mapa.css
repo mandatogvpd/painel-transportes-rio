@@ -1020,9 +1020,18 @@
   color: var(--cinza);
 }
 .mv-atalho[aria-pressed="true"]:not(.mv-atalho--principal) {
-  background: var(--realce);
-  border-color: var(--azul);
+  background: #0e2c4f;
+  border-color: #0e2c4f;
+  color: #fff;
   font-weight: 600;
+}
+.mv-atalho[aria-pressed="true"]:not(.mv-atalho--principal) svg {
+  color: #ffda00;
+}
+:root[data-theme="dark"] .mv-atalho[aria-pressed="true"]:not(.mv-atalho--principal) {
+  background: #15365f;
+  border-color: #ffda00;
+  color: #fff;
 }
 .mv-atalho--principal svg {
   color: inherit;
@@ -2864,19 +2873,23 @@ p.mv-status--aviso {
 /* Nota (IQT) por faixa: cor + texto do nível ao lado. Contraste AA nos dois temas. */
 .mv-iqt[data-nivel="otimo"] { color: #0a6b34; }
 .mv-iqt[data-nivel="medio"] { color: #7a5600; }
-.mv-iqt[data-nivel="baixo"] { color: #a24400; }
+.mv-iqt[data-nivel="baixo"] { color: #c2410c; }
 .mv-iqt[data-nivel="ruim"] { color: #b3261e; }
+.mv-iqt[data-nivel="critico"] { color: #8c0f12; }
 :root[data-theme="dark"] .mv-iqt[data-nivel="otimo"] { color: #4cd98a; }
 :root[data-theme="dark"] .mv-iqt[data-nivel="medio"] { color: #ffda00; }
-:root[data-theme="dark"] .mv-iqt[data-nivel="baixo"] { color: #ff9a4d; }
+:root[data-theme="dark"] .mv-iqt[data-nivel="baixo"] { color: #ff8a5c; }
 :root[data-theme="dark"] .mv-iqt[data-nivel="ruim"] { color: #ff7b72; }
+:root[data-theme="dark"] .mv-iqt[data-nivel="critico"] { color: #ff5252; }
 /* A cor do IQT vale também dentro do ranking (vence o vermelho único do alerta). */
 .mvr-valor[data-alerta="sim"] .mvr-valor__numero.mv-iqt[data-nivel="medio"] { color: #7a5600; }
-.mvr-valor[data-alerta="sim"] .mvr-valor__numero.mv-iqt[data-nivel="baixo"] { color: #a24400; }
+.mvr-valor[data-alerta="sim"] .mvr-valor__numero.mv-iqt[data-nivel="baixo"] { color: #c2410c; }
 .mvr-valor[data-alerta="sim"] .mvr-valor__numero.mv-iqt[data-nivel="ruim"] { color: #b3261e; }
+.mvr-valor[data-alerta="sim"] .mvr-valor__numero.mv-iqt[data-nivel="critico"] { color: #8c0f12; }
 :root[data-theme="dark"] .mvr-valor[data-alerta="sim"] .mvr-valor__numero.mv-iqt[data-nivel="medio"] { color: #ffda00; }
-:root[data-theme="dark"] .mvr-valor[data-alerta="sim"] .mvr-valor__numero.mv-iqt[data-nivel="baixo"] { color: #ff9a4d; }
+:root[data-theme="dark"] .mvr-valor[data-alerta="sim"] .mvr-valor__numero.mv-iqt[data-nivel="baixo"] { color: #ff8a5c; }
 :root[data-theme="dark"] .mvr-valor[data-alerta="sim"] .mvr-valor__numero.mv-iqt[data-nivel="ruim"] { color: #ff7b72; }
+:root[data-theme="dark"] .mvr-valor[data-alerta="sim"] .mvr-valor__numero.mv-iqt[data-nivel="critico"] { color: #ff5252; }
 
 /* Casa/Trabalho por endereço digitado */
 .mv-endereco { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--borda); border-radius: 18px; background: var(--papel); }
@@ -2888,3 +2901,12 @@ p.mv-status--aviso {
 :root[data-theme="dark"] .mv-endereco__buscar { color: #ffda00; }
 .mv-endereco__acoes button { text-align: center; color: var(--cinza); }
 .mv-endereco button:hover { background: color-mix(in srgb, var(--azul) 8%, transparent); }
+
+/* Marcador de Casa/Trabalho clicável + menu pequeno (trocar ou esquecer) */
+.mv-eu--lugar { pointer-events: auto; cursor: pointer; }
+.mv-eu--lugar .mv-eu__ponto { pointer-events: auto; }
+.mv-eu-menu { display: grid; gap: 4px; }
+.mv-eu-menu button { min-height: 40px; padding: 0 14px; border: 1px solid var(--borda-forte, #c9d3df); border-radius: 18px; background: #fff; color: #0e2c4f; font: inherit; font-size: 0.88rem; cursor: pointer; text-align: left; }
+.mv-eu-popup .maplibregl-popup-content { padding: 8px; border-radius: 18px; }
+:root[data-theme="dark"] .mv-eu-popup .maplibregl-popup-content { background: #0e1d33; }
+:root[data-theme="dark"] .mv-eu-menu button { background: #15365f; color: #fff; border-color: #35507a; }

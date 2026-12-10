@@ -24,6 +24,7 @@ import {
 } from '../../lib/mapa-movimento.js';
 
 const MAX_LINHAS_POR_VEZ = 40;
+const PAUSA_LONGA_MS = 90_000; // entre dois retratos: mais que isso, a animação recomeça do zero
 const lerEm = (vivo) => {
   const lidas = new Map();
   if (!vivo?.v) return lidas;
@@ -133,7 +134,12 @@ export function useMovimentoSuave({ mapaRef, estado, vivo, mapaPronto, redesenha
   // Leitura nova: guarda a anterior e planeja o movimento de uma até a outra.
   useEffect(() => {
     if (!vivo) return;
-    leituras.current = { antes: leituras.current.depois, depois: lerEm(vivo) };
+    // Depois de uma pausa longa (aba escondida, aparelho dormindo) a leitura antiga não serve de ponto de partida:
+    // sem "antes" e sem plano, cada ônibus aparece direto no retrato novo, sem correr atrás de posições velhas.
+    const geradoMs = Date.parse(vivo.gerado_em) || Date.now();
+    const longaPausa = leituras.current.geradoMs && geradoMs - leituras.current.geradoMs > PAUSA_LONGA_MS;
+    leituras.current = { antes: longaPausa ? null : leituras.current.depois, depois: lerEm(vivo), geradoMs };
+    if (longaPausa) plano.current = new Map();
     replanejar();
     iniciar();
     // O efeito do mapa (pai) roda depois deste e redesenha cada ônibus já na posição nova; refaz o

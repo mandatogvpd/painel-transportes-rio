@@ -654,3 +654,31 @@
 .mg-led__aceso {
   filter: drop-shadow(0 0 0.28px rgb(255 218 0 / 90%)) drop-shadow(0 0 0.7px rgb(255 190 0 / 55%));
 }
+
+/* Rodada 10/12 (2): apagar rápido (× em cada item, "Limpar tudo" à vista) e regras recolhidas */
+.mg-topo .mg-limpar {
+  margin-left: auto;
+  min-height: 40px;
+}
+.mg-historico__titulo {
+  margin: 4px 0 0;
+  font-size: 0.95rem;
+}
+.mg-hist {
+  max-height: none;
+}
+.mg-icone--x {
+  width: 44px;
+  height: 44px;
+}
+.mg-regras > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.mg-aviso--info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}

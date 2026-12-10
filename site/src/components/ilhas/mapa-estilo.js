@@ -41,7 +41,8 @@ export const CORES = {
     clusterTexto: '#ffffff',
     clusterBorda: '#ffffff',
     // escala de densidade dos agrupamentos (do marinho ao azul vivo): pares contagem, cor
-    clusterEscala: [2, '#0e2c4f', 50, '#0b4a7d', 200, '#005a91', 1000, '#0072b8'],
+    // [menos denso, mais denso]: azul claro e azul profundo (texto branco ≥ 4,5:1 nos dois)
+    clusterEscala: ['#1f6fb3', '#0a2342'],
     clusterSombra: 'rgba(14,44,79,0.45)',
     congContorno: '#0e2c4f',
   },
@@ -61,7 +62,7 @@ export const CORES = {
     clusterFundo: '#0e1d33',
     clusterTexto: '#ffda00',
     clusterBorda: '#35507a',
-    clusterEscala: [2, '#112543', 50, '#16376a', 200, '#1b4a8a', 1000, '#2160b0'],
+    clusterEscala: ['#2a68ad', '#0d1f3a'],
     clusterSombra: 'rgba(0,0,0,0.6)',
     congContorno: '#07101e',
   },
@@ -159,6 +160,37 @@ function camadasDeVeiculos(prefixo, fonte, cores, { maior, filtro, rotuloDesde, 
   return camadas;
 }
 
+/**
+ * Cor dos agrupamentos pela densidade relativa: o menos denso na tela fica no azul mais claro e o mais denso no
+ * azul mais profundo. Recalcula quando o mapa para de mexer (idle), só se a faixa mudou.
+ */
+function instalarEscalaClusters(map, cores) {
+  map.__mvCoresCluster = cores;
+  map.__mvFaixaCluster = null;
+  if (map.__mvEscalaClusters) return;
+  map.__mvEscalaClusters = true;
+  const ajustar = () => {
+    const c = map.__mvCoresCluster;
+    if (!c || !map.getLayer('v-cluster')) return;
+    let min = Infinity;
+    let max = -Infinity;
+    for (const f of map.queryRenderedFeatures({ layers: ['v-cluster'] })) {
+      const n = f.properties.point_count;
+      if (n < min) min = n;
+      if (n > max) max = n;
+    }
+    if (!Number.isFinite(min)) return;
+    const chave = `${c.tema}:${min}:${max}`;
+    if (map.__mvFaixaCluster === chave) return;
+    map.__mvFaixaCluster = chave;
+    const [claro, fundo] = c.clusterEscala;
+    const cor = max > min ? ['interpolate', ['linear'], ['get', 'point_count'], min, claro, max, fundo] : fundo;
+    map.setPaintProperty('v-cluster', 'circle-color', cor);
+  };
+  map.on('idle', ajustar);
+  map.on('styledata', () => { map.__mvFaixaCluster = null; });
+}
+
 /** Instala imagens, fontes e camadas. Idempotente: o "style.load" pode vir mais de uma vez. */
 export function instalarCamadas(map, cores, opcoes = {}) {
   if (map.getSource('v-cidade')) return;
@@ -205,11 +237,20 @@ export function instalarCamadas(map, cores, opcoes = {}) {
 
   // "Perto de você": a pessoa, os pontos em volta e o ponto escolhido.
   // A pessoa ("minha localização") NÃO é desenhada aqui: é um marcador HTML (MarcadorLocalizacao), sempre por cima.
+  // Caminho a pé até o ponto escolhido: linha pontilhada discreta, por baixo dos pontos.
+  map.addLayer({
+    id: 'perto-caminho',
+    type: 'line',
+    source: 'perto',
+    filter: ['==', ['get', 'tipo'], 'caminho'],
+    layout: { 'line-cap': 'round', 'line-join': 'round' },
+    paint: { 'line-color': cores.destaque, 'line-width': 3, 'line-opacity': 0.85, 'line-dasharray': [0.4, 2] },
+  });
   map.addLayer({
     id: 'perto-pts',
     type: 'circle',
     source: 'perto',
-    filter: ['!=', ['get', 'tipo'], 'eu'],
+    filter: ['all', ['!=', ['get', 'tipo'], 'eu'], ['!=', ['get', 'tipo'], 'caminho']],
     paint: {
       'circle-radius': ['match', ['get', 'tipo'], 'sel', 11, 6],
       'circle-color': ['match', ['get', 'tipo'], 'sel', cores.destaque, cores.aro],
@@ -217,18 +258,18 @@ export function instalarCamadas(map, cores, opcoes = {}) {
       'circle-stroke-width': ['match', ['get', 'tipo'], 'ponto', 2, 3],
     },
   });
-  map.addLayer({ id: 'perto-nome', type: 'symbol', source: 'perto', filter: ['!=', ['get', 'tipo'], 'eu'], minzoom: 14, layout: { 'text-field': ['get', 'nome'], 'text-font': FONTE_MAPA, 'text-size': 12, 'text-offset': [0, 1.4], 'text-anchor': 'top', 'text-max-width': 9 }, paint: { 'text-color': cores.neutro, 'text-halo-color': cores.aro, 'text-halo-width': 1.5 } });
+  map.addLayer({ id: 'perto-nome', type: 'symbol', source: 'perto', filter: ['all', ['!=', ['get', 'tipo'], 'eu'], ['!=', ['get', 'tipo'], 'caminho']], minzoom: 14, layout: { 'text-field': ['get', 'nome'], 'text-font': FONTE_MAPA, 'text-size': 12, 'text-offset': [0, 1.4], 'text-anchor': 'top', 'text-max-width': 9 }, paint: { 'text-color': cores.neutro, 'text-halo-color': cores.aro, 'text-halo-width': 1.5 } });
 
-  // Agrupamentos (zoom baixo): um número num círculo (visual "fintech"): núcleo com cor e tamanho que crescem com a densidade,
-  // anel translúcido fino em volta e sombra suave por baixo. O núcleo (v-cluster) é o alvo de clique.
+  // Agrupamentos (zoom baixo): um único círculo limpo (sem halo, anel nem sombra). A cor vai do azul claro ao azul
+  // profundo conforme a densidade RELATIVA dos agrupamentos que estão na tela (ver ajustarEscalaClusters).
+  // Acima de 1.000 veículos o número aparece em português ("1,2 mil"), nunca "k".
   const nCluster = ['get', 'point_count'];
   const tamanhoCluster = ['interpolate', ['linear'], nCluster, 2, 13, 10, 15.5, 50, 19, 200, 24, 1000, 30];
-  const corCluster = ['interpolate', ['linear'], nCluster, ...cores.clusterEscala];
   const soCluster = ['has', 'point_count'];
-  map.addLayer({ id: 'v-cluster-sombra', type: 'circle', source: 'v-cidade', filter: soCluster, paint: { 'circle-radius': ['+', tamanhoCluster, 3], 'circle-color': cores.clusterSombra, 'circle-blur': 0.9, 'circle-translate': [0, 2], 'circle-opacity': 0.55 } });
-  map.addLayer({ id: 'v-cluster-anel', type: 'circle', source: 'v-cidade', filter: soCluster, paint: { 'circle-radius': ['+', tamanhoCluster, 6], 'circle-color': corCluster, 'circle-opacity': 0.16, 'circle-stroke-color': corCluster, 'circle-stroke-width': 1, 'circle-stroke-opacity': 0.4 } });
-  map.addLayer({ id: 'v-cluster', type: 'circle', source: 'v-cidade', filter: soCluster, paint: { 'circle-color': corCluster, 'circle-stroke-color': cores.clusterBorda, 'circle-stroke-width': 1.5, 'circle-radius': tamanhoCluster } });
-  map.addLayer({ id: 'v-cluster-n', type: 'symbol', source: 'v-cidade', filter: soCluster, layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-font': FONTE_NEGRITO, 'text-size': ['interpolate', ['linear'], nCluster, 2, 11.5, 200, 13, 1000, 14], 'text-allow-overlap': true }, paint: { 'text-color': cores.clusterTexto } });
+  const textoCluster = ['case', ['>=', nCluster, 1000], ['concat', ['number-format', ['/', nCluster, 1000], { 'min-fraction-digits': 0, 'max-fraction-digits': 1, locale: 'pt-BR' }], ' mil'], ['to-string', nCluster]];
+  map.addLayer({ id: 'v-cluster', type: 'circle', source: 'v-cidade', filter: soCluster, paint: { 'circle-color': cores.clusterEscala[1], 'circle-stroke-color': cores.clusterBorda, 'circle-stroke-width': 1.5, 'circle-radius': tamanhoCluster } });
+  map.addLayer({ id: 'v-cluster-n', type: 'symbol', source: 'v-cidade', filter: soCluster, layout: { 'text-field': textoCluster, 'text-font': FONTE_NEGRITO, 'text-size': ['interpolate', ['linear'], nCluster, 2, 11.5, 200, 13, 1000, 14], 'text-allow-overlap': true }, paint: { 'text-color': cores.clusterTexto } });
+  instalarEscalaClusters(map, cores);
 
   // Radar de atrasos e lentidão: as linhas críticas e os trechos com retenção são marcadores pulsantes (HTML, ver
   // MarcadoresRadar.js), no mesmo nível de acabamento do marcador de localização; aqui só ficam os "trajetos congestionados"

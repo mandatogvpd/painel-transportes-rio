@@ -413,3 +413,44 @@
     transform: none;
   }
 }
+
+/* Rodada 10/12 (2): texto curto na tela, notas dentro de "Como funciona" (recolhido), número com gradiente verde → vermelho */
+.mvr-rotulo {
+  margin: 0;
+  font-weight: 700;
+  font-size: 0.92rem;
+}
+.mvr-info {
+  margin-top: 4px;
+  font-size: 0.84rem;
+  color: var(--cinza);
+}
+.mvr-info > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  cursor: pointer;
+  list-style: none;
+  font-weight: 600;
+}
+.mvr-info > summary::-webkit-details-marker {
+  display: none;
+}
+.mvr-info__corpo {
+  display: grid;
+  gap: 6px;
+  padding: 2px 0 6px;
+  line-height: 1.45;
+}
+.mvr-info__corpo p {
+  margin: 0;
+}
+.mvr-valor[data-alerta] .mvr-valor__numero[data-grad],
+.mvr-valor .mvr-valor__numero[data-grad] {
+  color: color-mix(in oklab, #0a6b34 calc((1 - var(--t, 1)) * 100%), #b3261e);
+}
+:root[data-theme="dark"] .mvr-valor[data-alerta] .mvr-valor__numero[data-grad],
+:root[data-theme="dark"] .mvr-valor .mvr-valor__numero[data-grad] {
+  color: color-mix(in oklab, #4cd98a calc((1 - var(--t, 1)) * 100%), #ff7b72);
+}

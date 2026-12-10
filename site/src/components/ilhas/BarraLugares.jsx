@@ -2,7 +2,7 @@
 // mim") fica no botão de GPS da régua do mapa e no cartão "Chegando perto de você".
 // Os lugares e a localização ficam só neste aparelho; nada é enviado ao painel. Quem usa o resultado
 // é o PertoDeMim (carregado sob demanda): aqui só se escolhe a origem.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { buscarEndereco, pareceEndereco, sugestoesLocais } from '../../lib/mapa-endereco.js';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Alert02Icon, Briefcase01Icon, Home01Icon } from '@hugeicons/core-free-icons';
@@ -18,7 +18,7 @@ function Atalho({ rotulo, icone, salvo, ativo, onUsar }) {
       className={`mv-atalho${salvo ? '' : ' mv-atalho--vazio'}`}
       aria-pressed={ativo}
       onClick={onUsar}
-      aria-label={salvo ? `Ver pontos perto de ${rotulo}` : `${rotulo}: ainda não definido. Toque para digitar o endereço.`}
+      aria-label={ativo ? `${rotulo}: selecionado. Toque para fechar.` : salvo ? `Ver pontos perto de ${rotulo}` : `${rotulo}: ainda não definido. Toque para digitar o endereço.`}
     >
       <Icone icone={icone} tamanho={17} />
       <span>{rotulo}</span>
@@ -75,7 +75,6 @@ function EscolherEndereco({ nome, bairros, estacoes, onEscolher, onCancelar, onD
       )}
       {achados && (achados.length > 0 ? <ul className="mv-endereco__lista">{itens(achados)}</ul> : <p className="mv-nota">Nenhum endereço encontrado no Rio.</p>)}
       {erro && <p className="mv-nota" role="alert">{erro}</p>}
-      <p className="mv-nota">Salvo só neste aparelho. Ao buscar rua e número, o texto digitado é enviado ao serviço de endereços do OpenStreetMap.</p>
       <div className="mv-endereco__acoes">
         <button type="button" onClick={onCancelar}>Escolher no mapa</button>
       </div>
@@ -85,11 +84,14 @@ function EscolherEndereco({ nome, bairros, estacoes, onEscolher, onCancelar, onD
 
 export default function BarraLugares({ lugares, geo, escolhendo, origemFonte, onLugar, onCancelarEscolha, bairros, estacoes, onEndereco, onDigitar }) {
   const [modoMapa, setModoMapa] = useState(false);
+  useEffect(() => {
+    if (!escolhendo) setModoMapa(false);
+  }, [escolhendo]);
   return (
     <div className="mv-lugares">
       <div className="mv-atalhos" role="group" aria-label="Ver pontos perto de">
-        <Atalho rotulo="Casa" icone={Home01Icon} salvo={Boolean(lugares.casa)} ativo={origemFonte === 'casa'} onUsar={() => onLugar('casa')} />
-        <Atalho rotulo="Trabalho" icone={Briefcase01Icon} salvo={Boolean(lugares.trabalho)} ativo={origemFonte === 'trabalho'} onUsar={() => onLugar('trabalho')} />
+        <Atalho rotulo="Casa" icone={Home01Icon} salvo={Boolean(lugares.casa)} ativo={origemFonte === 'casa' || escolhendo === 'casa'} onUsar={() => onLugar('casa')} />
+        <Atalho rotulo="Trabalho" icone={Briefcase01Icon} salvo={Boolean(lugares.trabalho)} ativo={origemFonte === 'trabalho' || escolhendo === 'trabalho'} onUsar={() => onLugar('trabalho')} />
       </div>
       {escolhendo && !modoMapa && (
         <EscolherEndereco nome={escolhendo === 'casa' ? 'Casa' : 'Trabalho'} bairros={bairros} estacoes={estacoes} onDigitar={onDigitar} onEscolher={onEndereco} onCancelar={() => setModoMapa(true)} />

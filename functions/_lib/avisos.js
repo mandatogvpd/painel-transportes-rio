@@ -4,8 +4,8 @@
 // https://cor.rio/wp-json/wp/v2/posts), na categoria "Interdições" (id 28). Nada de raspar HTML: é o JSON
 // que o site do COR já publica, com título, data e link de cada boletim. O painel não inventa nem resume
 // nada: mostra o título que o COR publicou e leva ao boletim original. Só entram boletins publicados HOJE
-// (fuso America/Sao_Paulo); um de dias anteriores só fica se o texto indicar impacto que continua hoje (ver
-// impactoContinuaHoje). Interdição pontual de ontem, já encerrada, não aparece. Se o COR oscilar, a resposta é "indisponivel" e
+// (fuso America/Sao_Paulo); um de dias anteriores só fica se o próprio texto comprovar vigência hoje (ver
+// vigenciaAte: data ou período que inclua hoje). Interdição pontual de ontem, já encerrada, não aparece. Se o COR oscilar, a resposta é "indisponivel" e
 // o mapa simplesmente não mostra o bloco. Resposta guardada por 5 minutos na borda.
 
 export const FONTE_AVISOS = "https://cor.rio/wp-json/wp/v2/posts";
@@ -46,38 +46,47 @@ export const publicadoHoje = (em, agoraMs) => diaNumero(dataNoRio(em)) === diaNu
 const semAcento = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 /**
- * Boletim de dia anterior que AINDA vale hoje? Só quando o texto diz isso com clareza: cita a data de hoje, um
- * prazo que ainda não acabou ("até dia 15", "até 12/12", "entre os dias 8 e 14"), uma duração que ainda cobre hoje
- * ("durante 5 dias") ou obra/interdição sem data de fim ("obras", "prazo indeterminado", "até novo aviso").
- * Boletim pontual (acidente, vazamento, evento de ontem) não passa.
+ * Boletim de dia anterior que COMPROVADAMENTE ainda vale hoje? Regra estrita: o próprio texto precisa trazer uma data
+ * ou um período que inclua o dia de hoje (fuso do Rio): "até 15/12", "de 08/12 a 14/12", "entre os dias 8 e 14",
+ * "durante 7 dias" dentro do prazo, ou a data de hoje por extenso (dd/mm). Sem prova de vigência hoje, o aviso é
+ * descartado: nada de "obras" ou "prazo indeterminado" valendo sozinhos, e "hoje" escrito ontem era ontem.
+ * Devolve o último dia de vigência (número do dia, ver diaNumero) ou null quando não há prova.
  */
-export function impactoContinuaHoje(titulo, publicadoMs, agoraMs) {
+export function vigenciaAte(titulo, publicadoMs, agoraMs) {
   const t = semAcento(titulo);
   const hoje = dataNoRio(agoraMs);
   const hojeN = diaNumero(hoje);
   const pub = dataNoRio(publicadoMs);
-  const dias = hojeN - diaNumero(pub);
-  if (dias < 0 || dias > JANELA_DIAS) return false;
-  // Monta uma data a partir de "dd/mm" ou de "dia dd" (mês da publicação; se já passou, o seguinte).
-  const dataDe = (d, m) => {
-    let ano = hoje.a;
-    const mes = m ?? pub.m;
-    if (!m && d < pub.d) return diaNumero({ a: pub.m === 12 ? pub.a + 1 : pub.a, m: pub.m === 12 ? 1 : pub.m + 1, d });
-    if (m && m < pub.m - 6) ano = pub.a + 1;
-    return diaNumero({ a: m ? ano : pub.a, m: mes, d });
+  const pubN = diaNumero(pub);
+  const dias = hojeN - pubN;
+  if (dias < 0 || dias > JANELA_DIAS) return null;
+  // "dd/mm" -> dia; o mês de uma data muito "para trás" da publicação é do ano seguinte (virada de ano).
+  const doDiaMes = (d, m) => diaNumero({ a: m < pub.m - 6 ? pub.a + 1 : pub.a, m, d });
+  // "dia dd" sem mês: mês da publicação (ou o seguinte, se o dia já tinha passado).
+  const doDia = (d, m) => {
+    if (m) return doDiaMes(d, m);
+    if (d < pub.d) return diaNumero({ a: pub.m === 12 ? pub.a + 1 : pub.a, m: pub.m === 12 ? 1 : pub.m + 1, d });
+    return diaNumero({ a: pub.a, m: pub.m, d });
   };
-  const ddmm = (t.match(/\b(\d{1,2})\/(\d{1,2})\b/g) ?? []).map((x) => x.split("/").map(Number));
-  if (ddmm.some(([d, m]) => d === hoje.d && m === hoje.m)) return true;
-  if (/\bhoje\b/.test(t)) return true;
-  const ate = t.match(/\bate (?:o )?(?:dia )?(\d{1,2})(?:\/(\d{1,2}))?\b/);
-  if (ate) return dataDe(Number(ate[1]), ate[2] ? Number(ate[2]) : null) >= hojeN;
-  const entre = t.match(/\bentre os dias (\d{1,2})(?:\/(\d{1,2}))? e (\d{1,2})(?:\/(\d{1,2}))?/);
-  if (entre) return dataDe(Number(entre[3]), entre[4] ? Number(entre[4]) : null) >= hojeN;
+  const ultimo = (fim, inicio = pubN) => (inicio <= hojeN && fim >= hojeN ? fim : null);
+  const num = (x) => (x ? Number(x) : null);
+
+  const periodo = t.match(/\b(?:entre os dias|de|do|dos dias|dias) (?:dia )?(\d{1,2})(?:\/(\d{1,2}))? (?:a|ao|e|ate(?: o)?|ao dia) (?:dia )?(\d{1,2})(?:\/(\d{1,2}))?\b/);
+  if (periodo) {
+    const ini = doDia(Number(periodo[1]), num(periodo[2]) ?? num(periodo[4]));
+    const fim = doDia(Number(periodo[3]), num(periodo[4]));
+    if (fim >= ini) return ultimo(fim, ini);
+  }
+  const ate = t.match(/\bate (?:o )?(?:dia )?(\d{1,2})(?:\/(\d{1,2}))?(?![\dh:])/);
+  if (ate) return ultimo(doDia(Number(ate[1]), num(ate[2])));
   const durante = t.match(/\bdurante (\d{1,2}) dias\b/);
-  if (durante) return diaNumero(pub) + Number(durante[1]) > hojeN;
-  if (/\b(obras?|prazo indeterminado|tempo indeterminado|ate novo aviso|ate segunda ordem|prolongad[ao])\b/.test(t)) return true;
-  return false;
+  if (durante) return ultimo(pubN + Number(durante[1]) - 1);
+  const datas = (t.match(/\b\d{1,2}\/\d{1,2}\b/g) ?? []).map((x) => x.split("/").map(Number)).map(([d, m]) => doDiaMes(d, m));
+  if (datas.includes(hojeN)) return hojeN;
+  return null;
 }
+
+export const impactoContinuaHoje = (titulo, publicadoMs, agoraMs) => vigenciaAte(titulo, publicadoMs, agoraMs) != null;
 
 /** Boletins do COR (lista da API) -> avisos de hoje (e os antigos que ainda valem), do mais novo ao mais antigo. Puro, para testar. */
 export function montarAvisos(posts, agoraMs) {
@@ -90,7 +99,13 @@ export function montarAvisos(posts, agoraMs) {
       link: typeof p?.link === "string" ? p.link : null,
     }))
     .filter((a) => a.id && a.titulo && a.link?.startsWith("https://cor.rio/") && Number.isFinite(Date.parse(a.em ?? "")) && Date.parse(a.em) >= limite && Date.parse(a.em) <= agoraMs + 5 * 60_000)
-    .filter((a) => publicadoHoje(Date.parse(a.em), agoraMs) || impactoContinuaHoje(a.titulo, Date.parse(a.em), agoraMs))
+    .map((a) => {
+      if (publicadoHoje(Date.parse(a.em), agoraMs)) return a;
+      const fim = vigenciaAte(a.titulo, Date.parse(a.em), agoraMs);
+      if (fim == null) return null;
+      return { ...a, valido_ate: new Date(fim * DIA_MS).toISOString().slice(0, 10) }; // o navegador confere de novo à meia-noite
+    })
+    .filter(Boolean)
     .sort((a, b) => Date.parse(b.em) - Date.parse(a.em))
     .slice(0, MAXIMO);
 }

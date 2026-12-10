@@ -187,9 +187,9 @@ test('Rankings dentro do painel: abas Qualidade (IQT) e Ranking de espera, clica
     await pagina.getByRole('button', { name: /Voltar|Fechar a linha/ }).first().click();
     await painel(pagina).getByRole('button', { name: /^Menu$/ }).click();
     await pagina.getByRole('navigation', { name: 'Menu rápido' }).getByText('Rankings', { exact: true }).click();
-    await pagina.getByRole('button', { name: 'Voltar' }).first().click();
-    await painel(pagina).getByRole('button', { name: /^Menu$/ }).waitFor();
-    assert.equal(await pagina.getByRole('tab').count(), 0, 'voltou à tela inicial do painel');
+    await pagina.getByRole('button', { name: 'Voltar ao Menu' }).first().click();
+    await pagina.getByRole('navigation', { name: 'Menu rápido' }).waitFor(); // o Voltar do ranking leva ao Menu
+    assert.equal(await pagina.getByRole('tab').count(), 0, 'saiu da tela de rankings');
   } finally {
     await ctx.close();
   }
@@ -308,3 +308,41 @@ test('Realista não liga com "reduzir movimento": o botão fica desligado e expl
     await ctx.close();
   }
 });
+
+// --- Casa e Trabalho: cores, 1 clique para fechar, Esquecer de verdade, sem o texto de privacidade ------------
+const luminancia = (rgb) => {
+  const [r, g, b] = rgb.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const contraste = (a, b) => { const [x, y] = [luminancia(a), luminancia(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+const rgbDe = (css) => css.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number);
+
+for (const tema of ['claro', 'escuro']) {
+  test(`Casa e Trabalho (${tema}): selecionado com contraste AA, segundo toque fecha, Esquecer limpa de verdade`, async () => {
+    const { ctx, pagina } = await abrirMapa(navegador, { largura: 1280, altura: 800, tema });
+    try {
+      await pagina.evaluate(() => localStorage.setItem('painel-mapa-lugares', JSON.stringify({ v: 1, casa: { lat: -22.9068, lon: -43.1729 }, trabalho: null })));
+      await pagina.reload({ waitUntil: 'domcontentloaded' });
+      await mapaPronto(pagina);
+      const casa = painel(pagina).getByRole('button', { name: /perto de Casa|^Casa/ });
+      await casa.click();
+      await pagina.waitForFunction(() => document.querySelector('.mv-lugares .mv-atalho[aria-pressed="true"]'));
+      const cores = await casa.evaluate((el) => { const e = getComputedStyle(el); return { fundo: e.backgroundColor, texto: e.color }; });
+      assert.ok(contraste(rgbDe(cores.fundo), rgbDe(cores.texto)) >= 4.5, `contraste ${JSON.stringify(cores)}`);
+      // Esquecer Casa: some o marcador e o lugar sai do aparelho
+      await painel(pagina).getByRole('button', { name: /Esquecer Casa/ }).click();
+      await pagina.waitForFunction(() => !document.querySelector('.mv-eu'));
+      assert.equal(await pagina.evaluate(() => JSON.parse(localStorage.getItem('painel-mapa-lugares')).casa), null);
+      // Trabalho não definido: 1º toque abre o campo de endereço (sem o texto de privacidade), 2º toque fecha
+      const trabalho = painel(pagina).getByRole('button', { name: /perto de Trabalho|^Trabalho/ });
+      await trabalho.click();
+      await pagina.getByRole('group', { name: 'Definir Trabalho' }).waitFor();
+      assert.equal(await pagina.getByText(/serviço de endereços do OpenStreetMap/).count(), 0);
+      await trabalho.click();
+      await pagina.getByRole('group', { name: 'Definir Trabalho' }).waitFor({ state: 'detached' });
+      assert.equal(await trabalho.getAttribute('aria-pressed'), 'false');
+    } finally {
+      await ctx.close();
+    }
+  });
+}

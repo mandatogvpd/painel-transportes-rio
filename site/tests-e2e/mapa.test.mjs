@@ -664,7 +664,9 @@ test('Menu rápido: atalhos e o Meus gastos (lançar R$ 5,00, persiste ao recarr
     const lerTotal = async () => (await total.textContent()).replace(/\s/g, ' ');
     assert.match(await lerTotal(), /^R\$ 0,00$/);
     assert.match(await pagina.locator('.mg-resumo__rotulo').textContent(), /^[A-ZÇÃ][a-zçã]+ até agora$/);
-    assert.ok(await pagina.getByText('Seus gastos ficam só neste aparelho. O Painel não envia esses dados para lugar nenhum.', { exact: true }).isVisible());
+    assert.ok(await pagina.getByText('Fica só neste aparelho.', { exact: true }).isVisible());
+    // as notas longas ficam recolhidas em "Regras e tarifas"
+    assert.equal(await pagina.getByText('Seus gastos ficam só neste aparelho. O Painel não envia esses dados para lugar nenhum.', { exact: true }).isVisible(), false);
     // os quatro botões de um toque e os valores informados pelo gabinete
     for (const [nome, valor] of [[/Ônibus\/BRT\/VLT/, 'R$ 5,00'], [/Trem \(SuperVia\)/, 'R$ 7,60'], [/MetrôRio/, 'R$ 7,90'], [/^Barcas/, 'R$ 5,00']]) {
       const botao = pagina.locator('.mg-atalhos').first().getByRole('button', { name: nome });
@@ -686,10 +688,9 @@ test('Menu rápido: atalhos e o Meus gastos (lançar R$ 5,00, persiste ao recarr
     await campo.fill('12,50');
     await pagina.getByRole('button', { name: 'Lançar', exact: true }).click();
     await pagina.waitForFunction(() => /17,50/.test(document.querySelector('.mg-resumo__total').textContent));
-    // desfazer o último e conferir o histórico
-    await pagina.getByText(/^Histórico \(2\)$/).click();
+    // histórico à vista, com × em cada item (1 toque, sem confirmação)
     assert.equal(await pagina.locator('.mg-hist li').count(), 2);
-    await pagina.getByRole('button', { name: 'Desfazer o último lançamento' }).click();
+    await pagina.locator('.mg-hist li').first().getByRole('button', { name: /Apagar o lançamento/ }).click();
     await pagina.waitForFunction(() => /^R\$\s5,00$/.test(document.querySelector('.mg-resumo__total').textContent.trim()));
     assert.equal(await pagina.locator('.mg-hist li').count(), 1);
     // recarrega: o gasto continua lá, guardado só neste aparelho (chaves meus-gastos:)
@@ -707,15 +708,17 @@ test('Menu rápido: atalhos e o Meus gastos (lançar R$ 5,00, persiste ao recarr
     await pagina.getByRole('button', { name: 'Adicionar trecho' }).click();
     await pagina.getByLabel('Meio de transporte do trecho 3').selectOption('metro');
     await doDia.getByText(/^R\$\s17,90$/).first().waitFor();
-    // apagar tudo pede confirmação na própria tela; só depois zera (e continua zerado ao recarregar)
-    await pagina.getByText(/^Histórico \(1\)$/).click();
-    await pagina.getByRole('button', { name: 'Apagar tudo' }).click();
-    await pagina.getByRole('button', { name: 'Cancelar' }).click();
-    assert.match(await lerTotal(), /^R\$ 5,00$/, 'cancelar não apaga nada');
-    await pagina.getByRole('button', { name: 'Apagar tudo' }).click();
-    await pagina.getByRole('button', { name: 'Sim, apagar tudo' }).click();
+    // "Limpar tudo": 1 toque, sem confirmação; "Desfazer" devolve; continua zerado ao limpar de novo
+    await pagina.getByRole('button', { name: 'Limpar tudo' }).click();
     await pagina.waitForFunction(() => /^R\$\s0,00$/.test(document.querySelector('.mg-resumo__total').textContent.trim()));
     assert.equal(await pagina.evaluate(() => JSON.parse(localStorage.getItem('meus-gastos:lancamentos')).itens.length), 0);
+    await pagina.getByRole('button', { name: 'Desfazer' }).click();
+    await pagina.waitForFunction(() => /^R\$\s5,00$/.test(document.querySelector('.mg-resumo__total').textContent.trim()));
+    await pagina.getByRole('button', { name: 'Limpar tudo' }).click();
+    await pagina.waitForFunction(() => /^R\$\s0,00$/.test(document.querySelector('.mg-resumo__total').textContent.trim()));
+    // as regras longas ficam recolhidas e abrem em "Regras e tarifas"
+    await pagina.getByText('Regras e tarifas', { exact: true }).click();
+    await pagina.getByText(/Como o Jaé entra na conta/).waitFor();
     assert.deepEqual(saidas, [], 'o Meus gastos não envia nada a servidor algum');
   } finally {
     await ctx.close();

@@ -3,8 +3,9 @@
 // abertura do /mapa/. A localização fica no aparelho: o navegador só baixa os arquivos de pontos das
 // células H3 em volta (public/dados/vivo/pontos/<célula>.json), que são iguais para todo mundo.
 //
-// Só fatos medidos, nunca minutos de espera: pontos que faltam e distância pelo traçado oficial,
-// mais a idade do sinal. A distância até o ponto é em linha reta, e o painel diz isso.
+// Só fatos medidos, nunca minutos de espera do ônibus: pontos que faltam e distância pelo traçado oficial,
+// mais a idade do sinal. A distância até o ponto é a real a pé, pelas ruas (/api/caminho-pe); se o serviço
+// oscilar, cai para a linha reta e diz que é em linha reta.
 import { createPortal } from 'react-dom';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
@@ -13,14 +14,17 @@ import {
   ArrowRight01Icon,
   Bus01Icon,
   Cancel01Icon,
+  InformationCircleIcon,
   Location01Icon,
   Maximize01Icon,
   WhatsappIcon,
 } from '@hugeicons/core-free-icons';
+import '../../styles/mapa-rankings.css'; // só o bloco .mvr-info (Como funciona)
 import { horaRio } from '../../lib/landing-comum.js';
 import { linkWhatsApp } from '../../lib/mapa-compartilhar.js';
 import { gridDisk, latLngToCell } from 'h3-js';
 import { corDaLinha, estiloDoDistintivo } from '../../lib/mapa-pilula.js';
+import { buscarCaminhos, linhaDoCaminho, textoCaminho } from '../../lib/mapa-caminho-pe.js';
 import { carregarCelula as carregarCelulaCompartilhada } from '../../lib/mapa-pontos-vista.js';
 import { decodificarPolilinha, textoIdade } from '../../lib/mapa-vivo.js';
 import {
@@ -179,18 +183,19 @@ function PainelDePonto({ nome, linhas, geradoEm, aoAbrirLinha, aoFechar }) {
 }
 
 /** Cartão de um ponto próximo: ícone de parada, nome, distância, prévia das linhas e seta de ação. */
-function CartaoPonto({ ponto, modoDe, corDe, onEscolher }) {
+function CartaoPonto({ ponto, rota, modoDe, corDe, onEscolher }) {
+  const distTexto = textoCaminho(rota, ponto.dist);
   const linhas = linhasDoPonto(ponto, modoDe);
   const mostradas = linhas.slice(0, MAX_BADGES);
   const resto = linhas.length - mostradas.length;
   return (
-    <button type="button" className="mv-ponto-cartao" onClick={() => onEscolher(ponto)} aria-label={`${ponto.nome}, a ${textoDistancia(ponto.dist)}, ${linhas.length} ${linhas.length === 1 ? 'linha' : 'linhas'}. Ver os ônibus a caminho.`}>
+    <button type="button" className="mv-ponto-cartao" onClick={() => onEscolher(ponto)} aria-label={`${ponto.nome}, ${distTexto}, ${linhas.length} ${linhas.length === 1 ? 'linha' : 'linhas'}. Ver os ônibus a caminho.`}>
       <span className="mv-ponto-cartao__icone" aria-hidden="true">
         <Icone icone={Bus01Icon} tamanho={20} />
       </span>
       <span className="mv-ponto-cartao__corpo">
         <strong className="mv-ponto-cartao__nome">{ponto.nome}</strong>
-        <span className="mv-ponto-cartao__dist">a {textoDistancia(ponto.dist)}</span>
+        <span className="mv-ponto-cartao__dist">{distTexto}</span>
         <span className="mv-badges" aria-hidden="true">
           {mostradas.map((l) => (
             <span key={l.codigo} className="mv-badge" style={estiloDoDistintivo(corDe(l.codigo, l.modo))}>{l.codigo}</span>
@@ -205,7 +210,7 @@ function CartaoPonto({ ponto, modoDe, corDe, onEscolher }) {
   );
 }
 
-function PertoDeMim({ vivo, deslocamentoS, ponto, aoPonto, aoMapa, voarPara, escolhaRef, cliquePontoRef, aoAbrirLinha, origemInicial, lugares, setLugares, onLimpar, coresLinhas }) {
+function PertoDeMim({ vivo, deslocamentoS, ponto, aoPonto, aoMapa, voarPara, escolhaRef, cliquePontoRef, aoAbrirLinha, origemInicial, lugares, setLugares, onLimpar, onEsquecer, coresLinhas }) {
   const [origem, setOrigem] = useState(null); // { lat, lon, fonte }
   const [escolhendo, setEscolhendo] = useState(false);
   const [perto, setPerto] = useState(null); // lista de pontos em volta, ou null enquanto não busca
@@ -214,6 +219,8 @@ function PertoDeMim({ vivo, deslocamentoS, ponto, aoPonto, aoMapa, voarPara, esc
   const [chegadas, setChegadas] = useState(null);
   const [verTodas, setVerTodas] = useState(false);
   const [aviso, setAviso] = useState('');
+  const [caminhos, setCaminhos] = useState({}); // id do ponto -> rota a pé (ou null = só linha reta)
+  const [caminhoSel, setCaminhoSel] = useState(null); // rota a pé (com traçado) até o ponto aberto
   const [telaCheia, setTelaCheia] = useState(false);
   const fecharTelaCheia = useCallback(() => setTelaCheia(false), []);
   const [mudando, setMudando] = useState(false); // com um ponto aberto, os atalhos ficam recolhidos
@@ -234,6 +241,28 @@ function PertoDeMim({ vivo, deslocamentoS, ponto, aoPonto, aoMapa, voarPara, esc
       cancelado = true;
     };
   }, [origem]);
+
+  // Pontos em volta -> distância real a pé de cada um (em lote). Até chegar, o cartão mostra a linha reta.
+  useEffect(() => {
+    setCaminhos({});
+    if (!origem || !perto?.length) return undefined;
+    const controle = new AbortController();
+    buscarCaminhos(origem, perto, { sinal: controle.signal }).then((rotas) => {
+      if (!controle.signal.aborted) setCaminhos(Object.fromEntries(perto.map((p, i) => [p.id, rotas[i]])));
+    });
+    return () => controle.abort();
+  }, [origem, perto]);
+
+  // Ponto aberto + origem -> caminho a pé (com traçado) até ele.
+  useEffect(() => {
+    setCaminhoSel(null);
+    if (!origem || !pontoSel) return undefined;
+    const controle = new AbortController();
+    buscarCaminhos(origem, [pontoSel], { tracado: true, sinal: controle.signal }).then(([rota]) => {
+      if (!controle.signal.aborted) setCaminhoSel(rota);
+    });
+    return () => controle.abort();
+  }, [origem, pontoSel]);
 
   // Ponto escolhido (ou vindo do endereço) -> dados do ponto.
   useEffect(() => {
@@ -302,12 +331,14 @@ function PertoDeMim({ vivo, deslocamentoS, ponto, aoPonto, aoMapa, voarPara, esc
   useEffect(() => {
     const features = [];
     if (origem) features.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [origem.lon, origem.lat] }, properties: { tipo: 'eu', fonte: origem.fonte, precisao: origem.precisao ?? null } });
+    const caminho = linhaDoCaminho(caminhoSel);
+    if (caminho) features.push(caminho);
     for (const p of perto ?? []) {
       features.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [p.lon, p.lat] }, properties: { tipo: 'ponto', id: p.id, cel: p.cel, nome: p.nome } });
     }
     if (pontoSel) features.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [pontoSel.lon, pontoSel.lat] }, properties: { tipo: 'sel', id: pontoSel.id, cel: pontoSel.cel, nome: pontoSel.nome } });
     aoMapa({ type: 'FeatureCollection', features });
-  }, [origem, perto, pontoSel, aoMapa]);
+  }, [origem, perto, pontoSel, caminhoSel, aoMapa]);
   useEffect(() => () => aoMapa({ type: 'FeatureCollection', features: [] }), [aoMapa]);
 
   const escolher = useCallback(
@@ -352,7 +383,7 @@ function PertoDeMim({ vivo, deslocamentoS, ponto, aoPonto, aoMapa, voarPara, esc
   };
 
   const guardar = (nome) => setLugares(salvarLugar(nome, origem));
-  const esquecer = (nome) => setLugares(salvarLugar(nome, null));
+  const esquecer = (nome) => (onEsquecer ? onEsquecer(nome) : setLugares(salvarLugar(nome, null)));
 
   const modoDe = useMemo(() => {
     const modos = new Map();
@@ -361,7 +392,7 @@ function PertoDeMim({ vivo, deslocamentoS, ponto, aoPonto, aoMapa, voarPara, esc
   }, [vivo]);
   const corDe = useCallback((codigo, modo) => corDaLinha(codigo, modo, coresLinhas), [coresLinhas]);
   const visiveis = useMemo(() => (chegadas ? (verTodas ? chegadas : chegadas.slice(0, LINHAS_INICIAIS)) : []), [chegadas, verTodas]);
-  const distanciaAoPonto = origem && pontoSel ? distanciaReta(origem.lat, origem.lon, pontoSel.lat, pontoSel.lon) : null;
+  const distanciaAoPonto = origem && pontoSel ? textoCaminho(caminhoSel, distanciaReta(origem.lat, origem.lon, pontoSel.lat, pontoSel.lon)) : null;
   const rotuloOrigem = { gps: 'sua localização', mapa: 'o ponto que você escolheu no mapa', bairro: 'o centro do bairro escolhido', casa: 'Casa', trabalho: 'Trabalho' };
 
   return (
@@ -384,7 +415,7 @@ function PertoDeMim({ vivo, deslocamentoS, ponto, aoPonto, aoMapa, voarPara, esc
             <div>
               <h3>{pontoSel.nome}</h3>
               {distanciaAoPonto != null && (
-                <p className="mv-nota">A {textoDistancia(distanciaAoPonto)} de você, em linha reta (não é o caminho a pé).</p>
+                <p className="mv-nota">{distanciaAoPonto} de {origem.fonte === 'casa' ? 'Casa' : origem.fonte === 'trabalho' ? 'Trabalho' : 'você'}</p>
               )}
             </div>
             <button type="button" className="mv-fechar" onClick={() => aoPonto(null)} aria-label="Fechar o ponto">
@@ -416,9 +447,15 @@ ${location.origin}${location.pathname}?ponto=${encodeURIComponent(pontoSel.id)}&
                 </a>
               </div>
               {telaCheia && <PainelDePonto nome={pontoSel.nome} linhas={chegadas} geradoEm={vivo?.gerado_em} aoAbrirLinha={aoAbrirLinha} aoFechar={fecharTelaCheia} />}
-              <p className="mv-nota">
-                “A 4 pontos daqui” conta as paradas da linha até este ponto, incluindo ele. A distância é a do trajeto oficial da linha (GTFS). O painel não estima minutos.
-              </p>
+              <details className="mvr-info">
+                <summary>
+                  <Icone icone={InformationCircleIcon} tamanho={15} /> Como funciona
+                </summary>
+                <div className="mvr-info__corpo">
+                  <p>“A 4 pontos daqui” conta as paradas da linha até este ponto, incluindo ele. A distância do ônibus é a do trajeto oficial da linha (GTFS). O painel não estima minutos de espera.</p>
+                  <p>A distância e o tempo a pé vêm do mapa aberto do OpenStreetMap, pelas ruas.</p>
+                </div>
+              </details>
             </>
           )}
         </div>
@@ -436,17 +473,16 @@ ${location.origin}${location.pathname}?ponto=${encodeURIComponent(pontoSel.id)}&
         {perto && !pontoSel && (
           <>
             {perto.length === 0 ? (
-              <p className="mv-nota">Nenhum ponto de ônibus a menos de {textoDistancia(LIMITE_PONTO_PERTO_M)} em linha reta, no cadastro de pontos da Prefeitura (GTFS).</p>
+              <p className="mv-nota">Nenhum ponto de ônibus num raio de {textoDistancia(LIMITE_PONTO_PERTO_M)}, no cadastro de pontos da Prefeitura (GTFS).</p>
             ) : (
               <ul className="mv-pontos" aria-label="Pontos de ônibus perto de você">
                 {perto.map((p) => (
                   <li key={p.id}>
-                    <CartaoPonto ponto={p} modoDe={modoDe} corDe={corDe} onEscolher={escolher} />
+                    <CartaoPonto ponto={p} rota={caminhos[p.id] ?? null} modoDe={modoDe} corDe={corDe} onEscolher={escolher} />
                   </li>
                 ))}
               </ul>
             )}
-            {perto.length > 0 && <p className="mv-nota">Distâncias em linha reta, não o caminho a pé.</p>}
           </>
         )}
         {aviso && (
