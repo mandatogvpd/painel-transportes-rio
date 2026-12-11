@@ -130,7 +130,7 @@ jobs:
       - name: Criar projeto na Cloudflare (se ainda não existir)
         if: steps.cfg.outputs.habilitado == 'true' && !inputs.somente_construir
         continue-on-error: true
-        uses: cloudflare/wrangler-action@v3
+        uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -138,7 +138,7 @@ jobs:
 
       - name: Publicar
         if: steps.cfg.outputs.habilitado == 'true' && !inputs.somente_construir
-        uses: cloudflare/wrangler-action@v3
+        uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
