@@ -204,7 +204,7 @@ test('Radar: botão na régua (aria-pressed), painel com linhas críticas, reten
     await pagina.goto(BASE + '/');
     await mapaPronto(pagina);
     const botao = pagina.locator('button.mv-controle--radar'); // o painel do Radar também tem um botão com esse nome (desligar)
-    assert.equal(await botao.getAttribute('title'), 'Radar de atrasos e lentidão');
+    assert.equal(await botao.getAttribute('title'), 'Radar de trânsito');
     assert.equal(await botao.getAttribute('aria-pressed'), 'false');
     // seis ônibus de três linhas quase parados no mesmo cruzamento, medidos em três leituras do GPS, 60 s uma da outra (dois intervalos seguidos abaixo de 5 km/h)
     const real = await controle.real();
@@ -218,9 +218,9 @@ test('Radar: botão na régua (aria-pressed), painel com linhas críticas, reten
     await controle.buscar();
     await botao.click();
     assert.equal(await botao.getAttribute('aria-pressed'), 'true');
-    const radar = pagina.getByRole('region', { name: 'Radar de atrasos e lentidão' });
+    const radar = pagina.getByRole('region', { name: 'Radar de trânsito' });
     await radar.waitFor({ timeout: 10_000 });
-    assert.match(await radar.textContent(), /Só fatos medidos/);
+    assert.match(await radar.textContent(), /GPS da Prefeitura/);
     assert.match(await radar.textContent(), /Medindo/, 'com uma leitura só ainda não dá para medir retenção');
     controle.definir(retrato(4, 60_000));
     await controle.buscar();

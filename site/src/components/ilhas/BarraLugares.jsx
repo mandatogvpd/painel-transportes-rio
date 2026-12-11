@@ -63,7 +63,7 @@ function EscolherEndereco({ nome, bairros, estacoes, onEscolher, onCancelar, onD
     buscador.current.pedir(valor, {
       imediato,
       aoCarregar: setBuscando,
-      aoResultado: (lista) => setAchados(lista),
+      aoResultado: (lista, meta) => setAchados(meta?.limitado ? null : lista), // limitado (429): some só a busca remota; a local segue
       aoErro: () => setErro('Não consegui buscar o endereço agora. Tente de novo ou escolha no mapa.'),
     });
   }, []);

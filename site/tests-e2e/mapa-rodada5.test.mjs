@@ -38,7 +38,7 @@ test('Radar: o ponto de retenção continua exatamente sobre a coordenada ao apr
       await controle.buscar();
       if (ms === 0) await pagina.locator('button.mv-controle--radar').click();
     }
-    await pagina.getByRole('region', { name: 'Radar de atrasos e lentidão' }).getByText(/6 ônibus quase parados/).waitFor({ timeout: 10_000 });
+    await pagina.getByRole('region', { name: 'Radar de trânsito' }).getByText(/6 ônibus quase parados/).waitFor({ timeout: 10_000 });
     await pagina.evaluate(() => document.querySelector('.mv__mapa').__mapa.jumpTo({ center: [-43.2, -22.9], zoom: 15 }));
     await pagina.waitForFunction(() => document.querySelector('.mv__mapa').__mapa.queryRenderedFeatures({ layers: ['radar-nucleo'] }).length > 0, null, { timeout: 10_000 });
     // a coordenada do ponto vem da própria fonte; depois de cada movimento ela precisa estar sob o ponto desenhado

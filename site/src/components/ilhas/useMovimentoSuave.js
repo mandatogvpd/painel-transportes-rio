@@ -12,7 +12,7 @@
 import { useEffect, useRef } from 'react';
 import { veiculosGeoJson } from '../../lib/mapa-vivo.js';
 import { veiculosLigados } from '../../lib/mapa-camadas.js';
-import { dadosDoRadar, marcarRadar } from '../../lib/mapa-radar.js';
+import { marcarRadar } from '../../lib/mapa-radar.js';
 import { guardarTracados, marcarPedida, temTracado, tracadoPreparado } from '../../lib/mapa-tracados.js';
 import {
   ZOOM_MINIMO,
@@ -89,7 +89,6 @@ export function useMovimentoSuave({ mapaRef, estado, vivo, mapaPronto, redesenha
     // Radar ligado: as linhas críticas ganham aro e as outras esmaecem, também durante a animação.
     const finais = !e.linha && e.radar?.ligado ? marcarRadar(features, e.radar) : features;
     fonte.setData({ type: 'FeatureCollection', features: finais });
-    if (e.radar?.ligado) map.getSource('radar')?.setData(dadosDoRadar(finais, e.radar));
     destacar?.(finais, true); // `true` = quadro da animação (a câmera do "Seguir este ônibus" acompanha por aqui)
   };
 

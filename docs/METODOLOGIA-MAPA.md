@@ -95,7 +95,11 @@ leitura. Em consequência, o ícone aparece com cerca de uma leitura (30 s) de a
 
 ## Radar de atrasos e lentidão
 
-Botão na régua do mapa (`Radar de atrasos e lentidão`). **Só fatos medidos**: cada item sai de uma leitura real do GPS da Prefeitura ou
+> **Atualizado em 11/12/2026 (3):** o botão agora se chama **Radar de trânsito** e o painel tem só três blocos (veja "Rodada de 11/12/2026 (3)" no
+> fim desta seção). A opção "Trajetos congestionados" (linhas pintadas) e o texto "Entenda o cálculo" saíram da tela; as regras abaixo continuam
+> valendo e **este documento é o lugar do "como calculamos"**.
+
+Botão na régua do mapa (`Radar de trânsito`). **Só fatos medidos**: cada item sai de uma leitura real do GPS da Prefeitura ou
 de um quadro oficial da SMTR, e o mapa diz de quando é. Nada é estimado, previsto ou "sentido". Código: `site/src/lib/mapa-radar.js`
 (sem tela, testado em `site/tests/mapa-radar.test.mjs`) e `site/src/components/ilhas/useRadar.js`.
 
@@ -122,7 +126,9 @@ Mede **onde vários ônibus em viagem andaram quase nada em dois intervalos segu
    cria par. O intervalo entre as duas leituras tem de ser de **20 a 180 segundos**.
 2. **Ônibus retido** = **velocidade média abaixo de 5 km/h** (deslocamento em linha reta entre duas leituras ÷ tempo entre elas) em **2 intervalos seguidos**, ou seja, **3 leituras** do mesmo ônibus. Um intervalo mais rápido, um intervalo longo demais ou a troca de sentido zera a contagem.
 3. **Quem entra na conta.** Só ônibus **em viagem** (sentido ida ou volta) e **com código do veículo**; ônibus sem viagem atribuída (garagem,
-   deslocamento vazio) ficam de fora. Leitura mais velha que **240 s** não conta como "agora".
+   deslocamento vazio) ficam de fora. Leitura mais velha que **120 s** não conta como "agora" (era 240 s) e o ônibus tem de estar com o **sinal vivo**: se a hora do GPS dele fica parada por
+   **3 retratos seguidos** (cerca de 90 s), ele perdeu o sinal e a medida antiga é descartada. Sem **traçado conhecido** da linha, o ônibus também não conta
+   (não dá para provar que não está num terminal, ponto final ou regulador).
 4. **Trecho.** Os retidos são agrupados em **células de ~275 m** (0,0025° de latitude); células vizinhas (8 direções) com retidos se
    unem, porque um engarrafamento passa de uma célula para outra.
 5. **Quando vira "retenção".** O trecho precisa ter **pelo menos 3 ônibus retidos**, de **pelo menos 2 linhas diferentes**, e os retidos
@@ -215,3 +221,31 @@ estão como botões na lista do painel do Radar. Com "reduzir movimento", o halo
 na digitação (~240 ms), consulta o servidor, que pergunta em paralelo à Prefeitura (IPP) e ao Photon, com prazos curtos (IPP 2 s; CEP 1,5 s;
 reserva 2 s). Resultado do IPP com número da porta tem prioridade; o Nominatim só entra se tudo mais vier vazio. O texto digitado sai do
 aparelho para o servidor (e do servidor para esses serviços), nunca a localização da pessoa; a resposta fica em cache de borda por texto normalizado.
+
+## Rodada de 11/12/2026 (3): Radar de trânsito simplificado e retenções só com sinal vivo (branch `mapa-ao-vivo`)
+
+**Defeito dos círculos laranja vazios.** Com o Radar ligado, o quadro do movimento suave (`useMovimentoSuave.js`) regravava a fonte `radar`
+com **um ponto por ônibus de cada linha crítica** (função antiga `dadosDoRadar`). Esses pontos não tinham número nem item na lista e, por
+cima, o clique não fazia nada. A função foi apagada: a fonte `radar` só recebe os itens da lista (`radarItens` em `MapaVivo.jsx`).
+
+**O que o Radar mostra agora** (só três blocos no painel):
+
+1. **Trânsito lento agora** (era "Trechos com retenção de ônibus, medida agora"): cada retenção real vira **um item na lista e um ponto no mapa**,
+   com o número de ônibus dentro. Tocar no ponto do mapa seleciona o item na lista (que rola até ele, contorno vermelho; o ponto ganha aro
+   amarelo) e aproxima o mapa; tocar no item da lista faz o mesmo. **Não há mais teto**: toda retenção que passa nas regras aparece (antes: 12 no mapa
+   e 6 na lista).
+2. **Linhas com maior demora agora**: as linhas críticas da seção 1, com texto direto ("Grande intervalo sem ônibus (Ida)", "Poucos ônibus rodando
+   agora", "Sem ônibus com sinal agora") e o nome da linha. A lista mostra 8 e tem "Ver mais N linhas". As linhas **não têm ponto no mapa** (uma linha não é
+   um lugar): os ônibus delas ficam em destaque e as demais linhas esmaecem.
+3. **Avisos do COR de hoje** (recolhido): o número no selo é a quantidade real de avisos do dia.
+
+**Retenção só com sinal vivo e fora de terminais.** Regras novas, além das já descritas na seção 2:
+
+- Leitura com mais de **120 s** não conta (antes 240 s).
+- Ônibus cuja **hora do GPS não avança por 3 retratos seguidos** (~90 s) perde a medida: transmissor parado ou congelado não é trânsito.
+- Ônibus **sem traçado conhecido** da linha não entra (o Radar não consegue provar que ele está fora de terminal, ponto final ou regulador); ele
+  volta à conta quando o arquivo do traçado chega. Garagem e deslocamento vazio já ficavam de fora por não terem viagem atribuída.
+- A velocidade e o agrupamento seguem os de antes (menos de 5 km/h em 2 intervalos seguidos; 3 ônibus de 2 linhas; 60% dos medidos).
+
+**Saiu da tela:** a opção "Trajetos congestionados" (linhas pintadas, legenda e o teto de 15 anomalias) e o bloco "Entenda o cálculo". O módulo
+`lib/mapa-congestionamento.js` continua no código, testado, mas sem uso na tela; a seção "calibração dos Trajetos congestionados" abaixo é histórico.

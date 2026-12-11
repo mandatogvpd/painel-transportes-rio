@@ -102,10 +102,10 @@ test('"Outras tarifas das barcas": seta que gira de ▸ para ▾ em 150 ms, curs
     assert.equal(await seta.evaluate((e) => getComputedStyle(e).transform), 'none', 'fechado: seta para a direita (▸)');
     assert.equal(await seta.evaluate((e) => getComputedStyle(e).transitionDuration), '0.15s');
     assert.ok((await resumo.boundingBox()).height >= 44, 'alvo de toque de pelo menos 44 px');
-    // hover: borda de 1 px em marinho #0E2C4F
+    // hover: fio de 1 px ciano #00BCE8 (padrão de hover do mapa, mapa-rodada5.css)
     await resumo.hover();
     await pagina.waitForTimeout(300);
-    assert.equal(await resumo.evaluate((e) => getComputedStyle(e).borderTopColor), 'rgb(14, 44, 79)');
+    assert.equal(await resumo.evaluate((e) => getComputedStyle(e).borderTopColor), 'rgb(0, 188, 232)');
     assert.equal(await resumo.evaluate((e) => getComputedStyle(e).borderTopWidth), '1px');
     // abrir: a seta gira 90 graus (▾)
     await resumo.click();

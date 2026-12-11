@@ -2668,51 +2668,6 @@ p.mv-status--aviso {
   flex: none;
 }
 
-/* legenda compacta dos trajetos congestionados (3 cores), no canto do mapa */
-.mv-legenda-cong {
-  position: absolute;
-  z-index: 3;
-  left: 460px;
-  bottom: 28px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 12px;
-  max-width: calc(100% - 520px);
-  padding: 7px 12px;
-  border: 1px solid var(--borda-forte);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--papel) 92%, transparent);
-  color: var(--tinta);
-  font-size: 0.8rem;
-  box-shadow: 0 4px 14px -6px rgb(0 0 0 / 40%);
-  backdrop-filter: blur(6px);
-}
-.mv-legenda-cong__titulo {
-  font-weight: 700;
-}
-.mv-legenda-cong span:not(.mv-legenda-cong__titulo) {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.mv-legenda-cong i {
-  width: 16px;
-  height: 6px;
-  border-radius: 3px;
-  box-shadow: 0 0 0 1px rgb(14 44 79 / 55%);
-}
-@media (max-width: 760px) {
-  .mv-legenda-cong {
-    left: 12px;
-    right: 12px;
-    bottom: auto;
-    top: 64px;
-    max-width: none;
-    justify-content: center;
-  }
-}
-
 /* Nota (IQT) por faixa: cor + texto do nível ao lado. Contraste AA nos dois temas. */
 .mv-iqt[data-nivel="otimo"] { color: #0a6b34; }
 .mv-iqt[data-nivel="medio"] { color: #7a5600; }

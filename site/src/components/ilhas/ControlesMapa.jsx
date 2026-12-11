@@ -43,8 +43,8 @@ export default function ControlesMapa({ mapaRef, mapaPronto, camadas, onMudarCam
         className={`mv-controle mv-controle--radar${radar ? ' mv-controle--ativo' : ''}`}
         onClick={onRadar}
         aria-pressed={Boolean(radar)}
-        aria-label="Radar de atrasos e lentidão"
-        title="Radar de atrasos e lentidão"
+        aria-label="Radar de trânsito"
+        title="Radar de trânsito"
       >
         <Icone icone={Pulse01Icon} />
       </button>

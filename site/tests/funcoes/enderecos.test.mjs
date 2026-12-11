@@ -257,3 +257,32 @@ test("borda: sem Cache API (ambiente de teste em Node) a busca funciona igual, s
   await responderEnderecos({ request: pedidoDe("Rua Conde de Bonfim, 400"), cache: undefined, buscar: f, limites: RAPIDO });
   assert.ok(f.chamadas.length > n, "sem cache, consulta de novo");
 });
+
+test("API: termo acima de 120 caracteres é inválido, sem consultar fonte nenhuma", async () => {
+  const f = falso([]);
+  const r = await responderEnderecos({ request: new Request(`https://x.test/api/enderecos?q=${"a".repeat(121)}`), cache: null, buscar: f, esperar: () => {} });
+  assert.equal((await r.json()).situacao, "invalido");
+  assert.equal(f.chamadas.length, 0);
+});
+
+test("API: limite por IP (429 + Retry-After) só vale para busca que vai às fontes; resposta em cache não gasta o limite", async () => {
+  const { contarTentativa } = await import("../../../functions/_lib/limite.js");
+  const { LIMITE_BUSCAS } = await import("../../../functions/_lib/enderecos.js");
+  const guardado = new Map();
+  const cache = { match: async (k) => guardado.get(k.url)?.clone(), put: async (k, r) => void guardado.set(k.url, r) };
+  const f = falso([["Geocode_composto_SIURB", { candidates: [ipp("StreetAddress", "400 Rua Conde de Bonfim", -22.9248, -43.2337)] }]]);
+  const t0 = Date.now();
+  const contar = (ip) => contarTentativa(ip, { cache, agoraMs: t0, ...LIMITE_BUSCAS });
+  const pedido = (q) => new Request(`https://x.test/api/enderecos?q=${encodeURIComponent(q)}`);
+  const buscar = (q, ip = "9.9.9.9") => responderEnderecos({ request: pedido(q), cache: null, buscar: f, esperar: () => {}, ip, contar });
+  for (let i = 0; i < LIMITE_BUSCAS.maximo; i++) assert.equal((await buscar(`Rua Conde de Bonfim, ${400 + i}`)).status, 200);
+  const barrada = await buscar("Rua Conde de Bonfim, 999");
+  assert.equal(barrada.status, 429);
+  assert.ok(Number(barrada.headers.get("Retry-After")) >= 1);
+  assert.equal((await barrada.json()).situacao, "limitado");
+  assert.equal((await buscar("Rua Conde de Bonfim, 998", "8.8.8.8")).status, 200, "outro IP tem o contador dele");
+  // com o resultado já no cache da borda, mesmo o IP barrado recebe a resposta (e nada é contado)
+  const comCache = { match: async () => new Response(JSON.stringify({ situacao: "ok", resultados: [] }), { headers: { "Content-Type": "application/json" } }), put: async () => {} };
+  const r = await responderEnderecos({ request: pedido("Rua Conde de Bonfim, 400"), cache: comCache, buscar: f, esperar: () => {}, ip: "9.9.9.9", contar });
+  assert.equal(r.status, 200);
+});

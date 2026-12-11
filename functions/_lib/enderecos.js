@@ -34,6 +34,11 @@ export const CACHE_NAVEGADOR_SEGUNDOS = 300; // max-age no aparelho da pessoa
 export const CACHE_REVALIDA_SEGUNDOS = 3_600; // stale-while-revalidate
 export const CACHE_DEGRADADO_SEGUNDOS = 300; // resposta sem o IPP: vale pouco
 export const CACHE_ERRO_SEGUNDOS = 60; // vazio ou inválido
+/** Termo digitado: de 3 a 120 caracteres (menos é "curto"; mais é recusado como inválido, sem consultar ninguém). */
+export const TERMO_MIN = 3;
+export const TERMO_MAX = 120;
+/** Limite por IP (só o hash, nunca o IP): 40 buscas por minuto QUE VÃO ÀS FONTES. Resposta que já está no cache da borda não conta. */
+export const LIMITE_BUSCAS = Object.freeze({ nome: "enderecos", maximo: 40, janelaSegundos: 60 });
 /** Prazos (ms). Curtos de propósito: quem passa disso é tratado como fora do ar só nesta busca. */
 export const LIMITES = Object.freeze({ ipp: 2_000, cep: 1_500, reserva: 2_000, gracaIpp: 600, coberturaIpp: 500 });
 export const CAIXA = { oeste: -43.8, sul: -23.1, leste: -43.08, norte: -22.74 };
@@ -320,10 +325,10 @@ function cabecalhoCache(maxAge, sMaxAge, revalida) {
   return `public, max-age=${maxAge}, s-maxage=${sMaxAge}, stale-while-revalidate=${revalida}`;
 }
 
-function json(corpo, cacheControl) {
+function json(corpo, cacheControl, status = 200, extra = {}) {
   return new Response(JSON.stringify(corpo), {
-    status: 200,
-    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": cacheControl, "X-Cache-Enderecos": "MISS" },
+    status,
+    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": cacheControl, "X-Cache-Enderecos": "MISS", ...extra },
   });
 }
 
@@ -338,16 +343,21 @@ function comoHit(guardada) {
  * GET /api/enderecos?q=Rua Conde de Bonfim, 400 -> { situacao, resultados: [{nome, detalhe, lat, lon, precisao, fonte}] }
  * `cache` (caches.default; null em ambiente sem Cache API, como os testes em Node), `buscar` (fetch), `esperar` (waitUntil).
  */
-export async function responderEnderecos({ request, cache, buscar, esperar = () => {}, limites }) {
+export async function responderEnderecos({ request, cache, buscar, esperar = () => {}, limites, ip = null, contar = null }) {
   const q = new URL(request.url).searchParams.get("q") ?? "";
   const i = interpretar(q);
-  if (i.tipo === "curto") return json({ situacao: "invalido", resultados: [] }, cabecalhoCache(CACHE_ERRO_SEGUNDOS, CACHE_ERRO_SEGUNDOS, 0));
+  if (i.tipo === "curto" || q.trim().length > TERMO_MAX) return json({ situacao: "invalido", resultados: [] }, cabecalhoCache(CACHE_ERRO_SEGUNDOS, CACHE_ERRO_SEGUNDOS, 0));
   const chave = new Request(`https://enderecos.invalid/v2/${encodeURIComponent(chaveDoTermo(i))}`);
   try {
     const guardada = cache ? await cache.match(chave) : null;
     if (guardada) return comoHit(guardada);
   } catch {
     // Cache indisponível: segue sem ele.
+  }
+  // Só a busca que vai às fontes externas (nada no cache) conta no limite por IP; repetir um termo já guardado não gasta nada.
+  if (contar) {
+    const limite = await contar(ip);
+    if (!limite.liberado) return json({ situacao: "limitado", resultados: [] }, "no-store", 429, { "Retry-After": String(limite.esperar) });
   }
   const { resultados, origem, completo } = await buscarEnderecos(q, buscar, limites);
   const corpo = resultados.length ? { situacao: "ok", fonte: origem, resultados } : { situacao: "vazio", resultados: [] };

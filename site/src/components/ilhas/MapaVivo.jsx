@@ -61,7 +61,6 @@ import { ZOOM_PONTOS_MIN, pontosDaCaixa } from '../../lib/mapa-pontos-vista.js';
 import { CORES, ZOOM_MAXIMO, aplicarEstiloOnibus, aplicarMapa3d, aplicarOnibusRealista, atualizarOnibus3d, instalarCamadas } from './mapa-estilo.js';
 import { aplicarRadarNoMapa, realcarRadar } from './radar-nativo.js';
 import { marcarRadar } from '../../lib/mapa-radar.js';
-import { contarPorNivel, trajetosGeoJson } from '../../lib/mapa-congestionamento.js';
 import { marcarBoasVindasVistas, precisaDeBoasVindas } from '../../lib/mapa-boasvindas.js';
 import { useRadar } from './useRadar.js';
 import '../../styles/mapa-radar.css';
@@ -129,12 +128,9 @@ function usarEstadoNoMapa(map, e) {
     map.setPaintProperty('v-cluster-n', 'text-opacity', f);
   }
   // Radar ligado (sem linha escolhida): as demais linhas esmaecem e as críticas ganham ponto pulsante (radar-nativo.js, no canvas).
-  // No modo "Trajetos congestionados" nenhum ônibus é desenhado: só os trechos com retenção ou atraso medido.
-  const trajetosLigado = Boolean(e.radar?.ligado && e.radar.modo === 'trajetos' && !e.linha);
-  if (e.radar?.ligado && !e.linha && !trajetosLigado) veiculos = { ...veiculos, features: marcarRadar(veiculos.features, e.radar) };
-  if (trajetosLigado) veiculos = { ...veiculos, features: [] };
-  fonte('cong')?.setData(trajetosLigado ? e.radar.trajetosGeo : vazio);
-  aplicarRadarNoMapa(map, !e.linha && e.radar?.modo === 'resumo' ? e.radarItens : [], { semMovimento: semMovimento() });
+  if (e.radar?.ligado && !e.linha) veiculos = { ...veiculos, features: marcarRadar(veiculos.features, e.radar) };
+  fonte('cong')?.setData(vazio);
+  aplicarRadarNoMapa(map, !e.linha ? e.radarItens : [], { semMovimento: semMovimento() });
   fonte('v-cidade')?.setData(e.linha ? outros : veiculos);
   fonte('v-linha')?.setData(e.linha ? veiculos : vazio);
   fonte('trac')?.setData(e.dadosLinha ? tracadosGeoJson(e.dadosLinha, e.sentido, e.corTracado) : { type: 'FeatureCollection', features: [] });
@@ -384,7 +380,8 @@ export default function MapaVivo() {
   const [boasVindas, setBoasVindas] = useState(() => precisaDeBoasVindas()); // primeira visita: abre a apresentação
   const [rankingsAberto, setRankingsAberto] = useState(false);
   const [radarLigado, setRadarLigado] = useState(false);
-  const [radarModo, setRadarModo] = useState('resumo'); // 'resumo' (linhas críticas e retenções) | 'trajetos' (só os trajetos congestionados)
+  const [radarSel, setRadarSel] = useState(null); // retenção escolhida (no mapa ou na lista): { lat, lon }
+  const selecionarRadarRef = useRef(null);
   const seguirRef = useRef(null); // { linha, ordem } do ônibus que a câmera acompanha quadro a quadro
   const entrandoNoSeguir = useRef(false); // a câmera ainda está indo até o ônibus: não travar nela ainda
   const realistaRef = useRef(false);
@@ -408,29 +405,37 @@ export default function MapaVivo() {
     }),
     [favoritas, tracosFav, modosDoVivo, linhasDoVivo, coresLinhas],
   );
-  const radar = useRadar({ ligado: radarLigado, vivo, indice, agora, calendario: calendarioFrota, modo: radarModo });
-  const trajetosGeo = useMemo(() => trajetosGeoJson(radar.trajetos), [radar.trajetos]);
-  const niveisDosTrajetos = useMemo(() => contarPorNivel(radar.trajetos), [radar.trajetos]);
-  const radarEstado = useMemo(() => ({ ligado: radarLigado, modo: radarModo, codigos: radar.codigosCriticos, retencoes: radar.retencoes, trajetosGeo }), [radarLigado, radarModo, radar.codigosCriticos, radar.retencoes, trajetosGeo]);
-  // Pontos do Radar (modo "linhas e retenções"): as 12 piores retenções medidas e as 8 piores linhas críticas, desenhados no canvas do mapa.
+  const radar = useRadar({ ligado: radarLigado, vivo, indice, agora, calendario: calendarioFrota });
+  const radarEstado = useMemo(() => ({ ligado: radarLigado, codigos: radar.codigosCriticos, retencoes: radar.retencoes }), [radarLigado, radar.codigosCriticos, radar.retencoes]);
+  selecionarRadarRef.current = setRadarSel;
+  // A retenção escolhida acompanha o trecho entre um retrato e outro: vale a mais próxima, até 350 m do ponto guardado.
+  const radarSelIdx = useMemo(() => {
+    if (!radarSel) return -1;
+    let melhor = -1;
+    let dmin = 350;
+    radar.retencoes.forEach((r, i) => {
+      const d = Math.hypot((r.lat - radarSel.lat) * 110540, (r.lon - radarSel.lon) * 102600);
+      if (d < dmin) {
+        dmin = d;
+        melhor = i;
+      }
+    });
+    return melhor;
+  }, [radarSel, radar.retencoes]);
+  // Pontos do Radar no mapa: UM por retenção real da lista (todas, sem teto), desenhados no canvas. As linhas com demora não têm
+  // um lugar só, então não ganham ponto: seus ônibus ficam em destaque e as demais linhas esmaecem (marcarRadar).
   const radarItens = useMemo(() => {
     if (!radarLigado) return [];
-    const itens = radar.retencoes.slice(0, 12).map((r, i) => ({
+    return radar.retencoes.map((r, i) => ({
       id: `r${i}`,
       tipo: 'retencao',
       lat: r.lat,
       lon: r.lon,
       texto: String(r.veiculos),
-      titulo: `Retenção: ${r.veiculos} ônibus quase parados (linhas ${r.linhas.slice(0, 4).join(', ')}${r.linhas.length > 4 ? ' e outras' : ''})`,
+      sel: i === radarSelIdx,
+      titulo: `${r.veiculos} ônibus quase parados`,
     }));
-    for (const c of radar.criticas.slice(0, 8)) {
-      const i = vivo?.linhas.indexOf(c.linha) ?? -1;
-      const v = i >= 0 ? vivo.v.find((x) => x[0] === i) : null;
-      if (!v) continue;
-      itens.push({ id: `c${c.linha}`, tipo: 'critico', lat: v[2], lon: v[3], texto: '!', titulo: `Linha ${c.linha}: ${c.principal.titulo}`, linha: c.linha });
-    }
-    return itens;
-  }, [radarLigado, radar.retencoes, radar.criticas, vivo]);
+  }, [radarLigado, radar.retencoes, radarSelIdx]);
   const realistaEfetivo = opcoes.realista && !aparelhoFraco() && !semMovimento();
   realistaRef.current = realistaEfetivo;
   estado.current = { vivo, linha, sentido, dadosLinha, deslocamentoS, perto: pertoGeo, camadas, trilhos, bairro: bairroSel, cores: coresLinhas, pontosVista: pontosVistaRef.current, opcoes, favoritas, isolar, favTracados, radar: radarEstado, radarItens, corTracado: linha ? coresPessoais[linha] ?? null : null, frente };
@@ -964,9 +969,9 @@ export default function MapaVivo() {
         const f = alvo.feature;
         const p = f.properties;
         if (alvo.tipo === 'radar') {
-          // Linha crítica abre a linha; retenção aproxima o mapa dela.
-          if (p.tipo === 'critico') abrirLinhaRef.current?.(p.linha);
-          else map.easeTo({ center: f.geometry.coordinates, zoom: Math.max(map.getZoom(), 16), padding: margemDoMapa(), animate: !semMovimento() });
+          // Retenção: seleciona o item na lista do Radar (que rola até ele) e aproxima o mapa.
+          selecionarRadarRef.current?.({ lat: Number(p.lat), lon: Number(p.lon) });
+          map.easeTo({ center: f.geometry.coordinates, zoom: Math.max(map.getZoom(), 16), padding: margemDoMapa(), animate: !semMovimento() });
         } else if (alvo.tipo === 'veiculo') {
           setVeiculo({ linha: p.linha, modo: p.modo, sentido: Number(p.sentido), idade: Number(p.idade), ordem: p.ordem || '', em: Date.now(), coordenadas: f.geometry.coordinates, props: p });
           setNivel((n) => (n === 'baixa' ? 'meia' : n));
@@ -1487,7 +1492,7 @@ export default function MapaVivo() {
       setNivel((n) => (n === 'baixa' ? 'meia' : n));
     }
     setRadarLigado(!radarLigado);
-    if (radarLigado) setRadarModo('resumo');
+    setRadarSel(null);
   };
   const fecharBoasVindas = useCallback(() => {
     marcarBoasVindasVistas();
@@ -1525,14 +1530,6 @@ export default function MapaVivo() {
         onOnibus={mudarOnibus}
         realistaDisponivel={!aparelhoFraco() && !semMovimento()}
       />
-      {radarLigado && radarModo === 'trajetos' && !linha && (
-        <div className="mv-legenda-cong" role="group" aria-label="Legenda dos trajetos congestionados">
-          <span className="mv-legenda-cong__titulo">Trajetos congestionados</span>
-          <span><i style={{ background: '#e5322d' }} aria-hidden="true" />Severo</span>
-          <span><i style={{ background: '#f28c00' }} aria-hidden="true" />Moderado</span>
-          <span><i style={{ background: '#ffd60a' }} aria-hidden="true" />Atenção</span>
-        </div>
-      )}
       <AvisosSino alertas={alertas} avisos={avisosSino} somLigado={somLigado} permissao={permissaoNotif} onCancelar={cancelarSino} onSom={mudarSom} onTestar={testarSom} onDispensar={(id) => setAvisosSino((v) => v.filter((a) => a.id !== id))} />
       {seguindo && veiculo && (
         <div className="mv-seguindo" role="status">
@@ -1733,7 +1730,7 @@ export default function MapaVivo() {
 
               {radarLigado && !linha && (
             <Suspense fallback={<p className="mv-nota">Carregando o Radar…</p>}>
-              <RadarMapa radar={radar} modo={radarModo} onModo={setRadarModo} niveis={niveisDosTrajetos} vivo={vivo} nomeDaLinha={(c) => indice?.find(([x]) => x === c)?.[1] ?? ''} coresLinhas={coresLinhas} onAbrirLinha={abrirLinha} onVoarPara={voarPara} onFechar={alternarRadar} />
+              <RadarMapa radar={radar} selecionada={radarSelIdx} onSelecionar={(r) => setRadarSel({ lat: r.lat, lon: r.lon })} vivo={vivo} nomeDaLinha={(c) => indice?.find(([x]) => x === c)?.[1] ?? ''} coresLinhas={coresLinhas} onAbrirLinha={abrirLinha} onVoarPara={voarPara} onFechar={alternarRadar} />
             </Suspense>
           )}
 

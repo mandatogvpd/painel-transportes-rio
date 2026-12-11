@@ -31,7 +31,6 @@
 }
 .mapa-corpo .mv-aba,
 .mapa-corpo .mv-veiculo-faixa,
-.mapa-corpo .mv-legenda-cong,
 .mapa-corpo .mv-seguindo {
   z-index: var(--z-sobre-painel);
 }
@@ -286,7 +285,6 @@
 .mapa-corpo .mv-limpar,
 .mapa-corpo .mv-endereco button,
 .mapa-corpo .mv-radar__lista button,
-.mapa-corpo .mv-radar__modos button,
 .mapa-corpo .mv-radar__avisos-det > summary,
 .mapa-corpo .mv-avisos > summary,
 .mapa-corpo .mv-badge--botao,
@@ -319,9 +317,7 @@
 .mapa-corpo .mv-limpar:hover,
 .mapa-corpo .mv-endereco button:hover,
 .mapa-corpo .mv-radar__lista button:hover,
-.mapa-corpo .mv-radar__modos button:hover:not([aria-pressed="true"]),
 .mapa-corpo .mv-radar__avisos-det > summary:hover,
-.mapa-corpo .mv-avisos > summary:hover,
 .mapa-corpo .mvl-lista__item:hover,
 .mapa-corpo .mvl-chip:hover,
 .mapa-corpo .mvl-modal__opcao:hover,
@@ -338,7 +334,6 @@
 }
 :root[data-theme="dark"] .mapa-corpo .mv-controle:hover:not(:disabled):not(.mv-controle--ativo),
 :root[data-theme="dark"] .mapa-corpo .mv-menu-botao:hover,
-:root[data-theme="dark"] .mapa-corpo .mv-radar__modos button:hover:not([aria-pressed="true"]),
 :root[data-theme="dark"] .mapa-corpo .mv-segmentos__grupo button:hover:not([aria-pressed="true"]):not(:disabled),
 :root[data-theme="dark"] .mapa-corpo .mv-botao:hover:not(:disabled):not([aria-pressed="true"]) {
   color: #ffda00;
@@ -372,6 +367,96 @@
   .mapa-corpo .mg-add,
   .mapa-corpo .mg-pilula,
   .mapa-corpo .mg-mais > summary {
+    transition: none;
+  }
+}
+
+/* --- Rodada de 11/12/2026: cores em uma fileira, card do ponto, hover do aviso do COR --- */
+
+/* "Cor no seu mapa": as 7 bolinhas ficam SEMPRE na mesma fileira (do computador a 320 px). Cada uma encolhe um pouco para caber;
+   o aro da escolhida (3 px) cabe porque o espaço entre elas nunca passa a ser menor que 6 px. */
+.mapa-corpo .mvl-cores {
+  flex-wrap: nowrap;
+  gap: clamp(6px, 2.2vw, 12px);
+}
+.mapa-corpo .mvl-cor {
+  flex: 0 1 36px;
+  width: auto;
+  height: auto;
+  min-width: 24px;
+  aspect-ratio: 1;
+}
+
+/* Card do ponto de ônibus: respiro entre a linha "Ponto de ônibus · parada" e o botão de aviso. */
+.mapa-corpo .mv-trilho > p {
+  margin-top: 8px;
+  line-height: 1.5;
+}
+.mapa-corpo .mv-trilho > .mv-botao {
+  margin-top: 13px;
+  min-height: 44px;
+  padding: 10px 16px;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+/* Aviso do COR na tela inicial: o hover NUNCA é azul. Em repouso é âmbar claro; ao passar o mouse, o fio e o fundo ficam um tom
+   mais firmes do mesmo âmbar, texto na mesma cor de sempre (contraste preservado). */
+.mapa-corpo .mv-avisos {
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+.mapa-corpo .mv-avisos:has(> summary:hover) {
+  border-color: var(--ambar-icone);
+  background-color: color-mix(in srgb, #ffda00 16%, var(--aviso-fundo));
+}
+.mapa-corpo .mv-avisos > summary:hover {
+  background-color: transparent;
+  border-color: transparent;
+  color: inherit;
+}
+:root[data-theme="dark"] .mapa-corpo .mv-avisos:has(> summary:hover) {
+  border-color: #ffda00;
+  background-color: color-mix(in srgb, #ffda00 14%, var(--aviso-fundo));
+}
+@media (prefers-reduced-motion: reduce) {
+  .mapa-corpo .mv-avisos {
+    transition: none;
+  }
+}
+
+/* Auditoria de hovers (11/12/2026): o que estava sem hover entra no mesmo padrão do mapa (150 ms, fio fino ciano, fundo de realce),
+   sem mudar a cor do texto (contraste igual ao de repouso): Casa/Trabalho, barra "N ônibus agora", "Sobre os dados", fechar do painel
+   e "Ver mais" do Radar. Quem está ligado (aria-pressed) mantém a cor do estado. */
+.mapa-corpo .mv-atalho,
+.mapa-corpo .mv-fechar,
+.mapa-corpo .mv-status > summary,
+.mapa-corpo .mv-status__sobre > summary,
+.mapa-corpo .mv-radar__mais {
+  transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+}
+.mapa-corpo .mv-atalho:hover:not(:disabled):not([aria-pressed="true"]),
+.mapa-corpo .mv-fechar:hover,
+.mapa-corpo .mv-radar__mais:hover {
+  background-color: var(--mv-hover-fundo);
+  border-color: var(--mv-hover-fio);
+}
+.mapa-corpo .mv-status > summary:hover,
+.mapa-corpo .mv-status__sobre > summary:hover {
+  background-color: var(--mv-hover-fundo);
+}
+.mapa-corpo .mv-atalho[aria-pressed="true"]:hover {
+  box-shadow: 0 0 0 1px var(--mv-hover-fio);
+}
+.mapa-corpo .mv-status > summary,
+.mapa-corpo .mv-status__sobre > summary {
+  border-radius: inherit;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mapa-corpo .mv-atalho,
+  .mapa-corpo .mv-fechar,
+  .mapa-corpo .mv-status > summary,
+  .mapa-corpo .mv-status__sobre > summary,
+  .mapa-corpo .mv-radar__mais {
     transition: none;
   }
 }

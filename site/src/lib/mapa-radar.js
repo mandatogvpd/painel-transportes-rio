@@ -28,8 +28,13 @@ export const MIN_VEICULOS_RETIDOS = 3;
 export const MIN_LINHAS_RETIDAS = 2;
 /** …e quando os retidos são pelo menos esta fração dos ônibus medidos ali (rua cheia de ônibus andando não é retenção). */
 export const FRACAO_RETIDOS_NO_TRECHO = 0.6;
-/** Leitura mais velha que isto (s) não conta como "agora". */
-export const IDADE_MAX_S = 240;
+/**
+ * Leitura mais velha que isto (s) não conta como "agora" (antes 240 s). Ônibus que parou de mandar posição nova não pode
+ * continuar na conta de "quase parado": só vale o transmissor vivo, com hora do GPS avançando.
+ */
+export const IDADE_MAX_S = 120;
+/** Retratos seguidos (30 s cada) sem hora nova do GPS: a partir daqui o ônibus perdeu o sinal e a medida antiga é descartada. */
+export const RETRATOS_SEM_SINAL_MAX = 3;
 /**
  * Ônibus parado nos primeiros ou últimos 200 m do traçado da linha (terminal, ponto final, ponto regulador) não conta como retenção.
  * Garagem e deslocamento vazio já ficam de fora por não terem viagem atribuída (sentido fora de 0/1).
@@ -76,7 +81,16 @@ export function registrarMovimentos(memoria, vivo) {
       memoria.set(chave, { ts, lat, lon, linha, sentido, par: null, lentas: 0 });
       continue;
     }
-    if (ts <= antes.ts) continue; // retrato repetido ou fora de ordem: nada muda
+    if (ts <= antes.ts) {
+      // Retrato repetido ou fora de ordem: nada muda. Mas, se a hora do GPS não avança por vários retratos, o ônibus está sem
+      // sinal (ou congelado): a medida antiga deixa de valer e ele não entra mais como "quase parado".
+      antes.repetidas = (antes.repetidas ?? 0) + 1;
+      if (antes.repetidas >= RETRATOS_SEM_SINAL_MAX) {
+        antes.par = null;
+        antes.lentas = 0;
+      }
+      continue;
+    }
     const dt = (ts - antes.ts) / 1000;
     if (dt < INTERVALO_MIN_S) continue; // curto demais para medir: a leitura antiga continua de base e a próxima mede um intervalo maior
     let par = null;
@@ -96,7 +110,7 @@ export function registrarMovimentos(memoria, vivo) {
  * Trechos com retenção medida agora. Devolve [{ lat, lon, veiculos, linhas: [código], medidos, raioM }] do maior
  * para o menor. `agoraMs`: para descartar leitura velha.
  */
-export function retencoesMedidas(memoria, agoraMs = Date.now(), { tracadoDe = null } = {}) {
+export function retencoesMedidas(memoria, agoraMs = Date.now(), { tracadoDe = null, exigirTracado = false } = {}) {
   const celulas = new Map(); // "x:y" -> { retidos: [], medidos: n }
   const chaveDe = (lat, lon) => {
     const y = Math.floor(lat / CELULA_GRAUS);
@@ -107,6 +121,9 @@ export function retencoesMedidas(memoria, agoraMs = Date.now(), { tracadoDe = nu
     if (!m.par || (m.sentido !== 0 && m.sentido !== 1) || agoraMs - m.ts > IDADE_MAX_S * 1000) continue;
     // Parado no terminal ou na ponta do traçado é regulação, não retenção: fora da conta (nem entra nos "medidos").
     if (estaRetido(m) && naPontaDoTracado(m, tracadoDe)) continue;
+    // Com `exigirTracado` (o Radar do mapa), sem o traçado da linha não dá para provar que ele está fora de terminal, ponto final
+    // ou regulador: na dúvida, não conta (a linha volta à conta assim que o arquivo do traçado chega).
+    if (exigirTracado && estaRetido(m) && !tracadoDe?.(m.linha, m.sentido)) continue;
     const [x, y] = chaveDe(m.lat, m.lon);
     const k = `${x}:${y}`;
     const c = celulas.get(k) ?? { x, y, retidos: [], medidos: 0 };
@@ -150,14 +167,6 @@ export function retencoesMedidas(memoria, agoraMs = Date.now(), { tracadoDe = nu
     saida.push({ lat, lon, veiculos: g.retidos.length, linhas: linhas.sort((a, b) => a.localeCompare(b, "pt-BR", { numeric: true })), medidos: g.medidos, raioM: Math.round(raioM), retidos: g.retidos.map(({ linha, sentido, lat: la, lon: lo }) => ({ linha, sentido, lat: la, lon: lo })) });
   }
   return saida.sort((a, b) => b.veiculos - a.veiculos);
-}
-
-/** GeoJSON dos halos de retenção (um ponto por trecho). */
-export function retencoesGeoJson(retencoes) {
-  return {
-    type: "FeatureCollection",
-    features: retencoes.map((r, i) => ({ type: "Feature", geometry: { type: "Point", coordinates: [r.lon, r.lat] }, properties: { tipo: "retencao", n: r.veiculos, id: i } })),
-  };
 }
 
 // --- linhas críticas ---------------------------------------------------------------------------------
@@ -207,11 +216,4 @@ export function marcarRadar(features, radar) {
     const critica = radar.codigos.has(f.properties.linha);
     return { ...f, properties: { ...f.properties, ...(critica ? { crit: 1 } : { esm: 1 }) } };
   });
-}
-
-/** Dados da camada `radar`: um aro por veículo de linha crítica e um halo por trecho com retenção. */
-export function dadosDoRadar(features, radar) {
-  if (!radar?.ligado) return { type: "FeatureCollection", features: [] };
-  const criticos = features.filter((f) => f.properties.crit === 1).map((f) => ({ type: "Feature", geometry: f.geometry, properties: { tipo: "critico" } }));
-  return { type: "FeatureCollection", features: [...criticos, ...retencoesGeoJson(radar.retencoes ?? []).features] };
 }

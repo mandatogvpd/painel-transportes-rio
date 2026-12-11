@@ -210,61 +210,36 @@
 
 /* Os pontos pulsantes do Radar são desenhados no canvas do mapa (components/ilhas/radar-nativo.js), sem CSS próprio. */
 
-/* modo do Radar (linhas e retenções | trajetos congestionados) e legenda de cores */
-.mv-radar__modos {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4px;
-  padding: 3px;
-  border: 1px solid var(--borda-forte);
-  border-radius: var(--raio-pilula, 18px);
-  background: var(--realce, transparent);
+/* Radar de trânsito: item escolhido (no mapa ou na lista), lista de linhas com rolagem própria, botão "Ver mais" */
+.mv-radar__lista button[aria-current="true"] {
+  border-color: #e5322d;
+  background: color-mix(in srgb, #e5322d 8%, var(--papel));
+  box-shadow: 0 0 0 1px #e5322d;
 }
-.mv-radar__modos button {
-  min-height: 38px;
-  padding: 4px 8px;
-  border: 0;
-  border-radius: calc(var(--raio-pilula, 18px) - 3px);
+.mv-radar__ponto {
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.mv-radar__lista--linhas {
+  max-height: 22rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.mv-radar__mais {
+  width: 100%;
+  min-height: 40px;
+  margin-top: 6px;
+  border: 1px solid var(--borda);
+  border-radius: 14px;
   background: transparent;
   color: var(--tinta);
   font: inherit;
-  font-size: 0.84rem;
+  font-size: 0.86rem;
   font-weight: 600;
-  line-height: 1.15;
   cursor: pointer;
 }
-.mv-radar__modos button[aria-pressed="true"] {
-  background: #0e2c4f;
-  color: #ffffff;
-}
-.mv-radar__modos button:focus-visible {
+.mv-radar__mais:focus-visible {
   outline: 2px solid var(--azul);
-  outline-offset: 1px;
-}
-.mv-radar__legenda {
-  display: grid;
-  gap: 8px;
-  margin: 8px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.mv-radar__legenda li {
-  display: grid;
-  grid-template-columns: 18px 1fr;
-  gap: 10px;
-  align-items: start;
-  font-size: 0.86rem;
-  line-height: 1.3;
-}
-.mv-radar__legenda small {
-  display: block;
-  color: var(--cinza);
-  font-size: 0.78rem;
-}
-.mv-radar__amostra {
-  width: 18px;
-  height: 6px;
-  margin-top: 6px;
-  border-radius: 3px;
-  box-shadow: 0 0 0 1px rgb(14 44 79 / 55%);
+  outline-offset: 2px;
 }

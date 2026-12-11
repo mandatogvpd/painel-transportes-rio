@@ -7,8 +7,8 @@
 export const MAXIMO_POR_JANELA = 8;
 export const JANELA_SEGUNDOS = 3600;
 
-async function hashDoIp(ip) {
-  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`contato:${ip}`));
+async function hashDoIp(ip, nome) {
+  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${nome}:${ip}`));
   return Array.from(new Uint8Array(bytes), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
@@ -16,15 +16,19 @@ async function hashDoIp(ip) {
  * Conta mais uma tentativa deste IP. Devolve { liberado, esperar } (esperar em segundos, quando bloqueado).
  * Sem IP ou sem Cache API (ex.: testes locais), libera: a falha do limitador nunca derruba o formulário.
  */
-export async function contarTentativa(ip, { cache = globalThis.caches?.default, agoraMs = Date.now() } = {}) {
+export async function contarTentativa(
+  ip,
+  { cache = globalThis.caches?.default, agoraMs = Date.now(), nome = "contato", maximo = MAXIMO_POR_JANELA, janelaSegundos = JANELA_SEGUNDOS } = {},
+) {
+  // `nome` separa o contador de cada rota (contato: 8 por hora; enderecos: 40 por minuto, em _lib/enderecos.js).
   if (!ip || !cache) return { liberado: true, esperar: 0 };
   try {
-    const chave = new Request(`https://limite.invalid/contato/${await hashDoIp(ip)}`);
+    const chave = new Request(`https://limite.invalid/${nome}/${await hashDoIp(ip, nome)}`);
     const guardado = await cache.match(chave);
     let { inicio, total } = guardado ? await guardado.json() : { inicio: agoraMs, total: 0 };
-    if (agoraMs - inicio >= JANELA_SEGUNDOS * 1000) ({ inicio, total } = { inicio: agoraMs, total: 0 });
-    const restante = Math.max(1, Math.ceil((inicio + JANELA_SEGUNDOS * 1000 - agoraMs) / 1000));
-    if (total >= MAXIMO_POR_JANELA) return { liberado: false, esperar: restante };
+    if (agoraMs - inicio >= janelaSegundos * 1000) ({ inicio, total } = { inicio: agoraMs, total: 0 });
+    const restante = Math.max(1, Math.ceil((inicio + janelaSegundos * 1000 - agoraMs) / 1000));
+    if (total >= maximo) return { liberado: false, esperar: restante };
     await cache.put(
       chave,
       new Response(JSON.stringify({ inicio, total: total + 1 }), {

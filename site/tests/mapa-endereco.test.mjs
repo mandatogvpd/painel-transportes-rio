@@ -198,3 +198,32 @@ test("buscarEndereco repassa o AbortSignal ao fetch", async () => {
   await buscarEndereco("Rua D, 1", async (_u, o) => ((recebido = o.signal), { ok: true, json: async () => ({ resultados: [] }) }), { signal: c.signal });
   assert.equal(recebido, c.signal);
 });
+
+test("termo fora de 3 a 120 caracteres nem chega ao servidor", async () => {
+  let chamadas = 0;
+  const falso = async () => {
+    chamadas += 1;
+    return { ok: true, json: async () => ({ resultados: [] }) };
+  };
+  assert.deepEqual(await buscarEndereco("ab", falso), []);
+  assert.deepEqual(await buscarEndereco("a".repeat(121), falso), []);
+  assert.equal(chamadas, 0);
+});
+
+test("limite por IP (429): sem erro na tela, sem guardar no cache; a busca local segue", async () => {
+  const cache = criarCacheLimitado();
+  const agenda = [];
+  const b = criarBuscadorEnderecos({
+    cache,
+    debounceMs: 0,
+    agendar: (fn) => (agenda.push(fn), agenda.length),
+    desagendar: () => {},
+    buscar: async () => ({ ok: false, status: 429, json: async () => ({}) }),
+  });
+  const visto = [];
+  b.pedir("Rua A, 1", { aoCarregar: (x) => visto.push(["carregando", x]), aoResultado: (l, meta) => visto.push(["resultado", l.length, meta.limitado]), aoErro: () => visto.push(["erro"]) });
+  agenda.shift()();
+  await new Promise((r) => setImmediate(r));
+  assert.deepEqual(visto, [["carregando", true], ["carregando", false], ["resultado", 0, true]]);
+  assert.equal(cache.has(chaveDeBusca("Rua A, 1")), false, "o termo pode ser tentado de novo depois");
+});

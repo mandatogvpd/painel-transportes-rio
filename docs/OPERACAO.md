@@ -1374,8 +1374,28 @@ Rodada cirúrgica de correção de bugs e polimento, antes de abrir os PRs de fr
   `scripts/gerar-indice-logradouros.mjs`, que lê os pontos de parada; **sem número da porta**), um traço fino indica que a busca completa está em andamento; a consulta ao
   servidor espera 240 ms de pausa, cancela a anterior (`AbortController`) e guarda 80 termos na sessão. No servidor (`functions/_lib/enderecos.js`), a Prefeitura
   (IPP) e o Photon são consultados **em paralelo** (prazos: IPP 2 s, CEP 1,5 s, reserva 2 s), o IPP com número da porta vence e o Nominatim só entra se tudo vier vazio.
-  Cache de borda (`caches.default`, `Cache-Control: public, max-age=300, s-maxage=86400, stale-while-revalidate=3600`; cabeçalho `X-Cache-Enderecos`). Não há limite de
-  taxa em `/api/enderecos`. A página `/privacidade/` foi atualizada: o texto digitado sai do aparelho depois de uma pausa na digitação.
+  Cache de borda (`caches.default`, `Cache-Control: public, max-age=300, s-maxage=86400, stale-while-revalidate=3600`; cabeçalho `X-Cache-Enderecos`). **Limite de taxa:** ver "/api/enderecos: limite por IP e regra do WAF" na rodada de 11/12/2026 (3). A página `/privacidade/` foi atualizada: o texto digitado sai do aparelho depois de uma pausa na digitação.
 - **Testes novos:** `tests-e2e/mapa-rodada5.test.mjs` (pontos do radar presos no zoom e no arrasto, gaveta acima de Casa/Trabalho, translate3d e "reduzir movimento",
   sem CSV nem tela cheia, texto branco nos agrupamentos, barras do topo iguais) e `tests-e2e/mapa-rodada5-gastos.test.mjs` (Meus gastos); unitários em
   `mapa-radar`, `mapa-congestionamento`, `mapa-alertas`, `mapa-vivo`, `mapa-visual`, `mapa-gastos`, `mapa-endereco*` e `funcoes/enderecos`.
+
+## Mapa ao vivo: rodada de 11/12/2026 (3) (branch `mapa-ao-vivo`, sem merge na `main`, sem publicar)
+
+- **Radar de trânsito** (antes "Radar de atrasos e lentidão"): três blocos (Trânsito lento agora, Linhas com maior demora agora, Avisos do COR de hoje, recolhido).
+  Sem "Trajetos congestionados" e sem "Entenda o cálculo" (as regras ficam em `docs/METODOLOGIA-MAPA.md`). Cada retenção tem item na lista e ponto no mapa que se
+  selecionam entre si; o bug dos círculos laranja vazios e as regras de sinal vivo estão em "Rodada de 11/12/2026 (3)" da METODOLOGIA.
+- **UI:** "Cor no seu mapa" fica numa fileira só (`flex-wrap: nowrap`, bolinhas de 36 px que encolhem até 24 px); o botão "Avisar quando a linha … chegar perto
+  deste ponto" ganhou 13 px de respiro acima, altura mínima de 44 px e quebra de linha equilibrada; o aviso do COR da tela inicial deixou de ficar azul ao passar o
+  mouse (agora fio e fundo âmbar mais firmes, 150 ms, claro e escuro). Os hovers do mapa seguem o padrão de `mapa-rodada5.css` (150 ms, fio fino).
+- **/api/enderecos: limite por IP e regra do WAF.** O endpoint dispara sozinho depois de 240 ms sem digitar, então tem proteção em duas camadas:
+  1. **No código** (`functions/api/enderecos.js`, `functions/_lib/limite.js`): no máximo **40 buscas por minuto por IP** que precisem ir às fontes externas
+     (Prefeitura/IPP, ViaCEP, Photon, Nominatim). Resposta que já está no cache da borda **não gasta o limite**. O IP nunca é guardado: só o hash SHA-256 com o prefixo
+     `enderecos:` (o contador do `/api/contato`, 8 por hora, é outro). Estourou: **HTTP 429** com `Retry-After` e corpo `{"situacao":"limitado"}`. O site trata o
+     429 em silêncio: some só a busca remota (as sugestões locais continuam), nada de mensagem de erro e o termo não fica no cache da sessão, então pode ser tentado de novo.
+     Termo com menos de 3 ou mais de 120 caracteres é `invalido` (o site nem envia). Como o contador fica no Cache API de cada data center, ele segura rajadas e abuso, mas
+     não é exato (mesma limitação do contato).
+  2. **Regra recomendada no WAF da Cloudflare** (Security → WAF → Rate limiting rules; a conta gratuita aceita 1 regra com janela de 10 s; é uma segunda trava, para
+     abuso que o código não vê, como milhares de pedidos por segundo): expressão `(http.request.uri.path eq "/api/enderecos")`, característica de contagem **IP**,
+     **20 requisições por 10 segundos**, ação **Block** por 10 segundos (a resposta de bloqueio da Cloudflare também é tratada pelo site como falha silenciosa da busca remota).
+     Se o gabinete já usa a única regra gratuita em outra rota, manter o limite só no código. **Nenhuma regra foi criada por mim**: é um passo manual de quem administra a
+     conta da Cloudflare.

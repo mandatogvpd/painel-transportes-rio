@@ -100,8 +100,8 @@ export function instalarCamadasRadar(map, fonteMapaNegrito) {
       'circle-radius': ['case', ['boolean', ['feature-state', 'hover'], false], RAIO_NUCLEO + 2.5, RAIO_NUCLEO],
       'circle-radius-transition': { duration: 150, delay: 0 },
       'circle-color': corPorTipo(COR_NUCLEO),
-      'circle-stroke-color': '#ffffff',
-      'circle-stroke-width': ['case', ['boolean', ['feature-state', 'hover'], false], 2.25, 1.5],
+      'circle-stroke-color': ['case', ['==', ['get', 'sel'], 1], '#ffda00', '#ffffff'],
+      'circle-stroke-width': ['case', ['==', ['get', 'sel'], 1], 3.5, ['boolean', ['feature-state', 'hover'], false], 2.25, 1.5],
       'circle-pitch-alignment': 'viewport',
     },
   });
@@ -122,7 +122,7 @@ export function radarItensGeoJson(itens) {
       type: 'Feature',
       id: i + 1,
       geometry: { type: 'Point', coordinates: [item.lon, item.lat] },
-      properties: { chave: item.id, tipo: item.tipo, texto: item.texto ?? '', titulo: item.titulo ?? '', linha: item.linha ?? '', lat: item.lat, lon: item.lon },
+      properties: { chave: item.id, sel: item.sel ? 1 : 0, tipo: item.tipo, texto: item.texto ?? '', titulo: item.titulo ?? '', linha: item.linha ?? '', lat: item.lat, lon: item.lon },
     })),
   };
 }

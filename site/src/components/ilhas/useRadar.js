@@ -5,7 +5,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { tracadosPreparados } from '../../lib/mapa-alertas.js';
 import { avisoDoFeed } from '../../lib/mapa-vivo.js';
-import { limitarTrajetos, trajetosDaLinha, trajetosDasRetencoes } from '../../lib/mapa-congestionamento.js';
 import { VELOCIDADE_RETIDO_KMH, LEITURAS_LENTAS_MIN, codigosCriticos, novaMemoriaDeMovimento, ordenarCriticas, registrarMovimentos, retencoesMedidas, situacaoCriticaDaLinha } from '../../lib/mapa-radar.js';
 
 const SIMULTANEOS = 6;
@@ -28,7 +27,7 @@ async function carregarSemTracado() {
 // Traçado preparado (em metros) de uma linha e sentido, se o arquivo da linha já foi baixado pelo Radar.
 const tracadoDe = (linha, sentido) => arquivos.get(linha)?.tracados?.[sentido] ?? null;
 
-export function useRadar({ ligado, vivo, indice, agora, calendario, modo = 'resumo' }) {
+export function useRadar({ ligado, vivo, indice, agora, calendario }) {
   const memoria = useRef(novaMemoriaDeMovimento());
   const [versaoMedidas, setVersaoMedidas] = useState(0);
   const [carregadas, setCarregadas] = useState(arquivos.size);
@@ -92,22 +91,9 @@ export function useRadar({ ligado, vivo, indice, agora, calendario, modo = 'resu
 
   // Retenção medida: fica de fora quem está parado nas pontas do traçado (terminal); precisa do traçado baixado (carregadas).
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const retencoes = useMemo(() => (ligado ? retencoesMedidas(memoria.current, agora, { tracadoDe }) : []), [ligado, versaoMedidas, agora, carregadas]);
-
-  // Trajetos congestionados (modo "Trajetos congestionados"): só calcula quando esse modo está ligado.
-  const trajetos = useMemo(() => {
-    if (!ligado || modo !== 'trajetos' || !vivo) return [];
-    const integro = !avisoDoFeed(vivo, agora);
-    const achados = [];
-    for (const codigo of codigos) {
-      const a = arquivos.get(codigo);
-      if (!a) continue;
-      achados.push(...trajetosDaLinha({ linha: codigo, vivo, dadosLinha: a.dados, tracados: a.tracados, agoraMs: agora, calendario, retratoIntegro: integro }));
-    }
-    achados.push(...trajetosDasRetencoes(retencoes, tracadoDe));
-    return limitarTrajetos(achados); // só as 15 anomalias mais graves da cidade
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ligado, modo, vivo, codigos, carregadas, agora, calendario, retencoes]);
+  // exigirTracado: sem o traçado da linha não dá para provar que o ônibus está fora de terminal/ponto final, então ele não entra.
+  // Sem teto de itens: toda retenção que passa nas regras aparece (docs/METODOLOGIA-MAPA.md).
+  const retencoes = useMemo(() => (ligado ? retencoesMedidas(memoria.current, agora, { tracadoDe, exigirTracado: true }) : []), [ligado, versaoMedidas, agora, carregadas]);
   const medidos = useMemo(() => {
     let n = 0;
     // medido de verdade = andou (acima de 5 km/h) ou já ficou lento nos intervalos seguidos que a regra pede
@@ -118,5 +104,5 @@ export function useRadar({ ligado, vivo, indice, agora, calendario, modo = 'resu
   const codigosCrit = useMemo(() => codigosCriticos(criticas), [criticas]);
   const analisadas = codigos.filter((c) => arquivos.get(c)).length;
 
-  return { criticas, retencoes, trajetos, codigosCriticos: codigosCrit, medidos, analisadas, totalDeLinhas: codigos.length, carregando: ligado && arquivos.size < codigos.length };
+  return { criticas, retencoes, codigosCriticos: codigosCrit, medidos, analisadas, totalDeLinhas: codigos.length, carregando: ligado && arquivos.size < codigos.length };
 }

@@ -10,7 +10,6 @@ import {
   PONTA_DO_TRACADO_M,
   VELOCIDADE_RETIDO_KMH,
   codigosCriticos,
-  dadosDoRadar,
   marcarRadar,
   novaMemoriaDeMovimento,
   ordenarCriticas,
@@ -126,8 +125,29 @@ test("radar: pouca gente parada, poucas linhas ou rua cheia de ônibus andando n
   assert.equal(montar(6, ["1", "2", "3"], 2).length, 1, "6 de 8 (75%) é retenção");
 });
 
-test("radar: leitura velha (mais de 240 s) não conta como agora", () => {
-  assert.equal(retencoesMedidas(engarrafamento(5), T0 + 120_000 + 300_000).length, 0);
+test("radar: leitura velha (mais de 120 s) não conta como agora", () => {
+  assert.equal(retencoesMedidas(engarrafamento(5), T0 + 120_000 + 130_000).length, 0);
+  assert.equal(retencoesMedidas(engarrafamento(5), T0 + 120_000 + 100_000).length, 1);
+});
+
+test("radar: ônibus que parou de mandar hora nova do GPS (3 retratos iguais) sai da retenção", () => {
+  const base = { lat: -22.9, lon: -43.2 };
+  const bus = [];
+  for (let k = 0; k < 6; k++) bus.push({ linha: ["100", "200", "300"][k % 3], ordem: `A${k}`, lat: base.lat + (k * 8) / MLAT, lon: base.lon, idade: 0 });
+  const m = novaMemoriaDeMovimento();
+  for (const dt of [0, 60_000, 120_000]) registrarMovimentos(m, retrato(T0 + dt, bus));
+  assert.equal(retencoesMedidas(m, T0 + 121_000).length, 1);
+  // a hora do GPS fica em T0 + 120 s (a idade cresce junto com o relógio): 1 e 2 retratos repetidos ainda valem, o 3º derruba
+  const parado = (extra) => retrato(T0 + 120_000 + extra, bus.map((b) => ({ ...b, idade: extra / 1000 })));
+  registrarMovimentos(m, parado(30_000));
+  registrarMovimentos(m, parado(60_000));
+  assert.equal(retencoesMedidas(m, T0 + 181_000).length, 1, "2 retratos sem hora nova: ainda vale");
+  registrarMovimentos(m, parado(90_000));
+  assert.equal(retencoesMedidas(m, T0 + 211_000).length, 0, "3 retratos sem hora nova: sem sinal, fora da conta");
+});
+
+test("radar: com exigirTracado, ônibus sem traçado conhecido não prova que está fora do terminal e não conta", () => {
+  assert.equal(retencoesMedidas(engarrafamento(5), T0 + 121_000, { exigirTracado: true, tracadoDe: () => null }).length, 0);
 });
 
 test("radar: marcarRadar destaca as linhas críticas e esmaece as outras; desligado não mexe em nada", () => {
@@ -136,12 +156,8 @@ test("radar: marcarRadar destaca as linhas críticas e esmaece as outras; deslig
   const marcadas = marcarRadar([f("100"), f("200")], radar);
   assert.equal(marcadas[0].properties.crit, 1);
   assert.equal(marcadas[1].properties.esm, 1);
-  const dados = dadosDoRadar(marcadas, radar);
-  assert.equal(dados.features.filter((x) => x.properties.tipo === "critico").length, 1);
-  assert.equal(dados.features.filter((x) => x.properties.tipo === "retencao").length, 1);
   const lista = [f("100")];
   assert.equal(marcarRadar(lista, { ligado: false, codigos: new Set() }), lista);
-  assert.equal(dadosDoRadar(lista, { ligado: false }).features.length, 0);
 });
 
 test("radar: ordem das críticas: sem sinal, depois vão maior, depois frota; empate pelo código", () => {

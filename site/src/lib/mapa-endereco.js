@@ -13,6 +13,9 @@ export { normalizarTermo };
 export const CAIXA_DO_RIO = { oeste: -43.8, sul: -23.1, leste: -43.08, norte: -22.74 };
 /** Pausa na digitação antes de ir à rede (entre 220 e 250 ms: rápido o bastante, sem uma busca por tecla). */
 export const DEBOUNCE_MS = 240;
+/** Tamanho do termo aceito por /api/enderecos (o mesmo do servidor, functions/_lib/enderecos.js). */
+export const TERMO_MIN = 3;
+export const TERMO_MAX = 120;
 /** Quantos termos ficam guardados na memória da sessão (os mais antigos saem primeiro). */
 export const LIMITE_CACHE = 80;
 
@@ -72,7 +75,10 @@ export const TEXTO_PRECISAO = {
  * o OpenStreetMap. `buscar` é injetável (testes); `signal` cancela o pedido. Devolve só resultados dentro do Rio.
  */
 export async function buscarEndereco(texto, buscar = fetch, { signal } = {}) {
-  const r = await buscar(`/api/enderecos?${new URLSearchParams({ q: String(texto).trim() })}`, { headers: { Accept: "application/json" }, signal });
+  const q = String(texto).trim();
+  if (q.length < TERMO_MIN || q.length > TERMO_MAX) return []; // o servidor recusa o que está fora destes limites: nem pergunta
+  const r = await buscar(`/api/enderecos?${new URLSearchParams({ q })}`, { headers: { Accept: "application/json" }, signal });
+  if (r.status === 429) throw Object.assign(new Error("HTTP 429"), { limitado: true }); // limite por IP: o buscador trata sem alarde
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   const j = await r.json();
   return (Array.isArray(j?.resultados) ? j.resultados : [])
@@ -163,7 +169,10 @@ export function criarBuscadorEnderecos({ buscar = fetch, cache = cacheDaSessao, 
           if (minha !== geracao || meu.signal.aborted) return;
           controle = null;
           aoCarregar?.(false);
-          aoErro?.(erro);
+          // 429 (limite por IP): sem erro na tela e sem guardar no cache; a busca local da lista continua como está e o termo
+          // pode ser tentado de novo depois.
+          if (erro?.limitado) aoResultado?.([], { cache: false, limitado: true });
+          else aoErro?.(erro);
         }
       };
       if (imediato) executar();
