@@ -243,3 +243,79 @@
   outline: 2px solid var(--azul);
   outline-offset: 2px;
 }
+
+/* Abas do Radar (12/12/2026): "Trânsito lento" e "Linhas demorando", cada uma com o seu contador. */
+.mv-radar__abas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 3px;
+  margin: 2px 0 10px;
+  border-radius: 14px;
+  background: rgba(14, 44, 79, 0.07);
+}
+.mv-radar__abas button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 38px;
+  padding: 0 6px;
+  white-space: nowrap;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--cinza);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+.mv-radar__abas button:hover { border-color: #00bce8; color: #005a91; }
+.mv-radar__abas button[aria-selected='true'] {
+  background: #fff;
+  border-color: rgba(14, 44, 79, 0.16);
+  color: #0e2c4f;
+  box-shadow: 0 1px 2px rgba(14, 44, 79, 0.1);
+}
+.mv-radar__n {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: #0e2c4f;
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.mv-radar__aba-sub {
+  margin: 0 0 8px;
+  color: var(--cinza);
+  font-size: 0.8rem;
+}
+:root[data-theme='dark'] .mv-radar__abas { background: rgba(255, 255, 255, 0.07); }
+:root[data-theme='dark'] .mv-radar__abas button:hover { color: #7fd8f0; }
+:root[data-theme='dark'] .mv-radar__abas button[aria-selected='true'] { background: #162a47; border-color: rgba(0, 188, 232, 0.45); color: #fff; box-shadow: none; }
+:root[data-theme='dark'] .mv-radar__n { background: #ffda00; color: #0e2c4f; }
+@media (prefers-reduced-motion: reduce) { .mv-radar__abas button { transition: none; } }
+
+/* Selo de contagem da faixa do COR (mesmo componente na tela inicial e no Radar). */
+.mv-avisos__selo {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 11px;
+  background: #0e2c4f;
+  color: #fff;
+  font-size: 0.74rem;
+  font-weight: 700;
+  line-height: 1;
+}
+:root[data-theme='dark'] .mv-avisos__selo { background: #ffda00; color: #0e2c4f; }

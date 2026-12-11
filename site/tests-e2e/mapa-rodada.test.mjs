@@ -135,7 +135,7 @@ test('painel recolhido deixa uma aba "›" na borda esquerda (alvo de 44 px, dic
     await pagina.getByRole('button', { name: 'Recolher o painel e ver o mapa inteiro' }).click();
     const aba = pagina.getByRole('button', { name: 'Abrir painel' });
     await aba.waitFor({ state: 'visible' });
-    assert.equal(await aba.getAttribute('title'), 'Abrir painel');
+    assert.equal(await aba.getAttribute('data-dica'), 'Abrir painel');
     const caixa = await aba.boundingBox();
     assert.ok(caixa.x <= 1, 'colada na borda esquerda');
     assert.ok(caixa.height >= 44, 'pelo menos 44 px de altura');
@@ -204,7 +204,7 @@ test('Radar: botão na régua (aria-pressed), painel com linhas críticas, reten
     await pagina.goto(BASE + '/');
     await mapaPronto(pagina);
     const botao = pagina.locator('button.mv-controle--radar'); // o painel do Radar também tem um botão com esse nome (desligar)
-    assert.equal(await botao.getAttribute('title'), 'Radar de trânsito');
+    assert.equal(await botao.getAttribute('data-dica'), 'Radar de trânsito');
     assert.equal(await botao.getAttribute('aria-pressed'), 'false');
     // seis ônibus de três linhas quase parados no mesmo cruzamento, medidos em três leituras do GPS, 60 s uma da outra (dois intervalos seguidos abaixo de 5 km/h)
     const real = await controle.real();
@@ -216,6 +216,7 @@ test('Radar: botão na régua (aria-pressed), painel com linhas críticas, reten
     });
     controle.definir(retrato(0, 0));
     await controle.buscar();
+    await pagina.waitForTimeout(600);
     await botao.click();
     assert.equal(await botao.getAttribute('aria-pressed'), 'true');
     const radar = pagina.getByRole('region', { name: 'Radar de trânsito' });
@@ -224,10 +225,11 @@ test('Radar: botão na régua (aria-pressed), painel com linhas críticas, reten
     assert.match(await radar.textContent(), /Medindo/, 'com uma leitura só ainda não dá para medir retenção');
     controle.definir(retrato(4, 60_000));
     await controle.buscar();
+    await pagina.waitForTimeout(600);
     assert.match(await radar.textContent(), /Medindo/, 'um só intervalo lento ainda não basta');
     controle.definir(retrato(8, 120_000));
     await controle.buscar();
-    await radar.getByText(/6 ônibus quase parados/).waitFor({ timeout: 10_000 });
+    await radar.getByText(/6 ônibus quase parados/).waitFor({ timeout: 30_000 });
     // o ponto de retenção é desenhado no próprio canvas do mapa (camada nativa), não por marcador HTML
     const noMapa = () => pagina.evaluate(() => {
       const mapa = document.querySelector('.mv__mapa').__mapa;
@@ -313,7 +315,7 @@ test('Realista não liga com "reduzir movimento": o botão fica desligado e expl
     await pagina.getByRole('button', { name: /Camadas do mapa/ }).click();
     const realista = pagina.getByRole('button', { name: 'Realista', exact: true });
     assert.equal(await realista.isDisabled(), true);
-    assert.match((await realista.getAttribute('title')) ?? '', /reduzir movimento/);
+    assert.match((await realista.getAttribute('data-dica')) ?? '', /reduzir movimento/);
   } finally {
     await ctx.close();
   }

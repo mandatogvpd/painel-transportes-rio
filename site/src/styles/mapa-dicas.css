@@ -1,0 +1,40 @@
+/* Dicas do mapa (lib/mapa-dicas.js): pílula marinho no claro; no escuro, fundo mais fundo com fio fino ciano. Só com mouse ou teclado. */
+.mv-tip {
+  position: fixed;
+  z-index: 10000;
+  max-width: min(280px, calc(100vw - 16px));
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #0e2c4f;
+  border: 1px solid transparent;
+  color: #fff;
+  font: 500 12px/1.35 'Source Sans 3', system-ui, sans-serif;
+  letter-spacing: 0.01em;
+  pointer-events: none;
+  box-shadow: 0 6px 18px rgba(7, 16, 30, 0.28);
+  opacity: 0;
+  transform: translateY(2px);
+  transition: opacity 120ms ease-out, transform 120ms ease-out;
+}
+.mv-tip[data-lado='acima'] { transform: translateY(-2px); }
+.mv-tip--vista { opacity: 1; transform: none !important; }
+.mv-tip::after {
+  content: '';
+  position: absolute;
+  left: var(--seta, 50%);
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  background: inherit;
+  border: inherit;
+  transform: rotate(45deg);
+}
+.mv-tip[data-lado='abaixo']::after { top: -5px; border-right: 0; border-bottom: 0; }
+.mv-tip[data-lado='acima']::after { bottom: -5px; border-left: 0; border-top: 0; }
+:root[data-theme='dark'] .mv-tip {
+  background: #0b192e;
+  border-color: rgba(0, 188, 232, 0.4);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+}
+@media (hover: none) { .mv-tip { display: none !important; } }
+@media (prefers-reduced-motion: reduce) { .mv-tip { transition: none; transform: none; } }

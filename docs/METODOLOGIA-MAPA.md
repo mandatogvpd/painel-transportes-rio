@@ -248,4 +248,14 @@ cima, o clique não fazia nada. A função foi apagada: a fonte `radar` só rece
 - A velocidade e o agrupamento seguem os de antes (menos de 5 km/h em 2 intervalos seguidos; 3 ônibus de 2 linhas; 60% dos medidos).
 
 **Saiu da tela:** a opção "Trajetos congestionados" (linhas pintadas, legenda e o teto de 15 anomalias) e o bloco "Entenda o cálculo". O módulo
-`lib/mapa-congestionamento.js` continua no código, testado, mas sem uso na tela; a seção "calibração dos Trajetos congestionados" abaixo é histórico.
+`lib/mapa-congestionamento.js` **foi apagado em 12/12/2026** (junto com o teste); a seção "calibração dos Trajetos congestionados" abaixo é só histórico.
+O mesmo vale para as regras de linhas pintadas citadas nela.
+
+## Rodada de 12/12/2026: Radar em duas abas (branch `mapa-ao-vivo`)
+
+O painel do Radar tem agora duas abas, cada uma com o seu contador:
+
+- **Trânsito lento:** as retenções medidas (regras acima). Só nesta aba o mapa mostra os pontos numerados de retenção. Subtítulo: "Trechos com ônibus quase parados agora".
+- **Linhas demorando:** as linhas com grande intervalo, frota muito baixa ou sem ônibus com sinal (mesmas regras de antes). Só nesta aba os ônibus dessas linhas ficam em destaque e as demais esmaecem. Subtítulo: "Linhas com poucos carros ou grande vão agora".
+
+Nada mudou nos critérios (GPS vivo em até 120 s, 3 retratos com a mesma hora zeram a medida, traçado exigido, fora de garagem e terminal). A faixa "Avisos do COR de hoje" é o mesmo componente da tela inicial (`AvisosTransito.jsx`, com selo de contagem), e só conta avisos vigentes de hoje.

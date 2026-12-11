@@ -1377,7 +1377,7 @@ Rodada cirúrgica de correção de bugs e polimento, antes de abrir os PRs de fr
   Cache de borda (`caches.default`, `Cache-Control: public, max-age=300, s-maxage=86400, stale-while-revalidate=3600`; cabeçalho `X-Cache-Enderecos`). **Limite de taxa:** ver "/api/enderecos: limite por IP e regra do WAF" na rodada de 11/12/2026 (3). A página `/privacidade/` foi atualizada: o texto digitado sai do aparelho depois de uma pausa na digitação.
 - **Testes novos:** `tests-e2e/mapa-rodada5.test.mjs` (pontos do radar presos no zoom e no arrasto, gaveta acima de Casa/Trabalho, translate3d e "reduzir movimento",
   sem CSV nem tela cheia, texto branco nos agrupamentos, barras do topo iguais) e `tests-e2e/mapa-rodada5-gastos.test.mjs` (Meus gastos); unitários em
-  `mapa-radar`, `mapa-congestionamento`, `mapa-alertas`, `mapa-vivo`, `mapa-visual`, `mapa-gastos`, `mapa-endereco*` e `funcoes/enderecos`.
+  `mapa-radar`, `mapa-alertas`, `mapa-vivo`, `mapa-visual`, `mapa-gastos`, `mapa-endereco*` e `funcoes/enderecos`.
 
 ## Mapa ao vivo: rodada de 11/12/2026 (3) (branch `mapa-ao-vivo`, sem merge na `main`, sem publicar)
 
@@ -1399,3 +1399,18 @@ Rodada cirúrgica de correção de bugs e polimento, antes de abrir os PRs de fr
      **20 requisições por 10 segundos**, ação **Block** por 10 segundos (a resposta de bloqueio da Cloudflare também é tratada pelo site como falha silenciosa da busca remota).
      Se o gabinete já usa a única regra gratuita em outra rota, manter o limite só no código. **Nenhuma regra foi criada por mim**: é um passo manual de quem administra a
      conta da Cloudflare.
+
+## Mapa ao vivo: rodada de 12/12/2026 (acabamento) — branch `mapa-ao-vivo`, sem merge na `main` e sem publicar
+
+- **Dicas próprias no lugar do balão nativo.** `site/src/lib/mapa-dicas.js` (+ `styles/mapa-dicas.css`) liga um único tooltip na página do mapa (barra do topo
+  inclusive). Todo elemento que o React renderiza com `title` é convertido na hora (MutationObserver): o `title` sai, o texto vai para `data-dica` e, se o elemento
+  não tem texto nem `aria-label`, vira o `aria-label`. Para criar uma dica nova basta usar `title` no componente. Visual: pílula de 8 px, 12 px/500, marinho `#0E2C4F`
+  no claro e `#0B192E` com fio ciano de 1 px no escuro, seta indicadora, entrada de 120 ms (sem animação com "reduzir movimento"). Aparece com mouse (60 ms) e com foco
+  visível do teclado, some com Esc, clique ou rolagem; **não existe em toque** (`@media (hover: none)` e `pointerType`). Posição: abaixo do elemento, ou acima se não
+  couber, sempre a 8 px da borda da tela. Usa `role="tooltip"` e `aria-describedby`. Atenção: a classe é `.mv-tip` (`.mv-dica` já era outro texto do painel).
+  Testes de navegador que liam o `title` leem `data-dica`.
+- **Radar em duas abas** ("Trânsito lento" e "Linhas demorando"), com a faixa do COR reaproveitada da tela inicial (veja `docs/METODOLOGIA-MAPA.md`, "Rodada de 12/12/2026").
+- **Barcas em movimento.** `ilhas/animar-barcas.js` troca o `line-dasharray` da camada `tril-l-barcas` entre 40 quadros pré-calculados do mesmo padrão
+  (15 quadros por segundo, uma volta a cada ~2,7 s). Pausa com a aba oculta (`visibilitychange`), com a camada Barcas desligada e com "reduzir movimento".
+- **Limpeza:** `lib/mapa-congestionamento.js` e o teste foram apagados. O teste de navegador do relato no cartão da linha passou a esperar a confirmação do próprio
+  bloco de relato (antes dependia do texto de outro bloco, que carregava em tempo variável).

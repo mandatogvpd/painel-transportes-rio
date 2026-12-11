@@ -60,10 +60,13 @@ import { estiloDoDistintivo, corDaLinha, numeroDaLinhaVlt, rotuloDoVeiculo } fro
 import { ZOOM_PONTOS_MIN, pontosDaCaixa } from '../../lib/mapa-pontos-vista.js';
 import { CORES, ZOOM_MAXIMO, aplicarEstiloOnibus, aplicarMapa3d, aplicarOnibusRealista, atualizarOnibus3d, instalarCamadas } from './mapa-estilo.js';
 import { aplicarRadarNoMapa, realcarRadar } from './radar-nativo.js';
+import { animarBarcas } from './animar-barcas.js';
 import { marcarRadar } from '../../lib/mapa-radar.js';
 import { marcarBoasVindasVistas, precisaDeBoasVindas } from '../../lib/mapa-boasvindas.js';
 import { useRadar } from './useRadar.js';
 import '../../styles/mapa-radar.css';
+import '../../styles/mapa-dicas.css';
+import { instalarDicas } from '../../lib/mapa-dicas.js';
 import { traduzirEstilo, TEXTOS_DO_MAPA } from '../../lib/mapa-idioma.js';
 import { aparelhoFraco, definirTemaDaPagina, guardarOpcoes, lerOpcoes, temaDaBarra } from '../../lib/mapa-opcoes.js';
 import { acharVeiculo } from '../../lib/mapa-seguir.js';
@@ -128,7 +131,7 @@ function usarEstadoNoMapa(map, e) {
     map.setPaintProperty('v-cluster-n', 'text-opacity', f);
   }
   // Radar ligado (sem linha escolhida): as demais linhas esmaecem e as críticas ganham ponto pulsante (radar-nativo.js, no canvas).
-  if (e.radar?.ligado && !e.linha) veiculos = { ...veiculos, features: marcarRadar(veiculos.features, e.radar) };
+  if (e.radar?.ligado && e.radar.aba === 'linhas' && !e.linha) veiculos = { ...veiculos, features: marcarRadar(veiculos.features, e.radar) };
   fonte('cong')?.setData(vazio);
   aplicarRadarNoMapa(map, !e.linha ? e.radarItens : [], { semMovimento: semMovimento() });
   fonte('v-cidade')?.setData(e.linha ? outros : veiculos);
@@ -380,6 +383,7 @@ export default function MapaVivo() {
   const [boasVindas, setBoasVindas] = useState(() => precisaDeBoasVindas()); // primeira visita: abre a apresentação
   const [rankingsAberto, setRankingsAberto] = useState(false);
   const [radarLigado, setRadarLigado] = useState(false);
+  const [radarAba, setRadarAba] = useState('lento'); // 'lento' (retenções, com pontos no mapa) ou 'linhas' (linhas com demora, ônibus em destaque)
   const [radarSel, setRadarSel] = useState(null); // retenção escolhida (no mapa ou na lista): { lat, lon }
   const selecionarRadarRef = useRef(null);
   const seguirRef = useRef(null); // { linha, ordem } do ônibus que a câmera acompanha quadro a quadro
@@ -406,7 +410,7 @@ export default function MapaVivo() {
     [favoritas, tracosFav, modosDoVivo, linhasDoVivo, coresLinhas],
   );
   const radar = useRadar({ ligado: radarLigado, vivo, indice, agora, calendario: calendarioFrota });
-  const radarEstado = useMemo(() => ({ ligado: radarLigado, codigos: radar.codigosCriticos, retencoes: radar.retencoes }), [radarLigado, radar.codigosCriticos, radar.retencoes]);
+  const radarEstado = useMemo(() => ({ ligado: radarLigado, aba: radarAba, codigos: radar.codigosCriticos, retencoes: radar.retencoes }), [radarLigado, radarAba, radar.codigosCriticos, radar.retencoes]);
   selecionarRadarRef.current = setRadarSel;
   // A retenção escolhida acompanha o trecho entre um retrato e outro: vale a mais próxima, até 350 m do ponto guardado.
   const radarSelIdx = useMemo(() => {
@@ -425,7 +429,7 @@ export default function MapaVivo() {
   // Pontos do Radar no mapa: UM por retenção real da lista (todas, sem teto), desenhados no canvas. As linhas com demora não têm
   // um lugar só, então não ganham ponto: seus ônibus ficam em destaque e as demais linhas esmaecem (marcarRadar).
   const radarItens = useMemo(() => {
-    if (!radarLigado) return [];
+    if (!radarLigado || radarAba !== 'lento') return [];
     return radar.retencoes.map((r, i) => ({
       id: `r${i}`,
       tipo: 'retencao',
@@ -435,7 +439,7 @@ export default function MapaVivo() {
       sel: i === radarSelIdx,
       titulo: `${r.veiculos} ônibus quase parados`,
     }));
-  }, [radarLigado, radar.retencoes, radarSelIdx]);
+  }, [radarLigado, radarAba, radar.retencoes, radarSelIdx]);
   const realistaEfetivo = opcoes.realista && !aparelhoFraco() && !semMovimento();
   realistaRef.current = realistaEfetivo;
   estado.current = { vivo, linha, sentido, dadosLinha, deslocamentoS, perto: pertoGeo, camadas, trilhos, bairro: bairroSel, cores: coresLinhas, pontosVista: pontosVistaRef.current, opcoes, favoritas, isolar, favTracados, radar: radarEstado, radarItens, corTracado: linha ? coresPessoais[linha] ?? null : null, frente };
@@ -477,6 +481,12 @@ export default function MapaVivo() {
       return false;
     }
   }, []);
+
+  // Tracejado das Barcas em movimento calmo (só com a camada ligada, aba visível e sem "reduzir movimento").
+  useEffect(() => (mapaPronto && camadas.barcas ? animarBarcas(mapaRef.current, { ligada: true }) : undefined), [mapaPronto, camadas.barcas, opcoes, escuro]);
+
+  // Dicas próprias (tooltip na identidade do Gabinete) no lugar do balão nativo do navegador.
+  useEffect(() => instalarDicas(document.body), []);
 
   useEffect(() => {
     let parar = false;
@@ -1493,6 +1503,7 @@ export default function MapaVivo() {
     }
     setRadarLigado(!radarLigado);
     setRadarSel(null);
+    setRadarAba('lento');
   };
   const fecharBoasVindas = useCallback(() => {
     marcarBoasVindasVistas();
@@ -1730,7 +1741,7 @@ export default function MapaVivo() {
 
               {radarLigado && !linha && (
             <Suspense fallback={<p className="mv-nota">Carregando o Radar…</p>}>
-              <RadarMapa radar={radar} selecionada={radarSelIdx} onSelecionar={(r) => setRadarSel({ lat: r.lat, lon: r.lon })} vivo={vivo} nomeDaLinha={(c) => indice?.find(([x]) => x === c)?.[1] ?? ''} coresLinhas={coresLinhas} onAbrirLinha={abrirLinha} onVoarPara={voarPara} onFechar={alternarRadar} />
+              <RadarMapa radar={radar} aba={radarAba} onAba={(a) => { setRadarAba(a); setRadarSel(null); }} selecionada={radarSelIdx} onSelecionar={(r) => setRadarSel({ lat: r.lat, lon: r.lon })} vivo={vivo} nomeDaLinha={(c) => indice?.find(([x]) => x === c)?.[1] ?? ''} coresLinhas={coresLinhas} onAbrirLinha={abrirLinha} onVoarPara={voarPara} onFechar={alternarRadar} />
             </Suspense>
           )}
 

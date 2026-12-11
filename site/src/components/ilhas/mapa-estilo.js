@@ -24,8 +24,6 @@ export const FONTE_NEGRITO = ['Noto Sans Bold'];
 export const COR_PLACA_PONTO = '#008db3';
 
 export const COR_RADAR = { retencao: '#e5322d', critico: '#ff9f0a' };
-// Trajetos congestionados (Radar): vermelho vivo, laranja e amarelo (lib/mapa-congestionamento.js).
-export const COR_CONGESTIONAMENTO = { vermelho: '#e5322d', laranja: '#f28c00', amarelo: '#ffd60a' };
 
 // Cores do mapa por tema. O escuro é azul-marinho profundo (o estilo base é tingido em mapa-tema-escuro.js).
 export const CORES = {
@@ -209,7 +207,15 @@ function instalarEscalaClusters(map, cores) {
     const cor = max > min ? ['interpolate', ['linear'], ['get', 'point_count'], min, claro, max, fundo] : fundo;
     map.setPaintProperty('v-cluster', 'circle-color', cor);
   };
+  // Só o "idle" não basta: com o tracejado das Barcas animado o mapa nunca fica ocioso, então também reajusta depois de mover e de novos dados.
+  let adiar = 0;
+  const agendar = () => {
+    clearTimeout(adiar);
+    adiar = setTimeout(ajustar, 250);
+  };
   map.on('idle', ajustar);
+  map.on('moveend', agendar);
+  map.on('sourcedata', (e) => e.sourceId === 'v-cidade' && agendar());
   map.on('styledata', () => { map.__mvFaixaCluster = null; });
 }
 

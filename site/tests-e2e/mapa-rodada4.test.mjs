@@ -84,7 +84,9 @@ test('cartão da linha: letreiro LED, sentidos, gráfico por hora, linha do temp
     assert.match(await pagina.locator('.mvl-grafico figcaption').textContent(), /Saídas previstas por hora/);
     // relato rápido (sem o banco D1 local, o relato fica no aparelho)
     await pagina.getByRole('button', { name: 'Tudo certo' }).first().click();
-    await pagina.getByText(/1 relato|relato.*última hora/i).first().waitFor({ timeout: 10_000 });
+    // confirmação do próprio bloco de relato (antes dependia de um texto de outro bloco do cartão, que carregava em tempo variável)
+    await pagina.locator('.mvl-relato__total').filter({ hasText: /Obrigado.*Tudo certo/ }).waitFor({ timeout: 10_000 });
+    await pagina.locator('.mvl-relato__chip', { hasText: 'Tudo certo' }).locator('b', { hasText: '1' }).waitFor({ timeout: 10_000 });
     // modal "Outro..."
     await pagina.getByRole('button', { name: 'Outro...' }).click();
     const modal = pagina.getByRole('dialog');

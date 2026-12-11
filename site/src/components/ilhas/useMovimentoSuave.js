@@ -87,7 +87,7 @@ export function useMovimentoSuave({ mapaRef, estado, vivo, mapaPronto, redesenha
       } else features.push(feat);
     }
     // Radar ligado: as linhas críticas ganham aro e as outras esmaecem, também durante a animação.
-    const finais = !e.linha && e.radar?.ligado ? marcarRadar(features, e.radar) : features;
+    const finais = !e.linha && e.radar?.ligado && e.radar.aba === 'linhas' ? marcarRadar(features, e.radar) : features;
     fonte.setData({ type: 'FeatureCollection', features: finais });
     destacar?.(finais, true); // `true` = quadro da animação (a câmera do "Seguir este ônibus" acompanha por aqui)
   };

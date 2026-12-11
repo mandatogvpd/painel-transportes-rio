@@ -14,7 +14,8 @@ const diaIso = (iso) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'A
 // (a resposta pode ter ficado guardada até a virada do dia).
 const vigente = (a) => ehHoje(a.em) || (a.valido_ate && a.valido_ate >= diaIso(new Date().toISOString()));
 
-export default function AvisosTransito() {
+// `mostrarVazio`: no Radar de trânsito a faixa aparece sempre (com o selo 0 e uma nota), em vez de sumir.
+export default function AvisosTransito({ mostrarVazio = false }) {
   const [avisos, setAvisos] = useState([]);
   useEffect(() => {
     let vivo = true;
@@ -30,7 +31,7 @@ export default function AvisosTransito() {
       window.clearInterval(t);
     };
   }, []);
-  if (!avisos.length) return null;
+  if (!avisos.length && !mostrarVazio) return null;
   const [maisNovo] = avisos;
   const n = avisos.length;
   return (
@@ -40,14 +41,16 @@ export default function AvisosTransito() {
           <HugeiconsIcon icon={Alert02Icon} size={18} strokeWidth={2} />
         </span>
         <span className="mv-avisos__texto">
-          <strong>{maisNovo.titulo}</strong>
+          <strong>{maisNovo ? maisNovo.titulo : 'Avisos do COR de hoje'}</strong>
           <small>
-            {n} {n === 1 ? 'aviso de trânsito' : 'avisos de trânsito'} · COR-Rio
+            {n === 0 ? 'Nenhum aviso agora' : `${n} ${n === 1 ? 'aviso de trânsito' : 'avisos de trânsito'}`} · COR-Rio
           </small>
         </span>
+        <span className="mv-avisos__selo" aria-label={`${n} ${n === 1 ? 'aviso' : 'avisos'} hoje`}>{n}</span>
         <HugeiconsIcon className="mv-avisos__seta" icon={ArrowDown01Icon} size={16} strokeWidth={1.8} aria-hidden="true" />
       </summary>
       <ul className="mv-avisos__lista">
+        {n === 0 && <li><small>Nenhum aviso do COR para hoje.</small></li>}
         {avisos.map((a) => (
           <li key={a.id}>
             <a href={a.link} target="_blank" rel="noopener noreferrer">
