@@ -10,13 +10,14 @@ export const FOLGA_TOQUE_PX = 18;
 
 /** Camadas de cada tipo de alvo, da maior prioridade para a menor. */
 export const CAMADAS_POR_TIPO = {
+  radar: ['radar-nucleo'], // ponto do Radar (retenção ou linha crítica), desenhado no canvas; ganha de todos
   veiculo: ['v-linha', 'v-linha-rotulo', 'v-cidade', 'v-rotulo'],
   cluster: ['v-cluster'],
   ponto: ['perto-pts', 'pts-todos', 'pts', 'tril-e', 'term-miolo', 'term-aro', 'term-halo'],
   trajeto: ['cong-l'], // trecho congestionado do Radar (abre a linha)
   trilho: ['tril-l', 'tril-l-trem', 'tril-l-barcas'],
 };
-export const ORDEM_DE_PRIORIDADE = ['veiculo', 'cluster', 'ponto', 'trajeto', 'trilho'];
+export const ORDEM_DE_PRIORIDADE = ['radar', 'veiculo', 'cluster', 'ponto', 'trajeto', 'trilho'];
 
 const tipoDaCamada = new Map();
 for (const [tipo, ids] of Object.entries(CAMADAS_POR_TIPO)) for (const id of ids) tipoDaCamada.set(id, tipo);

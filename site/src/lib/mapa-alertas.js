@@ -44,6 +44,19 @@ export function quadroDoDia(ms, diaSemana, calendario) {
 }
 
 /**
+ * Mediana habitual de ônibus (8 semanas, mesmo dia da semana e mesma hora) da linha agora, ou null quando não há base para comparar
+ * (sem matriz, sem calendário válido, hora sem dado). Mesma leitura do alertaFrota, para quem precisa do número (Radar).
+ */
+export function medianaHabitual({ habitual, agoraMs, calendario }) {
+  if (!Array.isArray(habitual) || !Number.isFinite(agoraMs)) return null;
+  const { dia: diaSemana, hora } = diaEHoraRio(agoraMs);
+  const quadro = quadroDoDia(agoraMs, diaSemana, calendario);
+  if (!quadro) return null;
+  const mediana = habitual[quadro.dia]?.[hora];
+  return Number.isFinite(mediana) ? mediana : null;
+}
+
+/**
  * Alerta "frota abaixo do normal": `agora` ônibus com sinal contra a mediana habitual (8 semanas,
  * mesmo dia da semana e mesma hora). Devolve null quando não dá para comparar (sem referência,
  * mediana pequena) ou quando a frota não está abaixo de 50% da mediana. `habitual` é a matriz 7 x 24

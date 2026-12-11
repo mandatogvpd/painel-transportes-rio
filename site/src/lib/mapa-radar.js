@@ -13,19 +13,34 @@ import { minutosRio, partidasPlanejadasAgora, tipoDeDiaRio } from "./landing-com
 /** Entre duas leituras consecutivas do GPS do mesmo ônibus (horas do próprio GPS) têm de passar de 20 s a 180 s. */
 export const INTERVALO_MIN_S = 20;
 export const INTERVALO_MAX_S = 180;
-/** Andou até isto entre as duas leituras (~1,25 m/s no mínimo de 20 s): conta como "retido". */
-export const DESLOCAMENTO_RETIDO_M = 25;
+/**
+ * Calibração de 11/12/2026 (antes: "andou até 25 m entre duas leituras", uma leitura só). Agora o ônibus só conta como "retido"
+ * quando a velocidade medida entre leituras seguidas do GPS fica abaixo de 5 km/h (deslocamento em linha reta ÷ tempo) em
+ * pelo menos 2 intervalos SEGUIDOS (3 leituras: ~1 minuto ou mais parado). Um semáforo, uma parada para embarque ou um
+ * solavanco de GPS não bastam mais.
+ */
+export const VELOCIDADE_RETIDO_KMH = 5;
+export const LEITURAS_LENTAS_MIN = 2;
 /** Lado da célula de agrupamento (graus de latitude; ~275 m). */
 export const CELULA_GRAUS = 0.0025;
 /** Um trecho só vira retenção com pelo menos isto de ônibus retidos, de pelo menos isto de linhas diferentes… */
-export const MIN_VEICULOS_RETIDOS = 4;
-export const MIN_LINHAS_RETIDAS = 3;
+export const MIN_VEICULOS_RETIDOS = 3;
+export const MIN_LINHAS_RETIDAS = 2;
 /** …e quando os retidos são pelo menos esta fração dos ônibus medidos ali (rua cheia de ônibus andando não é retenção). */
 export const FRACAO_RETIDOS_NO_TRECHO = 0.6;
 /** Leitura mais velha que isto (s) não conta como "agora". */
 export const IDADE_MAX_S = 240;
-/** Ônibus parado nos primeiros ou últimos 150 m do traçado da linha (terminal, ponto final, regulação) não conta como retenção. */
-export const PONTA_DO_TRACADO_M = 150;
+/**
+ * Ônibus parado nos primeiros ou últimos 200 m do traçado da linha (terminal, ponto final, ponto regulador) não conta como retenção.
+ * Garagem e deslocamento vazio já ficam de fora por não terem viagem atribuída (sentido fora de 0/1).
+ */
+export const PONTA_DO_TRACADO_M = 200;
+
+/** Velocidade (km/h) entre duas leituras, em linha reta. */
+export const velocidadeKmh = (deslocamentoM, dtS) => (dtS > 0 ? (deslocamentoM / dtS) * 3.6 : Infinity);
+
+/** O veículo está "retido": par medido, velocidade abaixo de 5 km/h em pelo menos 2 intervalos seguidos. */
+export const estaRetido = (m) => Boolean(m.par) && m.par.kmh < VELOCIDADE_RETIDO_KMH && (m.lentas ?? 0) >= LEITURAS_LENTAS_MIN;
 
 /**
  * O veículo está nas pontas do traçado da linha dele (terminal, ponto de regulação)? `tracadoDe(linha, sentido)` devolve o
@@ -38,7 +53,7 @@ export function naPontaDoTracado(m, tracadoDe) {
   return posicoes.some((a) => a <= PONTA_DO_TRACADO_M || a >= t.total - PONTA_DO_TRACADO_M);
 }
 
-/** Memória das últimas leituras por veículo: chave -> { ts, lat, lon, par }. `par` = último par medido. */
+/** Memória das últimas leituras por veículo: chave -> { ts, lat, lon, par, lentas }. `par` = último par medido; `lentas` = intervalos lentos seguidos. */
 export const novaMemoriaDeMovimento = () => new Map();
 
 /**
@@ -58,13 +73,21 @@ export function registrarMovimentos(memoria, vivo) {
     const ts = geradoMs - idade * 1000;
     const antes = memoria.get(chave);
     if (!antes) {
-      memoria.set(chave, { ts, lat, lon, linha, sentido, par: null });
+      memoria.set(chave, { ts, lat, lon, linha, sentido, par: null, lentas: 0 });
       continue;
     }
     if (ts <= antes.ts) continue; // retrato repetido ou fora de ordem: nada muda
     const dt = (ts - antes.ts) / 1000;
-    const par = dt >= INTERVALO_MIN_S && dt <= INTERVALO_MAX_S ? { dt, deslocamentoM: distanciaReta(antes.lat, antes.lon, lat, lon) } : null;
-    memoria.set(chave, { ts, lat, lon, linha, sentido, par });
+    if (dt < INTERVALO_MIN_S) continue; // curto demais para medir: a leitura antiga continua de base e a próxima mede um intervalo maior
+    let par = null;
+    let lentas = 0;
+    if (dt <= INTERVALO_MAX_S) {
+      const deslocamentoM = distanciaReta(antes.lat, antes.lon, lat, lon);
+      par = { dt, deslocamentoM, kmh: velocidadeKmh(deslocamentoM, dt) };
+      // Só acumula se o ônibus segue na mesma viagem (mesmo sentido) e o intervalo anterior também foi lento.
+      lentas = par.kmh < VELOCIDADE_RETIDO_KMH && antes.sentido === sentido ? (antes.lentas ?? 0) + 1 : 0;
+    }
+    memoria.set(chave, { ts, lat, lon, linha, sentido, par, lentas });
   }
   for (const chave of memoria.keys()) if (!vistos.has(chave)) memoria.delete(chave);
 }
@@ -83,12 +106,12 @@ export function retencoesMedidas(memoria, agoraMs = Date.now(), { tracadoDe = nu
   for (const m of memoria.values()) {
     if (!m.par || (m.sentido !== 0 && m.sentido !== 1) || agoraMs - m.ts > IDADE_MAX_S * 1000) continue;
     // Parado no terminal ou na ponta do traçado é regulação, não retenção: fora da conta (nem entra nos "medidos").
-    if (m.par.deslocamentoM <= DESLOCAMENTO_RETIDO_M && naPontaDoTracado(m, tracadoDe)) continue;
+    if (estaRetido(m) && naPontaDoTracado(m, tracadoDe)) continue;
     const [x, y] = chaveDe(m.lat, m.lon);
     const k = `${x}:${y}`;
     const c = celulas.get(k) ?? { x, y, retidos: [], medidos: 0 };
     c.medidos += 1;
-    if (m.par.deslocamentoM <= DESLOCAMENTO_RETIDO_M) c.retidos.push(m);
+    if (estaRetido(m)) c.retidos.push(m);
     celulas.set(k, c);
   }
   // Une células vizinhas (8 direções) que têm retidos: um engarrafamento passa de uma célula para a outra.

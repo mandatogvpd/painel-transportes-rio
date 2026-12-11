@@ -54,9 +54,11 @@ export function limitesDe(coordenadas) {
  * Veículos do retrato de /api/vivo como GeoJSON. `linha` (código) e `sentido` (0 ou 1) filtram;
  * sem filtro, vêm todos. `deslocamentoS` soma o tempo desde que o retrato foi gerado à idade do sinal.
  */
-export function veiculosGeoJson(vivo, { linha = null, sentido = null, deslocamentoS = 0, modos = null, cores = null } = {}) {
+export function veiculosGeoJson(vivo, { linha = null, sentido = null, deslocamentoS = 0, modos = null, cores = null, favoritas = null } = {}) {
   const features = [];
   const porLinha = new Map(); // i -> { cor, rot } (calculado uma vez por linha)
+  const vistosDaLinha = new Map(); // i -> quantos ônibus dessa linha já entraram (o 1º de cada código ganha prioridade na colisão)
+  const favs = favoritas?.length ? new Set(favoritas) : null;
   if (vivo?.v) {
     const indice = linha === null ? -1 : vivo.linhas.indexOf(linha);
     if (linha === null || indice >= 0) {
@@ -70,16 +72,25 @@ export function veiculosGeoJson(vivo, { linha = null, sentido = null, deslocamen
           visual = { cor: corDaLinha(vivo.linhas[i], modo, cores), rot: rotuloDoVeiculo(vivo.linhas[i], modo) };
           porLinha.set(i, visual);
         }
+        const posicao = vistosDaLinha.get(i) ?? 0;
+        vistosDaLinha.set(i, posicao + 1);
         features.push({
           type: "Feature",
           geometry: { type: "Point", coordinates: [lon, lat] },
-          // cor: a oficial da linha (GTFS); rot: texto da pílula; d: distância da seta de rumo ao centro (px)
-          properties: { linha: vivo.linhas[i], modo, sentido: s, rumo, idade: idade + deslocamentoS, ordem: ordem ?? "", cor: visual.cor, rot: visual.rot, d: distanciaDaSeta(visual.rot, rumo) },
+          // cor: a oficial da linha (GTFS); rot: texto da pílula; d: distância da seta de rumo ao centro (px);
+          // ps: ordem de colocação do rótulo (menor ganha): favoritas primeiro, depois o 1º ônibus de cada código, depois os repetidos
+          // (3 ônibus iguais não escondem uma linha diferente); o sinal mais recente desempata.
+          properties: { linha: vivo.linhas[i], modo, sentido: s, rumo, idade: idade + deslocamentoS, ordem: ordem ?? "", cor: visual.cor, rot: visual.rot, d: distanciaDaSeta(visual.rot, rumo), ps: prioridadeDoRotulo(favs?.has(vivo.linhas[i]) ?? false, posicao, idade + deslocamentoS) },
         });
       }
     }
   }
   return { type: "FeatureCollection", features };
+}
+
+/** Chave de ordenação do rótulo (symbol-sort-key; menor = colocado primeiro): favorita (0) antes das demais (1000), 1º ônibus de cada código antes dos repetidos, sinal mais novo antes. */
+export function prioridadeDoRotulo(favorita, posicaoNaLinha, idadeS) {
+  return (favorita ? 0 : 1000) + Math.min(posicaoNaLinha, 50) * 10 + Math.min(9, Math.max(0, idadeS) / 40);
 }
 
 /** Quantos veículos há por sentido numa linha: { 0, 1, sem, total }. */

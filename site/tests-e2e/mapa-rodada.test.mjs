@@ -196,7 +196,7 @@ test('Rankings dentro do painel: abas Qualidade (IQT) e Ranking de espera, clica
 });
 
 // --- 4. Radar de atrasos e lentidão ----------------------------------------------------------------------
-test('Radar: botão na régua (aria-pressed), painel com linhas críticas, retenção medida em duas leituras e desligar', async () => {
+test('Radar: botão na régua (aria-pressed), painel com linhas críticas, retenção medida em três leituras (pontos nativos no mapa) e desligar', async () => {
   const ctx = await navegador.newContext({ viewport: { width: 1280, height: 800 } });
   const pagina = await ctx.newPage();
   const controle = await controlarVivo(pagina);
@@ -206,7 +206,7 @@ test('Radar: botão na régua (aria-pressed), painel com linhas críticas, reten
     const botao = pagina.locator('button.mv-controle--radar'); // o painel do Radar também tem um botão com esse nome (desligar)
     assert.equal(await botao.getAttribute('title'), 'Radar de atrasos e lentidão');
     assert.equal(await botao.getAttribute('aria-pressed'), 'false');
-    // seis ônibus de três linhas quase parados no mesmo cruzamento, medidos em duas leituras do GPS, 60 s uma da outra
+    // seis ônibus de três linhas quase parados no mesmo cruzamento, medidos em três leituras do GPS, 60 s uma da outra (dois intervalos seguidos abaixo de 5 km/h)
     const real = await controle.real();
     const T0 = Date.parse(real.gerado_em);
     const retrato = (deslocamento, extra) => ({
@@ -224,16 +224,26 @@ test('Radar: botão na régua (aria-pressed), painel com linhas críticas, reten
     assert.match(await radar.textContent(), /Medindo/, 'com uma leitura só ainda não dá para medir retenção');
     controle.definir(retrato(4, 60_000));
     await controle.buscar();
+    assert.match(await radar.textContent(), /Medindo/, 'um só intervalo lento ainda não basta');
+    controle.definir(retrato(8, 120_000));
+    await controle.buscar();
     await radar.getByText(/6 ônibus quase parados/).waitFor({ timeout: 10_000 });
-    await pagina.waitForSelector('.mv-rd--retencao', { timeout: 8000 }).catch(() => {});
-    assert.ok((await pagina.locator('.mv-rd--retencao').count()) > 0, 'marcador pulsante de retenção no mapa');
+    // o ponto de retenção é desenhado no próprio canvas do mapa (camada nativa), não por marcador HTML
+    const noMapa = () => pagina.evaluate(() => {
+      const mapa = document.querySelector('.mv__mapa').__mapa;
+      return mapa.queryRenderedFeatures({ layers: ['radar-nucleo'] }).filter((f) => f.properties.tipo === 'retencao').length;
+    });
+    await pagina.evaluate(() => document.querySelector('.mv__mapa').__mapa.jumpTo({ center: [-43.2, -22.9], zoom: 15 }));
+    await pagina.waitForFunction(() => document.querySelector('.mv__mapa').__mapa.queryRenderedFeatures({ layers: ['radar-nucleo'] }).length > 0, null, { timeout: 10_000 });
+    assert.ok((await noMapa()) > 0, 'ponto de retenção desenhado no canvas do mapa');
+    assert.equal(await pagina.locator('.mv-rd').count(), 0, 'nenhum marcador HTML de radar (eles "voavam" no zoom)');
     // desligar pelo X do painel e pelo botão da régua
     await radar.getByRole('button', { name: /Fechar|Desligar/ }).first().click();
     await radar.waitFor({ state: 'detached' });
     assert.equal(await botao.getAttribute('aria-pressed'), 'false');
     // a fonte esvazia um instante depois do painel sair (o mapa processa o setData em segundo plano)
-    await pagina.waitForFunction(() => document.querySelectorAll('.mv-rd').length === 0, null, { timeout: 8000 }).catch(() => {});
-    assert.equal(await pagina.locator('.mv-rd').count(), 0, 'sem marcadores no mapa com o Radar desligado');
+    await pagina.waitForFunction(() => document.querySelector('.mv__mapa').__mapa.queryRenderedFeatures({ layers: ['radar-nucleo'] }).length === 0, null, { timeout: 8000 });
+    assert.equal(await noMapa(), 0, 'sem pontos de radar no mapa com o Radar desligado');
     await botao.click();
     await radar.waitFor();
     await botao.click();

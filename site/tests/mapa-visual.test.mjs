@@ -111,3 +111,17 @@ test("halo de precisão do marcador: cresce com a precisão, limitado entre 56 e
   assert.equal(diametroDoHalo(100000, 16, -22.9), 240);
   assert.ok(diametroDoHalo(50, 17, -22.9) > diametroDoHalo(50, 15, -22.9) || diametroDoHalo(50, 15, -22.9) === 56);
 });
+
+test("agrupamentos: texto branco puro nos dois temas, com contraste AA sobre as duas pontas da escala; placa do ponto com ônibus branco", async () => {
+  const { CORES, COR_PLACA_PONTO, ZOOM_AGRUPAR, RAIO_AGRUPAR, ZOOM_MAXIMO } = await import("../src/components/ilhas/mapa-estilo.js");
+  for (const tema of ["claro", "escuro"]) {
+    assert.equal(CORES[tema].clusterTexto.toLowerCase(), "#ffffff", `texto dos agrupamentos (${tema})`);
+    for (const fundo of CORES[tema].clusterEscala) {
+      assert.ok(contraste("#ffffff", fundo) >= 4.5, `branco sobre ${fundo} (${tema}): ${contraste("#ffffff", fundo).toFixed(2)}:1`);
+    }
+  }
+  // a placa ciano do ponto leva o ônibus branco; 3:1 é o mínimo para um símbolo gráfico (WCAG 1.4.11)
+  assert.ok(contraste("#ffffff", COR_PLACA_PONTO) >= 3, `ônibus branco sobre a placa ${COR_PLACA_PONTO}`);
+  // agrupa depois, desagrupa mais cedo e deixa chegar mais perto
+  assert.ok(ZOOM_AGRUPAR <= 12 && RAIO_AGRUPAR <= 40 && ZOOM_MAXIMO >= 19.5);
+});

@@ -106,8 +106,8 @@ O repositório continua público (decisão do gabinete em 01/12/2026: "estamos u
   é compacto, os cartões "Critério" dos rankings (página inicial e página da linha) começam recolhidos e o
   campo de busca sai da barra do topo do painel; os cartões "Critério" e as listas dos rankings têm hover suave e
   um Border Glow bem sutil (mais fraco que o dos cartões finais).
-- **Exceção do mapa (`/`, antes `/mapa/`; 09/12/2026, rodada fintech):** a tela cheia do mapa tem barra do topo de 50 px com "Mapa de Transportes
-  do Rio", a assinatura do Gabinete e o botão de tema no canto direito (no celular, só dois botões flutuantes). O modo escuro do
+- **Exceção do mapa (`/`, antes `/mapa/`; 09/12/2026, rodada fintech):** a tela cheia do mapa tem barra do topo de 60 px (a mesma da landing e do painel, desde 11/12/2026) com a
+  logo do Gabinete primeiro, depois "Mapa de Transportes do Rio", os links e o botão de tema no canto direito (no celular, só dois botões flutuantes). O modo escuro do
   mapa é azul-marinho profundo (`#07101E`, painéis `#0E1D33`). Marcadores: pílula com selo na **cor oficial da linha**
   (`route_color` do GTFS, arquivo `dados/vivo/cores.json`) + número + seta presa à borda; hover e seleção são a própria pílula com
   contorno (sem círculo). Detalhes em `docs/OPERACAO.md` ("Mapa ao vivo: rodada de refinamento visual").

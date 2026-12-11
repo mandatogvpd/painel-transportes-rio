@@ -14,9 +14,14 @@ import { COR_DO_VLT, D_MAX, D_MIN } from '../../lib/mapa-pilula.js';
 import { SINAL_ANTIGO_S } from '../../lib/mapa-vivo.js';
 import { instalarTerminais } from '../../lib/mapa-terminais.js';
 import { ZOOM_3D_MINIMO, onibus3dGeoJson } from '../../lib/mapa-onibus3d.js';
+import { instalarCamadasRadar } from './radar-nativo.js';
 
 export const FONTE_MAPA = ['Noto Sans Regular'];
 export const FONTE_NEGRITO = ['Noto Sans Bold'];
+
+// Placa do ponto de ônibus: azul ciano das placas oficiais, calibrado (#00bce8 → #008db3) para o ônibus BRANCO dentro dela ter
+// contraste ≥ 3:1 (3,9:1) nos dois temas; o ciano puro daria só 2,3:1 com ícone branco.
+export const COR_PLACA_PONTO = '#008db3';
 
 export const COR_RADAR = { retencao: '#e5322d', critico: '#ff9f0a' };
 // Trajetos congestionados (Radar): vermelho vivo, laranja e amarelo (lib/mapa-congestionamento.js).
@@ -34,7 +39,7 @@ export const CORES = {
     contorno: '#ffffff',
     aro: '#ffffff',
     neutro: '#5f6e80',
-    ponto: '#00bce8',
+    ponto: COR_PLACA_PONTO,
     pontoContorno: '#ffffff',
     barcas: COR_DAS_BARCAS.claro,
     clusterFundo: '#0e2c4f',
@@ -56,11 +61,11 @@ export const CORES = {
     contorno: '#0b1628',
     aro: '#0b1628',
     neutro: '#9fb1c8',
-    ponto: '#00bce8',
+    ponto: COR_PLACA_PONTO,
     pontoContorno: '#0b1628',
     barcas: COR_DAS_BARCAS.escuro,
     clusterFundo: '#0e1d33',
-    clusterTexto: '#ffda00',
+    clusterTexto: '#ffffff', // branco puro (decisão de 11/12/2026): 5,7:1 no azul mais claro da escala e mais de 14:1 no mais fundo
     clusterBorda: '#35507a',
     clusterEscala: ['#2a68ad', '#0d1f3a'],
     clusterSombra: 'rgba(0,0,0,0.6)',
@@ -70,7 +75,12 @@ export const CORES = {
 
 // `esm` = 1 marca o veículo de outra linha esmaecido (linha escolhida sem "isolar").
 const opacidade = ['case', ['==', ['get', 'esm'], 1], 0.28, ['>', ['get', 'idade'], SINAL_ANTIGO_S], 0.55, 1];
-export const ZOOM_AGRUPAR = 13; // até aqui os veículos viram números; individuais só abaixo de espaço real
+// Até este zoom os veículos viram números (agrupamentos); daqui para cima cada ônibus aparece sozinho. Baixado de 13 para 12 e
+// com raio menor (11/12/2026): os ônibus individuais ficam visíveis por mais um nível ao afastar o mapa, antes de virarem bolhas.
+export const ZOOM_AGRUPAR = 12;
+export const RAIO_AGRUPAR = 40;
+// Zoom máximo do mapa: o OpenFreeMap só tem tiles até o 14; de 14 a 19,5 o MapLibre amplia o desenho vetorial (sem borrar).
+export const ZOOM_MAXIMO = 19.5;
 export const ZOOM_PILULA = 14.5; // daqui em diante o veículo vira pílula + seta presa
 export const ZOOM_PONTOS = 15; // daqui em diante aparecem todos os pontos de ônibus da tela
 // pares zoom, valor (o ponto fica miúdo: de perto ele só aparece por baixo da pílula ou quando ela some)
@@ -82,12 +92,23 @@ const OFFSETS_SETA = ['match', ['get', 'd']];
 for (let d = D_MIN; d <= D_MAX; d += 1) OFFSETS_SETA.push(d, ['literal', [0, -d]]);
 OFFSETS_SETA.push(['literal', [0, -D_MIN]]);
 
+// No celular (< 768 px) as pílulas e as setas ficam 12% menores: cabem mais números legíveis antes de a colisão do MapLibre esconder
+// as linhas (11/12/2026). O `icon-offset` da seta é multiplicado pelo `icon-size`, então a seta continua presa à borda da pílula.
+const FATOR_CELULAR = 0.88;
+const ehCelular = () => typeof matchMedia === 'function' && matchMedia('(max-width: 767px)').matches;
+export const fatorDoCelular = () => (ehCelular() ? FATOR_CELULAR : 1);
+const ESCALAS_BASE = { 'v-rotulo': 1, 'v-linha-rotulo': 1.1, 'v-seta-g': 1, 'v-linha-seta-g': 1.1, 'v-dest-sel-pil': 1.06, 'v-dest-sel-seta': 1.06, 'v-dest-hover-pil': 1.06, 'v-dest-hover-seta': 1.06 };
+function reescalarParaOCelular(map) {
+  const f = fatorDoCelular();
+  for (const [id, base] of Object.entries(ESCALAS_BASE)) if (map.getLayer(id)) map.setLayoutProperty(id, 'icon-size', base * f);
+}
+
 const imagemPilula = (tema, variante, simples = false) => ['concat', `pil|${tema}|${simples ? 'x' : ''}${variante}|`, ['get', 'modo'], '|', ['get', 'cor'], '|', ['get', 'rot']];
 const imagemSeta = (tema) => ['concat', `seta|${tema}|`, ['get', 'cor']];
 
 function camadasDeVeiculos(prefixo, fonte, cores, { maior, filtro, rotuloDesde, sobrepor, simples }) {
   const base = prefixo === 'v-cidade' ? 'v' : prefixo;
-  const escala = maior ? 1.1 : 1;
+  const escala = (maior ? 1.1 : 1) * fatorDoCelular();
   const camadas = [];
   camadas.push({
     id: prefixo,
@@ -150,10 +171,11 @@ function camadasDeVeiculos(prefixo, fonte, cores, { maior, filtro, rotuloDesde, 
     layout: {
       'icon-image': imagemPilula(cores.tema, '', simples),
       'icon-size': escala,
-      'icon-padding': 2,
+      // Folga de colisão menor (era 2 px) e escala levemente menor no celular: cabem mais números legíveis ao mesmo tempo.
+      'icon-padding': 0,
       'icon-allow-overlap': Boolean(sobrepor),
       'icon-ignore-placement': Boolean(sobrepor),
-      'symbol-sort-key': ['get', 'idade'],
+      'symbol-sort-key': ['get', 'ps'],
     },
     paint: { 'icon-opacity': opacidade },
   });
@@ -196,7 +218,7 @@ export function instalarCamadas(map, cores, opcoes = {}) {
   if (map.getSource('v-cidade')) return;
   const simples = opcoes.detalhado === false;
   const vazio = { type: 'FeatureCollection', features: [] };
-  map.addSource('v-cidade', { type: 'geojson', data: vazio, cluster: true, clusterMaxZoom: ZOOM_AGRUPAR, clusterRadius: 52 });
+  map.addSource('v-cidade', { type: 'geojson', data: vazio, cluster: true, clusterMaxZoom: ZOOM_AGRUPAR, clusterRadius: RAIO_AGRUPAR });
   for (const id of ['v-linha', 'v-dest', 'trac', 'frente', 'trac-fav', 'pts', 'pts-todos', 'perto', 'tril', 'bairro', 'bus3d', 'radar', 'cong']) map.addSource(id, { type: 'geojson', data: vazio });
 
   map.addLayer({ id: 'bairro-fundo', type: 'fill', source: 'bairro', paint: { 'fill-color': cores.tracado, 'fill-opacity': 0.08 } });
@@ -277,8 +299,8 @@ export function instalarCamadas(map, cores, opcoes = {}) {
   map.addLayer({ id: 'v-cluster-n', type: 'symbol', source: 'v-cidade', filter: soCluster, layout: { 'text-field': textoCluster, 'text-font': FONTE_NEGRITO, 'text-size': ['interpolate', ['linear'], nCluster, 2, 11.5, 200, 13, 1000, 14], 'text-allow-overlap': true }, paint: { 'text-color': cores.clusterTexto } });
   instalarEscalaClusters(map, cores);
 
-  // Radar de atrasos e lentidão: as linhas críticas e os trechos com retenção são marcadores pulsantes (HTML, ver
-  // MarcadoresRadar.js), no mesmo nível de acabamento do marcador de localização; aqui só ficam os "trajetos congestionados"
+  // Radar de atrasos e lentidão: as linhas críticas e os trechos com retenção são pontos pulsantes desenhados no canvas (ver
+  // radar-nativo.js, instalado no fim); aqui ficam os "trajetos congestionados"
   // (modo do Radar): só os trechos com retenção ou atraso medido, em vermelho, laranja e amarelo, com contorno para ler em qualquer fundo.
   map.addLayer({ id: 'cong-contorno', type: 'line', source: 'cong', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': cores.congContorno, 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 4.5, 14, 8, 17, 11], 'line-opacity': 0.6 } });
   map.addLayer({ id: 'cong-l', type: 'line', source: 'cong', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['get', 'cor'], 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 2.4, 14, 5, 17, 7.5], 'line-opacity': 1 } });
@@ -294,8 +316,8 @@ export function instalarCamadas(map, cores, opcoes = {}) {
   // sombra suave e 6% maior, por cima das outras (sem círculo atrás). Abaixo do zoom 12, onde só se vê o ponto,
   // um aro fino em volta dele.
   const destaque = (id, tipo, variante) => {
-    map.addLayer({ id: `${id}-seta`, type: 'symbol', source: 'v-dest', minzoom: 12, filter: ['==', ['get', 'tipo'], tipo], layout: { visibility: simples ? 'none' : 'visible', 'icon-image': imagemSeta(cores.tema), 'icon-rotate': ['get', 'rumo'], 'icon-rotation-alignment': 'map', 'icon-offset': OFFSETS_SETA, 'icon-size': 1.06, 'icon-allow-overlap': true, 'icon-ignore-placement': true } });
-    map.addLayer({ id: `${id}-pil`, type: 'symbol', source: 'v-dest', minzoom: 12, filter: ['==', ['get', 'tipo'], tipo], layout: { 'icon-image': imagemPilula(cores.tema, variante, simples), 'icon-size': 1.06, 'icon-allow-overlap': true, 'icon-ignore-placement': true } });
+    map.addLayer({ id: `${id}-seta`, type: 'symbol', source: 'v-dest', minzoom: 12, filter: ['==', ['get', 'tipo'], tipo], layout: { visibility: simples ? 'none' : 'visible', 'icon-image': imagemSeta(cores.tema), 'icon-rotate': ['get', 'rumo'], 'icon-rotation-alignment': 'map', 'icon-offset': OFFSETS_SETA, 'icon-size': 1.06 * fatorDoCelular(), 'icon-allow-overlap': true, 'icon-ignore-placement': true } });
+    map.addLayer({ id: `${id}-pil`, type: 'symbol', source: 'v-dest', minzoom: 12, filter: ['==', ['get', 'tipo'], tipo], layout: { 'icon-image': imagemPilula(cores.tema, variante, simples), 'icon-size': 1.06 * fatorDoCelular(), 'icon-allow-overlap': true, 'icon-ignore-placement': true } });
   };
   destaque('v-dest-sel', 'sel', 's');
   destaque('v-dest-hover', 'hover', 'h');
@@ -304,6 +326,12 @@ export function instalarCamadas(map, cores, opcoes = {}) {
   }
   // Pontas das linhas de metrô e trem (Uruguai, Pavuna, Central do Brasil, Japeri…): marcador próprio, acima das estações comuns.
   instalarTerminais(map, cores);
+  // Radar de atrasos e lentidão: pontos desenhados no canvas (radar-nativo.js), por cima de tudo; os dados chegam por aplicarRadarNoMapa.
+  instalarCamadasRadar(map, FONTE_NEGRITO);
+  if (!map.__mvEscalaCelular && typeof matchMedia === 'function') {
+    map.__mvEscalaCelular = true;
+    matchMedia('(max-width: 767px)').addEventListener('change', () => reescalarParaOCelular(map));
+  }
 }
 
 /** Liga ou desliga o jeito "simples" (pílula só com a cor e o número, sem ícone nem seta presa) sem refazer o mapa. */

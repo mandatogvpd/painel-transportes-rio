@@ -273,15 +273,53 @@
   color: var(--alerta);
 }
 
-/* recolhíveis */
+/* recolhíveis ("Outras tarifas das barcas", "Regras e tarifas"): o summary é um controle, com seta que gira ao abrir */
 .mg-mais > summary {
   display: flex;
   align-items: center;
+  gap: 8px;
   min-height: 44px;
+  padding: 0 14px 0 10px;
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--raio-pilula);
+  background: var(--papel);
   font-size: 0.9rem;
   font-weight: 600;
   color: var(--azul);
   cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+.mg-mais > summary::-webkit-details-marker {
+  display: none;
+}
+.mg-mais > summary::marker {
+  content: "";
+}
+.mg-mais[open] > summary {
+  margin-bottom: 8px;
+}
+.mg-mais__seta {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+}
+.mg-mais__seta svg {
+  display: block;
+}
+.mg-mais[open] > summary .mg-mais__seta svg {
+  transform: rotate(90deg); /* ▸ vira ▾ */
+}
+/* hover e foco do teclado: contorno fino de 1 px na paleta (marinho #0E2C4F; ciano #00BCE8 no anel de foco) */
+.mg-mais > summary:hover {
+  border-color: var(--marinho);
+}
+.mg-mais > summary:focus-visible {
+  border-color: var(--marinho);
+  outline: 1px solid var(--ciano);
+  outline-offset: 2px;
 }
 .mg-mais__corpo {
   display: flex;
@@ -352,90 +390,7 @@
   font-weight: 600;
 }
 
-/* ------------------------------------------------------------------ bloco 2: por dia */
-.mg-saida {
-  display: grid;
-  grid-template-columns: 56px 1fr;
-  align-items: center;
-  gap: 8px;
-  font-weight: 600;
-  font-size: 0.9rem;
-}
-.mg-trechos {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.mg-trecho {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 8px 8px 8px 10px;
-  border: 1px solid var(--borda);
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--campo) 40%, var(--papel));
-}
-.mg-trecho__topo {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.mg-trecho__n {
-  flex: none;
-  display: inline-grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: var(--mg-marinho);
-  color: var(--mg-amarelo);
-  font-family: var(--fonte-titulo);
-  font-size: 0.95rem;
-  line-height: 1;
-}
-.mg-trecho__topo .mg-campo {
-  flex: 1;
-}
-.mg-trecho__acoes {
-  display: flex;
-  flex: none;
-}
-.mg-trecho__acoes .mg-icone {
-  width: 40px;
-}
-.mg-trecho__destino {
-  display: grid;
-  grid-template-columns: minmax(0, 34%) 1fr;
-  align-items: center;
-  gap: 8px;
-  padding-right: 2px;
-}
-.mg-trecho__de {
-  overflow: hidden;
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--cinza);
-  text-align: right;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.mg-intervalo {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  font-size: 0.85rem;
-  line-height: 1.3;
-}
-.mg-intervalo input {
-  flex: none;
-  width: 22px;
-  height: 22px;
-  margin: 0;
-}
+/* ------------------------------------------------------------------ bloco 2: por dia (combos Ida / Volta) */
 .mg-adicionar {
   align-self: flex-start;
 }
@@ -446,20 +401,6 @@
   gap: 10px;
   padding-top: 4px;
   border-top: 1px solid var(--borda);
-}
-.mg-sequencia {
-  margin: 8px 0 0;
-  font-family: var(--fonte-titulo);
-  font-size: 1.1rem;
-  letter-spacing: 0.01em;
-  text-transform: uppercase;
-  color: var(--titulo-secao);
-  overflow-wrap: anywhere;
-}
-.mg-resultado__titulo {
-  margin: 0;
-  font-size: 0.9rem;
-  font-weight: 700;
 }
 .mg-cobrancas {
   display: flex;
@@ -612,8 +553,14 @@
   }
   .mg-pilula,
   .mg-botao,
-  .mg-icone {
+  .mg-icone,
+  .mg-chip,
+  .mg-add,
+  .mg-mais > summary {
     transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  }
+  .mg-mais__seta svg {
+    transition: transform 0.15s ease;
   }
   @keyframes mg-pulso {
     0% {
@@ -671,14 +618,183 @@
   width: 44px;
   height: 44px;
 }
-.mg-regras > summary {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+
+/* Rodada 11/12 (5): "Limpar tudo" que vira "Desfazer", Meus combos e trajetos Ida / Volta */
+.mg-topo .mg-limpar {
+  min-height: 44px;
 }
-.mg-aviso--info {
+.mg-limpar--desfazer {
+  background: var(--mg-marinho);
+  border-color: var(--mg-marinho);
+  color: var(--mg-amarelo);
+}
+.mg-botao.mg-limpar--desfazer:hover {
+  border-color: var(--ciano);
+}
+.mg-botao:hover:not(:disabled),
+.mg-chip:hover,
+.mg-add:hover:not(:disabled) {
+  border-color: var(--marinho);
+}
+
+/* Meus combos (topo de "Lançar um gasto") */
+.mg-combos {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.mg-combos__titulo {
+  margin: 0;
+  font-size: 0.95rem;
+}
+.mg-combos__vazio {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.mg-pilula__texto {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.mg-pilula--destaque {
+  grid-column: 1 / -1;
+  border-color: rgb(255 218 0 / 28%);
+  background: var(--mg-marinho);
+  color: var(--mg-claro);
+}
+.mg-pilula--destaque .mg-pilula__nome svg,
+.mg-pilula--destaque .mg-pilula__valor {
+  color: var(--mg-amarelo);
+}
+.mg-pilula--destaque:hover {
+  border-color: var(--ciano);
+}
+.mg-pilula--destaque:active {
+  background: var(--mg-marinho);
+}
+
+/* um trajeto do combo (Ida, Volta ou extra) */
+.mg-trajeto {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--borda);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--campo) 40%, var(--papel));
+}
+.mg-trajeto__cab {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 10px;
+}
+.mg-trajeto__titulo {
+  margin: 0;
+  min-width: 0;
+  font-family: var(--fonte-titulo);
+  font-size: 1.05rem;
+  text-transform: uppercase;
+  color: var(--titulo-secao);
+}
+.mg-trajeto__dica {
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 400;
+  text-transform: none;
+  color: var(--cinza);
+}
+.mg-trajeto__valor {
+  flex: none;
+  font-family: var(--fonte-titulo);
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  color: var(--titulo-secao);
+  font-variant-numeric: tabular-nums;
+}
+.mg-trajeto__nome {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.mg-sel {
+  display: flex;
   flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mg-chip,
+.mg-add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 44px;
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--raio-pilula);
+  background: var(--papel);
+  color: var(--tinta);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.mg-chip {
+  padding: 0 12px 0 8px;
+}
+.mg-chip svg {
+  flex: none;
+  color: var(--cinza);
+}
+.mg-chip__n {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--mg-marinho);
+  color: var(--mg-amarelo);
+  font-family: var(--fonte-titulo);
+  font-size: 0.95rem;
+  line-height: 1;
+}
+.mg-paleta {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.mg-add {
+  padding: 0 6px;
+  font-size: 0.86rem;
+}
+.mg-add svg {
+  flex: none;
+  color: var(--ambar-icone);
+}
+.mg-add:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.mg-trajeto__res {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--borda);
+}
+.mg-soma {
+  margin: 8px 0 0;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  color: var(--cinza);
+  overflow-wrap: anywhere;
 }

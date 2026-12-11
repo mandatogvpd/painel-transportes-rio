@@ -1,37 +1,43 @@
-// "Meus gastos" (Menu do mapa): a pessoa lança o que pagou de passagem (1 toque) e monta o dia para ver quanto gasta
-// por dia, por semana e por mês. TUDO fica no aparelho (localStorage, chaves "meus-gastos:"): não há envio a servidor.
-// Tarifas, regra do Jaé e contas em src/lib/mapa-tarifas.js; leitura e gravação em src/lib/mapa-gastos-armazem.js.
+// "Meus gastos" (Menu do mapa): a pessoa lança o que pagou de passagem (1 toque) e monta os "combos" de trajeto (Ida, Volta e
+// extras) para ver quanto gasta por dia, por semana e por mês. TUDO fica no aparelho (localStorage, chaves "meus-gastos:"):
+// não há envio a servidor. Tarifas, regra do Jaé e contas em src/lib/mapa-tarifas.js; leitura e gravação em
+// src/lib/mapa-gastos-armazem.js.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { ArrowDown01Icon, ArrowLeft01Icon, ArrowUp01Icon, Cancel01Icon, Delete02Icon, InformationCircleIcon, LockIcon, MinusSignIcon, PlusSignIcon, UndoIcon } from '@hugeicons/core-free-icons';
+import { ArrowLeft01Icon, ArrowRight01Icon, Cancel01Icon, Delete02Icon, InformationCircleIcon, LockIcon, MinusSignIcon, PlusSignIcon, UndoIcon } from '@hugeicons/core-free-icons';
 import '../../styles/mapa-gastos.css';
 import LetreiroLed from './LetreiroLed.jsx';
 import {
   ATALHOS_LANCAMENTO,
   AVISO_FONTES,
   FONTES_TARIFAS,
-  MAX_TRECHOS,
+  MAX_TRAJETOS_EXTRAS,
+  MAX_TRANSPORTES_POR_TRAJETO,
   MODAIS_TARIFA,
+  NOME_MAXIMO_TRAJETO,
   OUTRAS_TARIFAS_BARCAS,
   VIAGENS_POR_TARIFA_JAE,
   VIAGENS_POR_TARIFA_JAE_COM_BRT,
   adicionarLancamento,
-  calcularProjecao,
+  adicionarTransporte,
+  botaoDoCabecalho,
+  calcularCombos,
   criarLancamento,
   dataHoraCurta,
+  itemDoCombo,
   lerValor,
+  limparTudo as limparTudoDoEstado,
   maisRecentesPrimeiro,
   modalDe,
-  moverTrecho,
-  novoId,
-  paradasDaRotina,
-  removerLancamento,
+  nomeDoExtra,
+  novoExtra,
   reais,
-  rotinaPadrao,
-  rotaDoTrajeto,
+  removerLancamento,
+  removerTransporte,
+  temAlgoParaLimpar,
   totaisDosLancamentos,
 } from '../../lib/mapa-tarifas.js';
-import { PREFIXO_CHAVES, gravarDias, gravarLancamentos, gravarRotina, lerDias, lerLancamentos, lerRotina } from '../../lib/mapa-gastos-armazem.js';
+import { PREFIXO_CHAVES, gravarCombos, gravarDias, gravarLancamentos, lerCombos, lerDias, lerLancamentos, removerRotinaAntiga } from '../../lib/mapa-gastos-armazem.js';
 
 const PRIVACIDADE = 'Seus gastos ficam só neste aparelho. O Painel não envia esses dados para lugar nenhum.';
 const PRIVACIDADE_CURTA = 'Fica só neste aparelho.';
@@ -39,6 +45,7 @@ const MOSTRADOS_NO_HISTORICO = 20;
 
 const Icone = ({ icone, tamanho = 18 }) => <HugeiconsIcon icon={icone} size={tamanho} strokeWidth={1.8} aria-hidden="true" />;
 const nomeModal = (id) => modalDe(id)?.rotulo ?? id;
+const reduzirMovimento = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 /** "Ônibus + BRT · 3 viagens em 1 tarifa (integração do Jaé)" */
 function descreverTrajeto(tr) {
@@ -65,10 +72,54 @@ function Resumo({ totais, pulso }) {
 
 // ------------------------------------------------------------------------------------------------ bloco 1: lançar
 
-function LancarGasto({ lancamentos, onMudar, onLancou }) {
+/** "Meus combos": botões de 1 toque que lançam a Ida, a Volta, o Dia completo ou um trajeto extra do combo montado. */
+function MeusCombos({ combos, onLancar, onMontar }) {
+  const botoes = useMemo(() => {
+    const feitos = [];
+    const por = (qual, nome) => {
+      const item = itemDoCombo(combos, qual);
+      if (item) feitos.push({ qual, nome, ...item });
+    };
+    por('ida', 'Ida');
+    por('volta', 'Volta');
+    por('dia', 'Dia completo');
+    combos.extras.forEach((e, i) => por(e.id, nomeDoExtra(e.nome, i)));
+    // o "Dia completo" só faz sentido com mais de um trajeto montado
+    const montados = ['ida', 'volta', ...combos.extras.map((e) => e.id)].filter((q) => itemDoCombo(combos, q)).length;
+    return montados > 1 ? feitos : feitos.filter((b) => b.qual !== 'dia');
+  }, [combos]);
+
+  return (
+    <div className="mg-combos" role="group" aria-labelledby="mg-combos-titulo" data-combos>
+      <h4 className="mg-combos__titulo" id="mg-combos-titulo">Meus combos</h4>
+      {botoes.length === 0 ? (
+        <div className="mg-combos__vazio" data-combos-vazio>
+          <p className="mg-nota">Monte o seu combo de Ida e Volta mais abaixo e lance tudo com 1 toque.</p>
+          <button type="button" className="mg-botao mg-botao--claro" data-acao="montar-combo" onClick={onMontar}>Montar meu combo</button>
+        </div>
+      ) : (
+        <div className="mg-atalhos">
+          {botoes.map((b) => (
+            <button
+              type="button"
+              className={`mg-pilula${b.qual === 'dia' ? ' mg-pilula--destaque' : ''}`}
+              key={b.qual}
+              data-combo={b.qual}
+              onClick={() => onLancar(b.valor, b.rotulo)}
+            >
+              <span className="mg-pilula__nome"><Icone icone={PlusSignIcon} tamanho={15} /><span className="mg-pilula__texto">Lançar {b.nome}</span></span>
+              <span className="mg-pilula__valor">{reais(b.valor)}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function LancarGasto({ lancamentos, combos, aviso, onAviso, onMudar, onLancou, onMontar }) {
   const [texto, setTexto] = useState('');
   const [erro, setErro] = useState('');
-  const [aviso, setAviso] = useState(null); // { texto, desfazerId? }
   const [todos, setTodos] = useState(false);
   const campo = useRef(null);
 
@@ -76,7 +127,7 @@ function LancarGasto({ lancamentos, onMudar, onLancou }) {
     const novo = criarLancamento({ valor, rotulo });
     onMudar(adicionarLancamento(lancamentos, novo));
     onLancou();
-    setAviso({ texto: `Lançado: ${reais(novo.valor)} em ${novo.rotulo}.`, desfazerId: novo.id });
+    onAviso({ texto: `Lançado: ${reais(novo.valor)} em ${novo.rotulo}.`, desfazerId: novo.id });
   };
   const enviar = (e) => {
     e.preventDefault();
@@ -92,11 +143,11 @@ function LancarGasto({ lancamentos, onMudar, onLancou }) {
   };
   const desfazer = (id) => {
     onMudar(removerLancamento(lancamentos, id));
-    setAviso({ texto: 'Lançamento desfeito.' });
+    onAviso({ texto: 'Lançamento desfeito.' });
   };
   const apagarItem = (l) => {
     onMudar(removerLancamento(lancamentos, l.id));
-    setAviso({ texto: `Lançamento apagado: ${reais(l.valor)} em ${l.rotulo}.` });
+    onAviso({ texto: `Lançamento apagado: ${reais(l.valor)} em ${l.rotulo}.` });
   };
 
   const recentes = useMemo(() => maisRecentesPrimeiro(lancamentos), [lancamentos]);
@@ -105,7 +156,8 @@ function LancarGasto({ lancamentos, onMudar, onLancou }) {
   return (
     <section className="mg-bloco" aria-labelledby="mg-lancar">
       <h3 className="mg-bloco__titulo" id="mg-lancar">Lançar um gasto</h3>
-      <div className="mg-atalhos">
+      <MeusCombos combos={combos} onLancar={lancar} onMontar={onMontar} />
+      <div className="mg-atalhos" data-atalhos="tarifas">
         {ATALHOS_LANCAMENTO.map((a) => (
           <button type="button" className="mg-pilula" key={a.id} onClick={() => lancar(a.valor, a.rotulo)}>
             <span className="mg-pilula__nome"><Icone icone={PlusSignIcon} tamanho={15} />{a.rotulo}</span>
@@ -113,7 +165,7 @@ function LancarGasto({ lancamentos, onMudar, onLancou }) {
           </button>
         ))}
       </div>
-      <div className="mg-status" role="status" aria-live="polite">
+      <div className="mg-status" role="status" aria-live="polite" data-status>
         {aviso ? (
           <>
             <span>{aviso.texto}</span>
@@ -127,8 +179,11 @@ function LancarGasto({ lancamentos, onMudar, onLancou }) {
           <span>Toque no que você pagou: cada toque soma uma passagem.</span>
         )}
       </div>
-      <details className="mg-mais">
-        <summary>Outras tarifas das barcas</summary>
+      <details className="mg-mais mg-barcas" data-barcas>
+        <summary>
+          <span className="mg-mais__seta" aria-hidden="true"><Icone icone={ArrowRight01Icon} tamanho={16} /></span>
+          Outras tarifas das barcas
+        </summary>
         <div className="mg-mais__corpo">
           <div className="mg-atalhos">
             {OUTRAS_TARIFAS_BARCAS.map((o) => (
@@ -195,118 +250,210 @@ function LancarGasto({ lancamentos, onMudar, onLancou }) {
   );
 }
 
-// ------------------------------------------------------------------------------------------------ bloco 2: por dia
+// ------------------------------------------------------------------------------------------------ bloco 2: por dia (combos)
 
-function PlanoDoDia({ rotina, dias, onRotina, onDias }) {
-  const lista = useRef(null);
-  const botaoAdicionar = useRef(null);
-  const foco = useRef(null); // { id, acao } do botão que deve ficar com o foco depois de mexer na lista
-  const [anuncio, setAnuncio] = useState('');
-  const projecao = useMemo(() => calcularProjecao(rotina.trechos, dias), [rotina.trechos, dias]);
-  const paradas = useMemo(() => paradasDaRotina(rotina), [rotina]);
-  const { dia } = projecao;
+/**
+ * Um trajeto do combo (Ida, Volta ou extra): os transportes escolhidos, em ordem, e o valor isolado dele, já com a regra do Jaé.
+ * `de` é o artigo + nome ("da Ida", "do trajeto Faculdade") e `a` o destino dos botões ("à Ida", "ao trajeto Faculdade").
+ */
+function BlocoTrajeto({ chave, titulo, dica, de, a, trechos, resultado, onTrechos, onAnunciar, cabecalho, rotuloGrupo }) {
+  const raiz = useRef(null);
+  const foco = useRef(null); // posição do chip removido: o foco vai para o vizinho
+  const cheio = trechos.length >= MAX_TRANSPORTES_POR_TRAJETO;
+  const idTitulo = `mg-trajeto-${chave}`;
 
   useLayoutEffect(() => {
-    const alvo = foco.current;
-    if (!alvo) return;
+    if (foco.current === null) return;
+    const posicao = foco.current;
     foco.current = null;
-    const achar = (id, acao) => lista.current?.querySelector(`[data-trecho="${CSS.escape(id)}"] [data-acao="${acao}"]:not(:disabled)`);
-    const botao = alvo.id === 'adicionar' ? botaoAdicionar.current : achar(alvo.id, alvo.acao) ?? achar(alvo.id, alvo.acao === 'subir' ? 'descer' : 'subir');
-    botao?.focus();
+    const chips = raiz.current?.querySelectorAll('.mg-chip') ?? [];
+    (chips[Math.min(posicao, chips.length - 1)] ?? raiz.current?.querySelector('[data-transporte]'))?.focus();
   });
 
-  const mudarTrecho = (id, campos) => onRotina({ ...rotina, trechos: rotina.trechos.map((t) => (t.id === id ? { ...t, ...campos } : t)) });
-  const adicionar = () => {
-    if (rotina.trechos.length >= MAX_TRECHOS) return;
-    const ultimo = rotina.trechos[rotina.trechos.length - 1];
-    onRotina({ ...rotina, trechos: [...rotina.trechos, { id: novoId(), modal: ultimo?.modal ?? 'onibus', destino: '', intervalo: false }] });
-    setAnuncio(`Trecho ${rotina.trechos.length + 1} adicionado.`);
+  const adicionar = (modal) => {
+    const novos = adicionarTransporte(trechos, modal);
+    if (novos === trechos) return;
+    onTrechos(novos);
+    onAnunciar(`${nomeModal(modal)} adicionado ${a}. ${novos.length} ${novos.length === 1 ? 'transporte' : 'transportes'}.`);
   };
-  const remover = (id, i) => {
-    foco.current = { id: 'adicionar' };
-    onRotina({ ...rotina, trechos: rotina.trechos.filter((t) => t.id !== id) });
-    setAnuncio(`Trecho ${i + 1} removido.`);
-  };
-  const mover = (id, i, passo) => {
-    foco.current = { id, acao: passo < 0 ? 'subir' : 'descer' };
-    onRotina({ ...rotina, trechos: moverTrecho(rotina.trechos, i, passo) });
-    setAnuncio(`Trecho movido para a posição ${i + passo + 1}.`);
+  const remover = (t, i) => {
+    foco.current = i;
+    onTrechos(removerTransporte(trechos, t.id));
+    onAnunciar(`${nomeModal(t.modal)} removido ${de}.`);
   };
 
   return (
-    <section className="mg-bloco" aria-labelledby="mg-dia">
-      <h3 className="mg-bloco__titulo" id="mg-dia">Quanto vou gastar por dia?</h3>
-      <p className="mg-nota">
-        Monte o seu dia em ordem: cada seta (Casa → Trabalho) é um trecho, com o seu meio de transporte. O Painel conta quantas tarifas você paga.
-      </p>
+    <div className="mg-trajeto" role="group" aria-labelledby={rotuloGrupo ? undefined : idTitulo} aria-label={rotuloGrupo} data-bloco={chave} ref={raiz}>
+      <div className="mg-trajeto__cab">
+        {cabecalho ?? (
+          <h4 className="mg-trajeto__titulo" id={idTitulo}>
+            {titulo} <span className="mg-trajeto__dica">{dica}</span>
+          </h4>
+        )}
+        <b className="mg-trajeto__valor" data-valor={chave}>
+          <span className="visualmente-oculto">Valor {de}: </span>
+          {reais(resultado.vazio ? 0 : resultado.total)}
+        </b>
+      </div>
 
-      <label className="mg-saida">
-        <span>Saída</span>
-        <input className="mg-campo" type="text" maxLength={24} placeholder="Casa" value={rotina.origem} aria-label="Ponto de saída do dia" onChange={(e) => onRotina({ ...rotina, origem: e.target.value })} />
-      </label>
-
-      <ol className="mg-trechos" ref={lista}>
-        {rotina.trechos.map((t, i) => {
-          const anterior = rotina.trechos[i - 1];
-          const podeIntervalo = anterior && modalDe(t.modal)?.municipal && modalDe(anterior.modal)?.municipal;
-          return (
-            <li className="mg-trecho" key={t.id} data-trecho={t.id}>
-              <div className="mg-trecho__topo">
-                <span className="mg-trecho__n" aria-hidden="true">{i + 1}</span>
-                <select className="mg-campo" value={t.modal} aria-label={`Meio de transporte do trecho ${i + 1}`} onChange={(e) => mudarTrecho(t.id, { modal: e.target.value })}>
-                  {MODAIS_TARIFA.map((m) => (
-                    <option value={m.id} key={m.id}>{m.rotulo}</option>
-                  ))}
-                </select>
-                <div className="mg-trecho__acoes">
-                  <button type="button" className="mg-icone" data-acao="subir" disabled={i === 0} onClick={() => mover(t.id, i, -1)} aria-label={`Subir o trecho ${i + 1}`}><Icone icone={ArrowUp01Icon} /></button>
-                  <button type="button" className="mg-icone" data-acao="descer" disabled={i === rotina.trechos.length - 1} onClick={() => mover(t.id, i, 1)} aria-label={`Descer o trecho ${i + 1}`}><Icone icone={ArrowDown01Icon} /></button>
-                  <button type="button" className="mg-icone" data-acao="remover" onClick={() => remover(t.id, i)} aria-label={`Remover o trecho ${i + 1}`}><Icone icone={Delete02Icon} /></button>
-                </div>
-              </div>
-              <label className="mg-trecho__destino">
-                <span className="mg-trecho__de">{paradas[i]} →</span>
-                <input className="mg-campo" type="text" maxLength={24} placeholder="Destino (opcional)" value={t.destino} aria-label={`Destino do trecho ${i + 1}`} onChange={(e) => mudarTrecho(t.id, { destino: e.target.value })} />
-              </label>
-              {podeIntervalo && (
-                <label className="mg-intervalo">
-                  <input type="checkbox" checked={t.intervalo} onChange={(e) => mudarTrecho(t.id, { intervalo: e.target.checked })} />
-                  <span>Mais de 3 h depois do trecho anterior (conta como outra viagem)</span>
-                </label>
-              )}
-            </li>
-          );
-        })}
-      </ol>
-      <button type="button" className="mg-botao mg-botao--claro mg-adicionar" ref={botaoAdicionar} onClick={adicionar} disabled={rotina.trechos.length >= MAX_TRECHOS}>
-        <Icone icone={PlusSignIcon} tamanho={16} />Adicionar trecho
-      </button>
-      {rotina.trechos.length >= MAX_TRECHOS && <p className="mg-nota">O dia pode ter até {MAX_TRECHOS} trechos.</p>}
-      <p className="visualmente-oculto" role="status" aria-live="polite">{anuncio}</p>
-
-      {dia.trajetos.length === 0 ? (
-        <p className="mg-nota">Adicione um trecho para ver quanto você gasta por dia.</p>
+      {trechos.length === 0 ? (
+        <p className="mg-nota">Nenhum transporte escolhido. Toque em um dos botões abaixo.</p>
       ) : (
-        <div className="mg-resultado">
-          <p className="mg-sequencia"><span className="visualmente-oculto">Seu dia: </span>{paradas.join(' → ')}</p>
-          <h4 className="mg-resultado__titulo">Tarifas cobradas no dia: {dia.cobrancas}</h4>
+        <ol className="mg-sel" aria-label={`Transportes ${de}, em ordem`}>
+          {trechos.map((t, i) => (
+            <li key={t.id}>
+              <button type="button" className="mg-chip" data-acao="remover" data-trecho={t.id} onClick={() => remover(t, i)} aria-label={`Remover ${nomeModal(t.modal)} (transporte ${i + 1}) ${de}`}>
+                <span className="mg-chip__n" aria-hidden="true">{i + 1}</span>
+                {nomeModal(t.modal)}
+                <Icone icone={Cancel01Icon} tamanho={14} />
+              </button>
+            </li>
+          ))}
+        </ol>
+      )}
+
+      <div className="mg-paleta" role="group" aria-label={`Transportes para adicionar ${a}`}>
+        {MODAIS_TARIFA.map((m) => (
+          <button type="button" className="mg-add" key={m.id} data-transporte={m.id} disabled={cheio} onClick={() => adicionar(m.id)} aria-label={`Adicionar ${m.rotulo} ${a}`}>
+            <Icone icone={PlusSignIcon} tamanho={14} />{m.rotulo}
+          </button>
+        ))}
+      </div>
+      {cheio && <p className="mg-nota">Cada trajeto tem no máximo {MAX_TRANSPORTES_POR_TRAJETO} transportes.</p>}
+
+      {!resultado.vazio && (
+        <div className="mg-trajeto__res">
           <ol className="mg-cobrancas">
-            {dia.trajetos.map((tr, i) => (
+            {resultado.trajetos.map((tr, i) => (
               <li key={i}>
                 <span className="mg-cobrancas__texto">
-                  <strong>{rotaDoTrajeto(tr, paradas)}</strong>
+                  <strong>Tarifa {i + 1}</strong>
                   <small>{descreverTrajeto(tr)}</small>
                 </span>
                 <b>{reais(tr.tarifa)}</b>
               </li>
             ))}
           </ol>
-          {dia.integracaoAplicada ? (
-            <p className="mg-jae mg-jae--sim">Integração do Jaé aplicada: você paga {reais(dia.total)} em vez de {reais(dia.semIntegracao)} (economia de {reais(dia.economia)} por dia).</p>
+          {resultado.integracaoAplicada ? (
+            <p className="mg-jae mg-jae--sim">Integração do Jaé aplicada: {reais(resultado.total)} em vez de {reais(resultado.semIntegracao)} (economia de {reais(resultado.economia)}).</p>
           ) : (
-            dia.temMunicipal && <p className="mg-jae">Cada trajeto tem uma só viagem municipal, então a integração do Jaé não muda a conta.</p>
+            resultado.temMunicipal && <p className="mg-jae">Só uma viagem municipal por tarifa: a integração do Jaé não muda a conta.</p>
           )}
+        </div>
+      )}
+    </div>
+  );
+}
 
+function PlanoDoDia({ combos, dias, onCombos, onDias }) {
+  const botaoAdicionar = useRef(null);
+  const raiz = useRef(null);
+  const foco = useRef(null); // id do trajeto extra novo (foco no nome) ou 'adicionar'
+  const [anuncio, setAnuncio] = useState('');
+  const calculo = useMemo(() => calcularCombos(combos, dias), [combos, dias]);
+
+  useLayoutEffect(() => {
+    const alvo = foco.current;
+    if (!alvo) return;
+    foco.current = null;
+    if (alvo === 'adicionar') botaoAdicionar.current?.focus();
+    else raiz.current?.querySelector(`[data-bloco="${CSS.escape(alvo)}"] input`)?.focus();
+  });
+
+  const mudarIda = (trechos) => onCombos({ ...combos, ida: { trechos } });
+  const mudarVolta = (trechos) => onCombos({ ...combos, volta: { trechos } });
+  const mudarExtra = (id, campos) => onCombos({ ...combos, extras: combos.extras.map((e) => (e.id === id ? { ...e, ...campos } : e)) });
+  const adicionarExtra = () => {
+    if (combos.extras.length >= MAX_TRAJETOS_EXTRAS) return;
+    const novo = novoExtra();
+    foco.current = novo.id;
+    onCombos({ ...combos, extras: [...combos.extras, novo] });
+    setAnuncio(`Trajeto extra ${combos.extras.length + 1} adicionado. Dê um nome a ele.`);
+  };
+  const removerExtra = (e, i) => {
+    foco.current = 'adicionar';
+    onCombos({ ...combos, extras: combos.extras.filter((x) => x.id !== e.id) });
+    setAnuncio(`Trajeto ${nomeDoExtra(e.nome, i)} removido.`);
+  };
+
+  const soma = [`Ida ${reais(calculo.ida.vazio ? 0 : calculo.ida.total)}`, `Volta ${reais(calculo.volta.vazio ? 0 : calculo.volta.total)}`, ...calculo.extras.map((e) => `${e.nome} ${reais(e.vazio ? 0 : e.total)}`)].join(' + ');
+
+  return (
+    <section className="mg-bloco" aria-labelledby="mg-dia" ref={raiz} data-plano>
+      <h3 className="mg-bloco__titulo" id="mg-dia">Quanto vou gastar por dia?</h3>
+      <p className="mg-nota">
+        Escolha os transportes da Ida e da Volta, na ordem em que você usa. O Painel aplica a regra do Jaé em cada trajeto (uma janela de 3 horas).
+        O combo fica salvo neste aparelho e aparece em "Lançar um gasto" para lançar com 1 toque.
+      </p>
+
+      <BlocoTrajeto
+        chave="ida"
+        titulo="Ida"
+        dica="(ex.: Casa → Trabalho)"
+        de="da Ida"
+        a="à Ida"
+        trechos={combos.ida.trechos}
+        resultado={calculo.ida}
+        onTrechos={mudarIda}
+        onAnunciar={setAnuncio}
+      />
+      <BlocoTrajeto
+        chave="volta"
+        titulo="Volta"
+        dica="(ex.: Trabalho → Casa)"
+        de="da Volta"
+        a="à Volta"
+        trechos={combos.volta.trechos}
+        resultado={calculo.volta}
+        onTrechos={mudarVolta}
+        onAnunciar={setAnuncio}
+      />
+      {combos.extras.map((e, i) => {
+        const nome = nomeDoExtra(e.nome, i);
+        return (
+          <BlocoTrajeto
+            key={e.id}
+            chave={e.id}
+            de={`do trajeto ${nome}`}
+            a={`ao trajeto ${nome}`}
+            rotuloGrupo={`Trajeto extra: ${nome}`}
+            trechos={e.trechos}
+            resultado={calculo.extras[i]}
+            onTrechos={(trechos) => mudarExtra(e.id, { trechos })}
+            onAnunciar={setAnuncio}
+            cabecalho={
+              <div className="mg-trajeto__nome">
+                <input
+                  className="mg-campo"
+                  type="text"
+                  maxLength={NOME_MAXIMO_TRAJETO}
+                  placeholder="Nome (ex.: Faculdade)"
+                  value={e.nome}
+                  aria-label={`Nome do trajeto extra ${i + 1}`}
+                  onChange={(ev) => mudarExtra(e.id, { nome: ev.target.value })}
+                />
+                <button type="button" className="mg-icone" data-acao="remover-extra" onClick={() => removerExtra(e, i)} aria-label={`Remover o trajeto ${nome}`}><Icone icone={Delete02Icon} /></button>
+              </div>
+            }
+          />
+        );
+      })}
+
+      <button type="button" className="mg-botao mg-botao--claro mg-adicionar" ref={botaoAdicionar} data-acao="adicionar-trajeto" onClick={adicionarExtra} disabled={combos.extras.length >= MAX_TRAJETOS_EXTRAS}>
+        <Icone icone={PlusSignIcon} tamanho={16} />Adicionar outro trajeto
+      </button>
+      <p className="mg-nota">
+        {combos.extras.length >= MAX_TRAJETOS_EXTRAS
+          ? `O combo pode ter até ${MAX_TRAJETOS_EXTRAS} trajetos extras.`
+          : 'Para outro trajeto no dia, como faculdade ou academia. Para ida e volta dele, adicione dois.'}
+      </p>
+      <p className="visualmente-oculto" role="status" aria-live="polite">{anuncio}</p>
+
+      {calculo.trajetosMontados === 0 ? (
+        <p className="mg-nota">Escolha os transportes de pelo menos um trajeto para ver quanto você gasta por dia.</p>
+      ) : (
+        <div className="mg-resultado">
+          <p className="mg-soma" data-soma>{soma}</p>
           <div className="mg-dias" role="group" aria-labelledby="mg-dias-rotulo">
             <span id="mg-dias-rotulo">Dias por semana</span>
             <button type="button" className="mg-icone mg-icone--contorno" onClick={() => onDias(dias - 1)} disabled={dias <= 1} aria-label="Um dia a menos por semana"><Icone icone={MinusSignIcon} /></button>
@@ -315,21 +462,20 @@ function PlanoDoDia({ rotina, dias, onRotina, onDias }) {
           </div>
           <dl className="mg-totais">
             <div>
-              <dt>Por dia</dt>
-              <dd>{reais(projecao.diario)}</dd>
+              <dt>Total do dia</dt>
+              <dd data-total-dia>{reais(calculo.diario)}</dd>
             </div>
             <div>
-              <dt>Por semana ({projecao.dias} {projecao.dias === 1 ? 'dia' : 'dias'})</dt>
-              <dd>{reais(projecao.semanal)}</dd>
+              <dt>Por semana ({calculo.dias} {calculo.dias === 1 ? 'dia' : 'dias'})</dt>
+              <dd>{reais(calculo.semanal)}</dd>
             </div>
             <div>
               <dt>Por mês (média)</dt>
-              <dd>{reais(projecao.mensal)}</dd>
+              <dd>{reais(calculo.mensal)}</dd>
             </div>
           </dl>
         </div>
       )}
-
     </section>
   );
 }
@@ -340,11 +486,14 @@ function PlanoDoDia({ rotina, dias, onRotina, onDias }) {
 function RegrasETarifas() {
   return (
     <details className="mg-mais mg-regras">
-      <summary><Icone icone={InformationCircleIcon} tamanho={16} /> Regras e tarifas</summary>
+      <summary>
+        <span className="mg-mais__seta" aria-hidden="true"><Icone icone={ArrowRight01Icon} tamanho={16} /></span>
+        <Icone icone={InformationCircleIcon} tamanho={16} /> Regras e tarifas
+      </summary>
       <div className="mg-mais__corpo">
         <p>
           Como o Jaé entra na conta: uma tarifa de {reais(5)} vale por um trajeto (ida ou volta, em até 3 horas) com até {VIAGENS_POR_TARIFA_JAE} viagens de ônibus, VLT ou van, ou até {VIAGENS_POR_TARIFA_JAE_COM_BRT} se
-          tiver BRT. Ida e volta são trajetos diferentes. Metrô, trem e barcas cobram a tarifa própria e não entram na integração.
+          tiver BRT. Ida e volta são trajetos diferentes: no combo, a Ida, a Volta e cada trajeto extra valem uma janela de 3 horas cada um. Metrô, trem e barcas cobram a tarifa própria e não entram na integração.
         </p>
         <p>Barcas: Charitas custa {reais(7.7)} e a Tarifa Social estadual, {reais(5)}. A tarifa de Araribóia, Cocotá e Paquetá é {reais(5)}. Informado pelo gabinete em 10/12/2026 (Decreto Estadual nº 50.087/2026); conferir no ato oficial.</p>
         <ul className="mg-fontes">
@@ -368,12 +517,20 @@ function RegrasETarifas() {
 
 export default function MeusGastos({ onVoltar }) {
   const [lancamentos, setLancamentos] = useState(lerLancamentos);
-  const [rotina, setRotina] = useState(lerRotina);
+  const [combos, setCombos] = useState(lerCombos);
   const [dias, setDias] = useState(lerDias);
   const [agora, setAgora] = useState(() => new Date());
   const [pulso, setPulso] = useState(0);
   const [semArmazenamento, setSemArmazenamento] = useState(false);
-  const [apagado, setApagado] = useState(null); // cópia do que o "Limpar tudo" apagou, para desfazer
+  const [apagado, setApagado] = useState(null); // cópia do que o "Limpar tudo" apagou: enquanto existir, o botão do alto é "Desfazer"
+  const [aviso, setAviso] = useState(null); // { texto, desfazerId? } da faixa "Lançado: ..." do bloco "Lançar um gasto"
+  const [anuncio, setAnuncio] = useState(''); // leitor de tela: o que o botão do alto fez
+  const raiz = useRef(null);
+
+  // A rotina da versão anterior não é mais usada: sai do aparelho.
+  useEffect(() => {
+    removerRotinaAntiga();
+  }, []);
 
   // O "hoje" e o "mês" mudam à meia-noite de Brasília, com a tela aberta.
   useEffect(() => {
@@ -391,7 +548,7 @@ export default function MeusGastos({ onVoltar }) {
     const mudou = (e) => {
       if (e.key !== null && !e.key.startsWith(PREFIXO_CHAVES)) return;
       setLancamentos(lerLancamentos());
-      setRotina(lerRotina());
+      setCombos(lerCombos());
       setDias(lerDias());
     };
     window.addEventListener('storage', mudou);
@@ -401,54 +558,95 @@ export default function MeusGastos({ onVoltar }) {
   const guardar = (ok) => {
     if (!ok) setSemArmazenamento(true);
   };
-  const mudarLancamentos = (proximos) => {
+  const aplicarLancamentos = (proximos) => {
     setLancamentos(proximos);
     setAgora(new Date());
     guardar(gravarLancamentos(proximos));
   };
-  const mudarRotina = (proxima) => {
-    setRotina(proxima);
-    guardar(gravarRotina(proxima));
+  const aplicarCombos = (proximos) => {
+    setCombos(proximos);
+    guardar(gravarCombos(proximos));
   };
-  const mudarDias = (n) => {
+  const aplicarDias = (n) => {
     const limitado = Math.min(7, Math.max(1, n));
     setDias(limitado);
     guardar(gravarDias(limitado));
   };
+  // Qualquer mudança nova (lançamento, combo, dias) vale mais que a cópia guardada: o botão do alto volta a ser "Limpar tudo".
+  const mudarLancamentos = (proximos) => {
+    aplicarLancamentos(proximos);
+    setApagado(null);
+  };
+  const mudarCombos = (proximos) => {
+    aplicarCombos(proximos);
+    setApagado(null);
+  };
+  const mudarDias = (n) => {
+    aplicarDias(n);
+    setApagado(null);
+  };
 
-  // Limpar tudo: 1 toque, sem pergunta. Apaga os lançamentos e o dia montado; "Desfazer" devolve (fica à vista até mexer em algo).
+  // O botão do alto é um só. "Limpar tudo": 1 toque, sem pergunta; apaga os lançamentos e o combo e vira "Desfazer", que devolve
+  // tudo. Volta a "Limpar tudo" ao desfazer ou assim que houver algo novo.
+  const temAlgo = temAlgoParaLimpar(lancamentos, combos);
+  const modoBotao = botaoDoCabecalho({ temAlgo, apagado: apagado !== null });
   const limparTudo = () => {
-    setApagado({ lancamentos, rotina, dias });
-    mudarLancamentos([]);
-    mudarRotina(rotinaPadrao());
+    const { depois, copia } = limparTudoDoEstado({ lancamentos, combos, dias });
+    aplicarLancamentos(depois.lancamentos);
+    aplicarCombos(depois.combos);
+    setApagado(copia);
+    setAviso(null); // some a faixa "Lançado: ... Desfazer": o único "Desfazer" é o do alto
+    setAnuncio('Tudo apagado. O botão do alto agora é Desfazer.');
   };
   const desfazerLimpar = () => {
     if (!apagado) return;
-    mudarLancamentos(apagado.lancamentos);
-    mudarRotina(apagado.rotina);
-    mudarDias(apagado.dias);
+    aplicarLancamentos(apagado.lancamentos);
+    aplicarCombos(apagado.combos);
+    aplicarDias(apagado.dias);
     setApagado(null);
+    setAviso(null);
+    setAnuncio('Tudo de volta.');
   };
-  const temAlgo = lancamentos.length > 0 || rotina.trechos.length > 0;
+
+  const montarCombo = () => {
+    const alvo = raiz.current?.querySelector('[data-bloco="ida"] [data-transporte]');
+    if (!alvo) return;
+    alvo.scrollIntoView({ block: 'center', behavior: reduzirMovimento() ? 'auto' : 'smooth' });
+    alvo.focus({ preventScroll: true });
+  };
 
   const totais = useMemo(() => totaisDosLancamentos(lancamentos, agora), [lancamentos, agora]);
 
   return (
-    <div className="mg">
+    <div className="mg" ref={raiz}>
       <div className="mg-topo">
         <button type="button" className="mv-voltar" onClick={onVoltar} aria-label="Voltar ao menu"><Icone icone={ArrowLeft01Icon} tamanho={20} /></button>
         <h2 className="mg-titulo">Meus gastos</h2>
-        {temAlgo && <button type="button" className="mg-botao mg-botao--claro mg-limpar" onClick={limparTudo}>Limpar tudo</button>}
+        {modoBotao && (
+          <button
+            type="button"
+            key="limpar-ou-desfazer"
+            className={`mg-botao mg-limpar ${modoBotao === 'desfazer' ? 'mg-limpar--desfazer' : 'mg-botao--claro'}`}
+            data-acao={modoBotao === 'desfazer' ? 'desfazer-limpar' : 'limpar-tudo'}
+            onClick={modoBotao === 'desfazer' ? desfazerLimpar : limparTudo}
+          >
+            {modoBotao === 'desfazer' && <Icone icone={UndoIcon} tamanho={16} />}
+            {modoBotao === 'desfazer' ? 'Desfazer' : 'Limpar tudo'}
+          </button>
+        )}
       </div>
-      {apagado && (
-        <p className="mg-aviso mg-aviso--info" role="status">
-          Tudo apagado.{' '}
-          <button type="button" className="mg-link" onClick={desfazerLimpar}><Icone icone={UndoIcon} tamanho={16} />Desfazer</button>
-        </p>
-      )}
+      <p className="visualmente-oculto" role="status" aria-live="polite">{anuncio}</p>
       <Resumo totais={totais} pulso={pulso} />
-      <LancarGasto lancamentos={lancamentos} onMudar={mudarLancamentos} onLancou={() => { setPulso((p) => p + 1); setApagado(null); }} />
-      <PlanoDoDia rotina={rotina} dias={dias} onRotina={mudarRotina} onDias={mudarDias} />
+      <LancarGasto
+        lancamentos={lancamentos}
+        combos={combos}
+        aviso={aviso}
+        onAviso={setAviso}
+        onMudar={mudarLancamentos}
+        onLancou={() => setPulso((p) => p + 1)}
+        onMontar={montarCombo}
+      />
+      <PlanoDoDia combos={combos} dias={dias} onCombos={mudarCombos} onDias={mudarDias} />
       {semArmazenamento && (
         <p className="mg-aviso" role="alert">Este navegador não deixou guardar os dados no aparelho. O que você fizer vale só até fechar a página.</p>
       )}

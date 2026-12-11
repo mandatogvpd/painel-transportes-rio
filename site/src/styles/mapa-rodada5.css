@@ -1,0 +1,377 @@
+/* Mapa ao vivo: rodada de 11/12/2026 (branch mapa-ao-vivo).
+   Carregado por último em Mapa.astro. Regras com `.mapa-corpo` na frente para vencerem o CSS das ilhas carregadas depois.
+   Sumário: 1) pilha de z-index  2) barra do topo unificada  3) gaveta do celular  4) Avisos do Radar recolhidos
+            5) placa de ponto  6) hover e foco padronizados. */
+
+/* ==================================================================================================
+   1) Pilha de z-index (auditada em 11/12/2026)
+   O mapa inteiro (canvas, atribuição, marcadores HTML de Casa/Trabalho/Minha localização e popups do MapLibre) vive dentro de
+   `.mv__mapa`, que agora é um contexto de empilhamento próprio (isolation + z-index 0): nada que o MapLibre ou os marcadores
+   usem de z-index (o ".mv-eu" tem 3) consegue passar por cima da interface. Bug de antes: no celular os marcadores
+   ficavam POR CIMA da gaveta de busca (z-index 3 contra 2).
+   Escala (de baixo para cima): mapa 0 < painel/gaveta 20 < aba, faixa do VLT, legenda, "Seguindo" 24 < régua e popover das
+   Camadas 30 < barra do topo no celular 35 < avisos/sino 40 < boas-vindas e modais 60 < janelas modais 200.
+   ================================================================================================== */
+.mapa-corpo {
+  --z-mapa: 0;
+  --z-painel: 20;
+  --z-sobre-painel: 24;
+  --z-regua: 30;
+  --z-topo-celular: 35;
+  --z-aviso: 40;
+  --z-modal: 60;
+  --z-janela: 200;
+}
+.mapa-corpo .mv > .mv__mapa {
+  z-index: var(--z-mapa);
+  isolation: isolate;
+}
+.mapa-corpo .mv-painel {
+  z-index: var(--z-painel);
+}
+.mapa-corpo .mv-aba,
+.mapa-corpo .mv-veiculo-faixa,
+.mapa-corpo .mv-legenda-cong,
+.mapa-corpo .mv-seguindo {
+  z-index: var(--z-sobre-painel);
+}
+.mapa-corpo .mv-controles {
+  z-index: var(--z-regua);
+}
+.mapa-corpo .mvl-sino-faixa {
+  z-index: var(--z-aviso);
+}
+.mapa-corpo .mv-modal {
+  z-index: var(--z-modal);
+}
+@media (max-width: 760px) {
+  .mapa-corpo .mapa-topo {
+    z-index: var(--z-topo-celular);
+  }
+}
+
+/* ==================================================================================================
+   2) Barra do topo unificada: logo do Gabinete primeiro, "Mapa de Transportes do Rio", links e botão de tema,
+   com a mesma altura (60 px), fios e botões da landing (/inicio/) e do painel (/painel/). Os links e o botão de tema
+   têm o desenho único de global.css (.topo-nav e .barra-topo__tema).
+   ================================================================================================== */
+.mapa-corpo {
+  --altura-topo: 60px;
+}
+.mapa-corpo .mapa-topo {
+  gap: 12px;
+  padding: 0 16px;
+  min-height: var(--altura-topo);
+}
+.mapa-topo__inicio {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 44px;
+  color: var(--marinho);
+  text-decoration: none;
+}
+.mapa-topo__logo {
+  display: block;
+  flex-shrink: 0;
+  width: auto;
+  height: 34px;
+}
+.mapa-topo__logo--escuro,
+:root[data-theme="dark"] .mapa-topo__logo--claro {
+  display: none;
+}
+:root[data-theme="dark"] .mapa-topo__logo--escuro {
+  display: block;
+}
+.mapa-topo__divisor {
+  width: 1px;
+  height: 28px;
+  background: var(--borda-forte);
+}
+.mapa-corpo .mapa-topo__titulo {
+  display: block;
+  flex: 0 1 auto;
+}
+.mapa-corpo .mapa-topo__nome {
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.mapa-corpo .mapa-topo__tema {
+  margin-left: 0;
+}
+@media (max-width: 1000px) {
+  .mapa-topo__nome {
+    font-size: 0.8rem;
+  }
+}
+@media (max-width: 860px) {
+  .mapa-topo__divisor {
+    display: none;
+  }
+  .mapa-topo__nome {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+/* Celular: sem barra; só os dois botões flutuantes (Painel e tema), como antes. A logo e o nome ficam escondidos. */
+@media (max-width: 760px) {
+  .mapa-topo__inicio {
+    display: none;
+  }
+}
+
+/* ==================================================================================================
+   3) Gaveta do celular: abre, recolhe e acompanha o dedo com translate3d (sem mexer em altura, que força layout),
+   curva cubic-bezier(0.22, 1, 0.36, 1), 300 ms. Recolhida, a gaveta desce até sobrar só a alça (44 px); o conteúdo some
+   do teclado e dos leitores de tela depois que ela termina de descer.
+   ================================================================================================== */
+@media (max-width: 760px) {
+  .mapa-corpo .mv-painel {
+    will-change: transform;
+  }
+  .mapa-corpo .mv-painel--recolhido {
+    transform: translate3d(0, calc(100% - 44px), 0);
+  }
+  .mapa-corpo .mv-painel--recolhido .mv-painel__corpo {
+    display: block; /* o CSS antigo escondia o corpo de uma vez; agora ele desce junto e só some no fim */
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .mapa-corpo .mv-painel--recolhido .mv-painel__alternar {
+    border-bottom: 1px solid var(--borda);
+  }
+}
+@media (max-width: 760px) and (prefers-reduced-motion: no-preference) {
+  .mapa-corpo .mv-painel {
+    transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), max-height 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+  }
+  .mapa-corpo .mv-painel--recolhido .mv-painel__corpo {
+    transition: visibility 0s linear 0.3s;
+  }
+}
+@media (max-width: 760px) and (prefers-reduced-motion: reduce) {
+  .mapa-corpo .mv-painel,
+  .mapa-corpo .mv-painel--recolhido .mv-painel__corpo {
+    transition: none;
+  }
+}
+/* Painel recolhido no computador: mesma curva suave (280 ms) */
+@media (min-width: 761px) and (prefers-reduced-motion: no-preference) {
+  .mapa-corpo .mv-painel {
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease, visibility 0s linear 0s;
+  }
+  .mapa-corpo .mv-painel--fechado {
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease, visibility 0s linear 0.28s;
+  }
+}
+
+/* ==================================================================================================
+   4) Radar: "Avisos de trânsito de hoje" começa recolhido, com um selo discreto com o número de avisos
+   ================================================================================================== */
+.mapa-corpo .mv-radar__avisos-det > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 4px 10px;
+  border: 1px solid var(--borda);
+  border-radius: 14px;
+  background: var(--papel);
+  color: var(--cinza);
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+  list-style: none;
+}
+.mapa-corpo .mv-radar__avisos-det > summary::-webkit-details-marker {
+  display: none;
+}
+.mapa-corpo .mv-radar__avisos-det > summary > span:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.mapa-corpo .mv-radar__avisos-det[open] > summary {
+  margin-bottom: 8px;
+}
+.mv-radar__badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 11px;
+  background: #0e2c4f;
+  color: #ffffff;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1;
+}
+:root[data-theme="dark"] .mv-radar__badge {
+  background: #ffda00;
+  color: #0e2c4f;
+}
+.mv-radar__seta {
+  flex: none;
+  transition: transform 0.15s ease;
+}
+.mv-radar__avisos-det[open] .mv-radar__seta {
+  transform: rotate(180deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .mv-radar__seta {
+    transition: none;
+  }
+}
+
+/* ==================================================================================================
+   5) Placa do ponto de ônibus: azul ciano (calibrado #008db3, 3,9:1 com o branco) com o ônibus BRANCO,
+   igual à placa desenhada no mapa (mapa-imagens.js)
+   ================================================================================================== */
+.mapa-corpo .mv-ponto-cartao__icone {
+  background: #008db3;
+  color: #ffffff;
+}
+
+/* ==================================================================================================
+   6) Hover e foco padronizados (identidade do projeto): fio de 1 px, fundo marinho bem leve, acento ciano #00BCE8 no fio,
+   transição de 150 ms. No escuro o texto/ícone vai a amarelo #FFDA00 (como nos botões do painel). Foco: contorno de 2 px
+   marinho no claro e amarelo no escuro (o ciano sozinho não passa de 3:1 sobre o branco), com halo ciano de enfeite.
+   Tokens locais: --mv-hover-fundo, --mv-hover-fio.
+   ================================================================================================== */
+.mapa-corpo {
+  --mv-hover-fundo: color-mix(in srgb, #0e2c4f 7%, var(--papel));
+  --mv-hover-fio: #00bce8;
+  --mv-foco: #0e2c4f;
+}
+:root[data-theme="dark"] .mapa-corpo {
+  --mv-hover-fundo: color-mix(in srgb, #00bce8 12%, #0e1d33);
+  --mv-hover-fio: #00bce8;
+  --mv-foco: #ffda00;
+}
+.mapa-corpo :focus-visible {
+  outline: 2px solid var(--mv-foco);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px color-mix(in srgb, #00bce8 30%, transparent);
+}
+/* Elementos que já desenham o próprio anel (campos, interruptores internos) não ganham o halo duplicado. */
+.mapa-corpo input:focus-visible,
+.mapa-corpo summary:focus-visible {
+  box-shadow: none;
+}
+
+/* Superfícies clicáveis (linhas de lista, cartões do painel, botões da régua e do menu, chips, abas): um só hover. */
+.mapa-corpo .mv-controle,
+.mapa-corpo .mv-aba,
+.mapa-corpo .mv-voltar,
+.mapa-corpo .mv-chip,
+.mapa-corpo .mv-interruptor,
+.mapa-corpo .mv-segmentos__grupo button,
+.mapa-corpo .mv-botao,
+.mapa-corpo .mv-menu-botao,
+.mapa-corpo .mv-menu__item,
+.mapa-corpo .mv-busca__lista button,
+.mapa-corpo .mv-ponto-cartao,
+.mapa-corpo .mv-perto-card,
+.mapa-corpo .mv-favorita,
+.mapa-corpo .mv-limpar,
+.mapa-corpo .mv-endereco button,
+.mapa-corpo .mv-radar__lista button,
+.mapa-corpo .mv-radar__modos button,
+.mapa-corpo .mv-radar__avisos-det > summary,
+.mapa-corpo .mv-avisos > summary,
+.mapa-corpo .mv-badge--botao,
+.mapa-corpo .mvl-lista__item,
+.mapa-corpo .mvl-chip,
+.mapa-corpo .mvl-modal__opcao,
+.mapa-corpo .mvl-info > summary,
+.mapa-corpo .mvr-item,
+.mapa-corpo .mvr-rodape,
+.mapa-corpo .mvr-botao,
+.mapa-corpo .mvr-abas button,
+.mapa-corpo .mv-lista-tela__item,
+.mapa-corpo .bv-atalhos a,
+.mapa-corpo .bv-busca__lista button {
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+.mapa-corpo .mv-controle:hover:not(:disabled),
+.mapa-corpo .mv-aba:hover,
+.mapa-corpo .mv-voltar:hover,
+.mapa-corpo .mv-chip:hover,
+.mapa-corpo .mv-interruptor:hover,
+.mapa-corpo .mv-segmentos__grupo button:hover:not([aria-pressed="true"]):not(:disabled),
+.mapa-corpo .mv-botao:hover:not(:disabled):not([aria-pressed="true"]),
+.mapa-corpo .mv-menu-botao:hover,
+.mapa-corpo .mv-menu__item:hover,
+.mapa-corpo .mv-busca__lista button:hover,
+.mapa-corpo .mv-ponto-cartao:hover,
+.mapa-corpo .mv-perto-card:hover:not(:disabled),
+.mapa-corpo .mv-favorita:hover,
+.mapa-corpo .mv-limpar:hover,
+.mapa-corpo .mv-endereco button:hover,
+.mapa-corpo .mv-radar__lista button:hover,
+.mapa-corpo .mv-radar__modos button:hover:not([aria-pressed="true"]),
+.mapa-corpo .mv-radar__avisos-det > summary:hover,
+.mapa-corpo .mv-avisos > summary:hover,
+.mapa-corpo .mvl-lista__item:hover,
+.mapa-corpo .mvl-chip:hover,
+.mapa-corpo .mvl-modal__opcao:hover,
+.mapa-corpo .mvl-info > summary:hover,
+.mapa-corpo .mvr-item:hover,
+.mapa-corpo .mvr-rodape:hover,
+.mapa-corpo .mvr-abas button:hover,
+.mapa-corpo .mv-lista-tela__item:hover,
+.mapa-corpo .bv-atalhos a:hover,
+.mapa-corpo .bv-busca__lista button:hover {
+  background-color: var(--mv-hover-fundo);
+  border-color: var(--mv-hover-fio);
+  color: var(--azul);
+}
+:root[data-theme="dark"] .mapa-corpo .mv-controle:hover:not(:disabled):not(.mv-controle--ativo),
+:root[data-theme="dark"] .mapa-corpo .mv-menu-botao:hover,
+:root[data-theme="dark"] .mapa-corpo .mv-radar__modos button:hover:not([aria-pressed="true"]),
+:root[data-theme="dark"] .mapa-corpo .mv-segmentos__grupo button:hover:not([aria-pressed="true"]):not(:disabled),
+:root[data-theme="dark"] .mapa-corpo .mv-botao:hover:not(:disabled):not([aria-pressed="true"]) {
+  color: #ffda00;
+}
+/* O que já tem estado ligado mantém a cor do estado ao passar o mouse (sem trocar para o hover genérico). */
+.mapa-corpo .mv-controle--ativo:hover:not(:disabled),
+.mapa-corpo .mv-controle--radar[aria-pressed="true"]:hover:not(:disabled) {
+  box-shadow: 0 0 0 1px var(--mv-hover-fio);
+}
+/* Seleção de marcadores no mapa (pílulas, clusters, pontos, estações, radar): o destaque é desenhado no canvas
+   (contorno marinho/amarelo da própria pílula; pontos do Radar crescem 2,5 px); o cursor vira mão (mousemove em MapaVivo.jsx). */
+
+/* "Meus gastos" (.mg-*): o mesmo hover do resto do mapa (fio fino ciano, 150 ms). Fundo e texto seguem os de cada botão. */
+.mapa-corpo .mg-botao,
+.mapa-corpo .mg-chip,
+.mapa-corpo .mg-add,
+.mapa-corpo .mg-pilula,
+.mapa-corpo .mg-mais > summary {
+  transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease;
+}
+.mapa-corpo .mg-botao:hover:not(:disabled),
+.mapa-corpo .mg-chip:hover,
+.mapa-corpo .mg-add:hover:not(:disabled),
+.mapa-corpo .mg-pilula:hover,
+.mapa-corpo .mg-mais > summary:hover {
+  border-color: var(--mv-hover-fio);
+}
+@media (prefers-reduced-motion: reduce) {
+  .mapa-corpo .mg-botao,
+  .mapa-corpo .mg-chip,
+  .mapa-corpo .mg-add,
+  .mapa-corpo .mg-pilula,
+  .mapa-corpo .mg-mais > summary {
+    transition: none;
+  }
+}

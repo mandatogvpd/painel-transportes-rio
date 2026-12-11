@@ -155,3 +155,11 @@ test("avisoDoFeed: em dia não avisa; oscilação, atraso e feed parado avisam c
   assert.equal(parcial.tipo, "parcial");
   assert.match(parcial.texto, /BRT/);
 });
+
+test("prioridadeDoRotulo: favorita vem antes, depois a linha com menos ônibus mais à frente, depois o sinal mais novo", async () => {
+  const { prioridadeDoRotulo } = await import("../src/lib/mapa-vivo.js");
+  assert.ok(prioridadeDoRotulo(true, 40, 300) < prioridadeDoRotulo(false, 0, 0), "favorita sempre à frente");
+  assert.ok(prioridadeDoRotulo(false, 0, 100) < prioridadeDoRotulo(false, 1, 0), "primeiro da linha antes do segundo");
+  assert.ok(prioridadeDoRotulo(false, 3, 10) < prioridadeDoRotulo(false, 3, 300), "sinal mais novo desempata");
+  assert.equal(prioridadeDoRotulo(false, 500, 0), prioridadeDoRotulo(false, 50, 0), "posição limitada a 50");
+});

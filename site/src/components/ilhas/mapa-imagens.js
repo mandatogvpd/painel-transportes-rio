@@ -1,6 +1,7 @@
 // Desenho (canvas) das imagens do mapa ao vivo: a pílula do veículo e a seta de rumo. O MapLibre pede a
 // imagem pelo nome quando precisa dela (resolvedor de imagem ausente do MapLibre); `criarImagem` lê o nome (ver
 // lib/mapa-pilula.js) e devolve o desenho. Medidas e cores vêm de lá: nada é decidido aqui.
+import { COR_PLACA_PONTO } from './mapa-estilo.js';
 import { ALTURA, MARGEM, RECUO_E, SELO, SETA_ALTURA, TEXTO_PX, corSobre, larguraDoTexto, larguraPilula, lerNomeDaImagem, usarMedidor } from '../../lib/mapa-pilula.js';
 
 const FONTE = `700 ${TEXTO_PX}px "Source Sans 3", system-ui, -apple-system, "Segoe UI", sans-serif`;
@@ -166,7 +167,7 @@ function desenharSeta({ tema, cor }) {
   return { data: g.getImageData(0, 0, g.canvas.width, g.canvas.height), opcoes: { pixelRatio: PR } };
 }
 
-/** Ponto de ônibus: selo azul ciano (cor das placas oficiais do Rio) com o ônibus em marinho; fio branco no claro e marinho no escuro. */
+/** Ponto de ônibus: selo azul ciano (cor das placas oficiais do Rio, calibrado em COR_PLACA_PONTO) com o ônibus BRANCO; fio branco no claro e marinho no escuro. */
 function desenharPonto({ tema }) {
   const lado = 18;
   const g = novaTela(lado, lado);
@@ -175,7 +176,7 @@ function desenharPonto({ tema }) {
   g.shadowBlur = 2;
   g.shadowOffsetY = 0.8;
   caminho(g, 2, 2, 14, 14, 4.5);
-  g.fillStyle = '#00bce8';
+  g.fillStyle = COR_PLACA_PONTO;
   g.fill();
   g.restore();
   caminho(g, 2.6, 2.6, 12.8, 12.8, 4);
@@ -185,7 +186,7 @@ function desenharPonto({ tema }) {
   g.save();
   g.translate(9, 9);
   g.scale(0.78, 0.78);
-  desenharIcone(g, 'onibus', 0, 0, '#0e2c4f', '#00bce8');
+  desenharIcone(g, 'onibus', 0, 0, '#ffffff', COR_PLACA_PONTO);
   g.restore();
   return { data: g.getImageData(0, 0, g.canvas.width, g.canvas.height), opcoes: { pixelRatio: PR } };
 }

@@ -8,7 +8,7 @@
 //  - Trem (SuperVia): R$ 7,60 (Deliberação Agetransp nº 1.687/2025).
 //  - MetrôRio: R$ 7,90 (Decreto Estadual nº 50.208/2026).
 //  - Barcas (Araribóia, Cocotá e Paquetá): R$ 5,00 (Decreto Estadual nº 50.087/2026). Nota do gabinete: Charitas
-//    custa R$ 7,70, e a Tarifa Social estadual, R$ 5,00. Esses dois valores ficam na nota recolhível das barcas, não como modal da rotina.
+//    custa R$ 7,70, e a Tarifa Social estadual, R$ 5,00. Esses dois valores ficam na nota recolhível das barcas, não como transporte do combo.
 //  - Regra do Jaé (Bilhete Único Carioca): transportes.prefeitura.rio/integracoes (informada pelo gabinete).
 //
 // REGRA DO JAÉ (corrigida; a antiga "1 tarifa a cada 4 viagens" foi removida). Cada TRAJETO (uma ida OU uma volta,
@@ -17,23 +17,17 @@
 //   - até 3 viagens municipais se o trajeto incluir BRT.
 // Ida e volta são trajetos diferentes: ida + volta integradas no dia = 2 tarifas = R$ 10,00 por dia.
 //
-// COMO A SEQUÊNCIA DO DIA VIRA TRAJETOS (agruparTrajetos). A pessoa monta uma lista ordenada de TRECHOS, e cada seta
-// de "Casa → Trabalho → Faculdade → Casa" é um trecho (3 setas = 3 trechos), cada um com o seu modal. Percorremos os
-// trechos na ordem:
-//   1. Trecho MUNICIPAL (ônibus, BRT, VLT) entra no trajeto aberto se o trajeto continuar dentro do limite:
-//      no máximo 2 trechos, ou 3 se algum deles (contando o novo) for BRT. Se estourar o limite, o trajeto fecha
-//      e esse trecho abre outro. O BRT entra na conta quando chega: ônibus + ônibus + BRT cabem juntos (limite 3).
-//   2. Trecho que a pessoa marcou como "mais de 3 horas depois do anterior" (intervalo: true) abre um trajeto novo:
-//      é assim que a volta para casa, horas depois da ida, vira outro trajeto. Sem marca, o painel não sabe a hora
-//      e considera que os trechos seguidos cabem na mesma janela de 3 horas.
-//   3. Trecho de metrô, trem ou barcas NÃO integra: paga a tarifa própria, sozinho, e fecha o trajeto municipal
-//      aberto. O ônibus seguinte abre um trajeto novo. Descontos de integração entre esses modais e o ônibus, se
-//      existirem, não entram na conta.
-// Exemplos (sem BRT):
-//   - Casa →(ônibus) Trabalho →(ônibus) Faculdade →(ônibus) Casa: 2 trajetos (os 2 primeiros trechos juntos; o terceiro
-//     sozinho) = 2 tarifas = R$ 10,00 por dia.
-//   - Casa →(ônibus) Trabalho →(ônibus) Casa, com a volta marcada "mais de 3 horas depois": 2 trajetos (ida e volta)
-//     = R$ 10,00. Sem a marca, os 2 trechos caberiam numa janela só (1 tarifa); por isso a rotina de exemplo já marca a volta.
+// COMBOS DE TRAJETO (rodada de 11/12/2026; substitui a antiga "sequência do dia" com a marca "mais de 3 h depois").
+// A pessoa monta BLOCOS independentes: a IDA (ex.: Casa → Trabalho), a VOLTA (ex.: Trabalho → Casa) e, se quiser, até
+// 4 trajetos EXTRAS com nome (faculdade, academia...). Cada bloco é uma lista ordenada de transportes e vale
+// UM trajeto, isto é, UMA janela de 3 horas: por isso não há marca de intervalo. Dentro do bloco (agruparTrajetos):
+//   1. Transporte MUNICIPAL (ônibus, BRT, VLT) entra na tarifa aberta se couber no limite: no máximo 2 viagens, ou 3 se
+//      alguma delas (contando a nova) for BRT. Se estourar, a tarifa fecha e esse transporte abre outra. O BRT entra na
+//      conta quando chega: ônibus + ônibus + BRT cabem juntos (limite 3).
+//   2. Metrô, trem e barcas NÃO integram: pagam a tarifa própria, cada um, e fecham a tarifa municipal aberta. O ônibus
+//      seguinte abre outra. Descontos de integração entre esses modais e o ônibus, se existirem, não entram na conta.
+// Exemplos: Ida = Ônibus + Metrô = R$ 5,00 + R$ 7,90 = R$ 12,90; Volta = BRT + Ônibus + Ônibus = R$ 5,00 (3 viagens com BRT).
+// O total do dia é Ida + Volta + extras, e o "Dia completo" lança esse total de uma vez no histórico.
 //
 // DATAS. "Hoje", "semana" e "mês" usam a data de Brasília (America/Sao_Paulo), não a do aparelho. A semana vai de
 // segunda a domingo. Os valores em dinheiro são somados em centavos (inteiros) para não acumular erro de ponto flutuante.
@@ -42,7 +36,9 @@ export const FUSO = "America/Sao_Paulo";
 export const SEMANAS_NO_MES = 52 / 12; // 52 semanas por ano / 12 meses
 export const VALOR_MAXIMO = 9999.99; // maior valor aceito em um lançamento avulso
 export const LIMITE_LANCAMENTOS = 2000; // acima disso, os mais antigos saem (protege o espaço do aparelho)
-export const MAX_TRECHOS = 12; // trechos de um dia na rotina
+export const MAX_TRANSPORTES_POR_TRAJETO = 6; // transportes de uma ida, de uma volta ou de um trajeto extra
+export const MAX_TRAJETOS_EXTRAS = 4; // trajetos extras com nome (faculdade, academia...)
+export const NOME_MAXIMO_TRAJETO = 24; // letras do nome de um trajeto extra
 
 // Regra do Jaé (Bilhete Único Carioca). Fonte: transportes.prefeitura.rio/integracoes (informada pelo gabinete).
 export const TARIFA_MUNICIPAL = 5;
@@ -50,7 +46,7 @@ export const VIAGENS_POR_TARIFA_JAE = 2; // viagens municipais cobertas por uma 
 export const VIAGENS_POR_TARIFA_JAE_COM_BRT = 3; // idem, se o trajeto incluir BRT
 export const JANELA_JAE_HORAS = 3; // duração do trajeto (ida OU volta) para a integração
 
-/** Modais da rotina (seletor "Meio de transporte"). `municipal`: entra na integração do Jaé; `brt`: libera a 3ª viagem. */
+/** Transportes que a pessoa pode escolher em cada trajeto. `municipal`: entra na integração do Jaé; `brt`: libera a 3ª viagem. */
 export const MODAIS_TARIFA = [
   { id: "onibus", rotulo: "Ônibus", tarifa: TARIFA_MUNICIPAL, municipal: true, brt: false },
   { id: "brt", rotulo: "BRT", tarifa: TARIFA_MUNICIPAL, municipal: true, brt: true },
@@ -259,7 +255,7 @@ export function totaisDosLancamentos(lista, agora = new Date()) {
   return { mes: totalDoMes(lista, agora), semana: totalDaSemana(lista, agora), hoje: totalDeHoje(lista, agora), rotuloMes: rotuloDoMes(agora) };
 }
 
-// ------------------------------------------------------------------------------------------------ sequência do dia
+// ------------------------------------------------------------------------------------------------ transportes de um trajeto
 
 const modalPorId = new Map(MODAIS_TARIFA.map((m) => [m.id, m]));
 export const modalDe = (id) => modalPorId.get(id) ?? null;
@@ -268,14 +264,14 @@ export const modalDe = (id) => modalPorId.get(id) ?? null;
 export const limiteDoTrajeto = (temBrt) => (temBrt ? VIAGENS_POR_TARIFA_JAE_COM_BRT : VIAGENS_POR_TARIFA_JAE);
 
 /**
- * Agrupa os trechos do dia (na ordem) em trajetos cobrados. Cada trecho: { modal, intervalo? }.
- * Devolve uma lista de trajetos { tipo: 'jae' | 'proprio', indices (posições dos trechos), modais, viagens, temBrt, limite,
- * tarifa, integrado (true se mais de uma viagem divide a tarifa) }. Trecho com modal desconhecido é ignorado.
+ * Agrupa os transportes de UM trajeto (uma ida, uma volta ou um extra: uma janela de 3 h), na ordem, em tarifas cobradas.
+ * Cada item: { modal }. Devolve uma lista de { tipo: 'jae' | 'proprio', indices (posições dos itens), modais, viagens, temBrt,
+ * limite, tarifa, integrado (true se mais de uma viagem divide a tarifa) }. Modal desconhecido é ignorado.
  * A regra completa está no cabeçalho deste arquivo.
  */
 export function agruparTrajetos(trechos) {
   const trajetos = [];
-  let aberto = null; // trajeto municipal que ainda pode receber trechos
+  let aberto = null; // tarifa municipal que ainda pode receber viagens
   (trechos ?? []).forEach((trecho, indice) => {
     const m = modalDe(trecho?.modal);
     if (!m) return;
@@ -284,7 +280,7 @@ export function agruparTrajetos(trechos) {
       trajetos.push({ tipo: "proprio", indices: [indice], modais: [m.id], viagens: 1, temBrt: false, limite: 1, tarifa: m.tarifa, integrado: false });
       return;
     }
-    const cabe = aberto && !trecho.intervalo && aberto.indices.length + 1 <= limiteDoTrajeto(aberto.temBrt || m.brt);
+    const cabe = aberto && aberto.indices.length + 1 <= limiteDoTrajeto(aberto.temBrt || m.brt);
     if (cabe) {
       aberto.indices.push(indice);
       aberto.modais.push(m.id);
@@ -304,8 +300,9 @@ export function agruparTrajetos(trechos) {
 }
 
 /**
- * O gasto de um dia. `semIntegracao` é o que a pessoa pagaria se cada trecho cobrasse a sua tarifa; `economia` é a diferença
- * (o que a integração do Jaé poupa no dia). Valores em reais.
+ * O gasto de um trajeto (ou de uma sequência de transportes). `trajetos` são as tarifas cobradas; `semIntegracao` é o que
+ * a pessoa pagaria se cada transporte cobrasse a sua tarifa; `economia` é a diferença (o que a integração do Jaé poupa).
+ * Valores em reais.
  */
 export function calcularDia(trechos) {
   const trajetos = agruparTrajetos(trechos);
@@ -323,6 +320,12 @@ export function calcularDia(trechos) {
   };
 }
 
+/** O gasto de UM bloco do combo (ida, volta ou extra): calcularDia mais `vazio` (nenhum transporte escolhido). */
+export function calcularTrajeto(trechos) {
+  const r = calcularDia(trechos);
+  return { ...r, vazio: r.viagens === 0 };
+}
+
 /** Dias por semana: inteiro de 1 a 7 (o padrão é 5). */
 export function limitarDias(dias) {
   if (dias == null || dias === "") return 5;
@@ -330,62 +333,130 @@ export function limitarDias(dias) {
   return Number.isFinite(n) ? Math.min(7, Math.max(1, n)) : 5;
 }
 
-/** O gasto do dia projetado para a semana (dias por semana) e para o mês (52/12 semanas). Valores em reais. */
-export function calcularProjecao(trechos, diasPorSemana) {
-  const dia = calcularDia(trechos);
+/** O gasto de um dia projetado para a semana (dias por semana) e para o mês (52/12 semanas). Valores em reais. */
+export function projetarDia(totalDoDia, diasPorSemana) {
   const dias = limitarDias(diasPorSemana);
-  const semanal = emCentavos(dia.total) * dias;
-  return { dia, dias, diario: dia.total, semanal: deCentavos(semanal), mensal: deCentavos(Math.round(semanal * SEMANAS_NO_MES)) };
+  const semanal = emCentavos(totalDoDia) * dias;
+  return { dias, diario: deCentavos(emCentavos(totalDoDia)), semanal: deCentavos(semanal), mensal: deCentavos(Math.round(semanal * SEMANAS_NO_MES)) };
 }
 
-// ------------------------------------------------------------------------------------------------ rotina (texto e leitura)
+// ------------------------------------------------------------------------------------------------ combos de trajeto
 
-export const ORIGEM_PADRAO = "Casa";
+/** Combos: { ida: { trechos }, volta: { trechos }, extras: [{ id, nome, trechos }] }; cada trecho é { id, modal }. */
+export const combosVazios = () => ({ ida: { trechos: [] }, volta: { trechos: [] }, extras: [] });
 
-/** Rotina que aparece na primeira vez: Casa → Trabalho → Casa, a volta horas depois (2 trajetos = R$ 10,00). */
-export function rotinaPadrao() {
+/** O que a pessoa montou: pelo menos um transporte em algum bloco. */
+export const temCombo = (combos) => [combos?.ida, combos?.volta, ...(combos?.extras ?? [])].some((b) => (b?.trechos?.length ?? 0) > 0);
+
+/** Há algo para o "Limpar tudo" apagar (lançamentos, transportes escolhidos ou trajetos extras)? */
+export const temAlgoParaLimpar = (lancamentos, combos) => lancamentos.length > 0 || temCombo(combos) || (combos?.extras?.length ?? 0) > 0;
+
+/** Nome de um trajeto extra na tela: o que a pessoa escreveu, ou "Outro trajeto N" (N começa em 1). */
+export const nomeDoExtra = (nome, posicao) => String(nome ?? "").trim() || `Outro trajeto ${posicao + 1}`;
+
+/** Acrescenta um transporte ao fim do trajeto (lista nova). Transporte desconhecido ou trajeto cheio: devolve a mesma lista. */
+export function adicionarTransporte(trechos, modal, id = novoId()) {
+  if (!modalPorId.has(modal) || trechos.length >= MAX_TRANSPORTES_POR_TRAJETO) return trechos;
+  return [...trechos, { id, modal }];
+}
+
+export const removerTransporte = (trechos, id) => trechos.filter((t) => t.id !== id);
+
+/** Um trajeto extra novo (sem transportes), com nome opcional. */
+export const novoExtra = (nome = "") => ({ id: novoId(), nome: String(nome).slice(0, NOME_MAXIMO_TRAJETO), trechos: [] });
+
+/**
+ * O gasto do dia a partir dos combos: o valor isolado da Ida, da Volta e de cada extra (a regra do Jaé vale dentro de cada
+ * um, que é uma janela de 3 h) e o total do dia (Ida + Volta + extras), mais a projeção por semana e por mês.
+ */
+export function calcularCombos(combos, diasPorSemana) {
+  const ida = calcularTrajeto(combos.ida.trechos);
+  const volta = calcularTrajeto(combos.volta.trechos);
+  const extras = combos.extras.map((e, i) => ({ id: e.id, nome: nomeDoExtra(e.nome, i), ...calcularTrajeto(e.trechos) }));
+  const blocos = [ida, volta, ...extras];
+  const total = blocos.reduce((c, b) => c + emCentavos(b.total), 0);
+  const separado = blocos.reduce((c, b) => c + emCentavos(b.semIntegracao), 0);
   return {
-    origem: ORIGEM_PADRAO,
-    trechos: [
-      { id: novoId(), modal: "onibus", destino: "Trabalho", intervalo: false },
-      { id: novoId(), modal: "onibus", destino: "Casa", intervalo: true },
-    ],
+    ida,
+    volta,
+    extras,
+    trajetosMontados: blocos.filter((b) => !b.vazio).length,
+    total: deCentavos(total),
+    semIntegracao: deCentavos(separado),
+    economia: deCentavos(separado - total),
+    integracaoAplicada: blocos.some((b) => b.integracaoAplicada),
+    ...projetarDia(deCentavos(total), diasPorSemana),
   };
 }
 
-/** Nome de uma parada na tela: o que a pessoa escreveu, ou "Parada N" (a 0 é a de saída). */
-export const nomeDaParada = (nome, posicao) => String(nome ?? "").trim() || (posicao === 0 ? "Saída" : `Parada ${posicao}`);
-
-/** As paradas do dia, em ordem: a saída e o destino de cada trecho. */
-export const paradasDaRotina = (rotina) => [rotina.origem, ...rotina.trechos.map((t) => t.destino)].map((n, i) => nomeDaParada(n, i));
-
-/** "Casa → Trabalho → Faculdade" para um trajeto, a partir das paradas da rotina. */
-export function rotaDoTrajeto(trajeto, paradas) {
-  const primeiro = trajeto.indices[0];
-  const ultimo = trajeto.indices[trajeto.indices.length - 1];
-  return paradas.slice(primeiro, ultimo + 2).join(" → ");
+/** Rótulo do lançamento de um combo no histórico ("Combo Ida"). `qual`: 'ida' | 'volta' | 'dia' | id de um extra. */
+export function rotuloDoCombo(qual, nomeDoExtraEscolhido = "") {
+  if (qual === "ida") return "Combo Ida";
+  if (qual === "volta") return "Combo Volta";
+  if (qual === "dia") return "Combo Dia completo";
+  return `Combo ${String(nomeDoExtraEscolhido).trim()}`.trim();
 }
 
-/** Aceita qualquer coisa vinda do armazenamento. Sem rotina válida, devolve a padrão; lista vazia de trechos é válida. */
-export function normalizarRotina(bruto) {
-  if (!bruto || typeof bruto !== "object" || !Array.isArray(bruto.trechos)) return rotinaPadrao();
-  const vistos = new Set();
-  const trechos = [];
-  for (const t of bruto.trechos) {
-    if (!t || typeof t !== "object" || !modalPorId.has(t.modal)) continue;
-    const id = typeof t.id === "string" && t.id && !vistos.has(t.id) ? t.id : novoId();
-    vistos.add(id);
-    trechos.push({ id, modal: t.modal, destino: String(t.destino ?? "").slice(0, 24), intervalo: t.intervalo === true });
+/** Valor e rótulo de um botão "+ Lançar ...": { valor, rotulo }, ou null se o bloco está vazio ou não existe. */
+export function itemDoCombo(combos, qual) {
+  const c = calcularCombos(combos, 5);
+  let valor;
+  let nome = "";
+  if (qual === "ida") valor = c.ida.vazio ? 0 : c.ida.total;
+  else if (qual === "volta") valor = c.volta.vazio ? 0 : c.volta.total;
+  else if (qual === "dia") valor = c.trajetosMontados > 0 ? c.total : 0;
+  else {
+    const e = c.extras.find((x) => x.id === qual);
+    if (!e) return null;
+    valor = e.vazio ? 0 : e.total;
+    nome = e.nome;
   }
-  const origem = typeof bruto.origem === "string" ? bruto.origem.slice(0, 24) : ORIGEM_PADRAO;
-  return { origem, trechos: trechos.slice(0, MAX_TRECHOS) };
+  return valor > 0 ? { valor, rotulo: rotuloDoCombo(qual, nome) } : null;
 }
 
-/** Troca o trecho de lugar com o vizinho (-1 sobe, +1 desce). Fora dos limites, devolve a mesma lista. */
-export function moverTrecho(trechos, indice, passo) {
-  const alvo = indice + passo;
-  if (indice < 0 || indice >= trechos.length || alvo < 0 || alvo >= trechos.length) return trechos;
-  const nova = [...trechos];
-  [nova[indice], nova[alvo]] = [nova[alvo], nova[indice]];
-  return nova;
+/** O lançamento de 1 toque de um combo (um só no histórico, com o valor certo), ou null se não há o que lançar. */
+export function lancamentoDoCombo(combos, qual, agora = new Date(), id = novoId()) {
+  const item = itemDoCombo(combos, qual);
+  return item ? criarLancamento(item, agora, id) : null;
+}
+
+// ------------------------------------------------------------------------------------------------ "Limpar tudo" / "Desfazer"
+
+/**
+ * O botão do cabeçalho de "Meus gastos" é um só: "Limpar tudo" enquanto há o que apagar e "Desfazer" logo depois de limpar
+ * (`apagado` guarda a cópia do que foi apagado). Sem nada para apagar nem para desfazer, não aparece (null).
+ */
+export function botaoDoCabecalho({ temAlgo, apagado }) {
+  if (apagado) return "desfazer";
+  return temAlgo ? "limpar" : null;
+}
+
+/** Limpar tudo: devolve o estado novo (sem lançamentos nem combos; os dias por semana ficam) e a cópia para o "Desfazer". */
+export function limparTudo({ lancamentos, combos, dias }) {
+  return { depois: { lancamentos: [], combos: combosVazios(), dias }, copia: { lancamentos, combos, dias } };
+}
+
+/** Aceita qualquer coisa vinda do armazenamento. Sem nada válido, devolve combos vazios. */
+export function normalizarCombos(bruto) {
+  if (!bruto || typeof bruto !== "object") return combosVazios();
+  const vistos = new Set();
+  const idUnico = (id) => {
+    const certo = typeof id === "string" && id && !vistos.has(id) ? id : novoId();
+    vistos.add(certo);
+    return certo;
+  };
+  const trechos = (lista) => {
+    const saida = [];
+    for (const t of Array.isArray(lista) ? lista : []) {
+      if (!t || typeof t !== "object" || !modalPorId.has(t.modal)) continue;
+      saida.push({ id: idUnico(t.id), modal: t.modal });
+      if (saida.length >= MAX_TRANSPORTES_POR_TRAJETO) break;
+    }
+    return saida;
+  };
+  const extras = (Array.isArray(bruto.extras) ? bruto.extras : [])
+    .filter((e) => e && typeof e === "object")
+    .slice(0, MAX_TRAJETOS_EXTRAS)
+    .map((e) => ({ id: idUnico(e.id), nome: String(e.nome ?? "").slice(0, NOME_MAXIMO_TRAJETO), trechos: trechos(e.trechos) }));
+  return { ida: { trechos: trechos(bruto.ida?.trechos) }, volta: { trechos: trechos(bruto.volta?.trechos) }, extras };
 }

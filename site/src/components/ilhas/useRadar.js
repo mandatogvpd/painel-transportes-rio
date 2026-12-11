@@ -5,8 +5,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { tracadosPreparados } from '../../lib/mapa-alertas.js';
 import { avisoDoFeed } from '../../lib/mapa-vivo.js';
-import { trajetosDaLinha, trajetosDasRetencoes } from '../../lib/mapa-congestionamento.js';
-import { codigosCriticos, novaMemoriaDeMovimento, ordenarCriticas, registrarMovimentos, retencoesMedidas, situacaoCriticaDaLinha } from '../../lib/mapa-radar.js';
+import { limitarTrajetos, trajetosDaLinha, trajetosDasRetencoes } from '../../lib/mapa-congestionamento.js';
+import { VELOCIDADE_RETIDO_KMH, LEITURAS_LENTAS_MIN, codigosCriticos, novaMemoriaDeMovimento, ordenarCriticas, registrarMovimentos, retencoesMedidas, situacaoCriticaDaLinha } from '../../lib/mapa-radar.js';
 
 const SIMULTANEOS = 6;
 // Cache da sessão: código -> { dados, tracados } ou null (linha sem arquivo).
@@ -105,12 +105,13 @@ export function useRadar({ ligado, vivo, indice, agora, calendario, modo = 'resu
       achados.push(...trajetosDaLinha({ linha: codigo, vivo, dadosLinha: a.dados, tracados: a.tracados, agoraMs: agora, calendario, retratoIntegro: integro }));
     }
     achados.push(...trajetosDasRetencoes(retencoes, tracadoDe));
-    return achados;
+    return limitarTrajetos(achados); // só as 15 anomalias mais graves da cidade
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ligado, modo, vivo, codigos, carregadas, agora, calendario, retencoes]);
   const medidos = useMemo(() => {
     let n = 0;
-    for (const m of memoria.current.values()) if (m.par) n += 1;
+    // medido de verdade = andou (acima de 5 km/h) ou já ficou lento nos intervalos seguidos que a regra pede
+    for (const m of memoria.current.values()) if (m.par && (m.par.kmh >= VELOCIDADE_RETIDO_KMH || (m.lentas ?? 0) >= LEITURAS_LENTAS_MIN)) n += 1;
     return n;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [versaoMedidas]);

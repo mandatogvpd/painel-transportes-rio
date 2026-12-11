@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { interpretar, buscarEnderecos, responderEnderecos } from "../../../functions/_lib/enderecos.js";
+import { interpretar, buscarEnderecos, responderEnderecos, normalizarTermo, chaveDoTermo } from "../../../functions/_lib/enderecos.js";
 
 test("interpreta rua com número, abreviações e CEP", () => {
   assert.deepEqual(
@@ -37,7 +37,8 @@ test("endereço com número vem da base oficial (IPP), exato primeiro", async ()
   assert.equal(resultados[0].nome, "Rua Conde de Bonfim, 400");
   assert.equal(resultados[1].precisao, "rua");
   assert.match(origem, /Prefeitura/);
-  assert.ok(!f.chamadas.some((u) => u.includes("photon") || u.includes("nominatim")), "não precisa da reserva");
+  assert.ok(!f.chamadas.some((u) => u.includes("nominatim")), "Nominatim só entra como último recurso");
+  assert.ok(resultados.every((x) => /Prefeitura/.test(x.fonte)), "a reserva (Photon) sai em paralelo, mas não entra quando o IPP trouxe a porta");
 });
 
 test("CEP resolve a rua pelo ViaCEP e geocodifica o número", async () => {
@@ -77,4 +78,182 @@ test("API: texto curto é inválido; resultado fica no cache e a segunda busca n
   const b = await (await responderEnderecos({ request: pedido("rua conde de bonfim, 400"), cache, buscar: f, esperar: () => {} })).json();
   assert.equal(b.situacao, "ok");
   assert.equal(f.chamadas.length, antes);
+});
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Paralelismo, prazos, prioridade do IPP e cache de borda (rodada de 11/12/2026).
+
+/** fetch falso com atraso por fonte; respeita o AbortSignal (como o fetch de verdade) e registra o instante de cada chamada. */
+function lento(tabela, { ignorarSinal = false } = {}) {
+  const t0 = Date.now();
+  const chamadas = [];
+  const f = (url, opcoes = {}) => {
+    const u = String(url);
+    chamadas.push({ url: u, em: Date.now() - t0, abortada: false });
+    const registro = chamadas[chamadas.length - 1];
+    const regra = tabela.find(([trecho]) => u.includes(trecho));
+    return new Promise((resolver, rejeitar) => {
+      if (!regra) return resolver({ ok: false, json: async () => ({}) });
+      const { ms = 0, corpo = {}, falha = false, nunca = false } = regra[1];
+      if (nunca) {
+        if (!ignorarSinal) opcoes.signal?.addEventListener("abort", () => { registro.abortada = true; rejeitar(new Error("abortada")); });
+        return;
+      }
+      const relogio = setTimeout(() => (falha ? rejeitar(new Error("rede")) : resolver({ ok: true, json: async () => corpo })), ms);
+      opcoes.signal?.addEventListener("abort", () => { registro.abortada = true; clearTimeout(relogio); rejeitar(new Error("abortada")); });
+    });
+  };
+  f.chamadas = chamadas;
+  f.de = (trecho) => chamadas.filter((c) => c.url.includes(trecho));
+  return f;
+}
+const photon = (nome, lon, lat, extra = {}) => ({ features: [{ geometry: { coordinates: [lon, lat] }, properties: { name: nome, ...extra } }] });
+const RAPIDO = { ipp: 120, cep: 120, reserva: 120, gracaIpp: 40, coberturaIpp: 25 };
+
+test("paralelo: IPP e Photon saem juntos, e a porta do OpenStreetMap vence um IPP que só tem a rua", async () => {
+  const f = lento([
+    ["Geocode_composto_SIURB", { ms: 60, corpo: { candidates: [ipp("StreetName", "Rua Alfa", -22.9, -43.2)] } }],
+    ["Geocode_Logradouros_WGS84", { ms: 10, corpo: { candidates: [] } }],
+    ["photon.komoot.io", { ms: 60, corpo: photon("Rua Alfa, 50", -43.2001, -22.9001, { street: "Rua Alfa", housenumber: "50" }) }],
+  ]);
+  const { resultados, completo } = await buscarEnderecos("Rua Alfa, 50", f, RAPIDO);
+  const [composto] = f.de("Geocode_composto_SIURB");
+  const [reserva] = f.de("photon.komoot.io");
+  assert.ok(Math.abs(reserva.em - composto.em) < 40, "Photon sai junto com o IPP, sem esperar a resposta dele");
+  assert.equal(resultados[0].precisao, "numero", "porta do OSM antes da rua do IPP (critério b)");
+  assert.match(resultados[0].fonte, /OpenStreetMap/);
+  assert.equal(resultados[1].precisao, "rua");
+  assert.match(resultados[1].fonte, /Prefeitura/);
+  assert.equal(completo, true);
+});
+
+test("IPP com número de porta vence sozinho mesmo quando a reserva responde antes, e cancela o que sobrou", async () => {
+  const f = lento([
+    ["Geocode_composto_SIURB", { ms: 40, corpo: { candidates: [ipp("StreetAddress", "400 Rua Conde de Bonfim", -22.9248, -43.2337)] } }],
+    ["photon.komoot.io", { ms: 5, corpo: photon("Outro lugar com porta", -43.23, -22.92, { housenumber: "400", street: "Rua Conde de Bonfim" }) }],
+  ]);
+  const { resultados } = await buscarEnderecos("Rua Conde de Bonfim, 400", f, { ...RAPIDO, coberturaIpp: 300 });
+  assert.equal(resultados.length, 1);
+  assert.match(resultados[0].fonte, /Prefeitura/);
+  assert.equal(f.de("Geocode_Logradouros_WGS84").length, 0, "composto exato dispensa o logradouros (a cobertura só dispara se o composto demorar mais que coberturaIpp)");
+});
+
+test("IPP lento: depois da folga, vale a reserva; o pedido do IPP é abortado e a resposta é marcada como incompleta", async () => {
+  const f = lento([
+    ["Geocode_composto_SIURB", { nunca: true }],
+    ["Geocode_Logradouros_WGS84", { nunca: true }],
+    ["photon.komoot.io", { ms: 5, corpo: photon("Maracanã", -43.2302, -22.9121, { district: "Maracanã" }) }],
+  ]);
+  const t0 = Date.now();
+  const { resultados, completo } = await buscarEnderecos("Maracanã", f, RAPIDO);
+  assert.ok(Date.now() - t0 < 110, "não espera o prazo inteiro do IPP: só a folga");
+  assert.equal(resultados.length, 1);
+  assert.equal(completo, false);
+  assert.ok(f.de("Geocode_composto_SIURB")[0].abortada);
+});
+
+test("sem nada da reserva, o IPP ainda tem o prazo dele; e o prazo vale mesmo com um fetch que ignora o sinal", async () => {
+  const f = lento([["Geocode_composto_SIURB", { ms: 70, corpo: { candidates: [ipp("StreetAddress", "7 Rua Beta", -22.9, -43.2)] } }]]);
+  const { resultados } = await buscarEnderecos("Rua Beta, 7", f, RAPIDO);
+  assert.equal(resultados[0].nome, "Rua Beta, 7", "reserva vazia não corta o IPP na folga");
+  const surdo = lento([["", { nunca: true }]], { ignorarSinal: true });
+  const t0 = Date.now();
+  const vazio = await buscarEnderecos("Rua Gama, 9", surdo, { ...RAPIDO, ipp: 60, reserva: 60 });
+  assert.deepEqual(vazio.resultados, []);
+  assert.ok(Date.now() - t0 < 400, "terminou pelos prazos curtos, não ficou pendurado");
+});
+
+test("falha de uma fonte não derruba a outra", async () => {
+  const soIpp = lento([
+    ["Geocode_composto_SIURB", { ms: 5, corpo: { candidates: [ipp("StreetAddress", "10 Rua Delta", -22.9, -43.2)] } }],
+    ["photon.komoot.io", { falha: true }],
+  ]);
+  assert.equal((await buscarEnderecos("Rua Delta, 10", soIpp, RAPIDO)).resultados[0].nome, "Rua Delta, 10");
+  const soReserva = lento([
+    ["Geocode_composto_SIURB", { falha: true }],
+    ["Geocode_Logradouros_WGS84", { falha: true }],
+    ["photon.komoot.io", { ms: 5, corpo: photon("Rua Delta, 10", -43.2, -22.9, { street: "Rua Delta", housenumber: "10" }) }],
+  ]);
+  const r = await buscarEnderecos("Rua Delta, 10", soReserva, RAPIDO);
+  assert.equal(r.resultados.length, 1);
+  assert.equal(r.completo, false);
+});
+
+test("logradouros sai junto quando o composto demora e sem porta; Nominatim só como último recurso", async () => {
+  const f = lento([
+    ["Geocode_composto_SIURB", { ms: 80, corpo: { candidates: [] } }],
+    ["Geocode_Logradouros_WGS84", { ms: 5, corpo: { candidates: [ipp("StreetName", "Rua Épsilon", -22.9, -43.2)] } }],
+    ["photon.komoot.io", { ms: 5, corpo: { features: [] } }],
+  ]);
+  const { resultados } = await buscarEnderecos("Rua Épsilon, 3", f, { ...RAPIDO, ipp: 200, reserva: 200, coberturaIpp: 20 });
+  const [composto] = f.de("Geocode_composto_SIURB");
+  const [logr] = f.de("Geocode_Logradouros_WGS84");
+  assert.ok(logr.em - composto.em < 60, "composto demorou: o logradouros saiu em paralelo, sem esperar o fim dele");
+  assert.equal(resultados[0].precisao, "rua");
+  assert.equal(f.de("nominatim").length, 0);
+  const nada = lento([]);
+  await buscarEnderecos("Rua Zeta, 1", nada, RAPIDO);
+  assert.equal(nada.de("nominatim").length, 1, "tudo vazio: aí sim o Nominatim");
+});
+
+test("CEP: ViaCEP e Geocode_CEP saem juntos", async () => {
+  const f = lento([
+    ["viacep.com.br", { ms: 50, corpo: { logradouro: "Rua Teta", bairro: "Centro", localidade: "Rio de Janeiro" } }],
+    ["Geocode_CEP", { ms: 50, corpo: { candidates: [ipp("PostalLoc", "20000000", -22.9, -43.18)] } }],
+  ]);
+  const { resultados } = await buscarEnderecos("20000-000", f, RAPIDO);
+  const [a] = f.de("viacep.com.br");
+  const [b] = f.de("Geocode_CEP");
+  assert.ok(Math.abs(a.em - b.em) < 30);
+  assert.equal(resultados[0].nome, "Rua Teta");
+  assert.equal(resultados[0].precisao, "rua");
+});
+
+test("normalização da chave: minúsculas, sem acento, espaços colapsados; CEP com e sem hífen é a mesma chave", () => {
+  assert.equal(normalizarTermo("  Praça   MAUÁ "), "praca maua");
+  assert.equal(chaveDoTermo(interpretar("21810-000")), chaveDoTermo(interpretar("21810000")));
+  assert.equal(chaveDoTermo(interpretar("Av.  Brasil, 500")), chaveDoTermo(interpretar("av. brasil, 500")));
+});
+
+function cacheFalso() {
+  const guardado = new Map();
+  return { guardado, match: async (k) => guardado.get(k.url)?.clone(), put: async (k, r) => void guardado.set(k.url, r) };
+}
+const pedidoDe = (q) => new Request(`https://x.test/api/enderecos?q=${encodeURIComponent(q)}`);
+
+test("borda: Cache-Control, MISS depois HIT (termo normalizado, sem acento) e nada de dado da pessoa na chave", async () => {
+  const cache = cacheFalso();
+  const fonte = () => lento([["photon.komoot.io", { ms: 1, corpo: photon("Praça Mauá", -43.1799, -22.8966, { district: "Centro" }) }], ["Geocode_composto_SIURB", { ms: 1, corpo: { candidates: [ipp("StreetName", "Praça Mauá", -22.8966, -43.1799)] } }]]);
+  const f1 = fonte();
+  const esperas = [];
+  const a = await responderEnderecos({ request: pedidoDe("Praça Mauá"), cache, buscar: f1, esperar: (p) => esperas.push(p), limites: RAPIDO });
+  await Promise.all(esperas);
+  assert.equal(a.headers.get("X-Cache-Enderecos"), "MISS");
+  assert.equal(a.headers.get("Cache-Control"), "public, max-age=300, s-maxage=86400, stale-while-revalidate=3600");
+  assert.deepEqual([...cache.guardado.keys()], ["https://enderecos.invalid/v2/praca%20maua"]);
+  const f2 = fonte();
+  const b = await responderEnderecos({ request: pedidoDe("  praca   MAUA "), cache, buscar: f2, esperar: () => {}, limites: RAPIDO });
+  assert.equal(b.headers.get("X-Cache-Enderecos"), "HIT");
+  assert.equal(f2.chamadas.length, 0, "cache hit não vai às fontes");
+  assert.equal((await b.json()).situacao, "ok");
+});
+
+test("borda: resposta sem o IPP e resposta vazia ficam pouco tempo no cache", async () => {
+  const cache = cacheFalso();
+  const soReserva = lento([["photon.komoot.io", { ms: 1, corpo: photon("Lugar X", -43.2, -22.9) }]]);
+  const a = await responderEnderecos({ request: pedidoDe("Lugar X"), cache, buscar: soReserva, esperar: () => {}, limites: RAPIDO });
+  assert.equal(a.headers.get("Cache-Control"), "public, max-age=60, s-maxage=300, stale-while-revalidate=60");
+  const vazio = await responderEnderecos({ request: pedidoDe("Lugar inexistente"), cache, buscar: lento([]), esperar: () => {}, limites: RAPIDO });
+  assert.equal((await vazio.json()).situacao, "vazio");
+  assert.equal(vazio.headers.get("Cache-Control"), "public, max-age=60, s-maxage=60, stale-while-revalidate=0");
+  assert.equal(cache.guardado.has("https://enderecos.invalid/v2/lugar%20inexistente"), false, "vazio não vai para o cache de borda");
+});
+
+test("borda: sem Cache API (ambiente de teste em Node) a busca funciona igual, sem cache", async () => {
+  const f = lento([["Geocode_composto_SIURB", { ms: 1, corpo: { candidates: [ipp("StreetAddress", "400 Rua Conde de Bonfim", -22.9248, -43.2337)] } }]]);
+  const r = await responderEnderecos({ request: pedidoDe("Rua Conde de Bonfim, 400"), cache: null, buscar: f, limites: RAPIDO });
+  assert.equal((await r.json()).situacao, "ok");
+  const n = f.chamadas.length;
+  await responderEnderecos({ request: pedidoDe("Rua Conde de Bonfim, 400"), cache: undefined, buscar: f, limites: RAPIDO });
+  assert.ok(f.chamadas.length > n, "sem cache, consulta de novo");
 });

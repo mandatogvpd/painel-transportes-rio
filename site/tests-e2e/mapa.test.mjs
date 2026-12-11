@@ -488,7 +488,7 @@ for (const [largura, altura] of [[1280, 800], [1920, 1080]]) {
       });
       assert.equal(m.sobra, 0, 'nada para rolar no estado inicial');
       assert.ok(m.altura < altura * 0.7, `painel compacto (${Math.round(m.altura)} px)`);
-      assert.equal(Math.round(m.topo), 50, 'barra do topo de 50 px');
+      assert.equal(Math.round(m.topo), 60, 'barra do topo de 60 px (a mesma da landing e do painel)');
     } finally {
       await ctx.close();
     }
@@ -518,12 +518,14 @@ const erros404 = (pagina) => {
   return lista;
 };
 
-test('barra do topo: "Mapa de Transportes do Rio", assinatura do Gabinete e tema no canto direito', async () => {
+test('barra do topo: logo do Gabinete primeiro, depois "Mapa de Transportes do Rio", links e tema no canto direito', async () => {
   const { ctx, pagina } = await abrirMapa(navegador, { largura: 1280, altura: 800, tema: 'claro' });
   try {
     const topo = pagina.locator('.mapa-topo');
     await topo.getByText('Mapa de Transportes do Rio').waitFor({ state: 'visible' });
-    await topo.getByText('Gabinete do Vereador Pedro Duarte').waitFor({ state: 'visible' });
+    await topo.locator('img[alt^="Pedro Duarte" i], svg[aria-label^="Pedro Duarte" i], [aria-label^="Pedro Duarte" i]').first().waitFor({ state: 'visible' });
+    const [xLogo, xNome] = await Promise.all([topo.locator('.mapa-topo__logo:visible').first().boundingBox(), topo.getByText('Mapa de Transportes do Rio').first().boundingBox()]);
+    assert.ok(xLogo.x < xNome.x, 'a logo do Gabinete vem antes do nome do mapa');
     const botao = pagina.locator('.mapa-topo [data-alternar-tema]');
     const caixa = await botao.boundingBox();
     assert.ok(caixa.x + caixa.width > 1280 - 24, 'o botão de tema fica no canto direito da barra');
@@ -535,33 +537,13 @@ test('barra do topo: "Mapa de Transportes do Rio", assinatura do Gabinete e tema
   }
 });
 
-test('régua: "Ver dados e baixar CSV" fica logo abaixo do "−" e abre um mini-popover que NÃO mexe no painel da esquerda', async () => {
+test('régua: sem botão de CSV nem prévia de dados (o CSV fica só em /painel/)', async () => {
   const { ctx, pagina } = await abrirMapa(navegador, { largura: 1280, altura: 800 });
   try {
-    const menos = await pagina.getByRole('button', { name: 'Afastar o mapa' }).boundingBox();
-    const csv = pagina.locator('.mv-controles').getByRole('button', { name: 'Ver dados e baixar CSV' });
-    const c = await csv.boundingBox();
-    assert.ok(c.y > menos.y && c.y - (menos.y + menos.height) < 16, 'logo abaixo do botão de afastar');
-    const antes = await pagina.locator('.mv-painel__corpo').innerHTML();
-    await csv.click();
-    const menu = pagina.getByRole('menu', { name: 'Dados do mapa' });
-    await menu.waitFor({ state: 'visible' });
-    const m = await menu.boundingBox();
-    assert.ok(m.x + m.width <= c.x + 2 && Math.abs(m.y + m.height - (c.y + c.height)) < 4, 'o popover nasce ancorado no próprio botão, à esquerda');
-    // 1. Baixar CSV agora: download imediato
-    const [download] = await Promise.all([pagina.waitForEvent('download'), pagina.getByRole('menuitem', { name: /Baixar CSV agora/ }).click()]);
-    assert.match(download.suggestedFilename(), /^mapa-ao-vivo-.*\.csv$/);
-    assert.equal(await pagina.locator('.mv-dados-bloco').count(), 0, 'nada abre no painel da esquerda');
-    assert.equal(await pagina.locator('.mv-painel__corpo').innerHTML(), antes, 'o painel da esquerda não mudou');
-    // 2. Prévia: janela própria
-    await csv.click();
-    await pagina.getByRole('menuitem', { name: /Prévia rápida/ }).click();
-    const janela = pagina.getByRole('dialog', { name: /Prévia dos dados/ });
-    await janela.waitFor({ state: 'visible' });
-    await janela.getByRole('button', { name: /baixar csv/i }).waitFor({ state: 'visible' });
-    assert.equal(await pagina.locator('.mv-painel__corpo').innerHTML(), antes, 'a prévia também não mexe no painel');
-    await pagina.keyboard.press('Escape');
-    assert.equal(await janela.count(), 0, 'Esc fecha a prévia');
+    await pagina.getByRole('button', { name: 'Afastar o mapa' }).waitFor();
+    assert.equal(await pagina.getByRole('button', { name: /baixar csv|ver dados/i }).count(), 0, 'nenhum botão de dados/CSV na régua');
+    assert.equal(await pagina.getByRole('menu', { name: 'Dados do mapa' }).count(), 0);
+    assert.equal(await pagina.getByRole('dialog', { name: /Prévia dos dados/ }).count(), 0);
   } finally {
     await ctx.close();
   }
@@ -603,7 +585,7 @@ test('Camadas novo: 6 chips, 3 interruptores e Aparência; tema conversa com a b
   }
 });
 
-test('cores vivas dos trilhos, barcas tracejadas e pontos em azul ciano', async () => {
+test('cores vivas dos trilhos, barcas tracejadas e pontos em azul ciano-azulado', async () => {
   const { ctx, pagina } = await abrirMapa(navegador, { largura: 1280, altura: 800 });
   try {
     const r = await pagina.evaluate(() => {
@@ -615,7 +597,7 @@ test('cores vivas dos trilhos, barcas tracejadas e pontos em azul ciano', async 
     for (const c of ['#ef4444', '#22c55e', '#2563eb', '#38bdf8', '#a855f7', '#f97316', '#84cc16', '#eab308']) assert.ok(r.trem.includes(c), `trem ${c}`);
     assert.ok(Array.isArray(r.tracejado) && r.tracejado.length >= 2, 'barcas sempre tracejadas');
     assert.match(r.barcas, /^#/);
-    assert.match(JSON.stringify(r.pontos).toLowerCase(), /#00bce8/);
+    assert.match(JSON.stringify(r.pontos).toLowerCase(), /#008db3/, 'pontos na cor da placa (ciano-azulado calibrado, 11/12/2026)');
     // o arquivo dos trilhos chega depois do mapa: espera haver traçados na fonte antes de conferir os ids
     await pagina.waitForFunction(() => document.querySelector('.mv__mapa').__mapa.querySourceFeatures('tril').some((f) => f.geometry.type !== 'Point'), null, { timeout: 30_000 });
     const ids = await pagina.evaluate(() => [...new Set(document.querySelector('.mv__mapa').__mapa.querySourceFeatures('tril').filter((f) => f.geometry.type !== 'Point').map((f) => f.properties.linha))]);
@@ -700,21 +682,23 @@ test('Menu rápido: atalhos e o Meus gastos (lançar R$ 5,00, persiste ao recarr
     await pagina.getByRole('region', { name: 'Painel do mapa' }).getByRole('button', { name: /^Menu$/ }).click();
     await pagina.getByRole('navigation', { name: 'Menu rápido' }).getByText('Meus gastos', { exact: true }).click();
     await pagina.waitForFunction(() => /^R\$\s5,00$/.test(document.querySelector('.mg-resumo__total')?.textContent.trim()), null, { timeout: 15_000 });
-    // bloco 2: a rotina de exemplo (ida e volta) dá 2 tarifas = R$ 10,00 por dia; um BRT no meio de 3 trechos, 1 tarifa
+    // bloco 2: combos de Ida e Volta (o combo nasce vazio; cada trajeto tem o seu valor com a regra do Jaé)
     await pagina.getByRole('heading', { name: 'Quanto vou gastar por dia?' }).waitFor();
+    await pagina.getByRole('button', { name: 'Adicionar Ônibus à Ida' }).click();
+    await pagina.getByRole('button', { name: 'Adicionar Ônibus à Volta' }).click();
     const doDia = pagina.locator('.mg-totais');
-    await doDia.getByText(/^R\$\s10,00$/).first().waitFor();
+    await pagina.waitForFunction(() => /^R\$\s10,00$/.test(document.querySelector('[data-total-dia]').textContent.trim()));
     assert.match((await doDia.textContent()).replace(/\s/g, ' '), /Por semana \(5 dias\)R\$ 50,00/);
-    await pagina.getByRole('button', { name: 'Adicionar trecho' }).click();
-    await pagina.getByLabel('Meio de transporte do trecho 3').selectOption('metro');
-    await doDia.getByText(/^R\$\s17,90$/).first().waitFor();
-    // "Limpar tudo": 1 toque, sem confirmação; "Desfazer" devolve; continua zerado ao limpar de novo
-    await pagina.getByRole('button', { name: 'Limpar tudo' }).click();
+    await pagina.getByRole('button', { name: 'Adicionar Metrô à Ida' }).click();
+    await pagina.waitForFunction(() => /^R\$\s17,90$/.test(document.querySelector('[data-total-dia]').textContent.trim()));
+    // "Limpar tudo" vira "Desfazer" no mesmo botão: 1 toque, sem confirmação
+    const topo = pagina.locator('.mg-topo');
+    await topo.getByRole('button', { name: 'Limpar tudo' }).click();
     await pagina.waitForFunction(() => /^R\$\s0,00$/.test(document.querySelector('.mg-resumo__total').textContent.trim()));
     assert.equal(await pagina.evaluate(() => JSON.parse(localStorage.getItem('meus-gastos:lancamentos')).itens.length), 0);
-    await pagina.getByRole('button', { name: 'Desfazer' }).click();
+    await topo.getByRole('button', { name: 'Desfazer' }).click();
     await pagina.waitForFunction(() => /^R\$\s5,00$/.test(document.querySelector('.mg-resumo__total').textContent.trim()));
-    await pagina.getByRole('button', { name: 'Limpar tudo' }).click();
+    await topo.getByRole('button', { name: 'Limpar tudo' }).click();
     await pagina.waitForFunction(() => /^R\$\s0,00$/.test(document.querySelector('.mg-resumo__total').textContent.trim()));
     // as regras longas ficam recolhidas e abrem em "Regras e tarifas"
     await pagina.getByText('Regras e tarifas', { exact: true }).click();

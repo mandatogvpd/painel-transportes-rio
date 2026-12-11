@@ -1260,7 +1260,7 @@ Pendências para o gabinete: conferir as tarifas e os atos (nada foi verificado 
   `scripts/gerar-indice-bairros.mjs`) e `public/dados/vivo/brt.json` (gerado pelo robô, `mapa.py`). O horário do BRT vem
   do `frequencies.txt` do GTFS público; sem ele (cópia do BigQuery), o horário é omitido.
 - **Radar:** modo "Trajetos congestionados" (3 níveis, legenda de 3 cores, clique abre a linha) e marcadores pulsantes
-  (`MarcadoresRadar.js`, respeitam `prefers-reduced-motion`). Clusters no estilo fintech. Estrela de favorito no cartão do ônibus.
+  (até 11/12/2026 eram marcadores HTML em `MarcadoresRadar.js`; hoje são camadas nativas, ver a rodada de 11/12/2026). Clusters no estilo fintech. Estrela de favorito no cartão do ônibus.
 - **Meus gastos:** valor no letreiro LED (`LetreiroLed.jsx`, `lib/mapa-led.js`, sem dependência externa; o texto real fica
   para leitor de tela). O contador "X ônibus agora" não inclui VLT (o detalhe ainda mostra Ônibus, BRT, VLT e linhas).
 - **Avisos de trânsito (COR-Rio):** só os de hoje (America/Sao_Paulo) ou de dias anteriores com impacto contínuo claro
@@ -1325,3 +1325,57 @@ Telas novas dentro da janela flutuante do mapa. Tudo é rascunho até a revisão
   (ano, carroceria, chassi, tipo, combustível, ar-condicionado, elevador, última vistoria). **Sem placa e sem permissão.** Lê só essas colunas de
   `dados-sensiveis/frota/frota.json` (que o robô "Dados internos" atualiza; a data do cadastro aparece no cartão). O consórcio vem da linha. O cadastro
   **não tem** lugares (sentados/em pé), USB nem Wi-Fi, então esses campos não aparecem. Carro fora do cadastro: o cartão diz isso.
+
+## Mapa ao vivo: rodada de 11/12/2026 (branch `mapa-ao-vivo`, sem merge na `main`, sem publicar)
+
+Rodada cirúrgica de correção de bugs e polimento, antes de abrir os PRs de frontend.
+
+- **Radar nativo (bug dos pontos que "voavam").** Os marcadores HTML do Radar (`MarcadoresRadar.js`) foram removidos. A causa: o CSS do
+  ponto tinha `position: relative` (que anulava o `position: absolute` do MapLibre) e animações de pulso, então o elemento saía do lugar
+  ao dar zoom ou arrastar. Agora o Radar é desenhado dentro do canvas do mapa (`components/ilhas/radar-nativo.js`): fonte `radar` e camadas
+  `radar-pulso` (halo pulsante por imagem animada, ~20 quadros/s; parado com "reduzir movimento"), `radar-nucleo` (círculo; hover por
+  `feature-state`) e `radar-texto`. Clique: linha crítica abre a linha; retenção aproxima (zoom 16 ou mais). **Acessibilidade:** os pontos
+  nativos não têm foco de teclado; os mesmos itens são botões na lista do painel do Radar. Nenhum elemento do mapa recebe `transform` do site.
+- **Camadas (z-index).** Escala única em `styles/mapa-rodada5.css` (variáveis `--z-mapa` ... `--z-janela`). O mapa e **todos** os marcadores
+  `maplibregl.Marker` vivem numa camada isolada (`.mv__mapa { isolation: isolate; z-index: 0 }`), então nada do mapa passa por cima da gaveta de
+  busca, do painel, dos popovers, das janelas ou da barra do topo. Antes, `.mv-eu { z-index: 3 }` ficava acima do painel (`z-index: 2`), e
+  Casa, Trabalho e Minha localização apareciam por cima da gaveta no celular.
+- **Gaveta do celular.** Recolher/abrir é `transform: translate3d` (sem animar altura), 0,3 s com `cubic-bezier(0.22, 1, 0.36, 1)`; arrastar a
+  alça acompanha o dedo (`pointer events` com captura) e solta com distância (> 28 px) ou velocidade; sem transição com "reduzir movimento".
+- **Removidos:** o botão "Painel de ponto (tela cheia)" e a tela azul (fica só o letreiro LED compacto no cartão do ponto) e o botão de
+  download/CSV da régua, com o popover e a prévia (`DadosAoVivo.jsx`, `PreviaDados.jsx`, `lib/mapa-csv.js`). O CSV continua só em `/painel/`.
+- **Radar (janela).** "Avisos de Trânsito de Hoje" vem recolhido, com selo da quantidade; "Suas linhas favoritas" saiu da janela do Radar.
+  Os "Trajetos congestionados" têm critério novo (veja `docs/METODOLOGIA-MAPA.md`, "Rodada de 11/12/2026"): velocidade abaixo de 5 km/h,
+  3 ônibus de 2 linhas, 2 intervalos seguidos, fora de 200 m das pontas, desvio grave só com base habitual e no máximo 15 anomalias.
+- **Zoom, agrupamentos e rótulos.** Zoom máximo 19,5 (era 18). Agrupamentos de ônibus só até o zoom 12 (`clusterMaxZoom` 12, `clusterRadius` 40;
+  eram 13 e 52). Número dos agrupamentos em **branco puro** nos dois temas (contraste ≥ 4,5:1 sobre as duas pontas da escala, no teste
+  `mapa-visual.test.mjs`). Números de linha com mais tolerância: `icon-padding` 0 e `symbol-sort-key` (favoritas e linha selecionada primeiro,
+  depois o veículo à frente da linha e o sinal mais novo; `prioridadeDoRotulo` em `lib/mapa-vivo.js`); no celular (< 768 px) as pílulas e setas
+  ficam 12% menores (`fatorDoCelular`).
+- **Placa do ponto.** Fica ciano-azulada (`#008db3`, `COR_PLACA_PONTO`) nos dois temas, com o ônibus **branco** (3,9:1, acima dos 3:1 de símbolo
+  gráfico). O ciano oficial `#00BCE8` não dá contraste com branco, por isso a placa usa um tom mais fundo da mesma família.
+- **Barra do topo unificada.** `/`, `/inicio/` e `/painel/` têm 60 px, o mesmo botão de tema (círculo de 36 px, borda fina) e os mesmos links em
+  pílula (`.topo-nav` em `global.css`; atual = marinho com texto branco, no escuro amarelo com texto marinho). No mapa a logo do Gabinete vem
+  primeiro, depois "Mapa de Transportes do Rio"; a assinatura em texto ficou só para leitor de tela. No celular o mapa mostra só o essencial.
+- **Hover e foco padronizados** (`mapa-rodada5.css`, seção "hover/foco"): 150 ms, fio de 1 px, hover com borda ciano `#00BCE8` e, no escuro, texto amarelo
+  `#FFDA00`; foco do teclado com contorno de 2 px (marinho no claro, amarelo no escuro) e halo ciano. Vale para pílulas, agrupamentos, pontos, estações,
+  marcadores do Radar, botões da régua, barra do topo, chips de filtro, cartões do painel e botões do Menu.
+- **Meus gastos.** O botão do alto é um só: "Limpar tudo" apaga lançamentos e combo e, no mesmo botão, vira "Desfazer" até a pessoa desfazer ou fazer algo
+  novo (lançamento, combo ou dias por semana), quando volta a "Limpar tudo"; não há mais a faixa amarela "Tudo apagado. Desfazer" nem o "Lançado: ... Desfazer"
+  sobrando. "Outras tarifas das barcas" e "Regras e tarifas" têm seta que gira de ▸ para ▾ em 150 ms (sem animação com "reduzir movimento"). **"Quanto
+  vou gastar por dia?"** foi refeito: a pessoa monta a **Ida** e a **Volta** tocando nos transportes (Ônibus, BRT, VLT, Metrô, Trem, Barcas; até 6 por trajeto) e pode
+  adicionar até 4 **trajetos extras** com nome. Cada bloco é um trajeto (janela de 3 h) e mostra o valor isolado com a regra do Jaé aplicada (uma tarifa cobre até
+  2 viagens municipais, ou 3 com BRT; metrô, trem e barcas cobram a tarifa própria). O total do dia é Ida + Volta + extras, com projeção por semana e por mês. O combo
+  fica só no aparelho (`localStorage`, chave `meus-gastos:combos`; a chave antiga `meus-gastos:rotina` é apagada). No topo de "Lançar um gasto" aparece
+  **"Meus combos"**: "+ Lançar Ida", "+ Lançar Volta", "+ Lançar Dia completo" e um botão por trajeto extra; cada toque grava um único lançamento no histórico
+  ("Combo Ida" etc.), desfazível. Sem combo montado, aparece só "Montar meu combo". Os valores das tarifas não mudaram e seguem **informados pelo gabinete em
+  10/12/2026, ainda a conferir nos atos oficiais**.
+- **Endereços de Casa e Trabalho.** Sugestões locais em menos de 50 ms (`lib/mapa-endereco-local.js`, índice `public/dados/mapa/logradouros.json` gerado no build por
+  `scripts/gerar-indice-logradouros.mjs`, que lê os pontos de parada; **sem número da porta**), um traço fino indica que a busca completa está em andamento; a consulta ao
+  servidor espera 240 ms de pausa, cancela a anterior (`AbortController`) e guarda 80 termos na sessão. No servidor (`functions/_lib/enderecos.js`), a Prefeitura
+  (IPP) e o Photon são consultados **em paralelo** (prazos: IPP 2 s, CEP 1,5 s, reserva 2 s), o IPP com número da porta vence e o Nominatim só entra se tudo vier vazio.
+  Cache de borda (`caches.default`, `Cache-Control: public, max-age=300, s-maxage=86400, stale-while-revalidate=3600`; cabeçalho `X-Cache-Enderecos`). Não há limite de
+  taxa em `/api/enderecos`. A página `/privacidade/` foi atualizada: o texto digitado sai do aparelho depois de uma pausa na digitação.
+- **Testes novos:** `tests-e2e/mapa-rodada5.test.mjs` (pontos do radar presos no zoom e no arrasto, gaveta acima de Casa/Trabalho, translate3d e "reduzir movimento",
+  sem CSV nem tela cheia, texto branco nos agrupamentos, barras do topo iguais) e `tests-e2e/mapa-rodada5-gastos.test.mjs` (Meus gastos); unitários em
+  `mapa-radar`, `mapa-congestionamento`, `mapa-alertas`, `mapa-vivo`, `mapa-visual`, `mapa-gastos`, `mapa-endereco*` e `funcoes/enderecos`.

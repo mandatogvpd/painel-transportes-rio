@@ -2424,48 +2424,6 @@ p.mv-status--aviso {
   }
 }
 
-/* mini-popover do botão de dados (ancorado ao botão, abre para a esquerda) */
-.mv-dados-menu__popover {
-  width: 270px;
-  padding: 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.mv-dados-menu__item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 48px;
-  padding: 6px 10px;
-  border: 0;
-  border-radius: 12px;
-  background: transparent;
-  color: var(--tinta);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.mv-dados-menu__item:hover {
-  background: color-mix(in srgb, var(--marinho) 8%, var(--papel));
-}
-.mv-dados-menu__item:focus-visible {
-  outline: 3px solid var(--azul);
-  outline-offset: -2px;
-}
-.mv-dados-menu__item span {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.25;
-}
-.mv-dados-menu__item small {
-  color: var(--cinza);
-}
-.mv-dados-menu .mv-camadas__popover {
-  top: auto;
-  bottom: 0;
-}
-
 /* janela da prévia dos dados */
 .mv-modal {
   position: fixed;
@@ -2614,89 +2572,6 @@ p.mv-status--aviso {
   flex: 1 1 auto;
 }
 
-/* Painel de Ponto: tela cheia, letreiro marinho #0E2C4F e amarelo #FFDA00 */
-.mv-painel-ponto {
-  position: fixed;
-  inset: 0;
-  z-index: 80;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding: clamp(16px, 3vw, 40px);
-  overflow-y: auto;
-  background: #0e2c4f;
-  color: #ffffff;
-}
-.mv-painel-ponto__topo {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 16px;
-}
-.mv-painel-ponto__topo p {
-  margin: 0;
-  color: #d3deea;
-  font-size: clamp(0.9rem, 1.6vw, 1.1rem);
-}
-.mv-painel-ponto__topo h2 {
-  margin: 4px 0 0;
-  font-family: var(--fonte-titulo);
-  font-size: clamp(1.6rem, 4.5vw, 3.4rem);
-  text-transform: uppercase;
-  line-height: 1.05;
-  color: #ffda00;
-}
-.mv-painel-ponto__lado {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  color: #d3deea;
-  white-space: nowrap;
-}
-.mv-painel-ponto__fechar {
-  display: inline-grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border: 1px solid rgba(255, 255, 255, 0.4);
-  border-radius: 50%;
-  background: transparent;
-  color: #ffffff;
-  cursor: pointer;
-}
-.mv-painel-ponto__fechar:focus-visible {
-  outline: 3px solid #ffda00;
-  outline-offset: 2px;
-}
-.mv-painel-ponto__nota {
-  margin: 0;
-  color: #d3deea;
-  font-size: 0.9rem;
-}
-.mv-letreiro--grande {
-  flex: 1;
-  padding: clamp(8px, 1.5vw, 20px);
-  border: 0;
-  background: transparent;
-}
-.mv-letreiro--grande .mv-letreiro__linha {
-  align-items: center;
-  gap: clamp(12px, 2vw, 28px);
-  padding: clamp(10px, 1.6vw, 22px) 6px;
-}
-.mv-letreiro--grande .mv-letreiro__codigo {
-  min-width: clamp(96px, 12vw, 180px);
-  min-height: clamp(56px, 7vw, 96px);
-  font-size: clamp(2rem, 5vw, 4rem);
-}
-.mv-letreiro--grande .mv-letreiro__texto {
-  font-size: clamp(1rem, 2.2vw, 1.8rem);
-}
-.mv-letreiro--grande .mv-letreiro__veiculo,
-.mv-letreiro--grande .mv-letreiro__vazio {
-  font-size: clamp(0.9rem, 1.6vw, 1.25rem);
-}
-
 @media (max-width: 760px) {
   .mv-camadas__popover--novo {
     max-height: calc(100vh - 150px);
@@ -2722,39 +2597,7 @@ p.mv-status--aviso {
   margin-left: auto;
   padding-right: 6px;
 }
-.mapa-topo__nav a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px; /* alvo de toque de 44 px: 5 px de borda transparente em cima e embaixo; a pílula pintada (padding-box) tem 34 px */
-  padding: 0 14px;
-  border: solid transparent;
-  border-width: 5px 0;
-  background-clip: padding-box;
-  border-radius: var(--raio-pilula);
-  box-shadow: inset 0 0 0 1px transparent; /* o contorno de 1 px da pílula fica por dentro */
-  color: var(--cinza-escuro, var(--marinho));
-  font-weight: 600;
-  font-size: 0.88rem;
-  text-decoration: none;
-  white-space: nowrap;
-}
-.mapa-topo__nav a:hover {
-  background-color: var(--realce);
-  box-shadow: inset 0 0 0 1px var(--borda);
-}
-.mapa-topo__nav a[aria-current="page"] {
-  background-color: var(--marinho);
-  box-shadow: inset 0 0 0 1px var(--marinho);
-  color: #fff;
-}
-:root[data-theme="dark"] .mapa-topo__nav a {
-  color: #c9d6e8;
-}
-:root[data-theme="dark"] .mapa-topo__nav a[aria-current="page"] {
-  background-color: #ffda00;
-  box-shadow: inset 0 0 0 1px #ffda00;
-  color: #0e2c4f;
-}
+/* Os links (.topo-nav a) têm o desenho único de global.css, igual ao da landing. */
 .mapa-topo__tema {
   margin-left: 0;
 }

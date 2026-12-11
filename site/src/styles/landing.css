@@ -98,9 +98,10 @@ html.js .lp:has([data-fim-da-abertura]) .barra-progresso {
   justify-content: space-between;
   gap: 12px;
   max-width: var(--lp-coluna);
-  min-height: 60px;
+  box-sizing: border-box;
+  height: 59px; /* + 1 px de borda = 60 px, a mesma altura da barra do mapa (/) e do painel (/painel/) */
   margin: 0 auto;
-  padding: 8px 16px;
+  padding: 0 16px;
 }
 
 .lp-topo__inicio {
@@ -152,46 +153,7 @@ html.js .lp:has([data-fim-da-abertura]) .barra-progresso {
   gap: 8px;
 }
 
-.lp-topo__painel {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  height: 36px;
-  padding: 0 14px;
-  font-size: 0.82rem;
-  font-weight: 500;
-  color: var(--marinho);
-  text-decoration: none;
-  background: var(--papel);
-  border: 1px solid var(--borda-forte);
-  border-radius: var(--raio-pilula);
-  transition: border-color 0.15s, color 0.15s;
-}
-
-.lp-topo__painel:hover {
-  color: var(--azul);
-  border-color: var(--azul);
-}
-
-/* Botão do modo escuro: lua no claro, sol no escuro. Sem JavaScript ele não funciona e some. */
-.lp-topo__tema {
-  display: inline-grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  color: var(--marinho);
-  cursor: pointer;
-  background: var(--papel);
-  border: 1px solid var(--borda-forte);
-  border-radius: 50%;
-  transition: border-color 0.15s, color 0.15s;
-}
-
-.lp-topo__tema:hover {
-  color: var(--azul);
-  border-color: var(--azul);
-}
+/* Links de navegação (.topo-nav) e botão de tema (.lp-topo__tema): desenho único em global.css, igual ao do mapa e do painel (11/12/2026). */
 
 .lp-topo__tema svg {
   grid-area: 1 / 1;
@@ -205,6 +167,12 @@ html:not(.js) .lp-topo__tema {
 
 :root[data-theme="dark"] .lp-topo__sol {
   display: block;
+}
+
+@media (max-width: 760px) {
+  .lp-topo__nav-inicio {
+    display: none; /* "Nosso Projeto" é esta própria página: no celular ficam só o Mapa e o Painel */
+  }
 }
 
 @media (max-width: 599px) {
@@ -243,8 +211,8 @@ html:not(.js) .lp-topo__tema {
     height: 26px;
   }
 
-  .lp-topo__painel {
-    padding: 0 12px;
+  .lp-topo__nav a {
+    padding-inline: 10px;
   }
 
   .lp-topo__painel-mais {
@@ -3324,8 +3292,7 @@ html:not(.js) .lp-rota .parada {
 /* Alvos de toque (pointer: coarse): topo e selos da página da linha com pelo menos 44px (40px nos selos de posição). */
 @media (pointer: coarse) {
   .lp-topo__inicio,
-  .lp-topo__tema,
-  .lp-topo__painel {
+  .lp-topo__tema {
     min-height: 44px;
   }
 

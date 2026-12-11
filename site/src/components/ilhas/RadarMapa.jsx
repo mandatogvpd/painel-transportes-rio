@@ -3,19 +3,20 @@
 // Regras de detecção: docs/METODOLOGIA-MAPA.md. Nada é estimado: sem medida, o painel diz "ainda medindo".
 import { useEffect, useState } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { Alert02Icon, ArrowRight01Icon, Cancel01Icon, Location01Icon, Pulse01Icon } from '@hugeicons/core-free-icons';
+import { Alert02Icon, ArrowDown01Icon, ArrowRight01Icon, Cancel01Icon, Location01Icon, Pulse01Icon } from '@hugeicons/core-free-icons';
 import { estiloDoDistintivo, corDaLinha, rotuloDoVeiculo } from '../../lib/mapa-pilula.js';
 import { horaRio, numero } from '../../lib/landing-comum.js';
-import { DESLOCAMENTO_RETIDO_M, INTERVALO_MAX_S, INTERVALO_MIN_S, MIN_LINHAS_RETIDAS, MIN_VEICULOS_RETIDOS, PONTA_DO_TRACADO_M } from '../../lib/mapa-radar.js';
+import { INTERVALO_MAX_S, INTERVALO_MIN_S, LEITURAS_LENTAS_MIN, MIN_LINHAS_RETIDAS, MIN_VEICULOS_RETIDOS, PONTA_DO_TRACADO_M, VELOCIDADE_RETIDO_KMH } from '../../lib/mapa-radar.js';
+import { FROTA_COM_VAO, FROTA_SEVERA, MAX_ANOMALIAS, RETIDOS_LARANJA, RETIDOS_VERMELHO, VAO_LARANJA, VAO_MINIMO_M } from '../../lib/mapa-congestionamento.js';
 
 const Icone = ({ icone, tamanho = 18 }) => <HugeiconsIcon icon={icone} size={tamanho} strokeWidth={1.8} aria-hidden="true" />;
 const horaCurta = (iso) => new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' });
 
 const TITULO_DO_TIPO = { sem_sinal: 'Sem sinal de ônibus', vao: 'Ônibus demorando a passar', frota: 'Poucos ônibus rodando' };
 const NIVEIS_LEGENDA = [
-  { id: 'vermelho', rotulo: 'Vermelho', texto: 'Severo: 8 ou mais ônibus quase parados, pouquíssimos ônibus rodando ou 60% do trajeto sem ônibus', cor: '#e5322d' },
-  { id: 'laranja', rotulo: 'Laranja', texto: 'Moderado: 6 ou 7 ônibus quase parados ou de 40% a 59% do trajeto sem ônibus', cor: '#f28c00' },
-  { id: 'amarelo', rotulo: 'Amarelo', texto: 'Atenção: 4 ou 5 ônibus quase parados, de linhas diferentes', cor: '#ffd60a' },
+  { id: 'vermelho', rotulo: 'Vermelho', texto: `Severo: ${RETIDOS_VERMELHO} ou mais ônibus quase parados, ou 85% do trajeto sem ônibus com a frota bem abaixo do habitual`, cor: '#e5322d' },
+  { id: 'laranja', rotulo: 'Laranja', texto: `Moderado: ${RETIDOS_LARANJA} ou ${RETIDOS_VERMELHO - 1} ônibus quase parados, ou de ${Math.round(VAO_LARANJA * 100)}% a 84% do trajeto sem ônibus`, cor: '#f28c00' },
+  { id: 'amarelo', rotulo: 'Amarelo', texto: `Atenção: ${MIN_VEICULOS_RETIDOS} a ${RETIDOS_LARANJA - 1} ônibus quase parados, de linhas diferentes`, cor: '#ffd60a' },
 ];
 
 function Pilula({ codigo, modo, cores }) {
@@ -68,7 +69,7 @@ export default function RadarMapa({ radar, modo = 'resumo', onModo, niveis, vivo
       {modo === 'trajetos' && (
         <div className="mv-radar__bloco">
           <h3>Trajetos congestionados agora</h3>
-          <p className="mv-nota">O mapa mostra só os trechos com retenção ou atraso medido agora. Os ônibus normais ficam escondidos. Toque num trecho para abrir a linha.</p>
+          <p className="mv-nota">O mapa mostra só as anomalias mais graves medidas agora (no máximo {MAX_ANOMALIAS}); o trânsito normal fica limpo e os ônibus normais ficam escondidos. Toque num trecho para abrir a linha.</p>
           <ul className="mv-radar__legenda" aria-label="Legenda das cores">
             {NIVEIS_LEGENDA.map((n) => (
               <li key={n.id}>
@@ -78,7 +79,7 @@ export default function RadarMapa({ radar, modo = 'resumo', onModo, niveis, vivo
             ))}
           </ul>
           {carregando && <p className="mv-nota" role="status">Analisando as linhas… {numero(analisadas)} de {numero(totalDeLinhas)}</p>}
-          {!carregando && (niveis?.vermelho ?? 0) + (niveis?.laranja ?? 0) + (niveis?.amarelo ?? 0) === 0 && <p className="mv-nota">Nenhum trajeto congestionado medido agora.</p>}
+          {!carregando && (niveis?.vermelho ?? 0) + (niveis?.laranja ?? 0) + (niveis?.amarelo ?? 0) === 0 && (medidos === 0 ? <p className="mv-nota" role="status">Medindo… a lentidão só vale depois de {LEITURAS_LENTAS_MIN} intervalos seguidos do GPS (cerca de 2 minutos).</p> : <p className="mv-nota">Nenhum trajeto congestionado medido agora. É bom sinal: o trânsito de ônibus está dentro do normal.</p>)}
         </div>
       )}
 
@@ -127,14 +128,18 @@ export default function RadarMapa({ radar, modo = 'resumo', onModo, niveis, vivo
             ))}
           </ul>
         ) : medidos === 0 ? (
-          <p className="mv-nota" role="status">Medindo… em cerca de 1 minuto o painel compara duas leituras do GPS.</p>
+          <p className="mv-nota" role="status">Medindo… em cerca de 2 minutos o painel compara três leituras do GPS.</p>
         ) : (
           <p className="mv-nota">Nenhuma retenção medida agora ({numero(medidos)} ônibus medidos).</p>
         )}
       </div>
 
-      <div className="mv-radar__bloco">
-        <h3>Avisos de trânsito de hoje (COR-Rio)</h3>
+      <details className="mv-radar__bloco mv-radar__avisos-det">
+        <summary>
+          <span>Avisos de trânsito de hoje (COR-Rio)</span>
+          <span className="mv-radar__badge" aria-label={avisos === null ? 'consultando' : `${avisos.length} ${avisos.length === 1 ? 'aviso' : 'avisos'} hoje`}>{avisos === null ? '…' : avisos.length}</span>
+          <HugeiconsIcon className="mv-radar__seta" icon={ArrowDown01Icon} size={16} strokeWidth={1.8} aria-hidden="true" />
+        </summary>
         {avisos === null && <p className="mv-nota">Consultando o COR-Rio…</p>}
         {avisos && avisos.length === 0 && <p className="mv-nota">Nenhum aviso do COR-Rio para hoje.</p>}
         {avisos && avisos.length > 0 && (
@@ -150,7 +155,7 @@ export default function RadarMapa({ radar, modo = 'resumo', onModo, niveis, vivo
             ))}
           </ul>
         )}
-      </div>
+      </details>
 
       </>)}
 
@@ -158,8 +163,9 @@ export default function RadarMapa({ radar, modo = 'resumo', onModo, niveis, vivo
         <summary>Entenda o cálculo</summary>
         <div>
           <p><strong>Linhas com problema:</strong> menos da metade dos ônibus que costumam rodar nesse dia e hora (média das últimas 8 semanas), mais da metade do trajeto sem nenhum ônibus, ou nenhum sinal numa hora em que havia saídas previstas. São as mesmas regras do cartão de cada linha.</p>
-          <p><strong>Retenção:</strong> ônibus em viagem que andaram até {DESLOCAMENTO_RETIDO_M} m entre duas leituras seguidas do GPS ({INTERVALO_MIN_S} a {INTERVALO_MAX_S} segundos de intervalo). Só vale com pelo menos {MIN_VEICULOS_RETIDOS} ônibus de {MIN_LINHAS_RETIDAS} linhas diferentes, e quando eles são 60% ou mais dos ônibus medidos ali. Ônibus parados nos primeiros e últimos {PONTA_DO_TRACADO_M} m do trajeto (terminais e pontos finais) e ônibus sem viagem atribuída ficam de fora.</p>
-          <p><strong>Cores dos trajetos:</strong> vermelho, laranja e amarelo seguem a tabela da legenda. O trecho pintado é onde o problema foi medido: o pedaço sem ônibus, ou o pedaço em volta dos ônibus parados.</p>
+          <p><strong>Retenção:</strong> ônibus em viagem com velocidade abaixo de {VELOCIDADE_RETIDO_KMH} km/h (deslocamento medido entre leituras do GPS com {INTERVALO_MIN_S} a {INTERVALO_MAX_S} segundos de intervalo) em {LEITURAS_LENTAS_MIN} intervalos seguidos. Só vale com pelo menos {MIN_VEICULOS_RETIDOS} ônibus de {MIN_LINHAS_RETIDAS} linhas diferentes na mesma região, e quando eles são 60% ou mais dos ônibus medidos ali. Ônibus nos primeiros e últimos {PONTA_DO_TRACADO_M} m do trajeto (terminais, pontos finais e reguladores) e ônibus sem viagem atribuída (garagem) ficam de fora.</p>
+          <p><strong>Desvio grave:</strong> só com a média habitual da própria linha (últimas 8 semanas, mesmo dia e hora, mínimo de 6 ônibus): {Math.round(VAO_LARANJA * 100)}% ou mais do trajeto (e {VAO_MINIMO_M / 1000} km ou mais) sem ônibus com a frota abaixo de {Math.round(FROTA_COM_VAO * 100)}% do habitual, ou frota abaixo de {Math.round(FROTA_SEVERA * 100)}% do habitual. Sem base habitual, nada é pintado.</p>
+          <p><strong>Cores dos trajetos:</strong> vermelho, laranja e amarelo seguem a tabela da legenda. O trecho pintado é só onde o problema foi medido (o pedaço sem ônibus ou o pedaço em volta dos ônibus parados), e o mapa mostra no máximo as {MAX_ANOMALIAS} anomalias mais graves da cidade.</p>
           <p>Não é velocidade oficial da Prefeitura nem previsão de tempo: é o deslocamento medido nas coordenadas do GPS.</p>
         </div>
       </details>

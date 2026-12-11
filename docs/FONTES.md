@@ -288,6 +288,9 @@ antes do build, então `painel preparar-mapa` roda com o BigQuery e os arquivos 
 | CEP | `Geocode_CEP` (mesmo servidor) e ViaCEP (`viacep.com.br/ws/<cep>/json`, só o logradouro) |
 | Reserva | Photon (`photon.komoot.io`) e Nominatim, dentro da caixa do Rio |
 | Privacidade | só o texto digitado sai; resposta guardada 1 dia por texto normalizado; nada por pessoa |
+| Paralelismo e prazos (11/12/2026) | IPP e Photon são consultados ao mesmo tempo; prazos: IPP 2 s, CEP/ViaCEP 1,5 s, reserva 2 s; resultado do IPP com número da porta vence; Nominatim só se tudo vier vazio |
+| Cache | borda (`caches.default`, 1 dia) e `Cache-Control: public, max-age=300, s-maxage=86400, stale-while-revalidate=3600`; cabeçalho `X-Cache-Enderecos` |
+| Sugestões locais | `site/public/dados/mapa/logradouros.json`, gerado no build por `site/scripts/gerar-indice-logradouros.mjs` a partir dos pontos de parada (nomes de rua, sem número da porta) |
 | Precisão | `numero` (número da porta), `rua` (só o logradouro) ou `aproximado` (OSM); aparece escrito na lista |
 
 ### Ficha do carro (cartão "O carro" do ônibus; rodada de 10/12/2026)

@@ -100,13 +100,16 @@ const imagemAbsoluta = new URL(imagem, Astro.site);
           <span class="lp-topo__nome">Painel de Transportes do Rio</span>
         </a>
         <div class="lp-topo__acoes">
+          <nav class="topo-nav lp-topo__nav" aria-label="Seções do site">
+            <a class="lp-topo__nav-inicio" href="/inicio/" aria-current={Astro.url.pathname === "/inicio/" ? "page" : undefined}>Nosso Projeto</a>
+            <a href="/">Mapa<span class="lp-topo__painel-mais">&nbsp;ao vivo</span></a>
+            <a href="/painel/">Painel<span class="lp-topo__painel-mais">&nbsp;de dados</span></a>
+          </nav>
           <button type="button" class="lp-topo__tema" data-alternar-tema aria-pressed="false">
             <HugeiconsIcon icon={Moon02Icon} size={18} strokeWidth={1.8} aria-hidden="true" className="lp-topo__lua" />
             <HugeiconsIcon icon={Sun03Icon} size={18} strokeWidth={1.8} aria-hidden="true" className="lp-topo__sol" />
             <span class="visualmente-oculto">Modo escuro</span>
           </button>
-          <a class="lp-topo__painel" href="/">Mapa<span class="lp-topo__painel-mais">&nbsp;ao vivo</span></a>
-          <a class="lp-topo__painel" href="/painel/">Painel<span class="lp-topo__painel-mais">&nbsp;completo</span></a>
         </div>
       </div>
     </header>

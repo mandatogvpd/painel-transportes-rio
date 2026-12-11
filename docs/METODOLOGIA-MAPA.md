@@ -115,24 +115,24 @@ que o silêncio). **Limitação:** a linha de base de 8 semanas (`habitual`) vem
 Radar só mostra vão e sem sinal.
 
 ### 2. Retenção medida no asfalto
-Mede **onde vários ônibus em viagem andaram quase nada entre duas leituras seguidas do GPS**. Regra exata:
+Mede **onde vários ônibus em viagem andaram quase nada em dois intervalos seguidos do GPS**. Regra exata (calibrada em 11/12/2026, ver "Rodada de 11/12/2026" abaixo):
 
 1. **Leituras que contam.** Para cada ônibus (linha + código do veículo, `ordem`), guarda-se a leitura anterior. Só forma um **par** quando
    a **hora do próprio GPS do veículo mudou** (hora do GPS = hora do retrato − idade da leitura); retrato repetido ou fora de ordem não
    cria par. O intervalo entre as duas leituras tem de ser de **20 a 180 segundos**.
-2. **Ônibus retido** = par com **deslocamento de até 25 m** entre as duas leituras (em linha reta; ~1,25 m/s no mínimo de 20 s).
+2. **Ônibus retido** = **velocidade média abaixo de 5 km/h** (deslocamento em linha reta entre duas leituras ÷ tempo entre elas) em **2 intervalos seguidos**, ou seja, **3 leituras** do mesmo ônibus. Um intervalo mais rápido, um intervalo longo demais ou a troca de sentido zera a contagem.
 3. **Quem entra na conta.** Só ônibus **em viagem** (sentido ida ou volta) e **com código do veículo**; ônibus sem viagem atribuída (garagem,
    deslocamento vazio) ficam de fora. Leitura mais velha que **240 s** não conta como "agora".
 4. **Trecho.** Os retidos são agrupados em **células de ~275 m** (0,0025° de latitude); células vizinhas (8 direções) com retidos se
    unem, porque um engarrafamento passa de uma célula para outra.
-5. **Quando vira "retenção".** O trecho precisa ter **pelo menos 4 ônibus retidos**, de **pelo menos 3 linhas diferentes**, e os retidos
+5. **Quando vira "retenção".** O trecho precisa ter **pelo menos 3 ônibus retidos**, de **pelo menos 2 linhas diferentes**, e os retidos
    têm de ser **60% ou mais** dos ônibus medidos ali (rua cheia de ônibus andando normalmente não é retenção). Isso evita confundir
    uma parada de ponto com engarrafamento.
-6. **Quando mostra.** A primeira medida aparece depois de **duas leituras do mesmo ônibus** (cerca de 1 minuto depois de abrir o mapa);
+6. **Quando mostra.** A primeira medida aparece depois de **três leituras do mesmo ônibus** (cerca de 2 minutos depois de abrir o mapa);
    antes disso o painel diz "Medindo…".
 
-**Limitação conhecida:** terminais e garagens com vários ônibus parados em viagem (por exemplo, esperando a hora de sair) ainda podem
-aparecer como retenção, porque o GPS não diz se o ônibus está parado por ordem ou por engarrafamento. O painel mostra o número de
+**Limitação conhecida:** o GPS não diz se o ônibus está parado por ordem ou por engarrafamento. Os primeiros e últimos **200 m** do traçado
+(terminais, pontos reguladores) ficam fora da conta, mas uma garagem sem traçado conhecido ainda pode aparecer. O painel mostra o número de
 ônibus e as linhas para a pessoa julgar. O Radar não substitui o COR-Rio.
 
 ### 3. Interdições oficiais
@@ -149,15 +149,15 @@ Radar só repete o texto oficial.
 
 ## Rodada de 10/12/2026: o que mudou nas regras
 
-- **Retenção medida:** veículos parados nos primeiros e últimos 150 m do traçado (terminais e pontos finais) não contam
+- **Retenção medida** (regra de 10/12; as pontas passaram a 200 m e o critério mudou em 11/12): veículos parados nos primeiros e últimos 150 m do traçado (terminais e pontos finais) não contam
   como retidos, nem entram nos "medidos".
-- **Trajetos congestionados:** só trechos com retenção ou espaço grande medido. Retenção: ≥ 8 veículos parados = vermelho,
+- **Trajetos congestionados** (regra de 10/12, **substituída em 11/12/2026**, veja abaixo): só trechos com retenção ou espaço grande medido. Retenção: ≥ 8 veículos parados = vermelho,
   6–7 = laranja, 4–5 = amarelo. Vão entre ônibus: ≥ 60% do traçado = vermelho, ≥ 40% = laranja; com frota abaixo de 50% do
   habitual, o traçado todo fica vermelho. VLT fica fora. "Sem sinal" aparece só na lista do Radar, não como trajeto.
 - **Linguagem:** "passa a cada ~13 min (previsto: 10 min)", "demora 30% a mais que o previsto"; a metodologia fica em
   "Entenda o cálculo". Os números continuam os mesmos, só mudou a forma de dizer.
 - **IQT:** faixas de cor em `lib/mapa-iqt.js` (ver `docs/OPERACAO.md`). A nota é a oficial da Prefeitura, sem alteração.
-- **Endereço de Casa/Trabalho:** a geocodificação é explícita e sob demanda; nada é enviado sem a pessoa tocar no botão.
+- **Endereço de Casa/Trabalho:** a geocodificação era explícita e sob demanda (regra de 10/12; em 11/12 passou a sugerir enquanto a pessoa digita, veja abaixo).
 
 ## Rodada de 10/12/2026 (3): linha, relatos e avisos
 
@@ -180,3 +180,38 @@ Radar só repete o texto oficial.
   uma ponta do trajeto. É um cruzamento de nomes: o aviso mostra o título do COR sem resumir, o motivo ("a linha passa por X") e o link.
 - **Endereços**: a base oficial (IPP) é a primeira fonte; "só a rua" e "aproximado" são avisados na lista. O pino arrastável é a correção final.
 - **VLT**: nomes, cores e extremos informados pelo gabinete; sentido do trem inferido pela direção ao longo do trilho.
+
+## Rodada de 11/12/2026: calibração dos "Trajetos congestionados" (branch `mapa-ao-vivo`)
+
+**O defeito que havia.** O modo pintava quase a cidade inteira porque o critério antigo marcava como congestionamento situações normais:
+
+1. **Vão entre ônibus.** Qualquer linha com 2 ou mais ônibus num sentido e um espaço de 40% do traçado entre dois ônibus seguidos era
+   pintada. Em linha comprida com poucos ônibus isso é o normal (é pouca frota, não trânsito); quase toda linha passava no teste.
+2. **Frota abaixo do normal.** Com menos de 50% da mediana habitual (mesmo com mediana de 4 ônibus), o **traçado inteiro** da linha era
+   pintado de vermelho, de ponta a ponta, por causa de um número e não de um lugar.
+3. **Retenção.** Bastava **uma leitura** com até 25 m de deslocamento (~3 km/h em 30 s, o que é um ônibus no ponto ou no semáforo) em 4
+   ônibus de 3 linhas, e cada linha retida era pintada ±300 m, sem limite de quantos trechos.
+
+**A regra nova** (só anomalias reais, constantes em `site/src/lib/mapa-radar.js` e `mapa-congestionamento.js`):
+
+| Situação | Critério | Cor |
+|---|---|---|
+| **Retenção medida** | **3 ou mais ônibus** de **2 ou mais linhas**, na mesma região (~275 m), com **velocidade média abaixo de 5 km/h em 2 intervalos seguidos** do GPS (3 leituras), fora de **200 m das pontas do traçado** (terminais e pontos reguladores), e os retidos são **60% ou mais** dos ônibus medidos ali | 3–5 ônibus amarelo, 6–7 laranja, 8 ou mais vermelho |
+| **Desvio grave: vão extremo** | **só com a base habitual da própria linha** (ônibus; mediana de 6 ou mais): frota agora abaixo de **60%** do habitual **e** vão sem ônibus de **70% ou mais** do traçado e **4 km ou mais** | laranja de 70%, vermelho a partir de 85% |
+| **Desvio grave: frota severa** | frota abaixo de **30%** do habitual (mediana de 6 ou mais) | laranja; vermelho abaixo de 15% |
+
+- O desvio grave pinta **só o pedaço sem ônibus**, nunca o traçado todo. Sem base habitual (sem matriz de 8 semanas ou sem calendário
+  válido) ou com o retrato incompleto, **nada é pintado**: falso alarme na cidade inteira é pior que o silêncio.
+- A retenção pinta o traçado de cada linha retida só ±**200 m** em volta dos ônibus parados.
+- **Limite:** o mapa mostra no máximo as **15 anomalias** mais graves da cidade (ordem: nível e depois severidade). Uma retenção que pinta
+  várias linhas conta como uma anomalia. O painel avisa quando há mais que isso.
+- BRT, VLT e "sem sinal" não viram trajeto (continuam na lista de linhas críticas do Radar).
+
+**Pontos do Radar.** Os pontos de retenção e de linha crítica agora são camadas nativas do mapa (círculos e um halo pulsante desenhados pelo
+próprio MapLibre, a partir de GeoJSON), presos às coordenadas em qualquer zoom ou arrasto. Eles não têm foco de teclado; os mesmos itens
+estão como botões na lista do painel do Radar. Com "reduzir movimento", o halo fica parado.
+
+**Endereços de Casa e Trabalho.** A busca devolve na hora sugestões locais (índice de logradouros do próprio site) e, depois de uma pausa
+na digitação (~240 ms), consulta o servidor, que pergunta em paralelo à Prefeitura (IPP) e ao Photon, com prazos curtos (IPP 2 s; CEP 1,5 s;
+reserva 2 s). Resultado do IPP com número da porta tem prioridade; o Nominatim só entra se tudo mais vier vazio. O texto digitado sai do
+aparelho para o servidor (e do servidor para esses serviços), nunca a localização da pessoa; a resposta fica em cache de borda por texto normalizado.

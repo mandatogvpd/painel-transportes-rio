@@ -104,7 +104,7 @@
   --sombra-flutuante: 0 0 0 1px rgb(14 44 79 / 6%), 0 18px 40px -16px rgb(14 44 79 / 28%);
   --gradiente-marca: linear-gradient(90deg, var(--marinho), var(--azul) 45%, var(--ciano) 75%, var(--azul));
   --largura-lateral: 16.5rem; /* 264px na escala normal; acompanha o texto em telas grandes (ver "escala do painel") */
-  --altura-topo: 64px;
+  --altura-topo: 60px; /* mesma altura da barra do topo do mapa (/) e da landing (/inicio/) */
   --largura-texto: 72ch;
   /* Limite do conteúdo do painel (era 1640px; 130% = 2132px em 04/12/2026): com a lateral aberta em 1920px o conteúdo já ocupa tudo
      o que sobra; com ela recolhida, passa a usar a tela inteira. */
@@ -637,8 +637,11 @@ html:not(.js) .split-parent {
   cursor: pointer;
 }
 
-/* Botão do modo escuro: lua no claro, sol no escuro. Sem JavaScript ele não funciona e some. */
-.barra-topo__tema {
+/* Botão do modo escuro: lua no claro, sol no escuro. Sem JavaScript ele não funciona e some.
+   Desenho ÚNICO nas três barras do topo (mapa "/", landing "/inicio/" e painel "/painel/"; decisão de 11/12/2026): círculo de
+   36 px, fio de 1 px, hover de 150 ms com fio ciano (e sol amarelo no escuro). */
+.barra-topo__tema,
+.lp-topo__tema {
   display: inline-grid;
   place-items: center;
   flex-shrink: 0;
@@ -648,14 +651,72 @@ html:not(.js) .split-parent {
   color: var(--marinho);
   cursor: pointer;
   background: var(--papel);
-  border: 1px solid var(--borda);
+  border: 1px solid var(--borda-forte);
   border-radius: 50%;
-  transition: border-color 0.15s, color 0.15s;
+  transition: border-color 0.15s, color 0.15s, background-color 0.15s;
 }
 
-.barra-topo__tema:hover {
+.barra-topo__tema:hover,
+.lp-topo__tema:hover {
   color: var(--azul);
-  border-color: var(--borda-forte);
+  background-color: var(--hover-linha);
+  border-color: var(--ciano);
+}
+
+:root[data-theme="dark"] .barra-topo__tema:hover,
+:root[data-theme="dark"] .lp-topo__tema:hover {
+  color: #ffda00;
+}
+
+/* Links de navegação das barras do topo (Nosso Projeto, Mapa ao vivo, Painel de dados): mesma pílula plana em "/" e "/inicio/". */
+.topo-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.topo-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 46px; /* alvo de toque de 44 px ou mais: 5 px de borda transparente em cima e embaixo; a pílula pintada tem 36 px */
+  padding: 0 14px;
+  border: solid transparent;
+  border-width: 5px 0;
+  background-clip: padding-box;
+  border-radius: var(--raio-pilula);
+  box-shadow: inset 0 0 0 1px transparent; /* o contorno de 1 px da pílula fica por dentro */
+  color: var(--marinho);
+  font-weight: 600;
+  font-size: 0.88rem;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.15s, box-shadow 0.15s, color 0.15s;
+}
+
+.topo-nav a:hover {
+  background-color: var(--hover-linha);
+  box-shadow: inset 0 0 0 1px var(--ciano);
+  color: var(--azul);
+}
+
+.topo-nav a[aria-current="page"] {
+  background-color: #0e2c4f;
+  box-shadow: inset 0 0 0 1px #0e2c4f;
+  color: #ffffff;
+}
+
+:root[data-theme="dark"] .topo-nav a {
+  color: #c9d6e8;
+}
+
+:root[data-theme="dark"] .topo-nav a:hover {
+  color: #ffda00;
+}
+
+:root[data-theme="dark"] .topo-nav a[aria-current="page"] {
+  background-color: #ffda00;
+  box-shadow: inset 0 0 0 1px #ffda00;
+  color: #0e2c4f;
 }
 
 .barra-topo__tema svg {

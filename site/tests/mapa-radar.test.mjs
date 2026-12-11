@@ -2,9 +2,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  DESLOCAMENTO_RETIDO_M,
   INTERVALO_MAX_S,
   INTERVALO_MIN_S,
+  LEITURAS_LENTAS_MIN,
+  MIN_LINHAS_RETIDAS,
+  MIN_VEICULOS_RETIDOS,
+  PONTA_DO_TRACADO_M,
+  VELOCIDADE_RETIDO_KMH,
   codigosCriticos,
   dadosDoRadar,
   marcarRadar,
@@ -31,7 +35,7 @@ const retrato = (geradoMs, veiculos) => {
   };
 };
 
-/** Seis ônibus de três linhas, no mesmo cruzamento; `anda` = metros que andaram na segunda leitura. */
+/** Seis ônibus de três linhas, no mesmo cruzamento; `anda` = metros que andaram em CADA um dos dois intervalos (3 leituras, 60 s entre elas). */
 function engarrafamento(anda) {
   const base = { lat: -22.9, lon: -43.2 };
   const bus = [];
@@ -39,20 +43,42 @@ function engarrafamento(anda) {
   const memoria = novaMemoriaDeMovimento();
   registrarMovimentos(memoria, retrato(T0, bus));
   registrarMovimentos(memoria, retrato(T0 + 60_000, bus.map((b) => ({ ...b, lat: b.lat + anda / MLAT }))));
+  registrarMovimentos(memoria, retrato(T0 + 120_000, bus.map((b) => ({ ...b, lat: b.lat + (2 * anda) / MLAT }))));
   return memoria;
 }
 
 test("radar: seis ônibus de três linhas quase parados no mesmo trecho viram uma retenção medida", () => {
-  const r = retencoesMedidas(engarrafamento(5), T0 + 61_000);
+  const r = retencoesMedidas(engarrafamento(5), T0 + 121_000);
   assert.equal(r.length, 1);
   assert.equal(r[0].veiculos, 6);
   assert.deepEqual(r[0].linhas, ["100", "200", "300"]);
   assert.ok(r[0].raioM >= 120);
 });
 
-test("radar: ônibus que andaram mais de 25 m entre as leituras não são retenção", () => {
-  assert.ok(DESLOCAMENTO_RETIDO_M === 25);
-  assert.equal(retencoesMedidas(engarrafamento(60), T0 + 61_000).length, 0);
+test("radar: só é retenção abaixo de 5 km/h, e por 2 intervalos seguidos (3 leituras)", () => {
+  assert.equal(VELOCIDADE_RETIDO_KMH, 5);
+  assert.equal(LEITURAS_LENTAS_MIN, 2);
+  // 100 m em 60 s = 6 km/h: andando, não é retenção
+  assert.equal(retencoesMedidas(engarrafamento(100), T0 + 121_000).length, 0);
+  // 70 m em 60 s = 4,2 km/h: lento
+  assert.equal(retencoesMedidas(engarrafamento(70), T0 + 121_000).length, 1);
+  // só 2 leituras (1 intervalo lento) não bastam
+  const m = novaMemoriaDeMovimento();
+  const bus = [0, 1, 2].map((k) => ({ linha: ["100", "200", "300"][k], ordem: `B${k}`, lat: -22.9 + (k * 8) / MLAT, lon: -43.2 }));
+  registrarMovimentos(m, retrato(T0, bus));
+  registrarMovimentos(m, retrato(T0 + 60_000, bus));
+  assert.equal(retencoesMedidas(m, T0 + 61_000).length, 0, "1 intervalo lento só");
+  registrarMovimentos(m, retrato(T0 + 120_000, bus));
+  assert.equal(retencoesMedidas(m, T0 + 121_000).length, 1, "2 intervalos seguidos: 3 ônibus de 3 linhas");
+  // um intervalo rápido no meio zera a contagem
+  registrarMovimentos(m, retrato(T0 + 180_000, bus.map((b) => ({ ...b, lat: b.lat + 300 / MLAT }))));
+  assert.equal(retencoesMedidas(m, T0 + 181_000).length, 0, "voltou a andar");
+});
+
+test("radar: mínimos novos (3 ônibus de 2 linhas) e pontas de 200 m", () => {
+  assert.equal(MIN_VEICULOS_RETIDOS, 3);
+  assert.equal(MIN_LINHAS_RETIDAS, 2);
+  assert.equal(PONTA_DO_TRACADO_M, 200);
 });
 
 test("radar: só vale par de leituras diferentes do GPS, de 20 s a 180 s; retrato repetido não cria par", () => {
@@ -65,6 +91,7 @@ test("radar: só vale par de leituras diferentes do GPS, de 20 s a 180 s; retrat
   assert.equal([...m.values()][0].par, null);
   registrarMovimentos(m, retrato(T0 + 60_000, bus));
   assert.ok([...m.values()][0].par.dt >= INTERVALO_MIN_S);
+  assert.ok(Number.isFinite([...m.values()][0].par.kmh));
   registrarMovimentos(m, retrato(T0 + 60_000 + (INTERVALO_MAX_S + 30) * 1000, bus)); // longo demais
   assert.equal([...m.values()][0].par, null);
 });
@@ -78,7 +105,7 @@ test("radar: veículo sem código ou sem viagem (sentido) fica fora; quem some d
   // sentido fora de 0/1: garagem ou deslocamento vazio
   const g = engarrafamento(0);
   for (const v of g.values()) v.sentido = null;
-  assert.equal(retencoesMedidas(g, T0 + 61_000).length, 0);
+  assert.equal(retencoesMedidas(g, T0 + 121_000).length, 0);
 });
 
 test("radar: pouca gente parada, poucas linhas ou rua cheia de ônibus andando não são retenção", () => {
@@ -88,17 +115,19 @@ test("radar: pouca gente parada, poucas linhas ou rua cheia de ônibus andando n
     for (let k = 0; k < parados + andando; k++) bus.push({ linha: k < parados ? linhasDosParados[k % linhasDosParados.length] : `X${k}`, ordem: `V${k}`, lat: base.lat + (k * 6) / MLAT, lon: base.lon });
     const m = novaMemoriaDeMovimento();
     registrarMovimentos(m, retrato(T0, bus));
-    registrarMovimentos(m, retrato(T0 + 60_000, bus.map((b, k) => ({ ...b, lat: b.lat + (k < parados ? 3 : 200) / MLAT }))));
-    return retencoesMedidas(m, T0 + 61_000);
+    registrarMovimentos(m, retrato(T0 + 60_000, bus.map((b, k) => ({ ...b, lat: b.lat + (k < parados ? 3 : 100) / MLAT }))));
+    registrarMovimentos(m, retrato(T0 + 120_000, bus.map((b, k) => ({ ...b, lat: b.lat + (k < parados ? 6 : 200) / MLAT }))));
+    return retencoesMedidas(m, T0 + 121_000);
   };
-  assert.equal(montar(3, ["1", "2", "3"], 0).length, 0, "só 3 ônibus retidos");
-  assert.equal(montar(6, ["1", "2"], 0).length, 0, "só 2 linhas");
+  assert.equal(montar(2, ["1", "2"], 0).length, 0, "só 2 ônibus retidos");
+  assert.equal(montar(3, ["1", "2", "3"], 0).length, 1, "3 ônibus de 3 linhas bastam");
+  assert.equal(montar(6, ["1"], 0).length, 0, "só 1 linha");
   assert.equal(montar(5, ["1", "2", "3"], 6).length, 0, "retidos são menos de 60% dos medidos");
   assert.equal(montar(6, ["1", "2", "3"], 2).length, 1, "6 de 8 (75%) é retenção");
 });
 
 test("radar: leitura velha (mais de 240 s) não conta como agora", () => {
-  assert.equal(retencoesMedidas(engarrafamento(5), T0 + 60_000 + 300_000).length, 0);
+  assert.equal(retencoesMedidas(engarrafamento(5), T0 + 120_000 + 300_000).length, 0);
 });
 
 test("radar: marcarRadar destaca as linhas críticas e esmaece as outras; desligado não mexe em nada", () => {

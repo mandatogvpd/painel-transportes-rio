@@ -58,16 +58,15 @@ import { FOLGA_TOQUE_PX, caixaEmVolta, chaveDeFeicao, destaqueGeoJson, escolherA
 import { tingirEstilo } from '../../lib/mapa-tema-escuro.js';
 import { estiloDoDistintivo, corDaLinha, numeroDaLinhaVlt, rotuloDoVeiculo } from '../../lib/mapa-pilula.js';
 import { ZOOM_PONTOS_MIN, pontosDaCaixa } from '../../lib/mapa-pontos-vista.js';
-import { CORES, aplicarEstiloOnibus, aplicarMapa3d, aplicarOnibusRealista, atualizarOnibus3d, instalarCamadas } from './mapa-estilo.js';
+import { CORES, ZOOM_MAXIMO, aplicarEstiloOnibus, aplicarMapa3d, aplicarOnibusRealista, atualizarOnibus3d, instalarCamadas } from './mapa-estilo.js';
+import { aplicarRadarNoMapa, realcarRadar } from './radar-nativo.js';
 import { marcarRadar } from '../../lib/mapa-radar.js';
 import { contarPorNivel, trajetosGeoJson } from '../../lib/mapa-congestionamento.js';
-import { limparMarcadoresRadar, sincronizarMarcadoresRadar } from './MarcadoresRadar.js';
 import { marcarBoasVindasVistas, precisaDeBoasVindas } from '../../lib/mapa-boasvindas.js';
 import { useRadar } from './useRadar.js';
 import '../../styles/mapa-radar.css';
 import { traduzirEstilo, TEXTOS_DO_MAPA } from '../../lib/mapa-idioma.js';
 import { aparelhoFraco, definirTemaDaPagina, guardarOpcoes, lerOpcoes, temaDaBarra } from '../../lib/mapa-opcoes.js';
-import { baixarCsv } from '../../lib/mapa-csv.js';
 import { acharVeiculo } from '../../lib/mapa-seguir.js';
 
 import { criarImagem } from './mapa-imagens.js';
@@ -80,7 +79,6 @@ import ControlesMapa from './ControlesMapa.jsx';
 
 // O "perto de mim" (e o h3-js) só são baixados quando a pessoa abre esse bloco.
 const PertoDeMim = lazy(() => import('./PertoDeMim.jsx'));
-const PreviaDados = lazy(() => import('./PreviaDados.jsx'));
 const MenuRapido = lazy(() => import('./MenuRapido.jsx'));
 const Movimento = lazy(() => import('./Movimento.jsx'));
 const CartaoOnibus = lazy(() => import('./CartaoOnibus.jsx'));
@@ -110,7 +108,7 @@ const normalizar = (t) =>
 function usarEstadoNoMapa(map, e) {
   const fonte = (id) => map.getSource(id);
   const modos = veiculosLigados(e.camadas);
-  const filtro = e.linha ? { linha: e.linha, sentido: e.sentido, deslocamentoS: e.deslocamentoS, modos, cores: e.cores } : { deslocamentoS: e.deslocamentoS, modos, cores: e.cores };
+  const filtro = e.linha ? { linha: e.linha, sentido: e.sentido, deslocamentoS: e.deslocamentoS, modos, cores: e.cores, favoritas: e.favoritas } : { deslocamentoS: e.deslocamentoS, modos, cores: e.cores, favoritas: e.favoritas };
   const vazio = { type: 'FeatureCollection', features: [] };
   const trilhos = trilhosLigados(e.camadas);
   fonte('tril')?.setData(e.trilhos ? { type: 'FeatureCollection', features: [...e.trilhos.linhas.features, ...e.trilhos.estacoes.features].filter((f) => trilhos.includes(f.properties.modo)) } : vazio);
@@ -121,7 +119,7 @@ function usarEstadoNoMapa(map, e) {
   let outros = vazio;
   const esmaecer = Boolean(e.linha) && !e.isolar;
   if (esmaecer) {
-    const todos = veiculosGeoJson(e.vivo, { deslocamentoS: e.deslocamentoS, modos, cores: e.cores });
+    const todos = veiculosGeoJson(e.vivo, { deslocamentoS: e.deslocamentoS, modos, cores: e.cores, favoritas: e.favoritas });
     outros = { type: 'FeatureCollection', features: todos.features.filter((f) => f.properties.linha !== e.linha).map((f) => ({ ...f, properties: { ...f.properties, esm: 1 } })) };
   }
   if (map.getLayer('v-cluster')) {
@@ -130,12 +128,13 @@ function usarEstadoNoMapa(map, e) {
     map.setPaintProperty('v-cluster', 'circle-stroke-opacity', f);
     map.setPaintProperty('v-cluster-n', 'text-opacity', f);
   }
-  // Radar ligado (sem linha escolhida): as demais linhas esmaecem e as críticas ganham marcador pulsante (MarcadoresRadar).
+  // Radar ligado (sem linha escolhida): as demais linhas esmaecem e as críticas ganham ponto pulsante (radar-nativo.js, no canvas).
   // No modo "Trajetos congestionados" nenhum ônibus é desenhado: só os trechos com retenção ou atraso medido.
   const trajetosLigado = Boolean(e.radar?.ligado && e.radar.modo === 'trajetos' && !e.linha);
   if (e.radar?.ligado && !e.linha && !trajetosLigado) veiculos = { ...veiculos, features: marcarRadar(veiculos.features, e.radar) };
   if (trajetosLigado) veiculos = { ...veiculos, features: [] };
   fonte('cong')?.setData(trajetosLigado ? e.radar.trajetosGeo : vazio);
+  aplicarRadarNoMapa(map, !e.linha && e.radar?.modo === 'resumo' ? e.radarItens : [], { semMovimento: semMovimento() });
   fonte('v-cidade')?.setData(e.linha ? outros : veiculos);
   fonte('v-linha')?.setData(e.linha ? veiculos : vazio);
   fonte('trac')?.setData(e.dadosLinha ? tracadosGeoJson(e.dadosLinha, e.sentido, e.corTracado) : { type: 'FeatureCollection', features: [] });
@@ -359,7 +358,6 @@ export default function MapaVivo() {
   const [lugares, setLugares] = useState({ casa: null, trabalho: null });
   const [escolhendoLugar, setEscolhendoLugar] = useState(null); // 'casa' | 'trabalho' | null
   const [geo, setGeo] = useState({ estado: 'ocioso', texto: '' });
-  const [previaAberta, setPreviaAberta] = useState(false); // prévia dos dados: janela própria, sem mexer no painel
   const [menuAberto, setMenuAberto] = useState(false);
   const [opcoes, setOpcoes] = useState(() => lerOpcoes());
   const [temaEscolha, setTemaEscolha] = useState(() => temaDaBarra());
@@ -387,7 +385,6 @@ export default function MapaVivo() {
   const [rankingsAberto, setRankingsAberto] = useState(false);
   const [radarLigado, setRadarLigado] = useState(false);
   const [radarModo, setRadarModo] = useState('resumo'); // 'resumo' (linhas críticas e retenções) | 'trajetos' (só os trajetos congestionados)
-  const marcadoresRadar = useRef(new Map());
   const seguirRef = useRef(null); // { linha, ordem } do ônibus que a câmera acompanha quadro a quadro
   const entrandoNoSeguir = useRef(false); // a câmera ainda está indo até o ônibus: não travar nela ainda
   const realistaRef = useRef(false);
@@ -415,9 +412,28 @@ export default function MapaVivo() {
   const trajetosGeo = useMemo(() => trajetosGeoJson(radar.trajetos), [radar.trajetos]);
   const niveisDosTrajetos = useMemo(() => contarPorNivel(radar.trajetos), [radar.trajetos]);
   const radarEstado = useMemo(() => ({ ligado: radarLigado, modo: radarModo, codigos: radar.codigosCriticos, retencoes: radar.retencoes, trajetosGeo }), [radarLigado, radarModo, radar.codigosCriticos, radar.retencoes, trajetosGeo]);
+  // Pontos do Radar (modo "linhas e retenções"): as 12 piores retenções medidas e as 8 piores linhas críticas, desenhados no canvas do mapa.
+  const radarItens = useMemo(() => {
+    if (!radarLigado) return [];
+    const itens = radar.retencoes.slice(0, 12).map((r, i) => ({
+      id: `r${i}`,
+      tipo: 'retencao',
+      lat: r.lat,
+      lon: r.lon,
+      texto: String(r.veiculos),
+      titulo: `Retenção: ${r.veiculos} ônibus quase parados (linhas ${r.linhas.slice(0, 4).join(', ')}${r.linhas.length > 4 ? ' e outras' : ''})`,
+    }));
+    for (const c of radar.criticas.slice(0, 8)) {
+      const i = vivo?.linhas.indexOf(c.linha) ?? -1;
+      const v = i >= 0 ? vivo.v.find((x) => x[0] === i) : null;
+      if (!v) continue;
+      itens.push({ id: `c${c.linha}`, tipo: 'critico', lat: v[2], lon: v[3], texto: '!', titulo: `Linha ${c.linha}: ${c.principal.titulo}`, linha: c.linha });
+    }
+    return itens;
+  }, [radarLigado, radar.retencoes, radar.criticas, vivo]);
   const realistaEfetivo = opcoes.realista && !aparelhoFraco() && !semMovimento();
   realistaRef.current = realistaEfetivo;
-  estado.current = { vivo, linha, sentido, dadosLinha, deslocamentoS, perto: pertoGeo, camadas, trilhos, bairro: bairroSel, cores: coresLinhas, pontosVista: pontosVistaRef.current, opcoes, favoritas, isolar, favTracados, radar: radarEstado, corTracado: linha ? coresPessoais[linha] ?? null : null, frente };
+  estado.current = { vivo, linha, sentido, dadosLinha, deslocamentoS, perto: pertoGeo, camadas, trilhos, bairro: bairroSel, cores: coresLinhas, pontosVista: pontosVistaRef.current, opcoes, favoritas, isolar, favTracados, radar: radarEstado, radarItens, corTracado: linha ? coresPessoais[linha] ?? null : null, frente };
 
   // --- anéis de destaque (veículo selecionado e veículo sob o mouse) -------------------------------
   // `animado` = quadro do movimento suave (posições intermediárias): é nele que a câmera acompanha o ônibus seguido.
@@ -858,7 +874,7 @@ export default function MapaVivo() {
         center: CENTRO_RIO,
         zoom: 10.8,
         minZoom: 9.5,
-        maxZoom: 18,
+        maxZoom: ZOOM_MAXIMO,
         maxBounds: LIMITES_RIO,
         attributionControl: false,
         pitchWithRotate: false,
@@ -892,7 +908,7 @@ export default function MapaVivo() {
       // --- clique e passar o mouse: UMA escolha de alvo para tudo -------------------------------
       // Caixa de folga em volta do ponteiro (14 a 18 px) e prioridade Veículo > Agrupamento >
       // Ponto/Estação > Trilho > Mapa (mapa-toque.js). Funciona com ônibus pequenos e em movimento.
-      const CAMADAS_ALVO = ['v-linha', 'v-linha-rotulo', 'v-cidade', 'v-rotulo', 'v-cluster', 'perto-pts', 'pts-todos', 'pts', 'cong-l', 'tril-e', 'term-miolo', 'term-aro', 'term-halo', 'tril-l', 'tril-l-trem'];
+      const CAMADAS_ALVO = ['radar-nucleo', 'v-linha', 'v-linha-rotulo', 'v-cidade', 'v-rotulo', 'v-cluster', 'perto-pts', 'pts-todos', 'pts', 'cong-l', 'tril-e', 'term-miolo', 'term-aro', 'term-halo', 'tril-l', 'tril-l-trem'];
       const dedoGrosso = () => matchMedia('(pointer: coarse)').matches;
       const acharAlvo = (pontoNaTela, original) => {
         const camadasAlvo = CAMADAS_ALVO.filter((id) => map.getLayer(id));
@@ -912,6 +928,7 @@ export default function MapaVivo() {
       };
       let quadro = 0;
       let ultimo = null;
+      let radarSobMouse = null; // id da feição do Radar sob o ponteiro (ela cresce um pouco)
       map.on('mousemove', (ev) => {
         ultimo = ev;
         if (quadro) return;
@@ -924,11 +941,13 @@ export default function MapaVivo() {
           }
           const alvo = acharAlvo(e.point, e.originalEvent);
           map.getCanvas().style.cursor = alvo ? 'pointer' : '';
+          radarSobMouse = realcarRadar(map, radarSobMouse, alvo?.tipo === 'radar' ? alvo.feature.id ?? null : null);
           mudarSobMouse(alvo);
         });
       });
       map.getCanvas().addEventListener('mouseleave', () => {
         map.getCanvas().style.cursor = '';
+        radarSobMouse = realcarRadar(map, radarSobMouse, null);
         mudarSobMouse(null);
       });
       map.on('click', async (ev) => {
@@ -944,7 +963,11 @@ export default function MapaVivo() {
         if (!alvo) return;
         const f = alvo.feature;
         const p = f.properties;
-        if (alvo.tipo === 'veiculo') {
+        if (alvo.tipo === 'radar') {
+          // Linha crítica abre a linha; retenção aproxima o mapa dela.
+          if (p.tipo === 'critico') abrirLinhaRef.current?.(p.linha);
+          else map.easeTo({ center: f.geometry.coordinates, zoom: Math.max(map.getZoom(), 16), padding: margemDoMapa(), animate: !semMovimento() });
+        } else if (alvo.tipo === 'veiculo') {
           setVeiculo({ linha: p.linha, modo: p.modo, sentido: Number(p.sentido), idade: Number(p.idade), ordem: p.ordem || '', em: Date.now(), coordenadas: f.geometry.coordinates, props: p });
           setNivel((n) => (n === 'baixa' ? 'meia' : n));
         } else if (alvo.tipo === 'cluster') {
@@ -1100,7 +1123,7 @@ export default function MapaVivo() {
     // Sem `isStyleLoaded()`: ele fica falso enquanto os tiles carregam e os dados se perderiam.
     // usarEstadoNoMapa ignora fontes que ainda não existem (troca de tema em andamento).
     if (mapaRef.current && mapaPronto) aplicarNoMapa();
-  }, [vivo, linha, sentido, dadosLinha, pertoGeo, mapaPronto, camadas, trilhos, bairroSel, coresLinhas, opcoes, favoritas, isolar, favTracados, radarEstado, coresPessoais, frente, aplicarNoMapa]);
+  }, [vivo, linha, sentido, dadosLinha, pertoGeo, mapaPronto, camadas, trilhos, bairroSel, coresLinhas, opcoes, favoritas, isolar, favTracados, radarEstado, radarItens, coresPessoais, frente, aplicarNoMapa]);
 
   // Todos os pontos de ônibus da tela, em zoom próximo (>= 15): baixa só as células H3 que cobrem a tela, depois de
   // o mapa parar de mexer. A camada "Pontos de ônibus" liga e desliga. Com uma linha escolhida valem só os pontos dela.
@@ -1153,39 +1176,6 @@ export default function MapaVivo() {
     else marcadorRef.current = criarMarcadorLocalizacao(ml, map, dados, (nome, acao, novo) => aoLugarRef.current?.(nome, acao, novo));
   }, [eu, mapaPronto]);
   useEffect(() => () => marcadorRef.current?.remover(), []);
-
-  // Radar (modo "linhas e retenções"): marcadores pulsantes nas linhas críticas (as 8 piores) e nos trechos com retenção medida.
-  // Clicar numa retenção aproxima o mapa dela; clicar numa linha crítica abre a linha.
-  useEffect(() => {
-    const map = mapaRef.current;
-    const ml = maplibreRef.current;
-    if (!map || !ml || !mapaPronto) return undefined;
-    const ligado = radarLigado && radarModo === 'resumo' && !linha;
-    if (!ligado) {
-      limparMarcadoresRadar(marcadoresRadar.current);
-      return undefined;
-    }
-    const itens = radar.retencoes.slice(0, 12).map((r, i) => ({
-      id: `r${i}`,
-      tipo: 'retencao',
-      lat: r.lat,
-      lon: r.lon,
-      texto: String(r.veiculos),
-      titulo: `Retenção: ${r.veiculos} ônibus quase parados (linhas ${r.linhas.slice(0, 4).join(', ')}${r.linhas.length > 4 ? ' e outras' : ''})`,
-    }));
-    for (const c of radar.criticas.slice(0, 8)) {
-      const i = vivo?.linhas.indexOf(c.linha) ?? -1;
-      const v = i >= 0 ? vivo.v.find((x) => x[0] === i) : null;
-      if (!v) continue;
-      itens.push({ id: `c${c.linha}`, tipo: 'critico', lat: v[2], lon: v[3], texto: '!', titulo: `Linha ${c.linha}: ${c.principal.titulo}`, linha: c.linha });
-    }
-    sincronizarMarcadoresRadar(ml, map, marcadoresRadar.current, itens, (item) => {
-      if (item.tipo === 'critico') abrirLinhaRef.current?.(item.linha);
-      else map.easeTo({ center: [item.lon, item.lat], zoom: Math.max(map.getZoom(), 16), padding: margemDoMapa(), animate: !semMovimento() });
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [radarLigado, radarModo, linha, radar.retencoes, radar.criticas, vivo, mapaPronto]);
-  useEffect(() => () => limparMarcadoresRadar(marcadoresRadar.current), []);
 
   // Traçado e estações do metrô, trem, VLT e barcas: só baixam depois do mapa pronto (~11 KB).
   useEffect(() => {
@@ -1342,19 +1332,44 @@ export default function MapaVivo() {
   }, [linha, dadosLinha, agora]);
 
   // Alça da gaveta: toque alterna; arrastar para cima ou para baixo muda a altura.
+  // Ao arrastar para baixo a gaveta acompanha o dedo (translate3d, sem transição); ao soltar, a transição do CSS
+  // (280 a 300 ms, cubic-bezier(0.22, 1, 0.36, 1)) leva a gaveta ao nível certo. Um gesto rápido também vale (velocidade).
   const arrasto = useRef(null);
+  const painelRef = useRef(null);
   const subirGaveta = () => setNivel((n) => (n === 'baixa' ? 'meia' : 'alta'));
   const descerGaveta = () => setNivel((n) => (n === 'alta' ? 'meia' : 'baixa'));
+  const soltarGaveta = () => {
+    const el = painelRef.current;
+    if (!el) return;
+    el.style.transition = '';
+    el.style.transform = '';
+  };
   const alcaDown = (ev) => {
-    arrasto.current = { y: ev.clientY, moveu: false };
+    arrasto.current = { y: ev.clientY, t: performance.now(), moveu: false };
+    ev.currentTarget.setPointerCapture?.(ev.pointerId);
+  };
+  const alcaMove = (ev) => {
+    const a = arrasto.current;
+    if (!a || a.y == null) return;
+    const d = ev.clientY - a.y;
+    const el = painelRef.current;
+    if (el && d > 0 && nivel !== 'baixa') {
+      el.style.transition = 'none';
+      el.style.transform = `translate3d(0, ${Math.round(d)}px, 0)`;
+    }
+  };
+  const alcaCancelar = () => {
+    arrasto.current = null;
+    soltarGaveta();
   };
   const alcaUp = (ev) => {
     const a = arrasto.current;
     arrasto.current = null;
-    if (!a) return;
+    soltarGaveta();
+    if (!a || a.y == null) return;
     const d = ev.clientY - a.y;
-    if (Math.abs(d) > 28) {
-      a.moveu = true;
+    const velocidade = Math.abs(d) / Math.max(1, performance.now() - a.t); // px por ms
+    if (Math.abs(d) > 28 || (Math.abs(d) > 12 && velocidade > 0.5)) {
       if (d < 0) subirGaveta();
       else descerGaveta();
       arrasto.current = { moveu: true };
@@ -1500,9 +1515,6 @@ export default function MapaVivo() {
         onGps={gpsAtivo ? limparLocalizacao : pedirLocalizacao}
         gpsAtivo={gpsAtivo}
         pedindoGps={geo.estado === 'pedindo'}
-        temDados={Boolean(vivo)}
-        onBaixarCsv={() => vivo && baixarCsv(vivo)}
-        onPreviaDados={() => setPreviaAberta(true)}
         opcoes={opcoes}
         onOpcao={mudarOpcao}
         temaEscolha={temaEscolha}
@@ -1544,11 +1556,6 @@ export default function MapaVivo() {
           />
         </Suspense>
       )}
-      {previaAberta && vivo && (
-        <Suspense fallback={null}>
-          <PreviaDados vivo={vivo} onAbrirLinha={abrirLinha} onFechar={() => setPreviaAberta(false)} />
-        </Suspense>
-      )}
 
       {pequena && veiculo && ehVlt && <div className="mv-veiculo-faixa">{cartaoVeiculo}</div>}
 
@@ -1566,13 +1573,15 @@ export default function MapaVivo() {
         </button>
       )}
 
-      <section id="mv-painel" className={classePainel} aria-label="Painel do mapa" inert={painelFechado && !pequena}>
+      <section id="mv-painel" ref={painelRef} className={classePainel} aria-label="Painel do mapa" inert={painelFechado && !pequena}>
         <button
           type="button"
           className="mv-painel__alternar"
           aria-expanded={nivel !== 'baixa'}
           onPointerDown={alcaDown}
+          onPointerMove={alcaMove}
           onPointerUp={alcaUp}
+          onPointerCancel={alcaCancelar}
           onClick={alcaClique}
         >
           <span className="mv-painel__alca" aria-hidden="true" />
@@ -1773,25 +1782,28 @@ export default function MapaVivo() {
                 </button>
               )}
 
-              <div className={`mv-favoritas${favoritas.length > 0 ? ' mv-favoritas--lista' : ''}`} aria-label="Suas linhas">
-                {favoritas.length > 0 ? (
-                  <>
-                    <p className="mv-favoritas__titulo"><Icone icone={StarIcon} tamanho={14} /> Suas linhas</p>
-                    {favoritas.map((c) => {
-                      const modoDela = vivo?.modos?.[vivo.linhas.indexOf(c)] ?? (/^VLT/i.test(c) ? 'vlt' : 'onibus');
-                      const nomeDela = indice?.find(([x]) => x === c)?.[1] ?? '';
-                      return (
-                        <button key={c} type="button" className="mv-favorita" onClick={() => abrirLinha(c)} aria-label={`Linha ${c}${nomeDela ? `: ${nomeDela}` : ''}`}>
-                          <Distintivo codigo={c} modo={modoDela} cores={coresLinhas} />
-                          <span className="mv-favorita__nome">{nomeDela}</span>
-                        </button>
-                      );
-                    })}
-                  </>
-                ) : (
-                  <span className="mv-dica">Toque na ★ de uma linha para guardá-la aqui.</span>
-                )}
-              </div>
+              {/* Com o Radar ligado a janela fica só com o Radar: as linhas favoritas ficam no painel principal (11/12/2026). */}
+              {!radarLigado && (
+                <div className={`mv-favoritas${favoritas.length > 0 ? ' mv-favoritas--lista' : ''}`} aria-label="Suas linhas">
+                  {favoritas.length > 0 ? (
+                    <>
+                      <p className="mv-favoritas__titulo"><Icone icone={StarIcon} tamanho={14} /> Suas linhas</p>
+                      {favoritas.map((c) => {
+                        const modoDela = vivo?.modos?.[vivo.linhas.indexOf(c)] ?? (/^VLT/i.test(c) ? 'vlt' : 'onibus');
+                        const nomeDela = indice?.find(([x]) => x === c)?.[1] ?? '';
+                        return (
+                          <button key={c} type="button" className="mv-favorita" onClick={() => abrirLinha(c)} aria-label={`Linha ${c}${nomeDela ? `: ${nomeDela}` : ''}`}>
+                            <Distintivo codigo={c} modo={modoDela} cores={coresLinhas} />
+                            <span className="mv-favorita__nome">{nomeDela}</span>
+                          </button>
+                        );
+                      })}
+                    </>
+                  ) : (
+                    <span className="mv-dica">Toque na ★ de uma linha para guardá-la aqui.</span>
+                  )}
+                </div>
+              )}
             </>
           )}
 

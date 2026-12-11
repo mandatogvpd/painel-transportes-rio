@@ -119,3 +119,15 @@ test("sem calendário, ou com a data além da validade dele, o alerta de frota f
   assert.equal(alertaFrota({ habitual, agora: 0, agoraMs: TERCA_10H, calendario: { dias_especiais: {}, ate: "2026-12-07" } }), null);
   assert.equal(quadroDoDia(TERCA_10H, 1, CAL).feriado, false);
 });
+
+test("medianaHabitual: lê a matriz do dia e da hora; sem calendário válido ou sem matriz devolve null", async () => {
+  const { medianaHabitual } = await import("../src/lib/mapa-alertas.js");
+  const habitual = Array.from({ length: 7 }, (_, d) => Array.from({ length: 24 }, () => d + 1));
+  const quarta = Date.parse("2026-12-09T15:00:00Z"); // quarta = índice 2
+  const calendario = { dias_especiais: { "2026-12-09": "domingo" }, ate: "2027-12-31" };
+  assert.equal(medianaHabitual({ habitual, agoraMs: quarta, calendario: { dias_especiais: {}, ate: "2027-12-31" } }), 3);
+  assert.equal(medianaHabitual({ habitual, agoraMs: quarta, calendario }), 7, "feriado usa o quadro de domingo");
+  assert.equal(medianaHabitual({ habitual, agoraMs: quarta }), null);
+  assert.equal(medianaHabitual({ habitual: null, agoraMs: quarta, calendario }), null);
+  assert.equal(medianaHabitual({ habitual, agoraMs: quarta, calendario: { dias_especiais: {}, ate: "2026-01-01" } }), null, "calendário vencido");
+});

@@ -6,7 +6,8 @@ import { test } from "node:test";
 import {
   ATALHOS_LANCAMENTO,
   LIMITE_LANCAMENTOS,
-  MAX_TRECHOS,
+  MAX_TRAJETOS_EXTRAS,
+  MAX_TRANSPORTES_POR_TRAJETO,
   MODAIS_TARIFA,
   AVISO_FONTES,
   FONTES_TARIFAS,
@@ -16,33 +17,43 @@ import {
   VIAGENS_POR_TARIFA_JAE,
   VIAGENS_POR_TARIFA_JAE_COM_BRT,
   adicionarLancamento,
+  adicionarTransporte,
   agruparTrajetos,
+  botaoDoCabecalho,
+  calcularCombos,
   calcularDia,
-  calcularProjecao,
+  calcularTrajeto,
+  combosVazios,
   criarLancamento,
   dataEmBrasilia,
   dataHoraCurta,
   desfazerUltimo,
+  itemDoCombo,
+  lancamentoDoCombo,
   lerValor,
   limitarDias,
+  limparTudo,
   maisRecentesPrimeiro,
-  moverTrecho,
+  nomeDoExtra,
+  normalizarCombos,
   normalizarLancamentos,
-  normalizarRotina,
-  paradasDaRotina,
+  novoExtra,
+  projetarDia,
   reais,
   removerLancamento,
-  rotaDoTrajeto,
-  rotinaPadrao,
+  removerTransporte,
+  rotuloDoCombo,
   rotuloDoMes,
+  temAlgoParaLimpar,
+  temCombo,
   totaisDosLancamentos,
   totalDaSemana,
   totalDeHoje,
   totalDoMes,
 } from "../src/lib/mapa-tarifas.js";
-import { CHAVES, gravarDias, gravarLancamentos, gravarRotina, lerDias, lerLancamentos, lerRotina } from "../src/lib/mapa-gastos-armazem.js";
+import { CHAVES, CHAVE_ROTINA_ANTIGA, gravarCombos, gravarDias, gravarLancamentos, lerCombos, lerDias, lerLancamentos, removerRotinaAntiga } from "../src/lib/mapa-gastos-armazem.js";
 
-const sp = (s) => s.replace(/ /g, " "); // o formato de reais usa espaço sem quebra
+const sp = (s) => s.replace(/\u00a0/g, " "); // o formato de reais usa espaço sem quebra
 const t = (...modais) => modais.map((m, i) => (typeof m === "string" ? { id: `t${i}`, modal: m } : { id: `t${i}`, ...m }));
 const valorDoDia = (...modais) => calcularDia(t(...modais)).total;
 
@@ -101,27 +112,30 @@ test("o código-fonte cita as fontes como informadas pelo gabinete, sem afirmar 
 
 // ---------------------------------------------------------------------------------------------- regra do Jaé
 
-test("Jaé: ida + volta integradas no dia = 2 tarifas = R$ 10,00 (a volta, mais de 3 h depois, é outro trajeto)", () => {
-  const dia = calcularDia(t("onibus", { modal: "onibus", intervalo: true }));
-  assert.equal(dia.cobrancas, 2);
+test("Jaé: ida e volta são trajetos diferentes: cada bloco paga a sua tarifa (2 tarifas = R$ 10,00 por dia)", () => {
+  const ida = calcularTrajeto(t("onibus"));
+  const volta = calcularTrajeto(t("onibus"));
+  assert.equal(ida.total + volta.total, 10);
+  // ida e volta de 2 ônibus cada (4 viagens), em blocos separados: 2 tarifas de 2 viagens = R$ 10,00 (e não 4 tarifas)
+  const dia = calcularCombos({ ida: { trechos: t("onibus", "onibus") }, volta: { trechos: t("onibus", "onibus") }, extras: [] }, 5);
   assert.equal(dia.total, 10);
-  assert.deepEqual(dia.trajetos.map((x) => x.indices), [[0], [1]]);
-  // ida e volta de 2 ônibus cada (4 viagens), com a volta marcada: 2 trajetos de 2 viagens = R$ 10,00
-  const quatro = calcularDia(t("onibus", "onibus", { modal: "onibus", intervalo: true }, "onibus"));
-  assert.equal(quatro.total, 10);
-  assert.deepEqual(quatro.trajetos.map((x) => x.viagens), [2, 2]);
-  assert.ok(quatro.trajetos.every((x) => x.integrado));
-  assert.equal(quatro.economia, 10, "separado seriam 4 tarifas (R$ 20,00)");
-  assert.equal(quatro.integracaoAplicada, true);
+  assert.equal(dia.ida.total, 5);
+  assert.equal(dia.volta.total, 5);
+  assert.ok(dia.ida.trajetos.every((x) => x.integrado) && dia.volta.trajetos.every((x) => x.integrado));
+  assert.equal(dia.semIntegracao, 20, "separado seriam 4 tarifas (R$ 20,00)");
+  assert.equal(dia.economia, 10);
+  assert.equal(dia.integracaoAplicada, true);
+  // a mesma ida + volta num bloco só (uma janela de 3 h) caberia em 2 viagens e cobraria 2 tarifas, não 1
+  assert.equal(valorDoDia("onibus", "onibus", "onibus", "onibus"), 10);
 });
 
-test("Jaé: sem marca de intervalo, trechos municipais seguidos dividem a tarifa até o limite", () => {
+test("Jaé: dentro de um trajeto, viagens municipais seguidas dividem a tarifa até o limite", () => {
   assert.equal(valorDoDia("onibus"), 5);
   assert.equal(valorDoDia("onibus", "onibus"), 5, "2 viagens municipais cabem em 1 tarifa");
   assert.equal(valorDoDia("onibus", "vlt"), 5);
-  assert.equal(valorDoDia("onibus", "onibus", "onibus"), 10, "3 ônibus: o terceiro estoura o limite de 2 e abre outro trajeto");
+  assert.equal(valorDoDia("onibus", "onibus", "onibus"), 10, "3 ônibus: o terceiro estoura o limite de 2 e abre outra tarifa");
   assert.deepEqual(agruparTrajetos(t("onibus", "onibus", "onibus")).map((x) => x.indices), [[0, 1], [2]]);
-  assert.equal(valorDoDia("vlt", "onibus", "vlt", "onibus", "onibus"), 15, "5 trechos sem BRT = 3 trajetos (2 + 2 + 1)");
+  assert.equal(valorDoDia("vlt", "onibus", "vlt", "onibus", "onibus"), 15, "5 transportes sem BRT = 3 tarifas (2 + 2 + 1)");
 });
 
 test("Jaé: o trajeto com BRT cabe até 3 viagens municipais", () => {
@@ -139,15 +153,122 @@ test("Jaé: o trajeto com BRT cabe até 3 viagens municipais", () => {
   assert.equal(semBrt.temBrt, false);
 });
 
-test("sequência Casa → Trabalho → Faculdade → Casa: cada seta é um trecho; 3 ônibus = 2 trajetos = R$ 10,00", () => {
-  const rotina = { origem: "Casa", trechos: [{ id: "a", modal: "onibus", destino: "Trabalho" }, { id: "b", modal: "onibus", destino: "Faculdade" }, { id: "c", modal: "onibus", destino: "Casa" }] };
-  const dia = calcularDia(rotina.trechos);
-  assert.equal(dia.total, 10);
-  const paradas = paradasDaRotina(rotina);
-  assert.deepEqual(paradas, ["Casa", "Trabalho", "Faculdade", "Casa"]);
-  assert.deepEqual(dia.trajetos.map((x) => rotaDoTrajeto(x, paradas)), ["Casa → Trabalho → Faculdade", "Faculdade → Casa"]);
-  // com um BRT no meio, os 3 trechos viram 1 trajeto
-  assert.equal(calcularDia([{ modal: "onibus" }, { modal: "brt" }, { modal: "onibus" }]).total, 5);
+test("Ida = Ônibus + Metrô e Volta = BRT + Ônibus + Ônibus: cada sentido com o seu valor e o total do dia", () => {
+  const combos = { ida: { trechos: t("onibus", "metro") }, volta: { trechos: t("brt", "onibus", "onibus") }, extras: [] };
+  const c = calcularCombos(combos, 5);
+  assert.equal(c.ida.total, 12.9, "ônibus 5,00 + metrô 7,90 (o metrô não integra)");
+  assert.deepEqual(c.ida.trajetos.map((x) => x.tipo), ["jae", "proprio"]);
+  assert.equal(c.volta.total, 5, "com BRT, 3 viagens municipais em 1 tarifa");
+  assert.equal(c.volta.trajetos[0].limite, 3);
+  assert.equal(c.total, 17.9);
+  assert.equal(c.diario, 17.9);
+  assert.equal(c.trajetosMontados, 2);
+  assert.equal(c.semanal, 89.5);
+  assert.equal(c.semIntegracao, 5 + 7.9 + 15);
+  assert.equal(c.economia, 10);
+  // caminhos diferentes na ida e na volta: um bloco não interfere no outro (mesmo com ônibus nos dois)
+  const so = calcularCombos({ ida: { trechos: t("onibus") }, volta: { trechos: t("onibus", "onibus", "onibus") }, extras: [] }, 5);
+  assert.equal(so.ida.total, 5);
+  assert.equal(so.volta.total, 10, "3 ônibus sem BRT na volta: 2 tarifas");
+  assert.equal(so.total, 15);
+});
+
+test("trajetos extras (faculdade, academia): valor isolado de cada um, com nome, somados ao total do dia", () => {
+  const faculdade = { id: "f", nome: "Faculdade", trechos: t("onibus", "brt") };
+  const academia = { id: "a", nome: "  ", trechos: t("metro") };
+  const vazio = { id: "v", nome: "Vazio", trechos: [] };
+  const c = calcularCombos({ ida: { trechos: t("onibus") }, volta: { trechos: t("onibus") }, extras: [faculdade, academia, vazio] }, 5);
+  assert.deepEqual(c.extras.map((e) => [e.nome, e.total, e.vazio]), [["Faculdade", 5, false], ["Outro trajeto 2", 7.9, false], ["Vazio", 0, true]]);
+  assert.equal(c.total, 5 + 5 + 5 + 7.9);
+  assert.equal(c.trajetosMontados, 4, "o trajeto vazio não conta");
+  assert.equal(nomeDoExtra("  Academia ", 0), "Academia");
+  assert.equal(nomeDoExtra("", 2), "Outro trajeto 3");
+  const novo = novoExtra("x".repeat(60));
+  assert.equal(novo.nome.length, 24);
+  assert.deepEqual(novo.trechos, []);
+  assert.equal(MAX_TRAJETOS_EXTRAS, 4);
+});
+
+test("combo vazio não cobra nada: sem transportes, o valor é 0 e nenhum botão de lançar existe", () => {
+  const vazio = combosVazios();
+  assert.equal(temCombo(vazio), false);
+  const c = calcularCombos(vazio, 5);
+  assert.deepEqual([c.total, c.semanal, c.mensal, c.trajetosMontados], [0, 0, 0, 0]);
+  assert.equal(c.ida.vazio, true);
+  assert.equal(calcularTrajeto([]).vazio, true);
+  for (const q of ["ida", "volta", "dia", "inexistente"]) assert.equal(itemDoCombo(vazio, q), null, q);
+  assert.equal(lancamentoDoCombo(vazio, "ida"), null);
+  assert.equal(temCombo({ ida: { trechos: t("brt") }, volta: { trechos: [] }, extras: [] }), true);
+  assert.equal(temCombo({ ida: { trechos: [] }, volta: { trechos: [] }, extras: [{ id: "e", nome: "", trechos: t("brt") }] }), true);
+  assert.equal(temCombo(undefined), false);
+});
+
+test("atalhos de 1 toque: um lançamento por botão, com o valor certo (Ida, Volta, Dia completo, extra)", () => {
+  const combos = { ida: { trechos: t("onibus", "metro") }, volta: { trechos: t("brt", "onibus") }, extras: [{ id: "fac", nome: "Faculdade", trechos: t("onibus") }] };
+  const agora = new Date("2026-12-11T12:00:00Z");
+  const ida = lancamentoDoCombo(combos, "ida", agora, "i");
+  assert.deepEqual(ida, { id: "i", valor: 12.9, rotulo: "Combo Ida", em: "2026-12-11T12:00:00.000Z" });
+  assert.deepEqual(lancamentoDoCombo(combos, "volta", agora, "v"), { id: "v", valor: 5, rotulo: "Combo Volta", em: "2026-12-11T12:00:00.000Z" });
+  assert.deepEqual(lancamentoDoCombo(combos, "dia", agora, "d"), { id: "d", valor: 22.9, rotulo: "Combo Dia completo", em: "2026-12-11T12:00:00.000Z" });
+  assert.deepEqual(lancamentoDoCombo(combos, "fac", agora, "f"), { id: "f", valor: 5, rotulo: "Combo Faculdade", em: "2026-12-11T12:00:00.000Z" });
+  assert.equal(lancamentoDoCombo(combos, "nao-existe"), null);
+  assert.equal(rotuloDoCombo("ida"), "Combo Ida");
+  assert.equal(rotuloDoCombo("dia"), "Combo Dia completo");
+  // só a Ida montada: a Volta não tem botão
+  const soIda = { ida: { trechos: t("onibus") }, volta: { trechos: [] }, extras: [] };
+  assert.equal(itemDoCombo(soIda, "volta"), null);
+  assert.equal(itemDoCombo(soIda, "ida").valor, 5);
+  // cada toque entra no histórico como UM lançamento, e desfazer (remover pelo id) tira só ele
+  let lista = [];
+  for (const q of ["ida", "volta", "dia"]) lista = adicionarLancamento(lista, lancamentoDoCombo(combos, q, agora, q));
+  assert.equal(lista.length, 3);
+  assert.equal(totalDeHoje(lista, agora), 12.9 + 5 + 22.9);
+  assert.deepEqual(removerLancamento(lista, "dia").map((l) => l.id), ["ida", "volta"]);
+  assert.equal(totalDeHoje(removerLancamento(lista, "dia"), agora), 17.9);
+});
+
+test("adicionar e remover transportes de um trajeto, com teto e sem aceitar transporte desconhecido", () => {
+  let lista = [];
+  lista = adicionarTransporte(lista, "onibus", "a");
+  lista = adicionarTransporte(lista, "metro", "b");
+  assert.deepEqual(lista.map((x) => [x.id, x.modal]), [["a", "onibus"], ["b", "metro"]]);
+  assert.equal(adicionarTransporte(lista, "teleférico"), lista, "desconhecido: a mesma lista");
+  assert.deepEqual(removerTransporte(lista, "a").map((x) => x.id), ["b"]);
+  for (let i = 0; i < 10; i++) lista = adicionarTransporte(lista, "brt");
+  assert.equal(lista.length, MAX_TRANSPORTES_POR_TRAJETO);
+  const cheia = adicionarTransporte(lista, "vlt");
+  assert.equal(cheia, lista, "trajeto cheio: a mesma lista");
+});
+
+test("\"Limpar tudo\" vira \"Desfazer\": um botão só, que volta a \"Limpar tudo\" com novos lançamentos ou ao desfazer", () => {
+  const lanc = [criarLancamento({ valor: 5, rotulo: "Ônibus/BRT/VLT" }, new Date("2026-12-11T12:00:00Z"), "a")];
+  const combos = { ida: { trechos: t("onibus", "metro") }, volta: { trechos: t("brt") }, extras: [novoExtra("Faculdade")] };
+  assert.equal(temAlgoParaLimpar(lanc, combosVazios()), true);
+  assert.equal(temAlgoParaLimpar([], combos), true);
+  assert.equal(temAlgoParaLimpar([], { ...combosVazios(), extras: [novoExtra()] }), true, "um trajeto extra vazio também se apaga");
+  assert.equal(temAlgoParaLimpar([], combosVazios()), false);
+  // 1) com algo: "Limpar tudo"
+  assert.equal(botaoDoCabecalho({ temAlgo: true, apagado: false }), "limpar");
+  const { depois, copia } = limparTudo({ lancamentos: lanc, combos, dias: 3 });
+  assert.deepEqual(depois.lancamentos, []);
+  assert.equal(temCombo(depois.combos), false);
+  assert.equal(depois.combos.extras.length, 0);
+  assert.equal(depois.dias, 3, "os dias por semana ficam");
+  assert.equal(temAlgoParaLimpar(depois.lancamentos, depois.combos), false);
+  // 2) logo depois de limpar: "Desfazer" (mesmo sem nada na tela), nunca os dois
+  assert.equal(botaoDoCabecalho({ temAlgo: false, apagado: true }), "desfazer");
+  // 3) desfazer devolve tudo exatamente como estava
+  assert.deepEqual(copia.lancamentos, lanc);
+  assert.deepEqual(copia.combos, combos);
+  assert.equal(copia.dias, 3);
+  assert.equal(calcularCombos(copia.combos, 5).total, 12.9 + 5);
+  // 4) com algo novo (a tela zera a cópia) ou depois de desfazer: volta a "Limpar tudo"
+  assert.equal(botaoDoCabecalho({ temAlgo: true, apagado: false }), "limpar");
+  // 5) nada para apagar e nada para desfazer: o botão não aparece
+  assert.equal(botaoDoCabecalho({ temAlgo: false, apagado: false }), null);
+  // limpar duas vezes seguidas não quebra: a cópia do segundo é vazia, e a tela só a guarda se houver algo para apagar
+  const de_novo = limparTudo({ lancamentos: depois.lancamentos, combos: depois.combos, dias: depois.dias });
+  assert.deepEqual(de_novo.depois.lancamentos, []);
 });
 
 test("metrô, trem e barcas pagam tarifa própria e fecham o trajeto municipal", () => {
@@ -173,20 +294,21 @@ test("dia sem trechos ou com modal desconhecido não cobra nada", () => {
 });
 
 test("projeção: dia, semana (1 a 7 dias) e mês (52/12 semanas)", () => {
-  const rotina = t("onibus", { modal: "onibus", intervalo: true }); // R$ 10,00 por dia
-  const p = calcularProjecao(rotina, 5);
+  const dez = { ida: { trechos: t("onibus") }, volta: { trechos: t("onibus") }, extras: [] }; // R$ 10,00 por dia
+  const p = calcularCombos(dez, 5);
   assert.equal(p.diario, 10);
   assert.equal(p.semanal, 50);
   assert.equal(p.mensal, Math.round(5000 * SEMANAS_NO_MES) / 100);
   assert.equal(p.mensal, 216.67);
-  assert.equal(calcularProjecao(rotina, 9).dias, 7, "no máximo 7 dias");
-  assert.equal(calcularProjecao(rotina, 9).semanal, 70);
-  assert.equal(calcularProjecao(rotina, 0).dias, 1, "no mínimo 1 dia");
-  assert.equal(calcularProjecao(rotina, "abc").dias, 5);
+  assert.equal(calcularCombos(dez, 9).dias, 7, "no máximo 7 dias");
+  assert.equal(calcularCombos(dez, 9).semanal, 70);
+  assert.equal(calcularCombos(dez, 0).dias, 1, "no mínimo 1 dia");
+  assert.equal(calcularCombos(dez, "abc").dias, 5);
   assert.equal(limitarDias(null), 5);
   assert.equal(limitarDias(3.9), 3);
-  assert.equal(calcularProjecao(t("metro"), 6).semanal, 47.4);
-  assert.equal(calcularProjecao([], 5).mensal, 0);
+  assert.equal(calcularCombos({ ida: { trechos: t("metro") }, volta: { trechos: [] }, extras: [] }, 6).semanal, 47.4);
+  assert.equal(calcularCombos(combosVazios(), 5).mensal, 0);
+  assert.deepEqual(projetarDia(10, 5), { dias: 5, diario: 10, semanal: 50, mensal: 216.67 });
 });
 
 // ---------------------------------------------------------------------------------------------- datas e totais
@@ -303,36 +425,48 @@ test("armazenamento: grava e lê de volta (chaves com o prefixo meus-gastos:)", 
   const lista = [criarLancamento({ valor: 5, rotulo: "Ônibus/BRT/VLT" }, new Date("2026-12-10T15:00:00Z"), "a")];
   assert.equal(gravarLancamentos(lista, armazem), true);
   assert.deepEqual(lerLancamentos(armazem), lista);
-  const rotina = { origem: "Casa", trechos: [{ id: "x", modal: "brt", destino: "Centro", intervalo: false }, { id: "y", modal: "metro", destino: "Casa", intervalo: true }] };
-  assert.equal(gravarRotina(rotina, armazem), true);
-  assert.deepEqual(lerRotina(armazem), rotina);
+  const combos = {
+    ida: { trechos: [{ id: "x", modal: "onibus" }, { id: "y", modal: "metro" }] },
+    volta: { trechos: [{ id: "z", modal: "brt" }] },
+    extras: [{ id: "e1", nome: "Faculdade", trechos: [{ id: "w", modal: "trem" }] }],
+  };
+  assert.equal(gravarCombos(combos, armazem), true);
+  assert.deepEqual(lerCombos(armazem), combos);
   assert.equal(gravarDias(6, armazem), true);
   assert.equal(lerDias(armazem), 6);
-  assert.deepEqual([...armazem.dados.keys()].sort(), ["meus-gastos:dias", "meus-gastos:lancamentos", "meus-gastos:rotina"]);
+  assert.deepEqual([...armazem.dados.keys()].sort(), ["meus-gastos:combos", "meus-gastos:dias", "meus-gastos:lancamentos"]);
   assert.deepEqual(Object.values(CHAVES).sort(), [...armazem.dados.keys()].sort());
   assert.ok(Object.values(CHAVES).every((c) => c.startsWith("meus-gastos:")));
+  assert.ok(CHAVE_ROTINA_ANTIGA.startsWith("meus-gastos:"));
 });
 
-test("armazenamento vazio: lançamentos [], rotina de exemplo (ida e volta = R$ 10,00) e 5 dias", () => {
+test("a rotina da versão anterior não é lida e sai do aparelho", () => {
+  const armazem = armazemFalso({ [CHAVE_ROTINA_ANTIGA]: JSON.stringify({ v: 1, origem: "Casa", trechos: [{ id: "a", modal: "onibus", destino: "Trabalho", intervalo: false }] }) });
+  assert.equal(temCombo(lerCombos(armazem)), false, "o combo não nasce da rotina antiga");
+  removerRotinaAntiga(armazem);
+  assert.equal(armazem.dados.has(CHAVE_ROTINA_ANTIGA), false);
+  removerRotinaAntiga({ getItem: () => null, setItem() {}, removeItem() { throw new Error("SecurityError"); } }); // não lança
+});
+
+test("armazenamento vazio: lançamentos [], combos vazios (botões de lançar ocultos) e 5 dias", () => {
   const armazem = armazemFalso();
   assert.deepEqual(lerLancamentos(armazem), []);
   assert.equal(lerDias(armazem), 5);
-  const r = lerRotina(armazem);
-  assert.equal(r.origem, "Casa");
-  assert.deepEqual(r.trechos.map((x) => [x.modal, x.destino, x.intervalo]), [["onibus", "Trabalho", false], ["onibus", "Casa", true]]);
-  assert.equal(calcularDia(r.trechos).total, 10);
-  assert.equal(rotinaPadrao().trechos.length, 2);
+  const c = lerCombos(armazem);
+  assert.deepEqual([c.ida.trechos, c.volta.trechos, c.extras], [[], [], []]);
+  assert.equal(temCombo(c), false);
+  assert.equal(itemDoCombo(c, "dia"), null);
 });
 
 test("armazenamento corrompido: JSON quebrado, tipos errados e itens inválidos não derrubam nada", () => {
-  const armazem = armazemFalso({ [CHAVES.lancamentos]: "{isto não é json", [CHAVES.rotina]: "[[[", [CHAVES.dias]: "texto solto" });
+  const armazem = armazemFalso({ [CHAVES.lancamentos]: "{isto não é json", [CHAVES.combos]: "[[[", [CHAVES.dias]: "texto solto" });
   assert.deepEqual(lerLancamentos(armazem), []);
-  assert.equal(lerRotina(armazem).trechos.length, 2, "rotina corrompida volta ao exemplo");
+  assert.equal(temCombo(lerCombos(armazem)), false, "combo corrompido volta vazio");
   assert.equal(lerDias(armazem), 5);
-  for (const lixo of ["null", "42", '"texto"', "true", "[]", "{}", '{"itens":"x"}']) {
-    const a = armazemFalso({ [CHAVES.lancamentos]: lixo, [CHAVES.rotina]: lixo, [CHAVES.dias]: lixo });
+  for (const lixo of ["null", "42", '"texto"', "true", "[]", "{}", '{"itens":"x"}', '{"ida":5,"volta":"x","extras":7}']) {
+    const a = armazemFalso({ [CHAVES.lancamentos]: lixo, [CHAVES.combos]: lixo, [CHAVES.dias]: lixo });
     assert.deepEqual(lerLancamentos(a), [], lixo);
-    assert.ok(lerRotina(a).trechos.length >= 0, lixo);
+    assert.equal(temCombo(lerCombos(a)), false, lixo);
     assert.equal(lerDias(a), 5, lixo);
   }
   const misto = armazemFalso({
@@ -351,22 +485,27 @@ test("armazenamento corrompido: JSON quebrado, tipos errados e itens inválidos 
         "x",
       ],
     }),
-    [CHAVES.rotina]: JSON.stringify({ origem: 5, trechos: [{ id: "a", modal: "teleférico", destino: "x" }, { id: "b", modal: "trem", destino: "y".repeat(100), intervalo: "sim" }, 3, null] }),
+    [CHAVES.combos]: JSON.stringify({
+      ida: { trechos: [{ id: "a", modal: "teleférico" }, { id: "b", modal: "trem" }, 3, null, { id: "b", modal: "onibus" }] },
+      volta: { trechos: "nada" },
+      extras: [{ id: "e", nome: "y".repeat(100), trechos: [{ id: "c", modal: "brt" }] }, null, 5, ...Array.from({ length: 10 }, () => ({ nome: "n", trechos: [] }))],
+    }),
     [CHAVES.dias]: JSON.stringify({ dias: 99 }),
   });
   const lista = lerLancamentos(misto);
   assert.equal(lista.length, 2);
   assert.deepEqual(lista.map((l) => l.valor), [5, 7.9]);
   assert.notEqual(lista[0].id, lista[1].id, "id repetido ganha um novo");
-  const r = lerRotina(misto);
-  assert.equal(r.origem, "Casa", "origem que não é texto volta ao padrão");
-  assert.equal(r.trechos.length, 1);
-  assert.equal(r.trechos[0].modal, "trem");
-  assert.equal(r.trechos[0].destino.length, 24);
-  assert.equal(r.trechos[0].intervalo, false);
+  const c = lerCombos(misto);
+  assert.deepEqual(c.ida.trechos.map((x) => x.modal), ["trem", "onibus"], "modal desconhecido e lixo saem");
+  assert.notEqual(c.ida.trechos[0].id, c.ida.trechos[1].id, "id repetido ganha um novo");
+  assert.deepEqual(c.volta.trechos, []);
+  assert.equal(c.extras.length, MAX_TRAJETOS_EXTRAS, "no máximo 4 extras");
+  assert.equal(c.extras[0].nome.length, 24);
+  assert.equal(c.extras[0].trechos[0].modal, "brt");
   assert.equal(lerDias(misto), 7);
-  assert.deepEqual(normalizarRotina({ origem: "Casa", trechos: [] }), { origem: "Casa", trechos: [] }, "rotina vazia, escolhida pela pessoa, é válida");
-  assert.equal(normalizarRotina({ trechos: Array.from({ length: 30 }, () => ({ modal: "onibus" })) }).trechos.length, MAX_TRECHOS);
+  assert.deepEqual(normalizarCombos({ ida: { trechos: [] }, volta: { trechos: [] }, extras: [] }), combosVazios(), "combo vazio, escolhido pela pessoa, é válido");
+  assert.equal(normalizarCombos({ ida: { trechos: Array.from({ length: 30 }, () => ({ modal: "onibus" })) } }).ida.trechos.length, MAX_TRANSPORTES_POR_TRAJETO);
   assert.equal(normalizarLancamentos(undefined).length, 0);
 });
 
@@ -383,24 +522,15 @@ test("localStorage indisponível ou cheio: ler devolve o padrão e gravar devolv
     },
   };
   assert.deepEqual(lerLancamentos(quebrado), []);
-  assert.equal(lerRotina(quebrado).trechos.length, 2);
+  assert.equal(temCombo(lerCombos(quebrado)), false);
   assert.equal(lerDias(quebrado), 5);
   assert.equal(gravarLancamentos([], quebrado), false);
-  assert.equal(gravarRotina(rotinaPadrao(), quebrado), false);
+  assert.equal(gravarCombos(combosVazios(), quebrado), false);
   assert.equal(gravarDias(3, quebrado), false);
   const semArmazem = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
   assert.deepEqual(lerLancamentos(semArmazem), [], "armazenamento que não devolve nada: padrão");
 });
 
-test("mover trecho: troca com o vizinho e respeita as pontas", () => {
-  const ids = (l) => l.map((x) => x.id);
-  const base = t("onibus", "brt", "metro");
-  assert.deepEqual(ids(moverTrecho(base, 1, -1)), ["t1", "t0", "t2"]);
-  assert.deepEqual(ids(moverTrecho(base, 1, 1)), ["t0", "t2", "t1"]);
-  assert.equal(moverTrecho(base, 0, -1), base);
-  assert.equal(moverTrecho(base, 2, 1), base);
-  assert.equal(moverTrecho(base, 9, 1), base);
-});
 
 // ---------------------------------------------------------------------------------------------- a tela
 
@@ -415,6 +545,30 @@ test("MeusGastos.jsx: texto de privacidade exato, chaves meus-gastos:, tema do c
   const armazem = readFileSync(new URL("../src/lib/mapa-gastos-armazem.js", import.meta.url), "utf8");
   assert.doesNotMatch(armazem, /\bfetch\s*\(|XMLHttpRequest|sendBeacon/);
   assert.match(armazem, /meus-gastos:/);
+});
+
+test("MeusGastos.jsx: um botão só para limpar e desfazer, seta nas barcas e Meus combos no topo de \"Lançar um gasto\"", () => {
+  const tela = readFileSync(new URL("../src/components/ilhas/MeusGastos.jsx", import.meta.url), "utf8");
+  assert.doesNotMatch(tela, /Tudo apagado\.\{' '\}/, "a faixa amarela separada \"Tudo apagado. Desfazer\" saiu");
+  assert.doesNotMatch(tela, /mg-aviso--info/);
+  assert.doesNotMatch(tela, /Mais de 3 h/, "a caixa \"Mais de 3 h depois do trecho anterior\" saiu");
+  assert.match(tela, /botaoDoCabecalho/);
+  assert.match(tela, /'Desfazer' : 'Limpar tudo'/);
+  assert.match(tela, /Outras tarifas das barcas/);
+  assert.match(tela, /ArrowRight01Icon/);
+  assert.match(tela, /Adicionar outro trajeto/);
+  assert.match(tela, /Ida/);
+  assert.match(tela, /\(ex\.: Casa → Trabalho\)/);
+  assert.match(tela, /\(ex\.: Trabalho → Casa\)/);
+  assert.match(tela, /Lançar \{b\.nome\}/);
+  assert.match(tela, /Montar meu combo/);
+  const css = readFileSync(new URL("../src/styles/mapa-gastos.css", import.meta.url), "utf8");
+  assert.match(css, /\.mg-mais\[open\] > summary \.mg-mais__seta svg \{\s*transform: rotate\(90deg\)/);
+  assert.match(css, /\.mg-mais__seta svg \{\s*transition: transform 0\.15s/);
+  const semMovimento = css.slice(css.indexOf("@media (prefers-reduced-motion: no-preference)"));
+  assert.ok(semMovimento.includes(".mg-mais__seta svg {\n    transition") || semMovimento.includes(".mg-mais__seta svg {\r\n    transition"), "a transição da seta só existe sem \"reduzir movimento\"");
+  assert.match(css, /outline: 1px solid var\(--ciano\)/);
+  assert.match(css, /\.mg-mais > summary:hover \{\s*border-color: var\(--marinho\)/);
 });
 
 test("MenuRapido.jsx abre o Meus gastos no lugar da calculadora antiga", () => {

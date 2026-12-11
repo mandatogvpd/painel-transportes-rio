@@ -1,6 +1,6 @@
 ---
-// Moldura do mapa ao vivo (página principal, "/"): tela cheia, com uma barra do topo enxuta de 50 px: "Mapa de
-// Transportes do Rio", a assinatura do Gabinete, os três caminhos do site (Nosso Projeto, Mapa ao vivo e Painel de dados)
+// Moldura do mapa ao vivo (página principal, "/"): tela cheia, com uma barra do topo de 60 px, no mesmo padrão da landing
+// (/inicio/): a logo do Gabinete primeiro, "Mapa de Transportes do Rio", os três caminhos do site (Nosso Projeto, Mapa ao vivo e Painel de dados)
 // e, no canto direito, o botão de tema (claro/escuro).
 // (exceção de layout só desta página, registrada em docs/OPERACAO.md). No celular a barra vira só os dois
 // botões flutuantes (Painel e tema); os três caminhos ficam no Menu e na apresentação de boas-vindas.
@@ -13,6 +13,8 @@ import "@fontsource/source-sans-3/700.css";
 import "@fontsource/poppins/latin-700.css";
 import "../styles/global.css";
 import "../styles/mapa.css";
+import "../styles/mapa-rodada5.css";
+import Logo from "../components/marca/Logo.astro";
 import CabecaComum from "../components/CabecaComum.astro";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowLeft01Icon, Moon02Icon, Sun03Icon } from "@hugeicons/core-free-icons";
@@ -71,11 +73,16 @@ const imagemDoLink = new URL("/painel.png", Astro.site);
         <HugeiconsIcon icon={ArrowLeft01Icon} size={18} strokeWidth={1.8} aria-hidden="true" />
         <span>Painel</span>
       </a>
-      <p class="mapa-topo__titulo">
-        <span class="mapa-topo__nome">{nomeSite}</span>
-        <span class="mapa-topo__assinatura">{assinatura}</span>
-      </p>
-      <nav class="mapa-topo__nav" aria-label="Seções do site">
+      <a class="mapa-topo__inicio" href="/" aria-label={`${nomeSite}, ${assinatura}`}>
+        <Logo variante="azul" class="mapa-topo__logo mapa-topo__logo--claro" />
+        <Logo variante="branca" class="mapa-topo__logo mapa-topo__logo--escuro" />
+        <span class="mapa-topo__divisor" aria-hidden="true"></span>
+        <span class="mapa-topo__titulo">
+          <span class="mapa-topo__nome">{nomeSite}</span>
+          <span class="mapa-topo__assinatura visualmente-oculto">{assinatura}</span>
+        </span>
+      </a>
+      <nav class="topo-nav mapa-topo__nav" aria-label="Seções do site">
         <a href="/inicio/" data-caminho="inicio">Nosso Projeto</a>
         <a href="/" aria-current="page" data-caminho="mapa">Mapa ao vivo</a>
         <a href="/painel/" data-caminho="painel">Painel de dados</a>

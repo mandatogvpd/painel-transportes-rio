@@ -6,7 +6,6 @@
 // Só fatos medidos, nunca minutos de espera do ônibus: pontos que faltam e distância pelo traçado oficial,
 // mais a idade do sinal. A distância até o ponto é a real a pé, pelas ruas (/api/caminho-pe); se o serviço
 // oscilar, cai para a linha reta e diz que é em linha reta.
-import { createPortal } from 'react-dom';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
@@ -16,7 +15,6 @@ import {
   Cancel01Icon,
   InformationCircleIcon,
   Location01Icon,
-  Maximize01Icon,
   WhatsappIcon,
 } from '@hugeicons/core-free-icons';
 import '../../styles/mapa-rankings.css'; // só o bloco .mvr-info (Como funciona)
@@ -149,44 +147,6 @@ function Letreiro({ linhas, aoAbrirLinha, grande = false }) {
   );
 }
 
-/** "Painel de Ponto": o letreiro em tela cheia, limpo, para acompanhar as chegadas num monitor ou celular. */
-function PainelDePonto({ nome, linhas, geradoEm, aoAbrirLinha, aoFechar }) {
-  const raiz = useRef(null);
-  useEffect(() => {
-    const el = raiz.current;
-    el?.requestFullscreen?.().catch(() => {});
-    const tecla = (e) => e.key === 'Escape' && aoFechar();
-    // Sair da tela cheia do navegador (Esc) também fecha o painel.
-    const saiu = () => !document.fullscreenElement && aoFechar();
-    document.addEventListener('keydown', tecla);
-    document.addEventListener('fullscreenchange', saiu);
-    return () => {
-      document.removeEventListener('keydown', tecla);
-      document.removeEventListener('fullscreenchange', saiu);
-      if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
-    };
-  }, [aoFechar]);
-  return createPortal(
-    <div className="mv-painel-ponto" ref={raiz} role="dialog" aria-modal="true" aria-label={`Painel do ponto ${nome}`}>
-      <header className="mv-painel-ponto__topo">
-        <div>
-          <p>Ônibus a caminho deste ponto</p>
-          <h2>{nome}</h2>
-        </div>
-        <div className="mv-painel-ponto__lado">
-          {geradoEm && <span>Leitura das {horaRio(geradoEm)}</span>}
-          <button type="button" className="mv-painel-ponto__fechar" onClick={aoFechar} aria-label="Fechar o painel de ponto">
-            <HugeiconsIcon icon={Cancel01Icon} size={22} strokeWidth={1.8} aria-hidden="true" />
-          </button>
-        </div>
-      </header>
-      <Letreiro linhas={linhas} aoAbrirLinha={(c, sentido) => { aoFechar(); aoAbrirLinha(c, sentido); }} grande />
-      <p className="mv-painel-ponto__nota">Pontos que faltam e distância pelo traçado oficial da linha (GTFS). O painel não estima minutos. Atualiza sozinho.</p>
-    </div>,
-    document.body,
-  );
-}
-
 /** Cartão de um ponto próximo: ícone de parada, nome, distância, prévia das linhas e seta de ação. */
 function CartaoPonto({ ponto, rota, modoDe, corDe, onEscolher }) {
   const distTexto = textoCaminho(rota, ponto.dist);
@@ -226,8 +186,6 @@ function PertoDeMim({ vivo, deslocamentoS, ponto, aoPonto, aoMapa, voarPara, esc
   const [aviso, setAviso] = useState('');
   const [caminhos, setCaminhos] = useState({}); // id do ponto -> rota a pé (ou null = só linha reta)
   const [caminhoSel, setCaminhoSel] = useState(null); // rota a pé (com traçado) até o ponto aberto
-  const [telaCheia, setTelaCheia] = useState(false);
-  const fecharTelaCheia = useCallback(() => setTelaCheia(false), []);
   const [mudando, setMudando] = useState(false); // com um ponto aberto, os atalhos ficam recolhidos
   const [qualidade, setQualidade] = useState(null); // código -> { ar, nota } (lista leve do build)
   const [estPerto, setEstPerto] = useState([]); // "Como chegar": estações perto do destino, com a distância a pé
@@ -478,9 +436,6 @@ function PertoDeMim({ vivo, deslocamentoS, ponto, aoPonto, aoMapa, voarPara, esc
                 </button>
               )}
               <div className="mv-ponto__acoes">
-                <button type="button" className="mv-botao mv-botao--claro" onClick={() => setTelaCheia(true)}>
-                  <Icone icone={Maximize01Icon} tamanho={16} /> Painel de ponto (tela cheia)
-                </button>
                 <a
                   className="mv-botao mv-botao--claro mv-whatsapp"
                   href={linkWhatsApp(`Ponto ${pontoSel.nome}: veja os ônibus a caminho, ao vivo.
@@ -516,7 +471,6 @@ ${location.origin}${location.pathname}?ponto=${encodeURIComponent(pontoSel.id)}&
                 </ul>
                 {melhor && <small className="mvl-passam__nota">Melhor opção agora: {melhor.motivos.join(', ')} (dados oficiais e ônibus ao vivo, sem estimar minutos).</small>}
               </section>
-              {telaCheia && <PainelDePonto nome={pontoSel.nome} linhas={chegadas} geradoEm={vivo?.gerado_em} aoAbrirLinha={aoAbrirLinha} aoFechar={fecharTelaCheia} />}
               <details className="mvr-info">
                 <summary>
                   <Icone icone={InformationCircleIcon} tamanho={15} /> Como funciona
