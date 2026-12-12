@@ -170,7 +170,7 @@ html:not(.js) .lp-topo__tema {
 }
 
 @media (max-width: 760px) {
-  .lp-topo__nav-inicio {
+  .topo-nav a.lp-topo__nav-inicio {
     display: none; /* "Nosso Projeto" é esta própria página: no celular ficam só o Mapa e o Painel */
   }
 }

@@ -121,7 +121,7 @@ test('Celular 390: a gaveta de busca fica por cima dos marcadores de Casa, Traba
   }
 });
 
-test('Celular 390: a gaveta desce com translate3d (curva suave, 280 a 320 ms) e não anima com "reduzir movimento"', async () => {
+test('Celular 390: a gaveta desce com translate3d (curva suave, 200 ms) e não anima com "reduzir movimento"', async () => {
   const { ctx, pagina } = await abrirMapa(navegador, { largura: 390, altura: 844, toque: true });
   try {
     const gaveta = pagina.locator('#mv-painel');
@@ -129,7 +129,7 @@ test('Celular 390: a gaveta desce com translate3d (curva suave, 280 a 320 ms) e 
     await alca.waitFor({ state: 'visible' });
     const transicao = await gaveta.evaluate((e) => ({ curva: getComputedStyle(e).transitionTimingFunction, duracao: getComputedStyle(e).transitionDuration }));
     assert.match(transicao.curva, /cubic-bezier\(0\.22, 1, 0\.36, 1\)/, 'curva suave de saída');
-    assert.match(transicao.duracao, /^0\.(28|29|3|30|31|32)\d*s/, `entre 280 e 320 ms (${transicao.duracao})`);
+    assert.match(transicao.duracao, /^0\.2\d*s/, `200 ms (${transicao.duracao})`);
     // arrasta a alça para baixo: a gaveta recolhe, e o recolhimento é um translate (não muda altura nem posição)
     const caixa = await alca.boundingBox();
     await pagina.mouse.move(caixa.x + caixa.width / 2, caixa.y + caixa.height / 2);

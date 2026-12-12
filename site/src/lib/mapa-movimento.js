@@ -154,6 +154,13 @@ export function planejarMovimento(antes, depois, tracado, { agora = Date.now(), 
  * para manter ~50 quadros por segundo no ritmo atual, espaça as atualizações (33, 66, 100, 200 ms)
  * e, passando disso, desliga a suavização (o ícone passa a pular, como antes).
  */
+/** Intervalo mínimo entre quadros conforme o que está na tela: poucos ônibus = 30 fps, muitos = 15 fps (ônibus andam devagar; o olho não nota). */
+export function intervaloMinimoPorCarga(visiveis) {
+  if (visiveis <= 150) return 33;
+  if (visiveis <= 500) return 50;
+  return 66;
+}
+
 export function criarControleDeFluidez({ alvoFps = 50, janela = 30 } = {}) {
   const ritmos = [0, 33, 66, 100, 200];
   let nivel = 0;

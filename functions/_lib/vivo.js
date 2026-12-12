@@ -2,7 +2,7 @@
 //
 // O navegador nunca chama a Prefeitura direto (os feeds não liberam CORS e não podemos repassar
 // cada leitor para eles). Esta função busca os feeds de ônibus e de BRT, liga cada veículo à linha do
-// painel pelo `route_id` do GTFS, guarda o resultado por 30 s e devolve um retrato compacto da
+// painel pelo `route_id` do GTFS, guarda o resultado por 10 s e devolve um retrato compacto da
 // cidade. Nenhuma placa ou identificador de viagem sai daqui: só linha, sentido, posição, rumo, a
 // idade do sinal e o código do veículo no GPS da Prefeitura (decisão D3 do gabinete, 08/12/2026).
 //
@@ -22,9 +22,10 @@ export const API_VLT = "https://its.mobilidade.rio/v1/geolocalizacao/veiculos";
 export const FONTE = "GPS da Prefeitura do Rio (GTFS-RT, dados.mobilidade.rio)";
 export const JANELA_SEGUNDOS = 5 * 60; // sinal mais velho que isso não aparece no mapa
 const TOLERANCIA_FUTURO_S = 2 * 60; // relógio de equipamento adiantado
-export const CACHE_SEGUNDOS = 30;
+export const CACHE_SEGUNDOS = 10;
 export const CACHE_ERRO_SEGUNDOS = 15;
-const CLIENTE_SEGUNDOS = 10; // o navegador reaproveita a resposta por pouco tempo
+const SWR_CLIENTE_SEGUNDOS = 10;
+const CLIENTE_SEGUNDOS = 4; // o navegador reaproveita a resposta por muito pouco tempo (o mapa pede com no-store)
 const TEMPO_LIMITE_MS = 8_000;
 export const COLUNAS = ["linha", "sentido", "lat", "lon", "rumo", "idade", "ordem"];
 // Retenção do último retrato bom: queda para menos de 40% dele, com o retrato bom de até 10 min.
@@ -211,12 +212,16 @@ export async function consultarVivo({ rotas, agoraMs, buscar }) {
   return { status: 200, corpo };
 }
 
-function json(corpo, status, segundosCache, segundosCliente = segundosCache) {
+/** Cabeçalho para o navegador: validade curta e, se a borda estiver atrasada, mostra a anterior enquanto busca a nova. */
+const paraOCliente = (segundos) => `public, max-age=${segundos}, stale-while-revalidate=${SWR_CLIENTE_SEGUNDOS}`;
+
+/** Sem `segundosCliente`, é a cópia guardada no cache da borda (validade cheia, sem revalidação velha). */
+function json(corpo, status, segundosCache, segundosCliente) {
   return new Response(JSON.stringify(corpo), {
     status,
     headers: {
       "Content-Type": "application/json; charset=utf-8",
-      "Cache-Control": `public, max-age=${segundosCliente}`,
+      "Cache-Control": segundosCliente === undefined ? `public, max-age=${segundosCache}` : paraOCliente(segundosCliente),
       "X-Cache-Max-Age": String(segundosCache),
     },
   });
@@ -234,7 +239,7 @@ export async function responderVivo({ request, cache, buscar, esperar, carregarR
   if (guardada) {
     // O cache guarda o tempo cheio; o navegador recebe a validade curta, como numa resposta nova.
     const cabecalhos = new Headers(guardada.headers);
-    cabecalhos.set("Cache-Control", `public, max-age=${CLIENTE_SEGUNDOS}`);
+    cabecalhos.set("Cache-Control", paraOCliente(CLIENTE_SEGUNDOS));
     return new Response(guardada.body, { status: guardada.status, headers: cabecalhos });
   }
   const rotas = await carregarRotas();

@@ -1414,3 +1414,21 @@ Rodada cirúrgica de correção de bugs e polimento, antes de abrir os PRs de fr
   (15 quadros por segundo, uma volta a cada ~2,7 s). Pausa com a aba oculta (`visibilitychange`), com a camada Barcas desligada e com "reduzir movimento".
 - **Limpeza:** `lib/mapa-congestionamento.js` e o teste foram apagados. O teste de navegador do relato no cartão da linha passou a esperar a confirmação do próprio
   bloco de relato (antes dependia do texto de outro bloco, que carregava em tempo variável).
+
+## Mapa ao vivo: rodada de 12/12/2026 (2) (tempo real e celular; branch `mapa-ao-vivo`, sem merge na `main`, sem publicar)
+- **Intervalo de atualização.** O navegador pede `/api/vivo` a cada **12 s** (era 30 s; `INTERVALO_MS` em `MapaVivo.jsx`), sempre com `cache: 'no-store'`. A borda
+  (Cache API do Cloudflare) guarda a leitura por **10 s** (`CACHE_SEGUNDOS` em `functions/_lib/vivo.js`, era 30 s) e o navegador recebe
+  `Cache-Control: public, max-age=4, stale-while-revalidate=10`. A Prefeitura continua sendo consultada **no máximo 1 vez a cada 10 s por região da Cloudflare**,
+  não importa quantos leitores haja (3 feeds por consulta: ônibus, BRT e VLT; o do VLT faz 2 pedidos). Em erro, o intervalo cresce (backoff) como antes.
+- **Primeira pintura e volta à aba.** Sem leitura anterior, os ônibus aparecem direto na posição lida (sem animação). Depois de mais de 30 s sem retrato (aba escondida
+  ou aparelho dormindo; era 90 s) o movimento recomeça do zero, sem "correr atrás" de posição velha.
+- **Desenho no computador (`useMovimentoSuave.js`).** As feições da cidade são montadas **uma vez por retrato/filtro** (não a cada quadro); a cada quadro só se filtra
+  pela tela (com folga) e se interpola. A cadência depende da carga: até 150 ônibus na tela 30 quadros/s, até 500 20 quadros/s, acima disso 15 quadros/s
+  (`intervaloMinimoPorCarga` em `lib/mapa-movimento.js`; o controle de fluidez ainda pode reduzir mais se o aparelho não aguenta). Enquanto o dedo ou o mouse
+  arrasta ou dá zoom (`movestart` com `originalEvent`), as atualizações de dados ficam pausadas (volta no `moveend`; trava de segurança de 4 s). A câmera do "Seguir este
+  ônibus" não pausa nada. As Barcas (`animar-barcas.js`) também pausam durante o gesto e quando a Baía não está na tela (`baiaVisivel`).
+- **Gaveta do celular.** Recolher: o conteúdo some em 70 ms (opacity, sem esperar a gaveta descer) e a gaveta desce em 200 ms só com `transform: translate3d`
+  (`will-change: transform`; sem animar altura). Abrir: o conteúdo volta em 120 ms. "Reduzir movimento" = sem transição.
+- **Barra do topo no celular.** Sem fundo, borda nem padding em **nenhum** tema (no escuro sobrava um retângulo de fundo atrás de "Painel" e do botão de tema, vindo
+  de `:root[data-theme="dark"] .mapa-topo`). O botão de tema fica a 10 px da borda direita, no mesmo eixo da régua (Localização, Camadas, Radar), e a régua começa 8 px abaixo dele.
+  Em `/inicio/` o link "Nosso Projeto" (a própria página) agora some mesmo no celular: antes cobria a logo.

@@ -146,6 +146,18 @@ test("radar: ônibus que parou de mandar hora nova do GPS (3 retratos iguais) sa
   assert.equal(retencoesMedidas(m, T0 + 211_000).length, 0, "3 retratos sem hora nova: sem sinal, fora da conta");
 });
 
+test("radar: retratos a cada 12 s com a mesma hora do GPS não derrubam a medida antes de 90 s sem hora nova", () => {
+  const bus = [];
+  for (let k = 0; k < 6; k++) bus.push({ linha: ["100", "200", "300"][k % 3], ordem: `A${k}`, lat: -22.9 + (k * 8) / MLAT, lon: -43.2, idade: 0 });
+  const m = novaMemoriaDeMovimento();
+  for (const dt of [0, 60_000, 120_000]) registrarMovimentos(m, retrato(T0 + dt, bus));
+  const parado = (extra) => retrato(T0 + 120_000 + extra, bus.map((b) => ({ ...b, idade: extra / 1000 })));
+  for (let s = 12; s <= 84; s += 12) registrarMovimentos(m, parado(s * 1000)); // 7 retratos repetidos, 84 s
+  assert.equal(retencoesMedidas(m, T0 + 120_000 + 85_000).length, 1, "84 s sem hora nova ainda vale, mesmo com 7 retratos iguais");
+  registrarMovimentos(m, parado(96_000));
+  assert.equal(retencoesMedidas(m, T0 + 120_000 + 97_000).length, 0, "passou de 90 s: sem sinal");
+});
+
 test("radar: com exigirTracado, ônibus sem traçado conhecido não prova que está fora do terminal e não conta", () => {
   assert.equal(retencoesMedidas(engarrafamento(5), T0 + 121_000, { exigirTracado: true, tracadoDe: () => null }).length, 0);
 });

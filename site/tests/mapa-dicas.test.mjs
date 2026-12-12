@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { posicionarDica } from '../src/lib/mapa-dicas.js';
-import { QUADROS, quadroDoTracejado } from '../src/components/ilhas/animar-barcas.js';
+import { QUADROS, baiaVisivel, quadroDoTracejado } from '../src/components/ilhas/animar-barcas.js';
 
 const tela = { largura: 1280, altura: 800 };
 const dica = { largura: 120, altura: 28 };
@@ -36,4 +36,10 @@ test('tracejado das Barcas: 40 quadros do mesmo comprimento de período, sem val
     assert.ok(Math.abs(soma - 4) < 0.01, `período 4, veio ${soma}`);
   }
   assert.deepEqual(quadroDoTracejado(0), [0, 0, 2.2, 1.8]);
+});
+
+test('baiaVisivel: só anima as Barcas quando a Baía aparece na tela', () => {
+  assert.equal(baiaVisivel(-43.25, -22.95, -43.15, -22.88), true); // Centro e Niterói
+  assert.equal(baiaVisivel(-43.60, -23.05, -43.45, -22.95), false); // Zona Oeste
+  assert.equal(baiaVisivel(-44, -24, -42, -22), true); // cidade inteira
 });

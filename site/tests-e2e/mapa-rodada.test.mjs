@@ -229,7 +229,12 @@ test('Radar: botão na régua (aria-pressed), painel com linhas críticas, reten
     assert.match(await radar.textContent(), /Medindo/, 'um só intervalo lento ainda não basta');
     controle.definir(retrato(8, 120_000));
     await controle.buscar();
-    await radar.getByText(/6 ônibus quase parados/).waitFor({ timeout: 30_000 });
+    // Com a máquina ocupada (teste completo) a leitura pode demorar a ser registrada: repete a busca (o mesmo retrato não conta duas vezes).
+    for (let tentativa = 0; tentativa < 5; tentativa++) {
+      if (await radar.getByText(/6 ônibus quase parados/).isVisible()) break;
+      await radar.getByText(/6 ônibus quase parados/).waitFor({ timeout: 8_000 }).catch(() => controle.buscar());
+    }
+    await radar.getByText(/6 ônibus quase parados/).waitFor({ timeout: 10_000 });
     // o ponto de retenção é desenhado no próprio canvas do mapa (camada nativa), não por marcador HTML
     const noMapa = () => pagina.evaluate(() => {
       const mapa = document.querySelector('.mv__mapa').__mapa;

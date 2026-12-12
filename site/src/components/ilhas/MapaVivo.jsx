@@ -66,6 +66,7 @@ import { marcarBoasVindasVistas, precisaDeBoasVindas } from '../../lib/mapa-boas
 import { useRadar } from './useRadar.js';
 import '../../styles/mapa-radar.css';
 import '../../styles/mapa-dicas.css';
+import { animacaoDosOnibus } from '../../lib/mapa-animacao.js';
 import { instalarDicas } from '../../lib/mapa-dicas.js';
 import { traduzirEstilo, TEXTOS_DO_MAPA } from '../../lib/mapa-idioma.js';
 import { aparelhoFraco, definirTemaDaPagina, guardarOpcoes, lerOpcoes, temaDaBarra } from '../../lib/mapa-opcoes.js';
@@ -100,7 +101,7 @@ const LIMITES_RIO = [
   [-44.3, -23.3],
   [-42.7, -22.45],
 ];
-const INTERVALO_MS = 30_000;
+const INTERVALO_MS = 12_000; // a borda guarda a leitura por 10 s: um leitor nunca fica mais de ~22 s atrás do GPS
 const ESPERA_ERRO_MAX = 4;
 const semMovimento = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const telaPequena = () => matchMedia('(max-width: 760px)').matches;
@@ -134,8 +135,10 @@ function usarEstadoNoMapa(map, e) {
   if (e.radar?.ligado && e.radar.aba === 'linhas' && !e.linha) veiculos = { ...veiculos, features: marcarRadar(veiculos.features, e.radar) };
   fonte('cong')?.setData(vazio);
   aplicarRadarNoMapa(map, !e.linha ? e.radarItens : [], { semMovimento: semMovimento() });
-  fonte('v-cidade')?.setData(e.linha ? outros : veiculos);
-  fonte('v-linha')?.setData(e.linha ? veiculos : vazio);
+  // A fonte dos ônibus que a animação está desenhando é dela (ver lib/mapa-animacao.js); a outra segue o estado normalmente.
+  const animada = animacaoDosOnibus.ativa ? (e.linha ? 'v-linha' : 'v-cidade') : null;
+  if (animada !== 'v-cidade') fonte('v-cidade')?.setData(e.linha ? outros : veiculos);
+  if (animada !== 'v-linha') fonte('v-linha')?.setData(e.linha ? veiculos : vazio);
   fonte('trac')?.setData(e.dadosLinha ? tracadosGeoJson(e.dadosLinha, e.sentido, e.corTracado) : { type: 'FeatureCollection', features: [] });
   fonte('trac-fav')?.setData(e.opcoes.tracadoMinhas ? e.favTracados : vazio);
   fonte('pts')?.setData(e.dadosLinha && e.camadas.pontos ? pontosGeoJson(e.dadosLinha, e.sentido, e.corTracado ?? (e.cores?.[e.linha] ? `#${e.cores[e.linha]}` : '')) : { type: 'FeatureCollection', features: [] });
@@ -465,13 +468,19 @@ export default function MapaVivo() {
   }, [destacar]);
 
   // --- posições ao vivo -------------------------------------------------------------------------
+  // Com o intervalo curto (12 s) dois pedidos podem se cruzar (ciclo + volta à aba): a resposta de um pedido mais antigo
+  // que já foi superado por uma resposta aplicada nunca sobrescreve a mais nova.
+  const pedidoVivo = useRef({ ultimo: 0, aplicado: 0 });
   const buscarVivo = useCallback(async () => {
+    const numero = ++pedidoVivo.current.ultimo;
     try {
       const r = await fetch('/api/vivo', { cache: 'no-store', headers: { Accept: 'application/json' } });
       const tipo = r.headers.get('Content-Type') ?? '';
       if (!tipo.includes('json')) throw new Error(`HTTP ${r.status}`);
       const corpo = await r.json();
       if (corpo.situacao !== 'ok') throw new Error(corpo.mensagem || corpo.situacao);
+      if (numero < pedidoVivo.current.aplicado) return true; // chegou depois de um pedido mais novo: descarta
+      pedidoVivo.current.aplicado = numero;
       // O retrato chega "estabilizado": veículo nunca volta no tempo nem no traçado (ver mapa-movimento.js).
       setVivo(estabilizarRetrato(memoriaVeiculos.current, corpo, tracadoPreparado));
       setErroVivo(null);

@@ -12,19 +12,21 @@
 import { useEffect, useRef } from 'react';
 import { veiculosGeoJson } from '../../lib/mapa-vivo.js';
 import { veiculosLigados } from '../../lib/mapa-camadas.js';
+import { animacaoDosOnibus } from '../../lib/mapa-animacao.js';
 import { marcarRadar } from '../../lib/mapa-radar.js';
 import { guardarTracados, marcarPedida, temTracado, tracadoPreparado } from '../../lib/mapa-tracados.js';
 import {
   ZOOM_MINIMO,
   chaveDoVeiculo,
   criarControleDeFluidez,
+  intervaloMinimoPorCarga,
   planejarMovimento,
   posicaoNoTrecho,
   suavizar,
 } from '../../lib/mapa-movimento.js';
 
 const MAX_LINHAS_POR_VEZ = 40;
-const PAUSA_LONGA_MS = 90_000; // entre dois retratos: mais que isso, a animação recomeça do zero
+const PAUSA_LONGA_MS = 30_000; // entre dois retratos: mais que isso, a animação recomeça do zero
 const lerEm = (vivo) => {
   const lidas = new Map();
   if (!vivo?.v) return lidas;
@@ -41,10 +43,14 @@ export function useMovimentoSuave({ mapaRef, estado, vivo, mapaPronto, redesenha
   const quadro = useRef(0);
   const fluidez = useRef(criarControleDeFluidez());
   const ultimo = useRef(0);
+  const gesto = useRef(false); // o usuário está arrastando ou dando zoom: não mexe nos dados até soltar
+  const base = useRef({ vivo: null, chave: '', cores: null, features: [] }); // feições da cidade (montadas uma vez por retrato/filtro, não por quadro)
+  const carga = useRef(0); // quantos ônibus apareceram no último quadro (define a cadência)
 
   const parar = () => {
     cancelAnimationFrame(quadro.current);
     quadro.current = 0;
+    animacaoDosOnibus.ativa = false;
   };
 
   const ativo = () => {
@@ -73,12 +79,21 @@ export function useMovimentoSuave({ mapaRef, estado, vivo, mapaPronto, redesenha
     if (!fonte) return;
     const b = map.getBounds();
     const folga = 0.01;
-    const dentro = ([lon, lat]) => lon > b.getWest() - folga && lon < b.getEast() + folga && lat > b.getSouth() - folga && lat < b.getNorth() + folga;
-    const filtro = { linha: e.linha, sentido: e.sentido, deslocamentoS: e.deslocamentoS, modos: veiculosLigados(e.camadas), cores: e.cores };
-    const base = veiculosGeoJson(e.vivo, e.linha ? filtro : { ...filtro, linha: null, sentido: null });
+    const oeste = b.getWest() - folga;
+    const leste = b.getEast() + folga;
+    const sul = b.getSouth() - folga;
+    const norte = b.getNorth() + folga;
+    // As feições só são remontadas quando muda o retrato, o filtro ou o tempo de deslocamento (a cada ~15 s), não a cada quadro.
+    const modos = veiculosLigados(e.camadas);
+    const chave = [e.linha, e.sentido, Math.round(e.deslocamentoS ?? 0), [...modos].join(), e.favoritas?.join(',')].join('|');
+    if (base.current.vivo !== e.vivo || base.current.chave !== chave || base.current.cores !== e.cores) {
+      const filtro = { linha: e.linha, sentido: e.sentido, deslocamentoS: e.deslocamentoS, modos, cores: e.cores, favoritas: e.favoritas };
+      base.current = { vivo: e.vivo, chave, cores: e.cores, features: veiculosGeoJson(e.vivo, e.linha ? filtro : { ...filtro, linha: null, sentido: null }).features };
+    }
     const features = [];
-    for (const feat of base.features) {
-      if (!dentro(feat.geometry.coordinates)) continue;
+    for (const feat of base.current.features) {
+      const [lon, lat] = feat.geometry.coordinates;
+      if (lon <= oeste || lon >= leste || lat <= sul || lat >= norte) continue;
       const p = feat.properties;
       const andamento = plano.current.get(chaveDoVeiculo(p.linha, p.ordem));
       if (andamento) {
@@ -88,6 +103,7 @@ export function useMovimentoSuave({ mapaRef, estado, vivo, mapaPronto, redesenha
     }
     // Radar ligado: as linhas críticas ganham aro e as outras esmaecem, também durante a animação.
     const finais = !e.linha && e.radar?.ligado && e.radar.aba === 'linhas' ? marcarRadar(features, e.radar) : features;
+    carga.current = finais.length;
     fonte.setData({ type: 'FeatureCollection', features: finais });
     destacar?.(finais, true); // `true` = quadro da animação (a câmera do "Seguir este ônibus" acompanha por aqui)
   };
@@ -95,10 +111,12 @@ export function useMovimentoSuave({ mapaRef, estado, vivo, mapaPronto, redesenha
   const ciclo = (relogio) => {
     quadro.current = 0;
     if (!ativo()) {
+      animacaoDosOnibus.ativa = false;
       redesenhar(); // volta ao desenho completo (cada ônibus na posição lida)
       return;
     }
-    if (relogio - ultimo.current >= fluidez.current.intervaloMs) {
+    const espera = Math.max(fluidez.current.intervaloMs, intervaloMinimoPorCarga(carga.current));
+    if (!gesto.current && relogio - ultimo.current >= espera) {
       ultimo.current = relogio;
       const t0 = performance.now();
       desenhar(Date.now());
@@ -106,6 +124,7 @@ export function useMovimentoSuave({ mapaRef, estado, vivo, mapaPronto, redesenha
     }
     if (Date.now() >= fim()) {
       plano.current = new Map();
+      animacaoDosOnibus.ativa = false;
       redesenhar(); // chegou: todos exatamente na posição da leitura
       return;
     }
@@ -114,6 +133,7 @@ export function useMovimentoSuave({ mapaRef, estado, vivo, mapaPronto, redesenha
 
   const iniciar = () => {
     if (!quadro.current && ativo()) quadro.current = requestAnimationFrame(ciclo);
+    animacaoDosOnibus.ativa = quadro.current !== 0;
   };
 
   const replanejar = () => {
@@ -197,6 +217,35 @@ export function useMovimentoSuave({ mapaRef, estado, vivo, mapaPronto, redesenha
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mapaPronto, vivo]);
+
+  // Gesto do usuário (arrastar, zoom, pinça): congela as atualizações de dados enquanto a mão está no mapa, para o
+  // MapLibre usar a thread só para mover a imagem. Movimentos feitos pelo código (câmera do "Seguir") não trazem
+  // originalEvent e não pausam. Ao soltar, o moveend retoma o laço.
+  useEffect(() => {
+    const map = mapaRef.current;
+    if (!map || !mapaPronto) return;
+    let seguranca;
+    const comecou = (ev) => {
+      if (!ev.originalEvent) return;
+      gesto.current = true;
+      window.clearTimeout(seguranca);
+      seguranca = window.setTimeout(() => (gesto.current = false), 4000); // nunca fica travado se o fim do gesto se perder
+    };
+    const terminou = () => {
+      window.clearTimeout(seguranca);
+      gesto.current = false;
+      iniciar();
+    };
+    map.on('movestart', comecou);
+    map.on('moveend', terminou);
+    return () => {
+      window.clearTimeout(seguranca);
+      map.off('movestart', comecou);
+      map.off('moveend', terminou);
+      gesto.current = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mapaPronto]);
 
   // Aba escondida: para na hora. Ao voltar, a leitura nova (que o mapa busca) recomeça tudo.
   useEffect(() => {

@@ -257,6 +257,7 @@ test('seguir este ônibus: o centro do mapa anda junto com o veículo, mostra "S
     // "Parar" também solta, e o mapa deixa de andar
     await pagina.getByRole('button', { name: /Seguir este ônibus/ }).click();
     await pilula.waitFor({ state: 'visible', timeout: 3000 });
+    await pagina.waitForTimeout(1500); // a câmera termina de chegar ao ônibus (voo de entrada) antes de parar: senão o voo ainda anda depois do "Parar"
     await pilula.getByRole('button', { name: 'Parar' }).click();
     await pilula.waitFor({ state: 'hidden', timeout: 3000 });
     const parado = await centro();

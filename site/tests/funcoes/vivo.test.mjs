@@ -209,17 +209,17 @@ test("responderVivo guarda no cache e a segunda chamada não vai à Prefeitura",
   const primeira = await responderVivo(opcoes);
   await Promise.all(esperas);
   assert.equal(primeira.status, 200);
-  assert.equal(primeira.headers.get("Cache-Control"), "public, max-age=10");
+  assert.equal(primeira.headers.get("Cache-Control"), "public, max-age=4, stale-while-revalidate=10");
   assert.equal((await primeira.json()).total, 1);
   assert.equal(pedidas.length, 4); // 2 feeds GTFS-RT + 2 minutos do VLT
 
   const segunda = await responderVivo(opcoes);
   assert.equal(segunda.status, 200);
   assert.equal(pedidas.length, 4); // nenhuma chamada nova
-  assert.equal(segunda.headers.get("Cache-Control"), "public, max-age=10"); // validade curta no navegador
+  assert.equal(segunda.headers.get("Cache-Control"), "public, max-age=4, stale-while-revalidate=10"); // validade curta no navegador
   assert.equal((await segunda.json()).total, 1);
-  // No cache, a resposta guarda o tempo cheio (30 s).
-  assert.equal([...cache.guardado.values()][0].headers.get("Cache-Control"), "public, max-age=30");
+  // No cache, a resposta guarda o tempo cheio (10 s), sem revalidação velha.
+  assert.equal([...cache.guardado.values()][0].headers.get("Cache-Control"), "public, max-age=10");
 });
 
 test("responderVivo avisa quando a lista de linhas do GTFS não existe", async () => {
@@ -266,7 +266,7 @@ test("queda abrupta do feed mantém o último retrato bom e avisa", async () => 
   const bom = await rodada(cache, AGORA, 100);
   assert.equal(bom.corpo.total, 100);
   assert.equal(bom.corpo.oscilou, undefined);
-  // 60 s depois (o cache de 30 s já expirou no CDN real): o feed vem com 5 veículos.
+  // 60 s depois (o cache de 10 s já expirou no CDN real): o feed vem com 5 veículos.
   cache.guardado.delete("https://site.test/api/vivo");
   const queda = await rodada(cache, AGORA + 60_000, 5);
   assert.equal(queda.status, 200);

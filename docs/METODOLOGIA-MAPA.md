@@ -7,7 +7,7 @@ tudo é fato medido em dado oficial, e o mapa diz de quando é.
 
 | O que | De onde | Quando |
 |---|---|---|
-| Posição de ônibus e BRT | GPS da Prefeitura (GTFS-RT, `dados.mobilidade.rio`) | a cada 30 s, pela camada de cache `/api/vivo` |
+| Posição de ônibus e BRT | GPS da Prefeitura (GTFS-RT, `dados.mobilidade.rio`) | a cada 12 s no navegador, sobre uma leitura guardada por 10 s na borda (`/api/vivo`; rodada de 12/12/2026) |
 | Posição do VLT | API Centralizada da Prefeitura (`its.mobilidade.rio`, `modo=vlt`) | idem, no mesmo retrato |
 | Traçado e pontos das linhas | GTFS da SMTR: **BigQuery** (`rj-smtr.gtfs.*`, sempre filtrado por `feed_start_date`) quando for mais novo que o ZIP público; senão o ZIP | no build |
 | Metrô, trem, VLT e barcas (traçado e estações) | camadas oficiais da Prefeitura (`pgeo3`) | no build (`site/scripts/gerar-trilhos.mjs`) |
@@ -82,7 +82,7 @@ Sempre com ícone e texto. Aparecem no cartão de uma linha escolhida.
 
 Só entre **duas leituras reais** do mesmo veículo (mesma linha e mesmo código), andando pelo traçado da linha:
 a posição mostrada vai da leitura anterior até a nova e **para nela**. Nunca se mostra posição à frente da última
-leitura. Em consequência, o ícone aparece com cerca de uma leitura (30 s) de atraso em relação ao sinal. Regras:
+leitura. Em consequência, o ícone aparece com cerca de uma leitura (a cada 10 a 22 s, desde 12/12/2026; antes 30 s) de atraso em relação ao sinal. Regras:
 
 - só com zoom 13 ou mais e só para o que está na tela;
 - sem animação se o ônibus sai do traçado (mais de 80 m), anda para trás, está parado (menos de 3 m) ou "anda" mais
@@ -127,7 +127,7 @@ Mede **onde vários ônibus em viagem andaram quase nada em dois intervalos segu
 2. **Ônibus retido** = **velocidade média abaixo de 5 km/h** (deslocamento em linha reta entre duas leituras ÷ tempo entre elas) em **2 intervalos seguidos**, ou seja, **3 leituras** do mesmo ônibus. Um intervalo mais rápido, um intervalo longo demais ou a troca de sentido zera a contagem.
 3. **Quem entra na conta.** Só ônibus **em viagem** (sentido ida ou volta) e **com código do veículo**; ônibus sem viagem atribuída (garagem,
    deslocamento vazio) ficam de fora. Leitura mais velha que **120 s** não conta como "agora" (era 240 s) e o ônibus tem de estar com o **sinal vivo**: se a hora do GPS dele fica parada por
-   **3 retratos seguidos** (cerca de 90 s), ele perdeu o sinal e a medida antiga é descartada. Sem **traçado conhecido** da linha, o ônibus também não conta
+   **90 s sem hora nova do GPS** (medido em tempo, não em número de retratos, desde 12/12/2026, quando o retrato passou a vir a cada 12 s), ele perdeu o sinal e a medida antiga é descartada. Sem **traçado conhecido** da linha, o ônibus também não conta
    (não dá para provar que não está num terminal, ponto final ou regulador).
 4. **Trecho.** Os retidos são agrupados em **células de ~275 m** (0,0025° de latitude); células vizinhas (8 direções) com retidos se
    unem, porque um engarrafamento passa de uma célula para outra.
@@ -242,7 +242,7 @@ cima, o clique não fazia nada. A função foi apagada: a fonte `radar` só rece
 **Retenção só com sinal vivo e fora de terminais.** Regras novas, além das já descritas na seção 2:
 
 - Leitura com mais de **120 s** não conta (antes 240 s).
-- Ônibus cuja **hora do GPS não avança por 3 retratos seguidos** (~90 s) perde a medida: transmissor parado ou congelado não é trânsito.
+- Ônibus cuja **hora do GPS não avança por 90 s** (medido em tempo; era "3 retratos seguidos" quando o retrato vinha a cada 30 s) perde a medida: transmissor parado ou congelado não é trânsito.
 - Ônibus **sem traçado conhecido** da linha não entra (o Radar não consegue provar que ele está fora de terminal, ponto final ou regulador); ele
   volta à conta quando o arquivo do traçado chega. Garagem e deslocamento vazio já ficavam de fora por não terem viagem atribuída.
 - A velocidade e o agrupamento seguem os de antes (menos de 5 km/h em 2 intervalos seguidos; 3 ônibus de 2 linhas; 60% dos medidos).
@@ -258,4 +258,4 @@ O painel do Radar tem agora duas abas, cada uma com o seu contador:
 - **Trânsito lento:** as retenções medidas (regras acima). Só nesta aba o mapa mostra os pontos numerados de retenção. Subtítulo: "Trechos com ônibus quase parados agora".
 - **Linhas demorando:** as linhas com grande intervalo, frota muito baixa ou sem ônibus com sinal (mesmas regras de antes). Só nesta aba os ônibus dessas linhas ficam em destaque e as demais esmaecem. Subtítulo: "Linhas com poucos carros ou grande vão agora".
 
-Nada mudou nos critérios (GPS vivo em até 120 s, 3 retratos com a mesma hora zeram a medida, traçado exigido, fora de garagem e terminal). A faixa "Avisos do COR de hoje" é o mesmo componente da tela inicial (`AvisosTransito.jsx`, com selo de contagem), e só conta avisos vigentes de hoje.
+Nada mudou nos critérios (GPS vivo em até 120 s, 90 s com a mesma hora do GPS zeram a medida, traçado exigido, fora de garagem e terminal). A faixa "Avisos do COR de hoje" é o mesmo componente da tela inicial (`AvisosTransito.jsx`, com selo de contagem), e só conta avisos vigentes de hoje.

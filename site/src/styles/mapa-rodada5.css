@@ -48,6 +48,30 @@
     z-index: var(--z-topo-celular);
   }
 }
+/* Celular (rodada 12/12): sem barra, só dois botões flutuantes. A regra do modo escuro (:root[data-theme="dark"] .mapa-topo)
+   e o padding de 16 px da barra do computador deixavam um retângulo de fundo atrás de "Painel" e do botão de tema; aqui o
+   fundo, a borda e o padding saem nos dois temas. O botão de tema fica no mesmo eixo vertical da régua (borda direita a 10 px)
+   e a régua começa 8 px abaixo dele, o mesmo espaçamento entre os botões dela. */
+@media (max-width: 760px) {
+  .mapa-corpo .mapa-topo.mapa-topo,
+  :root[data-theme="dark"] .mapa-corpo .mapa-topo.mapa-topo {
+    top: 10px;
+    left: 10px;
+    right: 10px;
+    height: 44px;
+    min-height: 0;
+    padding: 0;
+    background: none;
+    border: 0;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .mapa-corpo .mv-controles {
+    top: 62px;
+    right: 10px;
+  }
+}
 
 /* ==================================================================================================
    2) Barra do topo unificada: logo do Gabinete primeiro, "Mapa de Transportes do Rio", links e botão de tema,
@@ -127,9 +151,11 @@
 }
 
 /* ==================================================================================================
-   3) Gaveta do celular: abre, recolhe e acompanha o dedo com translate3d (sem mexer em altura, que força layout),
-   curva cubic-bezier(0.22, 1, 0.36, 1), 300 ms. Recolhida, a gaveta desce até sobrar só a alça (44 px); o conteúdo some
-   do teclado e dos leitores de tela depois que ela termina de descer.
+   3) Gaveta do celular: abre, recolhe e acompanha o dedo com translate3d (sem animar altura, que força layout),
+   curva cubic-bezier(0.22, 1, 0.36, 1), 200 ms. Recolhida, a gaveta desce até sobrar só a alça (44 px). O conteúdo
+   interno some quase na hora (opacity em 70 ms, sem esperar a gaveta terminar de descer) e já sai do teclado e dos
+   leitores de tela nesse instante; ao abrir, ele reaparece em 120 ms. Trocar entre "meia" e "alta" muda só o limite de
+   altura (sem animar max-height).
    ================================================================================================== */
 @media (max-width: 760px) {
   .mapa-corpo .mv-painel {
@@ -139,7 +165,8 @@
     transform: translate3d(0, calc(100% - 44px), 0);
   }
   .mapa-corpo .mv-painel--recolhido .mv-painel__corpo {
-    display: block; /* o CSS antigo escondia o corpo de uma vez; agora ele desce junto e só some no fim */
+    display: block; /* o CSS antigo escondia o corpo de uma vez; agora ele esmaece em 70 ms enquanto a gaveta desce */
+    opacity: 0;
     visibility: hidden;
     pointer-events: none;
   }
@@ -149,10 +176,13 @@
 }
 @media (max-width: 760px) and (prefers-reduced-motion: no-preference) {
   .mapa-corpo .mv-painel {
-    transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), max-height 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+  }
+  .mapa-corpo .mv-painel__corpo {
+    transition: opacity 0.12s ease; /* ao abrir: reaparece rápido */
   }
   .mapa-corpo .mv-painel--recolhido .mv-painel__corpo {
-    transition: visibility 0s linear 0.3s;
+    transition: opacity 0.07s linear, visibility 0s linear 0.07s; /* ao recolher: some em 70 ms */
   }
 }
 @media (max-width: 760px) and (prefers-reduced-motion: reduce) {

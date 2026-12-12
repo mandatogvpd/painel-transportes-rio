@@ -33,8 +33,12 @@ export const FRACAO_RETIDOS_NO_TRECHO = 0.6;
  * continuar na conta de "quase parado": só vale o transmissor vivo, com hora do GPS avançando.
  */
 export const IDADE_MAX_S = 120;
-/** Retratos seguidos (30 s cada) sem hora nova do GPS: a partir daqui o ônibus perdeu o sinal e a medida antiga é descartada. */
-export const RETRATOS_SEM_SINAL_MAX = 3;
+/**
+ * Tempo (s) sem hora nova do GPS: a partir daqui o ônibus perdeu o sinal e a medida antiga é descartada. É medido em tempo (e não
+ * em número de retratos) porque o navegador pede o retrato a cada 12 s desde 12/12/2026: contar retratos derrubaria a medida
+ * de quem só está esperando a próxima leitura do GPS (antes: 3 retratos de 30 s = 90 s).
+ */
+export const SEM_SINAL_S = 90;
 /**
  * Ônibus parado nos primeiros ou últimos 200 m do traçado da linha (terminal, ponto final, ponto regulador) não conta como retenção.
  * Garagem e deslocamento vazio já ficam de fora por não terem viagem atribuída (sentido fora de 0/1).
@@ -78,14 +82,13 @@ export function registrarMovimentos(memoria, vivo) {
     const ts = geradoMs - idade * 1000;
     const antes = memoria.get(chave);
     if (!antes) {
-      memoria.set(chave, { ts, lat, lon, linha, sentido, par: null, lentas: 0 });
+      memoria.set(chave, { ts, lat, lon, linha, sentido, par: null, lentas: 0, vistoEm: geradoMs });
       continue;
     }
     if (ts <= antes.ts) {
       // Retrato repetido ou fora de ordem: nada muda. Mas, se a hora do GPS não avança por vários retratos, o ônibus está sem
       // sinal (ou congelado): a medida antiga deixa de valer e ele não entra mais como "quase parado".
-      antes.repetidas = (antes.repetidas ?? 0) + 1;
-      if (antes.repetidas >= RETRATOS_SEM_SINAL_MAX) {
+      if (geradoMs - (antes.vistoEm ?? geradoMs) >= SEM_SINAL_S * 1000) {
         antes.par = null;
         antes.lentas = 0;
       }
@@ -101,7 +104,7 @@ export function registrarMovimentos(memoria, vivo) {
       // Só acumula se o ônibus segue na mesma viagem (mesmo sentido) e o intervalo anterior também foi lento.
       lentas = par.kmh < VELOCIDADE_RETIDO_KMH && antes.sentido === sentido ? (antes.lentas ?? 0) + 1 : 0;
     }
-    memoria.set(chave, { ts, lat, lon, linha, sentido, par, lentas });
+    memoria.set(chave, { ts, lat, lon, linha, sentido, par, lentas, vistoEm: geradoMs });
   }
   for (const chave of memoria.keys()) if (!vistos.has(chave)) memoria.delete(chave);
 }
