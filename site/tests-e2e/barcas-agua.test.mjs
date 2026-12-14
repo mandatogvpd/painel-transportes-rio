@@ -63,10 +63,10 @@ test('as 4 rotas de barcas ficam só na água (todas as amostras de 50 m, fora o
         const alvo = pts.find((x) => !x.feito);
         for (let tentativa = 0; tentativa < 4; tentativa++) {
           m.jumpTo({ center: alvo.p, zoom: ZOOM, bearing: 0, pitch: 0 });
-          await Promise.race([new Promise((r) => m.once('idle', r)), esperar(6000)]);
-          for (let k = 0; k < 30 && !m.areTilesLoaded(); k++) await esperar(200);
+          await Promise.race([new Promise((r) => m.once('idle', r)), esperar(1500)]);
+          for (let k = 0; k < 30 && !m.isSourceLoaded('openmaptiles'); k++) await esperar(200);
           await esperar(400);
-          if (m.areTilesLoaded() && m.queryRenderedFeatures({ layers: ['water'] }).length > 0) break;
+          if (m.isSourceLoaded('openmaptiles') && m.queryRenderedFeatures({ layers: ['water'] }).length > 0) break;
         }
         const caixa = m.getContainer().getBoundingClientRect();
         for (const x of pts) {

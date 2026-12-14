@@ -6,6 +6,7 @@ import { test } from "node:test";
 import { decodificarFeed } from "../../../functions/_lib/gtfsrt.js";
 import {
   COLUNAS,
+  anexarAnteriores,
   consultarVivo,
   montarRetrato,
   responderVivo,
@@ -345,4 +346,78 @@ test("VLT fora do ar não derruba o mapa e é avisado", async () => {
   const { status, corpo } = await consultarVivo({ rotas: ROTAS, agoraMs: AGORA, buscar });
   assert.equal(status, 200);
   assert.deepEqual(corpo.feeds_fora_do_ar, ["vlt"]);
+});
+
+// --- penúltima leitura real de cada veículo (par "ant" → atual) ----------------------------------
+const retratoDe = (agoraMs, linhas) => ({
+  linhas: ["636"],
+  v: linhas.map(([lat, lon, idade, ordem]) => [0, 0, lat, lon, 90, idade, ordem]),
+  agoraMs,
+});
+
+test("anexarAnteriores: sem memória não há par; com uma leitura nova e deslocamento real, entra a anterior", () => {
+  const t0 = AGORA;
+  const primeiro = anexarAnteriores(retratoDe(t0, [[-22.9, -43.2, 20, "A1"]]), null, t0);
+  assert.deepEqual(primeiro.ant, []);
+  // 30 s depois: o carro andou ~110 m e o GPS leu de novo (idade 5 s).
+  const t1 = t0 + 30_000;
+  const segundo = anexarAnteriores(retratoDe(t1, [[-22.901, -43.2, 5, "A1"]]), primeiro.memoria, t1);
+  assert.equal(segundo.ant.length, 1);
+  const [indice, lat, lon, idade] = segundo.ant[0];
+  assert.equal(indice, 0);
+  assert.equal(lat, -22.9);
+  assert.equal(lon, -43.2);
+  assert.equal(idade, 20 + 30 - 0); // a leitura antiga tem 20 s no 1º retrato; no 2º já passaram 30 s: 50 s de idade
+});
+
+test("anexarAnteriores: leitura repetida mantém o par; parado (< 15 m) não gera par novo; sem código do veículo é ignorado", () => {
+  const t0 = AGORA;
+  const m0 = anexarAnteriores(retratoDe(t0, [[-22.9, -43.2, 20, "A1"], [-22.8, -43.1, 10, ""]]), null, t0).memoria;
+  const t1 = t0 + 30_000;
+  const m1 = anexarAnteriores(retratoDe(t1, [[-22.901, -43.2, 5, "A1"]]), m0, t1);
+  // Mesma leitura de novo (mesmo instante do GPS: idade cresce junto com o relógio).
+  const t2 = t1 + 10_000;
+  const repetido = anexarAnteriores(retratoDe(t2, [[-22.901, -43.2, 15, "A1"]]), m1.memoria, t2);
+  assert.equal(repetido.ant.length, 1);
+  assert.equal(repetido.ant[0][1], -22.9);
+  // Leitura nova, mas o carro só tremeu 3 m: o par continua sendo o de antes, com a posição atual.
+  const t3 = t2 + 20_000;
+  const parado = anexarAnteriores(retratoDe(t3, [[-22.90103, -43.2, 5, "A1"]]), repetido.memoria, t3);
+  assert.equal(parado.ant.length, 1);
+  assert.equal(parado.ant[0][1], -22.9);
+  assert.deepEqual(Object.keys(parado.memoria), ["636|A1"]);
+});
+
+test("anexarAnteriores: leitura anterior com mais de 3 minutos não entra", () => {
+  const t0 = AGORA;
+  const m0 = anexarAnteriores(retratoDe(t0, [[-22.9, -43.2, 0, "A1"]]), null, t0).memoria;
+  const t1 = t0 + 200_000;
+  const r = anexarAnteriores(retratoDe(t1, [[-22.91, -43.2, 1, "A1"]]), m0, t1);
+  assert.deepEqual(r.ant, []);
+});
+
+test("responderVivo: o segundo retrato traz o par real (anterior → atual), sem nada além do que a Prefeitura leu", async () => {
+  const cache = cacheFalso();
+  const rodar = async (agoraMs, lat) => {
+    const { buscar } = buscaFalsa({
+      [URL_ONIBUS]: feed([veiculo({ rota: "O0636AAA0A", sentido: 0, lat, lon: -43.2, ts: agoraMs / 1000 - 5 })], agoraMs / 1000 - 2),
+      [URL_BRT]: feed([]),
+    });
+    const esperas = [];
+    const r = await responderVivo({ request: new Request("https://site.test/api/vivo"), cache, buscar, esperar: (p) => esperas.push(p), carregarRotas: async () => ROTAS, agoraMs });
+    await Promise.all(esperas);
+    cache.guardado.delete("https://site.test/api/vivo"); // o cache de 10 s da borda expira
+    return r.json();
+  };
+  const um = await rodar(AGORA, -22.9);
+  assert.deepEqual(um.ant, []);
+  assert.deepEqual(um.colunas_ant, ["v", "lat", "lon", "idade"]);
+  const dois = await rodar(AGORA + 30_000, -22.901);
+  assert.equal(dois.ant.length, 1);
+  const [indice, lat, lon, idade] = dois.ant[0];
+  assert.equal(dois.v[indice][2] !== lat, true);
+  assert.ok(Math.abs(lat - -22.9) < 1e-4 && lon === -43.2);
+  assert.equal(idade, 35);
+  // Nenhuma placa nem identificador de viagem no par.
+  assert.doesNotMatch(JSON.stringify(dois.ant), /ABC1D23|viagem-secreta/);
 });

@@ -52,12 +52,14 @@ import {
 } from '../../lib/mapa-vivo.js';
 import { alternarFavorita, ehNavegadorInterno, lerFavoritas, lerLugares, salvarLugar, textoErroLocalizacao } from '../../lib/mapa-pontos.js';
 import { NOMES_DO_MODO, NOMES_DO_VEICULO, avisoDoModo, buscarNoMapa, camadasPadrao, contarPorModo, indexarBairros, indexarEstacoes, trilhosLigados, veiculosLigados } from '../../lib/mapa-camadas.js';
-import { estabilizarRetrato } from '../../lib/mapa-movimento.js';
+import { estabilizarRetrato, prepararMemoria } from '../../lib/mapa-movimento.js';
+import { DURACAO_CAMERA_MS, criarRastreioGps, passoDoRastreio, proximoModoGps } from '../../lib/mapa-gps.js';
+import { PEDIDO_LENTO_MS, PEDIDO_MUITO_LENTO_MS, decidirVoltaDaAba } from '../../lib/mapa-aba.js';
 import { tracadoPreparado } from '../../lib/mapa-tracados.js';
 import { FOLGA_TOQUE_PX, caixaEmVolta, chaveDeFeicao, destaqueGeoJson, escolherAlvo, folgaDoEvento } from '../../lib/mapa-toque.js';
 import { tingirEstilo } from '../../lib/mapa-tema-escuro.js';
 import { estiloDoDistintivo, corDaLinha, numeroDaLinhaVlt, rotuloDoVeiculo } from '../../lib/mapa-pilula.js';
-import { ZOOM_PONTOS_MIN, pontosDaCaixa } from '../../lib/mapa-pontos-vista.js';
+import { MAX_CELULAS, ZOOM_PONTOS_MIN, celulasDaCaixa, chaveDeCelulas, pontosDasCelulas } from '../../lib/mapa-pontos-vista.js';
 import { CORES, ZOOM_MAXIMO, aplicarEstiloOnibus, aplicarMapa3d, aplicarOnibusRealista, atualizarOnibus3d, instalarCamadas } from './mapa-estilo.js';
 import { aplicarRadarNoMapa, realcarRadar } from './radar-nativo.js';
 import { animarBarcas } from './animar-barcas.js';
@@ -381,6 +383,12 @@ export default function MapaVivo() {
   const [painelFechado, setPainelFechado] = useState(false); // desktop: painel recolhido para a esquerda
   const maplibreRef = useRef(null);
   const marcadorRef = useRef(null);
+  // GPS contínuo (lib/mapa-gps.js): desligado | acompanhando | livre
+  const [modoGps, setModoGps] = useState('desligado');
+  const modoGpsRef = useRef('desligado');
+  const rastreioRef = useRef(null);
+  const posGpsRef = useRef(null); // última posição lida { lat, lon, precisao }
+  const refRastreio = useRef({ camera: null, busca: null }); // onde a câmera e a busca de pontos foram atualizadas pela última vez
   const painelFechadoRef = useRef(false);
   painelFechadoRef.current = painelFechado;
   const [boasVindas, setBoasVindas] = useState(() => precisaDeBoasVindas()); // primeira visita: abre a apresentação
@@ -471,6 +479,7 @@ export default function MapaVivo() {
   // Com o intervalo curto (12 s) dois pedidos podem se cruzar (ciclo + volta à aba): a resposta de um pedido mais antigo
   // que já foi superado por uma resposta aplicada nunca sobrescreve a mais nova.
   const pedidoVivo = useRef({ ultimo: 0, aplicado: 0 });
+  const ultimoRetratoEm = useRef(0); // quando o último retrato foi aplicado (hora do aparelho)
   const buscarVivo = useCallback(async () => {
     const numero = ++pedidoVivo.current.ultimo;
     try {
@@ -481,6 +490,11 @@ export default function MapaVivo() {
       if (corpo.situacao !== 'ok') throw new Error(corpo.mensagem || corpo.situacao);
       if (numero < pedidoVivo.current.aplicado) return true; // chegou depois de um pedido mais novo: descarta
       pedidoVivo.current.aplicado = numero;
+      // Na abertura e depois de uma pausa longa a memória recomeça das leituras anteriores REAIS que o próprio retrato traz (ant):
+      // os ônibus já deslizam entre duas posições oficiais, sem esperar o segundo retrato e sem apagar nada da tela.
+      const agoraMs = Date.now();
+      prepararMemoria(memoriaVeiculos.current, corpo, tracadoPreparado, { pausaLonga: ultimoRetratoEm.current > 0 && agoraMs - ultimoRetratoEm.current > 30_000 });
+      ultimoRetratoEm.current = agoraMs;
       // O retrato chega "estabilizado": veículo nunca volta no tempo nem no traçado (ver mapa-movimento.js).
       setVivo(estabilizarRetrato(memoriaVeiculos.current, corpo, tracadoPreparado));
       setErroVivo(null);
@@ -510,39 +524,45 @@ export default function MapaVivo() {
       relogio = window.setTimeout(ciclo, INTERVALO_MS * 2 ** falhas / (falhas ? 2 : 1));
     };
     ciclo();
-    // Ao voltar para a aba (visibilitychange, pageshow, online), atualiza na hora (a aba escondida não consulta). Depois
-    // de mais de 15 s fora, joga fora o histórico de posições (nada de "correr atrás" de posições velhas): busca com
-    // cache: 'no-store', mostra "Atualizando..." e, se passar de 5 s ou falhar, avisa com "Atualizar agora".
+    // Volta à aba (regras em lib/mapa-aba.js): só o visibilitychange conta (nada de "focus", que dispara a cada clique fora
+    // e dentro da janela). Fora por menos de 15 s, ou com a última leitura de menos de 12 s: não faz nada (sem pedido, sem
+    // aviso). Numa ausência longa o pedido é SILENCIOSO: a tela segue como está e, quando o retrato chega (já com ant → atual),
+    // os ônibus deslizam direto. "Atualizando..." só aparece se o sinal na tela já passa de 60 s ou se o pedido demora mais
+    // de 4 s; "demorando" com o botão, se passar de 10 s ou falhar. "online" (voltou a internet) e "pageshow" vindo do cache
+    // de páginas do navegador valem como volta, pela idade da leitura.
     let saiuEm = document.hidden ? Date.now() : null;
-    let limite;
-    const voltou = async () => {
+    let limiteLento;
+    let limiteMuito;
+    const voltou = async (ev) => {
       if (document.hidden) {
-        saiuEm = Date.now();
+        saiuEm ??= Date.now();
         return;
       }
-      const longe = saiuEm != null && Date.now() - saiuEm > 15000;
+      if (ev?.type === 'pageshow' && !ev.persisted) return;
+      const agoraMs = Date.now();
+      const idadeLeituraMs = ultimoRetratoEm.current ? agoraMs - ultimoRetratoEm.current : Infinity;
+      const ausenteMs = saiuEm != null ? agoraMs - saiuEm : ev?.type === 'online' || ev?.type === 'pageshow' ? idadeLeituraMs : null;
       saiuEm = null;
-      if (!longe) {
-        buscarVivo();
-        return;
-      }
-      memoriaVeiculos.current.clear();
-      setRetornoAba('atualizando');
-      window.clearTimeout(limite);
-      limite = window.setTimeout(() => setRetornoAba((r) => (r === 'atualizando' ? 'lento' : r)), 5000);
+      const { buscar, avisarJa } = decidirVoltaDaAba({ ausenteMs, idadeLeituraMs });
+      if (!buscar) return;
+      window.clearTimeout(limiteLento);
+      window.clearTimeout(limiteMuito);
+      if (avisarJa) setRetornoAba('atualizando');
+      else limiteLento = window.setTimeout(() => setRetornoAba((r) => r ?? 'atualizando'), PEDIDO_LENTO_MS);
+      limiteMuito = window.setTimeout(() => setRetornoAba((r) => (r === 'atualizando' ? 'lento' : r)), PEDIDO_MUITO_LENTO_MS);
       const ok = await buscarVivo();
-      window.clearTimeout(limite);
+      window.clearTimeout(limiteLento);
+      window.clearTimeout(limiteMuito);
       setRetornoAba(ok ? null : 'lento');
     };
     document.addEventListener('visibilitychange', voltou);
-    window.addEventListener('focus', voltou);
     window.addEventListener('pageshow', voltou);
     window.addEventListener('online', voltou);
     return () => {
       parar = true;
       window.clearTimeout(relogio);
-      window.clearTimeout(limite);
-      window.removeEventListener('focus', voltou);
+      window.clearTimeout(limiteLento);
+      window.clearTimeout(limiteMuito);
       window.removeEventListener('pageshow', voltou);
       window.removeEventListener('online', voltou);
       document.removeEventListener('visibilitychange', voltou);
@@ -749,8 +769,24 @@ export default function MapaVivo() {
   }, []);
 
   // --- "perto de mim": origem (Casa, Trabalho, localização) escolhida no alto do painel ----------
+  const pararRastreio = useCallback(() => {
+    rastreioRef.current?.parar();
+    rastreioRef.current = null;
+    posGpsRef.current = null;
+    refRastreio.current = { camera: null, busca: null };
+    modoGpsRef.current = 'desligado';
+    setModoGps('desligado');
+  }, []);
+  useEffect(() => () => rastreioRef.current?.parar(), []); // ao sair do mapa o watchPosition é desligado
+  const mudarModoGps = useCallback((evento) => {
+    const novo = proximoModoGps(modoGpsRef.current, evento);
+    modoGpsRef.current = novo;
+    setModoGps(novo);
+    return novo;
+  }, []);
   const usarOrigem = useCallback(
     (o) => {
+      if (o.fonte !== 'gps') pararRastreio(); // escolher Casa, Trabalho, bairro ou outro lugar desliga o GPS
       fechar();
       setPonto(null);
       setBairroSel(null);
@@ -758,7 +794,32 @@ export default function MapaVivo() {
       setOrigemInicial({ ...o, em: Date.now() });
       setPertoAberto(true);
     },
-    [fechar],
+    [fechar, pararRastreio],
+  );
+  // A cada posição do GPS: ponto azul e halo em tempo real; câmera só se andou mais que ~12 m (e só no modo "acompanhando");
+  // pontos em volta e distâncias a pé só se andou mais que ~45 m.
+  const aoPosicaoGps = useCallback(
+    (pos, primeira) => {
+      posGpsRef.current = pos;
+      if (modoGpsRef.current === 'desligado') return;
+      if (primeira) {
+        refRastreio.current = { camera: pos, busca: pos };
+        usarOrigem({ lat: pos.lat, lon: pos.lon, fonte: 'gps', precisao: pos.precisao });
+        return;
+      }
+      marcadorRef.current?.atualizar({ lat: pos.lat, lon: pos.lon, precisao: pos.precisao, fonte: 'gps' });
+      const passo = passoDoRastreio({ modo: modoGpsRef.current, ref: refRastreio.current, pos });
+      const map = mapaRef.current;
+      if (passo.camera && map && !seguirRef.current) {
+        refRastreio.current.camera = pos;
+        map.easeTo({ center: [pos.lon, pos.lat], duration: semMovimento() ? 0 : DURACAO_CAMERA_MS, easing: (x) => 1 - (1 - x) ** 2 });
+      }
+      if (passo.busca) {
+        refRastreio.current.busca = pos;
+        setOrigemInicial({ lat: pos.lat, lon: pos.lon, fonte: 'gps', precisao: pos.precisao, em: Date.now(), silencioso: true });
+      }
+    },
+    [usarOrigem],
   );
   const pedirLocalizacao = useCallback(() => {
     const interno = ehNavegadorInterno(navigator.userAgent);
@@ -767,18 +828,31 @@ export default function MapaVivo() {
       setPertoAberto(true);
       return;
     }
+    // watchPosition: o ponto azul acompanha a pessoa andando (lib/mapa-gps.js). Um watch por vez; desliga ao limpar.
+    pararRastreio();
     setGeo({ estado: 'pedindo', texto: 'Procurando a sua localização…' });
-    navigator.geolocation.getCurrentPosition(
-      (pos) => usarOrigem({ lat: pos.coords.latitude, lon: pos.coords.longitude, fonte: 'gps', precisao: pos.coords.accuracy }),
-      (erro) => {
-        setGeo({ estado: 'erro', texto: textoErroLocalizacao(erro.code, interno && erro.code === 1) });
-        setPertoAberto(true); // mostra "Escolher outro lugar no mapa"
+    modoGpsRef.current = 'acompanhando';
+    setModoGps('acompanhando');
+    const rastreio = criarRastreioGps({
+      geolocation: navigator.geolocation,
+      documento: document,
+      aoPosicao: aoPosicaoGps,
+      aoErro: (erro, primeira) => {
+        if (primeira) {
+          pararRastreio();
+          setGeo({ estado: 'erro', texto: textoErroLocalizacao(erro.code, interno && erro.code === 1) });
+          setPertoAberto(true); // mostra "Escolher outro lugar no mapa"
+        } else if (erro.code === 1) {
+          pararRastreio(); // permissão retirada no meio do caminho
+        } // timeout ou sinal fraco depois da primeira leitura: segue com a última posição, sem avisar
       },
-      { enableHighAccuracy: true, timeout: 12_000, maximumAge: 60_000 },
-    );
-  }, [usarOrigem]);
+    });
+    rastreioRef.current = rastreio;
+    rastreio.iniciar();
+  }, [pararRastreio, aoPosicaoGps]);
   // Sai de "perto de mim": tira o marcador e os pontos em volta e devolve o painel à tela inicial.
   const limparLocalizacao = useCallback(() => {
+    pararRastreio();
     escolhaRef.current = null;
     setEscolhendoLugar(null);
     setPertoAberto(false);
@@ -786,7 +860,34 @@ export default function MapaVivo() {
     setPertoGeo(null);
     setPonto(null);
     setGeo({ estado: 'ocioso', texto: '' });
-  }, []);
+  }, [pararRastreio]);
+  // Botão de GPS da régua: desligado → acompanhando; livre → centraliza e volta a acompanhar; acompanhando → desliga.
+  const aoBotaoGps = useCallback(() => {
+    const modo = modoGpsRef.current;
+    if (modo === 'acompanhando') {
+      limparLocalizacao();
+      return;
+    }
+    if (modo === 'livre') {
+      mudarModoGps('toque');
+      const p = posGpsRef.current;
+      const map = mapaRef.current;
+      if (p && map) {
+        refRastreio.current.camera = p;
+        map.easeTo({ center: [p.lon, p.lat], zoom: Math.max(map.getZoom(), 15.5), padding: margemDoMapa(), duration: semMovimento() ? 0 : 700 });
+      }
+      return;
+    }
+    pedirLocalizacao();
+  }, [limparLocalizacao, mudarModoGps, pedirLocalizacao]);
+  // Arrastar o mapa solta a câmera, mas o ponto azul continua andando (modo "livre").
+  useEffect(() => {
+    const map = mapaRef.current;
+    if (modoGps !== 'acompanhando' || !map || !mapaPronto) return undefined;
+    const soltar = (ev) => ev.originalEvent && mudarModoGps('arrastou');
+    map.on('dragstart', soltar);
+    return () => map.off('dragstart', soltar);
+  }, [modoGps, mapaPronto, mudarModoGps]);
   const abrirPonto = useCallback((p) => {
     setPonto({ id: p.id, cel: p.cel });
     setPertoAberto(true);
@@ -1158,7 +1259,9 @@ export default function MapaVivo() {
     if (!map || !mapaPronto) return undefined;
     let temporizador = 0;
     let pedido = 0;
+    let chaveAtual = null; // células da tela já desenhadas: se nenhuma célula nova entrou, nada é refeito
     const colocar = (dados) => {
+      if (!dados) chaveAtual = null;
       pontosVistaRef.current = dados;
       map.getSource('pts-todos')?.setData(dados ?? { type: 'FeatureCollection', features: [] });
     };
@@ -1169,8 +1272,15 @@ export default function MapaVivo() {
         return;
       }
       const b = map.getBounds();
-      const dados = await pontosDaCaixa({ oeste: b.getWest(), sul: b.getSouth(), leste: b.getEast(), norte: b.getNorth() });
-      if (meu === pedido && dados) colocar(dados);
+      const celulas = await celulasDaCaixa({ oeste: b.getWest(), sul: b.getSouth(), leste: b.getEast(), norte: b.getNorth() });
+      if (meu !== pedido || celulas.length > MAX_CELULAS) return;
+      const chave = chaveDeCelulas(celulas);
+      if (chave === chaveAtual) return; // arrastou ou deu zoom dentro das mesmas células: nenhum arquivo novo, nenhum setData
+      const dados = await pontosDasCelulas(celulas);
+      if (meu === pedido) {
+        chaveAtual = chave;
+        colocar(dados);
+      }
     };
     const agendar = () => {
       window.clearTimeout(temporizador);
@@ -1197,7 +1307,9 @@ export default function MapaVivo() {
       return;
     }
     const [lon, lat] = eu.geometry.coordinates;
-    const dados = { lat, lon, precisao: eu.properties.precisao, fonte: eu.properties.fonte };
+    // Com o GPS contínuo ligado, a posição do ponto azul é sempre a última lida (a origem dos pontos em volta só muda a cada ~45 m).
+    const gps = eu.properties.fonte === 'gps' && modoGpsRef.current !== 'desligado' ? posGpsRef.current : null;
+    const dados = { lat: gps?.lat ?? lat, lon: gps?.lon ?? lon, precisao: gps?.precisao ?? eu.properties.precisao, fonte: eu.properties.fonte };
     if (marcadorRef.current) marcadorRef.current.atualizar(dados);
     else marcadorRef.current = criarMarcadorLocalizacao(ml, map, dados, (nome, acao, novo) => aoLugarRef.current?.(nome, acao, novo));
   }, [eu, mapaPronto]);
@@ -1531,7 +1643,7 @@ export default function MapaVivo() {
   }, []);
   const painelOculto = pequena && Boolean(veiculo) && ehVlt; // celular: o VLT usa a faixa; ônibus e BRT usam o cartão na gaveta
   const classePainel = `mv-painel${nivel === 'baixa' ? ' mv-painel--recolhido' : ''}${nivel === 'alta' ? ' mv-painel--alta' : ''}${painelOculto ? ' mv-painel--oculto' : ''}${painelFechado && !pequena ? ' mv-painel--fechado' : ''}`;
-  const gpsAtivo = pertoAberto && origemInicial?.fonte === 'gps';
+  const gpsAtivo = modoGps !== 'desligado' && pertoAberto && origemInicial?.fonte === 'gps';
   return (
     <div className="mv">
       <div ref={conteiner} className="mv__mapa" role="application" aria-label="Mapa ao vivo dos ônibus do Rio" />
@@ -1548,8 +1660,9 @@ export default function MapaVivo() {
         onMudarCamada={(id, ligada) => setCamadas((c) => ({ ...c, [id]: ligada }))}
         contagem={contagem}
         tema={escuro ? 'escuro' : 'claro'}
-        onGps={gpsAtivo ? limparLocalizacao : pedirLocalizacao}
-        gpsAtivo={gpsAtivo}
+        onGps={aoBotaoGps}
+        gpsAtivo={gpsAtivo && modoGps === 'acompanhando'}
+        gpsModo={gpsAtivo ? modoGps : 'desligado'}
         pedindoGps={geo.estado === 'pedindo'}
         opcoes={opcoes}
         onOpcao={mudarOpcao}
@@ -1791,6 +1904,7 @@ export default function MapaVivo() {
                     setLugares={setLugares}
                     onLimpar={limparLocalizacao}
                     onEsquecer={esquecerLugar}
+                    aoOrigemManual={pararRastreio}
                     coresLinhas={coresLinhas}
                     estacoes={estacoesBusca}
                     alertas={alertas}

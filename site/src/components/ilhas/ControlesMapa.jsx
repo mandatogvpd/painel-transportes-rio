@@ -11,7 +11,7 @@ function Icone({ icone, tamanho = 20 }) {
   return <HugeiconsIcon icon={icone} size={tamanho} strokeWidth={1.8} aria-hidden="true" />;
 }
 
-export default function ControlesMapa({ mapaRef, mapaPronto, camadas, onMudarCamada, contagem, tema, onGps, gpsAtivo, pedindoGps, opcoes, onOpcao, temaEscolha, onTema, nFavoritas, radar, onRadar, onOnibus, realistaDisponivel }) {
+export default function ControlesMapa({ mapaRef, mapaPronto, camadas, onMudarCamada, contagem, tema, onGps, gpsAtivo, gpsModo = gpsAtivo ? 'acompanhando' : 'desligado', pedindoGps, opcoes, onOpcao, temaEscolha, onTema, nFavoritas, radar, onRadar, onOnibus, realistaDisponivel }) {
   const [rumo, setRumo] = useState(0);
   useEffect(() => {
     const map = mapaRef.current;
@@ -28,12 +28,12 @@ export default function ControlesMapa({ mapaRef, mapaPronto, camadas, onMudarCam
     <div className="mv-controles">
       <button
         type="button"
-        className={`mv-controle${gpsAtivo ? ' mv-controle--ativo' : ''}`}
+        className={`mv-controle${gpsModo === 'acompanhando' ? ' mv-controle--ativo' : ''}${gpsModo === 'livre' ? ' mv-controle--livre' : ''}`}
         onClick={onGps}
         disabled={pedindoGps}
-        aria-pressed={gpsAtivo}
-        aria-label={gpsAtivo ? 'Limpar a minha localização' : 'Ver pontos perto da minha localização'}
-        title={gpsAtivo ? 'Limpar a minha localização' : 'Minha localização'}
+        aria-pressed={gpsModo !== 'desligado'}
+        aria-label={gpsModo === 'acompanhando' ? 'Limpar a minha localização' : gpsModo === 'livre' ? 'Centralizar na minha localização' : 'Ver pontos perto da minha localização'}
+        title={gpsModo === 'acompanhando' ? 'Parar de acompanhar a minha localização' : gpsModo === 'livre' ? 'Voltar para a minha localização' : 'Minha localização'}
       >
         <Icone icone={Gps01Icon} />
       </button>

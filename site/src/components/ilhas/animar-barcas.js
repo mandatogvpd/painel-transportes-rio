@@ -40,7 +40,8 @@ export function animarBarcas(map, { ligada = true } = {}) {
   };
   const volta = (agora) => {
     raf = requestAnimationFrame(volta);
-    if (agora - ultimo < INTERVALO_MS || gesto || !naTela()) return;
+    // Em gesto o tracejado não para (parar a cada arrasto parecia travada): só fica duas vezes mais espaçado.
+    if (agora - ultimo < (gesto ? INTERVALO_MS * 2 : INTERVALO_MS) || !naTela()) return;
     ultimo = agora;
     passo = (passo + 1) % PASSOS;
     if (map.getLayer(CAMADA_BARCAS)) map.setPaintProperty(CAMADA_BARCAS, 'line-dasharray', QUADROS[passo]);

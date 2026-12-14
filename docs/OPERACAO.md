@@ -1228,8 +1228,9 @@ canais, não o rastro de um barco.
   anel grosso na cor do modal: metrô laranja, trem azul), `term-miolo` (miolo cheio na cor do modal) e `term-nome` (nome em
   Noto Sans Bold). Raio de 5,5 a 10,5 px mais o anel (as estações comuns, `tril-e`, têm de 2,5 a 5 px), visível desde o zoom
   10; o nome entra no 11,5 e não some por colisão. O terminal sai de `tril-e` e `tril-e-nome` (a função aplica o filtro). Idempotente
-  (o `style.load` repete). Ainda **não** é chamado pelo `mapa-estilo.js`: basta chamar `instalarTerminais(map, CORES[tema])` depois
-  de criar `tril-e-nome` e somar `ID_CAMADAS_TERMINAIS` ao alvo de clique (as feições trazem `modo` e `nome`, como as de `tril-e`).
+  (o `style.load` repete). **Já está ligado** (conferido em 14/12/2026): `mapa-estilo.js` importa e chama `instalarTerminais(map, cores)` ao montar
+  o estilo, e o clique (`CAMADAS_ALVO` em `MapaVivo.jsx` e `mapa-toque.js`) trata `term-miolo`, `term-aro` e `term-halo` como as estações
+  comuns (abre o cartão do modal com `modo` e `nome`).
 - **Conferência visual:** injetada num mapa de teste no Chrome (claro e escuro) nos zooms 10 a 16; o marcador e o nome aparecem
   em Central do Brasil, Botafogo, Pavuna, Ipanema / General Osório, Uruguai, Japeri e Deodoro.
 
@@ -1546,3 +1547,48 @@ Leitura honesta:
 - **TBT do `/painel/`** (1,3 s) é medido com o Chrome por software (SwiftShader) e CPU 4x: 35 tarefas longas, a maior parte rasterização do cartão em canvas.
   Medido sem as opções de software, o mesmo cenário dá ~0,33 s e 8 tarefas. O código do `PixelCard` não é o gargalo (bloqueá-lo não mudou o TBT).
 - Não medido: aparelho real; Slow 3G não foi repetido nesta rodada.
+
+## Rodada de fluidez do mapa (14/12/2026, branch `mapa-ao-vivo`)
+
+Quatro ajustes depois do teste real (computador e celular, andando na rua). Tudo continua 100% factual: nenhuma posição é estimada.
+
+### 1. Ônibus já deslizando na abertura (par "anterior → atual")
+- `functions/_lib/vivo.js` ganhou `anexarAnteriores`. O Worker guarda no cache da borda (chave interna `/api/vivo-ant`, nunca exposta) a última
+  leitura de cada veículo e a leitura real distinta anterior a ela. O retrato passa a trazer `colunas_ant: ["v","lat","lon","idade"]` e
+  `ant: [[índice em v, lat, lon, idade em segundos], ...]` (campo esparso, só para quem andou).
+- Regras: só entra se o veículo andou mais que **15 m** entre as duas leituras e se a leitura antiga tem no máximo **3 min** em relação à atual;
+  ficou parado (ruído de GPS) mantém o par anterior; leitura repetida não gera par; veículo sem código é ignorado. Só retratos novos e bons
+  atualizam a memória (cópia retida de feed fora do ar não mexe). Sem placa, sem identificador de viagem.
+- Custo: com o feed real, ~2 mil veículos têm par a partir do 2º retrato (mais ~80 KB de JSON antes da compressão). Na primeira resposta de um
+  Worker "frio" o campo vem vazio; no 2º retrato (≥ 10 s depois) já vem cheio.
+- Cliente: `retratoAnterior` e `prepararMemoria` (`lib/mapa-movimento.js`). Na abertura e na volta de uma ausência longa (> 30 s) a memória por
+  veículo recomeça das leituras anteriores reais; o intervalo da animação é o intervalo real entre as duas leituras. `useMovimentoSuave.js` usa o
+  mesmo par como "antes" na primeira pintura, sem esperar o 2º retrato.
+
+### 2. GPS contínuo (`watchPosition`) com três estados
+- `lib/mapa-gps.js` (puro, testado): `watchPosition` com `enableHighAccuracy: true`, `maximumAge: 5000`, `timeout: 15000`; pausa com a aba escondida e retoma
+  ao voltar; `clearWatch` ao desligar e ao sair do mapa; permissão negada para o rastreio.
+- Botão de GPS da régua: **desligado** → toque → **acompanhando** (botão azul cheio, "Limpar a minha localização"): ponto azul e halo andam em tempo real
+  e a câmera acompanha de leve (`easeTo` de 800 ms) só se a pessoa andou mais de **12 m**. Arrastar o mapa → **livre** (contorno azul, "Centralizar na minha
+  localização"): o ponto azul continua andando e a câmera fica solta. Toque em livre → centraliza e volta a acompanhar; toque em acompanhando, "Limpar" ou escolher
+  Casa, Trabalho, bairro ou outro lugar → desliga.
+- "Chegando perto de você" (pontos em volta e distâncias a pé) só refaz depois de andar mais de **45 m**, sem fechar o ponto aberto nem mexer no zoom
+  (`origemInicial.silencioso` em `PertoDeMim.jsx`). Com "Seguir este ônibus" ligado a câmera do GPS não briga com a do ônibus.
+
+### 3. Sem congelar ao arrastar, dar zoom ou clicar
+- Removida a pausa rígida entre `movestart` e `moveend` em `useMovimentoSuave.js`. Os ônibus seguem deslizando durante o gesto; só se o último quadro custou
+  mais de 8 ms a cadência cai para 10 quadros por segundo (nunca para). O tracejado das Barcas (`animar-barcas.js`) idem: durante o gesto só fica duas vezes mais espaçado.
+- Auditoria do que dispara em clique e arrasto: nenhum clique nem arrasto chama `/api/vivo` (só o ciclo de 12 s e a volta à aba). Em `moveend` baixam-se os traçados de linhas novas
+  na tela (`/dados/vivo/linhas/*.json`, uma vez por linha) e, no zoom ≥ 15, as células H3 de pontos, agora com chave por conjunto de células (`chaveDeCelulas`): enquanto
+  nenhuma célula nova entra na tela não há `setData` nem arquivo novo. Clique em ônibus só muda estado do cartão (não está nas dependências do efeito que regrava as camadas).
+
+### 4. Volta à aba sem piscar (`lib/mapa-aba.js`)
+- Só o `visibilitychange` conta (o `focus` da janela foi removido); `online` e `pageshow` (só quando vem do cache de páginas) valem pela idade da leitura.
+- Fora por menos de **15 s**, ou última leitura com menos de **12 s**: nada acontece (sem pedido, sem aviso). Ausência longa: pedido **silencioso**, a tela segue como está e o
+  retrato novo (já com `ant` → atual) entra com o deslize. "Atualizando..." só aparece se a leitura na tela passa de **60 s** ou o pedido passa de **4 s**; "demorando" com
+  "Atualizar agora" se passar de **10 s** ou falhar. A memória por veículo não é mais zerada ao voltar: ela só recomeça pelo par real quando o retrato novo chega.
+
+### Testes
+- `tests/funcoes/vivo.test.mjs` (4 novos: par anterior→atual, repetição/parado/sem código, janela de 3 min, `responderVivo` ponta a ponta) e `tests/mapa-fluidez.test.mjs` (12: `retratoAnterior`,
+  `prepararMemoria`, os 3 estados do GPS, `watchPosition` com pausa por aba escondida, regras da volta à aba, chave de células).
+- Não verificado: caminhada real com GPS de aparelho (o Playwright só simula uma posição fixa).

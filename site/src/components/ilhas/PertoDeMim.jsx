@@ -175,7 +175,7 @@ function CartaoPonto({ ponto, rota, modoDe, corDe, onEscolher }) {
   );
 }
 
-function PertoDeMim({ vivo, deslocamentoS, ponto, aoPonto, aoMapa, voarPara, escolhaRef, cliquePontoRef, aoAbrirLinha, origemInicial, lugares, setLugares, onLimpar, onEsquecer, coresLinhas, estacoes = [], alertas = [], onSino }) {
+function PertoDeMim({ vivo, deslocamentoS, ponto, aoPonto, aoMapa, voarPara, escolhaRef, cliquePontoRef, aoAbrirLinha, origemInicial, lugares, setLugares, onLimpar, onEsquecer, aoOrigemManual, coresLinhas, estacoes = [], alertas = [], onSino }) {
   const [origem, setOrigem] = useState(null); // { lat, lon, fonte }
   const [escolhendo, setEscolhendo] = useState(false);
   const [perto, setPerto] = useState(null); // lista de pontos em volta, ou null enquanto não busca
@@ -342,13 +342,14 @@ function PertoDeMim({ vivo, deslocamentoS, ponto, aoPonto, aoMapa, voarPara, esc
 
   const usarOrigem = useCallback(
     (o) => {
+      if (o.fonte !== 'gps') aoOrigemManual?.(); // a pessoa escolheu outro lugar: o GPS contínuo deixa de mandar na origem
       setOrigem(o);
       setEscolhendo(false);
       escolhaRef.current = null;
       aoPonto(null);
       voarPara(o.lat, o.lon, 15.5);
     },
-    [aoPonto, escolhaRef, voarPara],
+    [aoPonto, escolhaRef, voarPara, aoOrigemManual],
   );
 
   // Origem vinda de fora (o centro de um bairro escolhido na busca): usada uma vez por pedido.
@@ -356,6 +357,12 @@ function PertoDeMim({ vivo, deslocamentoS, ponto, aoPonto, aoMapa, voarPara, esc
   useEffect(() => {
     if (!origemInicial || origemUsada.current === origemInicial.em) return;
     origemUsada.current = origemInicial.em;
+    // GPS contínuo (andando): a posição nova só troca a origem (pontos em volta e distâncias a pé), sem fechar o ponto aberto
+    // nem mexer no zoom e na câmera; quem cuida da câmera é o botão de GPS (lib/mapa-gps.js).
+    if (origemInicial.silencioso) {
+      setOrigem((atual) => (atual && atual.fonte !== 'gps' ? atual : { lat: origemInicial.lat, lon: origemInicial.lon, fonte: origemInicial.fonte, precisao: origemInicial.precisao }));
+      return;
+    }
     usarOrigem({ lat: origemInicial.lat, lon: origemInicial.lon, fonte: origemInicial.fonte, precisao: origemInicial.precisao, nome: origemInicial.nome });
   }, [origemInicial, usarOrigem]);
 

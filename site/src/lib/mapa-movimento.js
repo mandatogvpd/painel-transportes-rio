@@ -115,6 +115,36 @@ export function estabilizarRetrato(memoria, vivo, tracado = () => null) {
   return { ...vivo, v };
 }
 
+/**
+ * Retrato "de antes" montado só com as posições REAIS que o /api/vivo manda em `ant` (a penúltima leitura de cada veículo que
+ * andou de verdade): mesma forma do retrato, com a posição e a idade da leitura anterior. Serve de ponto de partida na abertura
+ * do mapa e na volta de uma ausência longa, para o ônibus já deslizar entre duas posições oficiais sem esperar mais dois retratos.
+ * Devolve null se o retrato não traz nenhum par.
+ */
+export function retratoAnterior(vivo) {
+  if (!vivo?.v || !Array.isArray(vivo.ant) || !vivo.ant.length) return null;
+  const v = [];
+  for (const [indice, lat, lon, idade] of vivo.ant) {
+    const linha = vivo.v[indice];
+    if (!linha || !Number.isFinite(lat) || !Number.isFinite(lon) || !Number.isFinite(idade)) continue;
+    const [i, sentido, , , rumo, , ordem] = linha;
+    v.push([i, sentido, lat, lon, rumo, idade, ordem]);
+  }
+  return v.length ? { ...vivo, v, ant: undefined } : null;
+}
+
+/**
+ * Prepara a memória por veículo antes de aceitar um retrato: na primeira leitura ou depois de uma pausa longa
+ * (`pausaLonga`), a memória velha é descartada e substituída pelas leituras anteriores reais do próprio retrato
+ * (quando ele as traz). Assim o intervalo da animação é o intervalo real entre as duas leituras da Prefeitura.
+ */
+export function prepararMemoria(memoria, vivo, tracado, { pausaLonga = false } = {}) {
+  if (memoria.size && !pausaLonga) return;
+  memoria.clear();
+  const antes = retratoAnterior(vivo);
+  if (antes) estabilizarRetrato(memoria, antes, tracado);
+}
+
 /** Onde (metros no traçado) o veículo está agora no plano `p` ({trecho, inicio, duracaoMs}). */
 export function alongAgora(p, agoraMs) {
   const f = (agoraMs - p.inicio) / p.duracaoMs;

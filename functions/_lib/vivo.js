@@ -32,6 +32,11 @@ export const COLUNAS = ["linha", "sentido", "lat", "lon", "rumo", "idade", "orde
 export const QUEDA_ANORMAL = 0.4;
 export const RETENCAO_SEGUNDOS = 10 * 60;
 const CHAVE_BOM = "/api/vivo-bom"; // só no cache interno, nunca exposta
+const CHAVE_ANT = "/api/vivo-ant"; // idem: a última leitura de cada veículo e a leitura real distinta anterior a ela
+// Leitura anterior (item "ant" do retrato): só vale se o veículo andou de verdade entre as duas leituras e se elas são recentes.
+export const DESLOCAMENTO_MINIMO_M = 15;
+export const JANELA_ANTERIOR_SEGUNDOS = 3 * 60;
+export const COLUNAS_ANT = ["v", "lat", "lon", "idade"];
 
 /** Decide se `novo` é uma queda anormal em relação a `bom`. Puro, para testar. */
 export function ehQuedaAnormal(novo, bom, agoraMs) {
@@ -50,6 +55,44 @@ export const MENSAGENS = {
   fonte_fora_do_ar: "Sem dado agora: o GPS da Prefeitura não respondeu.",
   sem_rotas: "O mapa ainda não tem a lista de linhas do GTFS.",
 };
+
+const metrosEntre = (aLat, aLon, bLat, bLon) => {
+  const dLat = (bLat - aLat) * 111_320;
+  const dLon = (bLon - aLon) * 111_320 * Math.cos((((aLat + bLat) / 2) * Math.PI) / 180);
+  return Math.hypot(dLat, dLon);
+};
+
+/**
+ * Anexa ao retrato a penúltima leitura REAL de cada veículo (a posição de antes, lida pela Prefeitura), para o mapa já abrir
+ * com o ônibus deslizando entre duas posições oficiais, sem esperar dois retratos novos. Nada é calculado nem extrapolado:
+ * só se guarda o que o GPS informou. `memoria`: { chave: [lat, lon, ts, latAnt, lonAnt, tsAnt] } do retrato anterior (ou null).
+ * Devolve { ant, memoria }: `ant` = [[índice em v, latAnt, lonAnt, idadeAnt(s)], ...] (colunas em COLUNAS_ANT) e a memória nova.
+ * Puro, para testar. `ant` só traz quem andou mais que DESLOCAMENTO_MINIMO_M e com a leitura antiga de até 3 min antes.
+ */
+export function anexarAnteriores(retrato, memoria, agoraMs) {
+  const agoraS = Math.floor(agoraMs / 1000);
+  const antes = memoria && typeof memoria === "object" ? memoria : {};
+  const nova = {};
+  const ant = [];
+  retrato.v.forEach((linha, indice) => {
+    const [i, , lat, lon, , idade, ordem] = linha;
+    if (!ordem) return;
+    const chave = `${retrato.linhas[i]}|${ordem}`;
+    const ts = agoraS - idade;
+    const velho = antes[chave];
+    let entrada;
+    if (!velho) entrada = [lat, lon, ts, null, null, null];
+    else if (ts <= velho[2]) entrada = velho; // nenhuma leitura nova deste veículo: nada muda
+    else if (metrosEntre(velho[0], velho[1], lat, lon) > DESLOCAMENTO_MINIMO_M) entrada = [lat, lon, ts, velho[0], velho[1], velho[2]];
+    else entrada = [lat, lon, ts, velho[3], velho[4], velho[5]]; // ficou parado (ruído de GPS): segue valendo a anterior de antes
+    nova[chave] = entrada;
+    const [, , , aLat, aLon, aTs] = entrada;
+    if (aTs != null && entrada[2] - aTs > 0 && entrada[2] - aTs <= JANELA_ANTERIOR_SEGUNDOS && metrosEntre(aLat, aLon, entrada[0], entrada[1]) > DESLOCAMENTO_MINIMO_M) {
+      ant.push([indice, aLat, aLon, Math.max(0, agoraS - aTs)]);
+    }
+  });
+  return { ant, memoria: nova };
+}
 
 async function buscarFeed(buscar, url) {
   const controle = new AbortController();
@@ -266,10 +309,26 @@ export async function responderVivo({ request, cache, buscar, esperar, carregarR
     esperar(cache.put(chave, json(servido, 200, CACHE_ERRO_SEGUNDOS)));
     return json(servido, 200, CACHE_ERRO_SEGUNDOS, Math.min(CACHE_ERRO_SEGUNDOS, CLIENTE_SEGUNDOS));
   }
+  let guardarAnt = null;
+  if (status === 200) {
+    // Penúltima leitura real de cada veículo (ver anexarAnteriores): guardada no cache da borda entre um retrato e o seguinte.
+    try {
+      const chaveAnt = new Request(`${url.origin}${CHAVE_ANT}`);
+      const antResp = await cache.match(chaveAnt);
+      const memAnt = antResp ? await antResp.json().catch(() => null) : null;
+      const { ant, memoria } = anexarAnteriores(corpo, memAnt, agoraMs);
+      corpo.colunas_ant = COLUNAS_ANT;
+      corpo.ant = ant;
+      guardarAnt = () => esperar(cache.put(chaveAnt, json(memoria, 200, RETENCAO_SEGUNDOS)));
+    } catch {
+      /* sem o par de leituras o mapa só espera o próximo retrato, como antes */
+    }
+  }
   const segundos = status === 200 ? CACHE_SEGUNDOS : CACHE_ERRO_SEGUNDOS;
   // O cache guarda a resposta pelo tempo cheio; o navegador recebe uma validade curta.
   esperar(cache.put(chave, json(corpo, status, segundos)));
   if (status === 200) esperar(cache.put(chaveBom, json(corpo, 200, RETENCAO_SEGUNDOS)));
+  guardarAnt?.();
   return json(corpo, status, segundos, Math.min(segundos, CLIENTE_SEGUNDOS));
 }
 

@@ -259,3 +259,12 @@ O painel do Radar tem agora duas abas, cada uma com o seu contador:
 - **Linhas demorando:** as linhas com grande intervalo, frota muito baixa ou sem ônibus com sinal (mesmas regras de antes). Só nesta aba os ônibus dessas linhas ficam em destaque e as demais esmaecem. Subtítulo: "Linhas com poucos carros ou grande vão agora".
 
 Nada mudou nos critérios (GPS vivo em até 120 s, 90 s com a mesma hora do GPS zeram a medida, traçado exigido, fora de garagem e terminal). A faixa "Avisos do COR de hoje" é o mesmo componente da tela inicial (`AvisosTransito.jsx`, com selo de contagem), e só conta avisos vigentes de hoje.
+
+## Rodada de 14/12/2026: posição "anterior" e GPS contínuo
+
+- **Par anterior → atual.** O `/api/vivo` passou a informar, para cada veículo que andou mais de 15 m, a **penúltima leitura real** do GPS (`ant`, com a idade em segundos). Não há extrapolação:
+  o mapa só desliza entre duas posições que a Prefeitura de fato informou. A leitura anterior vale até 3 minutos de diferença; veículos parados ou sem par aparecem na posição atual, como antes.
+  O intervalo da animação é o intervalo real entre as duas leituras (limitado entre 12 e 60 s).
+- **Minha localização.** Dados do GPS do aparelho ficam só no aparelho: nada é enviado a servidor nem guardado. O rastreio liga só com o toque do botão, pausa com a aba escondida e desliga
+  ao limpar. Distâncias a pé e pontos em volta são recalculados apenas depois de andar mais de 45 m.
+- **Volta à aba.** Sem novo pedido se a leitura na tela tem menos de 12 s ou se a ausência foi menor que 15 s; o aviso "Atualizando..." só aparece com sinal realmente atrasado (> 60 s) ou pedido lento (> 4 s).

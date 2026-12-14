@@ -272,7 +272,7 @@ test('Realista: Pílula é o padrão; "Realista" inclina a câmera e desenha blo
     const v = await pagina.evaluate(async () => {
       const m = document.querySelector('.mv__mapa').__mapa;
       m.jumpTo({ center: [-43.1835, -22.9055], zoom: 14.2 });
-      await new Promise((r) => m.once('idle', r));
+      await Promise.race([new Promise((r) => m.once('idle', r)), new Promise((r) => setTimeout(r, 1500))]); // com os ônibus em movimento o mapa quase nunca fica ocioso: espera limitada
       await new Promise((r) => setTimeout(r, 1500));
       const f = m.querySourceFeatures('v-cidade').find((x) => !x.properties.point_count && x.properties.modo === 'onibus');
       m.jumpTo({ center: f.geometry.coordinates, zoom: 17, pitch: 55 });

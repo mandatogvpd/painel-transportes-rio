@@ -2708,3 +2708,16 @@ p.mv-status--aviso {
 .mv-eu-popup .maplibregl-popup-content { padding: 8px; border-radius: 18px; }
 :root[data-theme="dark"] .mv-eu-popup .maplibregl-popup-content { background: #0e1d33; }
 :root[data-theme="dark"] .mv-eu-menu button { background: #15365f; color: #fff; border-color: #35507a; }
+
+/* GPS solto (a pessoa arrastou o mapa; o ponto azul continua andando): contorno azul, sem preenchimento. Toque centraliza de novo. */
+.mv-controle--livre,
+.mv-controle--livre:hover:not(:disabled) {
+  color: #0f62e6;
+  border-color: #0f62e6;
+  background: var(--papel);
+}
+:root[data-theme="dark"] .mv-controle--livre,
+:root[data-theme="dark"] .mapa-corpo .mv-controle--livre:hover:not(:disabled) {
+  color: #8fb8ff;
+  border-color: #8fb8ff;
+}

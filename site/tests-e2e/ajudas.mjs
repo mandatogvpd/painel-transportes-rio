@@ -81,7 +81,7 @@ export async function irParaVeiculo(pagina, { zoom = 15, modo = null, centro = [
       const m = document.querySelector('.mv__mapa').__mapa;
       const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
       m.jumpTo({ center: centro, zoom: 14.2 }); // os veículos só saem dos agrupamentos depois do zoom 13
-      await new Promise((r) => m.once('idle', r));
+      await Promise.race([new Promise((r) => m.once('idle', r)), new Promise((r) => setTimeout(r, 1500))]); // com os ônibus em movimento o mapa quase nunca fica ocioso: espera limitada
       let achados = [];
       for (let i = 0; i < 40 && !achados.length; i++) {
         await esperar(250);
@@ -92,7 +92,7 @@ export async function irParaVeiculo(pagina, { zoom = 15, modo = null, centro = [
       achados.sort((a, b) => dist(a) - dist(b));
       const alvo = achados[0];
       m.jumpTo({ center: alvo.geometry.coordinates, zoom, padding: { bottom: rodape, top: 0, left: 0, right: 0 } });
-      await new Promise((r) => m.once('idle', r));
+      await Promise.race([new Promise((r) => m.once('idle', r)), new Promise((r) => setTimeout(r, 1500))]); // com os ônibus em movimento o mapa quase nunca fica ocioso: espera limitada
       await esperar(1200);
       const p = m.project(alvo.geometry.coordinates);
       return { propriedades: alvo.properties, x: p.x, y: p.y };
@@ -121,7 +121,22 @@ export async function controlarVivo(pagina) {
     },
     real: async () => (await fetch(`${API}/api/vivo`)).json(),
     buscar: async () => {
-      await pagina.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+      // Simula "saiu da aba por 20 s e voltou" (a regra de volta à aba só busca depois de 15 s fora): esconde a aba, adianta o relógio
+      // só durante o evento de volta (a decisão é síncrona) e o devolve em seguida, para não mexer na animação nem nas idades das leituras.
+      await pagina.evaluate(() => {
+        const escondida = (valor) => Object.defineProperty(document, 'hidden', { configurable: true, get: () => valor });
+        escondida(true);
+        document.dispatchEvent(new Event('visibilitychange'));
+        const agora = Date.now;
+        Date.now = () => agora.call(Date) + 20_000;
+        escondida(false);
+        try {
+          document.dispatchEvent(new Event('visibilitychange'));
+        } finally {
+          Date.now = agora;
+          delete document.hidden;
+        }
+      });
       await pagina.waitForTimeout(700);
     },
   };

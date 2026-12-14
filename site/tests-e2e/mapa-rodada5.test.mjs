@@ -48,7 +48,7 @@ test('Radar: o ponto de retenção continua exatamente sobre a coordenada ao apr
       const alvo = mapa.queryRenderedFeatures({ layers: ['radar-nucleo'] }).find((f) => f.properties.tipo === 'retencao');
       const { lon, lat } = alvo.properties; // a coordenada que o ponto precisa manter
       const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
-      const parado = () => new Promise((r) => mapa.once('idle', r));
+      const parado = () => Promise.race([new Promise((r) => mapa.once('idle', r)), new Promise((r) => setTimeout(r, 1500))]);
       const noLugar = () => {
         const p = mapa.project([lon, lat]);
         const dentro = mapa.queryRenderedFeatures([[p.x - 3, p.y - 3], [p.x + 3, p.y + 3]], { layers: ['radar-nucleo'] });
@@ -92,10 +92,10 @@ test('Celular 390: a gaveta de busca fica por cima dos marcadores de Casa, Traba
     const pos = await pagina.evaluate(async () => {
       const mapa = document.querySelector('.mv__mapa').__mapa;
       mapa.jumpTo({ center: [-43.1729, -22.9068], zoom: 16 });
-      await new Promise((r) => mapa.once('idle', r));
+      await Promise.race([new Promise((r) => mapa.once('idle', r)), new Promise((r) => setTimeout(r, 1500))]); // com os ônibus em movimento o mapa quase nunca fica ocioso: espera limitada
       const p = mapa.project([-43.1729, -22.9068]);
       mapa.panBy([0, p.y - 650], { duration: 0 });
-      await new Promise((r) => mapa.once('idle', r));
+      await Promise.race([new Promise((r) => mapa.once('idle', r)), new Promise((r) => setTimeout(r, 1500))]); // com os ônibus em movimento o mapa quase nunca fica ocioso: espera limitada
       await new Promise((r) => setTimeout(r, 400));
       const caixa = document.querySelector('#mv-painel').getBoundingClientRect();
       const casa = document.querySelector('.mv-eu--lugar .mv-eu__ponto').getBoundingClientRect();
@@ -159,7 +159,7 @@ test('Mapa: sem botão de CSV, sem prévia de dados e sem "Painel de ponto (tela
     await pagina.evaluate(async () => {
       const mapa = document.querySelector('.mv__mapa').__mapa;
       mapa.jumpTo({ center: [-43.1835, -22.9055], zoom: 16.5 });
-      await new Promise((r) => mapa.once('idle', r));
+      await Promise.race([new Promise((r) => mapa.once('idle', r)), new Promise((r) => setTimeout(r, 1500))]); // com os ônibus em movimento o mapa quase nunca fica ocioso: espera limitada
     });
     const caixa = await pagina.locator('.mv__mapa').boundingBox();
     const ponto = await pagina.evaluate(async () => {

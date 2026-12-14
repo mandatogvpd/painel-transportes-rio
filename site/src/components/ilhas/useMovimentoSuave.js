@@ -8,7 +8,11 @@
 //  - um retrato repetido (mesma hora) ou sem avanço do veículo NÃO reinicia nada: quem já está
 //    andando segue andando e quem está parado continua quieto;
 //  - quando chega leitura nova de verdade, a próxima etapa sai de onde o ícone está agora (sem pulo);
-//  - o retrato já chega "estabilizado" (nunca volta no tempo nem no traçado): ver estabilizarRetrato.
+//  - o retrato já chega "estabilizado" (nunca volta no tempo nem no traçado): ver estabilizarRetrato;
+//  - na primeira pintura (e na volta de uma ausência longa) o ponto de partida é a penúltima leitura REAL que o /api/vivo manda em `ant`
+//    (ver retratoAnterior): o ônibus já desliza entre duas posições oficiais, sem esperar mais dois retratos;
+//  - arrastar, dar zoom ou clicar NÃO congela os ônibus: o movimento segue contínuo e, só se um quadro realmente custar caro durante
+//    o gesto, a cadência cai de leve (nunca para); esconder a aba só pausa o relógio, e o plano segue de onde estava ao voltar.
 import { useEffect, useRef } from 'react';
 import { veiculosGeoJson } from '../../lib/mapa-vivo.js';
 import { veiculosLigados } from '../../lib/mapa-camadas.js';
@@ -17,6 +21,7 @@ import { marcarRadar } from '../../lib/mapa-radar.js';
 import { guardarTracados, marcarPedida, temTracado, tracadoPreparado } from '../../lib/mapa-tracados.js';
 import {
   ZOOM_MINIMO,
+  retratoAnterior,
   chaveDoVeiculo,
   criarControleDeFluidez,
   intervaloMinimoPorCarga,
@@ -26,7 +31,9 @@ import {
 } from '../../lib/mapa-movimento.js';
 
 const MAX_LINHAS_POR_VEZ = 40;
-const PAUSA_LONGA_MS = 30_000; // entre dois retratos: mais que isso, a animação recomeça do zero
+const PAUSA_LONGA_MS = 30_000; // entre dois retratos: mais que isso, a animação recomeça das leituras anteriores reais (ant)
+const ORCAMENTO_QUADRO_MS = 8; // durante um gesto, quadro mais caro que isso baixa a cadência (nunca congela)
+const ESPERA_EM_GESTO_MS = 100;
 const lerEm = (vivo) => {
   const lidas = new Map();
   if (!vivo?.v) return lidas;
@@ -43,7 +50,8 @@ export function useMovimentoSuave({ mapaRef, estado, vivo, mapaPronto, redesenha
   const quadro = useRef(0);
   const fluidez = useRef(criarControleDeFluidez());
   const ultimo = useRef(0);
-  const gesto = useRef(false); // o usuário está arrastando ou dando zoom: não mexe nos dados até soltar
+  const gesto = useRef(false); // o usuário está arrastando ou dando zoom: só serve para baixar a cadência se os quadros estiverem caros
+  const custoUltimo = useRef(0); // quanto custou o último quadro desenhado (ms)
   const base = useRef({ vivo: null, chave: '', cores: null, features: [] }); // feições da cidade (montadas uma vez por retrato/filtro, não por quadro)
   const carga = useRef(0); // quantos ônibus apareceram no último quadro (define a cadência)
 
@@ -115,12 +123,15 @@ export function useMovimentoSuave({ mapaRef, estado, vivo, mapaPronto, redesenha
       redesenhar(); // volta ao desenho completo (cada ônibus na posição lida)
       return;
     }
-    const espera = Math.max(fluidez.current.intervaloMs, intervaloMinimoPorCarga(carga.current));
-    if (!gesto.current && relogio - ultimo.current >= espera) {
+    let espera = Math.max(fluidez.current.intervaloMs, intervaloMinimoPorCarga(carga.current));
+    // Em gesto (arrastar, zoom, pinça) o MapLibre também precisa da thread: só se o quadro estiver caro a cadência cai (10 fps), nunca para.
+    if (gesto.current && custoUltimo.current > ORCAMENTO_QUADRO_MS) espera = Math.max(espera, ESPERA_EM_GESTO_MS);
+    if (relogio - ultimo.current >= espera) {
       ultimo.current = relogio;
       const t0 = performance.now();
       desenhar(Date.now());
-      if (fluidez.current.registrar(performance.now() - t0)) ultimo.current = 0;
+      custoUltimo.current = performance.now() - t0;
+      if (fluidez.current.registrar(custoUltimo.current)) ultimo.current = 0;
     }
     if (Date.now() >= fim()) {
       plano.current = new Map();
@@ -156,8 +167,11 @@ export function useMovimentoSuave({ mapaRef, estado, vivo, mapaPronto, redesenha
     // Depois de uma pausa longa (aba escondida, aparelho dormindo) a leitura antiga não serve de ponto de partida:
     // sem "antes" e sem plano, cada ônibus aparece direto no retrato novo, sem correr atrás de posições velhas.
     const geradoMs = Date.parse(vivo.gerado_em) || Date.now();
+    const primeira = !leituras.current.depois;
     const longaPausa = leituras.current.geradoMs && geradoMs - leituras.current.geradoMs > PAUSA_LONGA_MS;
-    leituras.current = { antes: longaPausa ? null : leituras.current.depois, depois: lerEm(vivo), geradoMs };
+    // Abertura do mapa e volta de pausa longa: parte das leituras anteriores REAIS do próprio retrato (ant), se vierem.
+    const reais = primeira || longaPausa ? retratoAnterior(vivo) : null;
+    leituras.current = { antes: primeira || longaPausa ? (reais ? lerEm(reais) : null) : leituras.current.depois, depois: lerEm(vivo), geradoMs };
     if (longaPausa) plano.current = new Map();
     replanejar();
     iniciar();
@@ -218,9 +232,8 @@ export function useMovimentoSuave({ mapaRef, estado, vivo, mapaPronto, redesenha
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mapaPronto, vivo]);
 
-  // Gesto do usuário (arrastar, zoom, pinça): congela as atualizações de dados enquanto a mão está no mapa, para o
-  // MapLibre usar a thread só para mover a imagem. Movimentos feitos pelo código (câmera do "Seguir") não trazem
-  // originalEvent e não pausam. Ao soltar, o moveend retoma o laço.
+  // Gesto do usuário (arrastar, zoom, pinça): marca o gesto só para o ciclo poder baixar a cadência se os quadros estiverem
+  // caros (ver ciclo). Os ônibus não congelam. Movimentos feitos pelo código (câmera do "Seguir") não trazem originalEvent.
   useEffect(() => {
     const map = mapaRef.current;
     if (!map || !mapaPronto) return;
@@ -247,14 +260,12 @@ export function useMovimentoSuave({ mapaRef, estado, vivo, mapaPronto, redesenha
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mapaPronto]);
 
-  // Aba escondida: para na hora. Ao voltar, a leitura nova (que o mapa busca) recomeça tudo.
+  // Aba escondida: só pausa o relógio (nada é apagado). Ao voltar, o plano segue de onde estava (ele é medido em hora real); se já
+  // terminou, os ônibus ficam na última leitura até o retrato novo, que o mapa busca só se a ausência foi longa.
   useEffect(() => {
     const mudou = () => {
-      if (document.hidden) {
-        parar();
-        plano.current = new Map();
-        redesenhar();
-      }
+      if (document.hidden) parar();
+      else iniciar();
     };
     document.addEventListener('visibilitychange', mudou);
     return () => document.removeEventListener('visibilitychange', mudou);

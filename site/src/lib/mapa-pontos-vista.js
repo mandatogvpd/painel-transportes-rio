@@ -61,10 +61,20 @@ export async function carregarCelula(cel, buscar = fetch) {
   return dados;
 }
 
+/** Chave estável de um conjunto de células (mesma tela → mesma chave): permite não refazer nada quando nenhuma célula nova entrou. */
+export function chaveDeCelulas(celulas) {
+  return [...celulas].sort().join(',');
+}
+
+/** FeatureCollection com os pontos das células dadas (baixa só as que ainda não estão na memória). */
+export async function pontosDasCelulas(celulas, buscar = fetch) {
+  const lidas = await Promise.all(celulas.map((c) => carregarCelula(c, buscar)));
+  return { type: 'FeatureCollection', features: lidas.flatMap(feicoesDaCelula) };
+}
+
 /** FeatureCollection com todos os pontos da caixa, ou null se a caixa for grande demais. */
 export async function pontosDaCaixa(caixa, buscar = fetch) {
   const celulas = await celulasDaCaixa(caixa);
   if (celulas.length > MAX_CELULAS) return null;
-  const lidas = await Promise.all(celulas.map((c) => carregarCelula(c, buscar)));
-  return { type: 'FeatureCollection', features: lidas.flatMap(feicoesDaCelula) };
+  return pontosDasCelulas(celulas, buscar);
 }
