@@ -43,9 +43,11 @@ interface Props {
   imagemAlt: string;
   /** Página de uma linha: leitura rápida, sem os links "Como calculamos" (nem no rodapé). */
   semCalculo?: boolean;
+  /** Página com o mapa no topo (HeroMapa): a barra do topo fica fixa por cima dele. Marcado já no <body> para a barra não pular quando o mapa chega no HTML. */
+  comMapa?: boolean;
 }
 
-const { titulo, descricao, imagem, imagemAlt, semCalculo = false } = Astro.props;
+const { titulo, descricao, imagem, imagemAlt, semCalculo = false, comMapa = false } = Astro.props;
 const canonico = new URL(Astro.url.pathname, Astro.site);
 const imagemAbsoluta = new URL(imagem, Astro.site);
 ---
@@ -87,7 +89,7 @@ const imagemAbsoluta = new URL(imagem, Astro.site);
       })();
     </script>
   </head>
-  <body class="lp">
+  <body class="lp" data-com-mapa={comMapa ? "" : undefined}>
     <a class="pular" href="#conteudo">Pular para o conteúdo</a>
     <BarraProgresso client:idle />
 

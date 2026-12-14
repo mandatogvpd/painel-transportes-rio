@@ -99,6 +99,10 @@ export function ligarHeroMapa(secao: HTMLElement) {
   const filas: Record<string, number[]> = {};
   let baixando = 0;
   let liberado = false; // o resto dos quadros só vem depois da primeira pintura e do "load"
+  let amostraLiberada = false; // a amostra espaçada só vem quando a pessoa mostra intenção de rolar (ou passados 5 s, em conexão boa)
+  let rolou = false; // a pessoa já rolou a página: só então o restante dos quadros (os 20 MB) é buscado
+  let direcao = 1; // 1 = rolando para baixo (quadros crescem), -1 = voltando
+  let ultimoAlvo = 0;
 
   function baixar(nome: string, numero: number, aoTerminar?: () => void) {
     imagens[nome] ??= [];
@@ -126,7 +130,7 @@ export function ligarHeroMapa(secao: HTMLElement) {
   }
 
   function bombear() {
-    if (!liberado || !animando()) return;
+    if (!liberado || !amostraLiberada || !animando()) return;
     // Só a pasta em uso (tema e formato); as outras só se a tela ou o tema mudarem.
     const fila = filas[pasta];
     while (fila?.length && baixando < DOWNLOADS_SIMULTANEOS) {
@@ -144,14 +148,42 @@ export function ligarHeroMapa(secao: HTMLElement) {
       if (!liberado) liberarDepoisDoLoad();
     });
     if (!animando()) return;
-    if (!filas[pasta]) filas[pasta] = ordemDeCarga(dados.quadros, [agora, 1], conexaoLenta() ? 8 : 1);
+    // Antes da primeira rolagem (e em conexão lenta, sempre) só vem uma amostra espaçada: 12 quadros (~1,3 MB no
+    // computador) bastam para a animação responder. Depois que a pessoa rola, o resto vem em segundo plano.
+    if (!filas[pasta]) filas[pasta] = ordemDeCarga(dados.quadros, [agora, 1], passoDaFila());
     else filas[pasta].unshift(agora); // já começada antes: o quadro atual vai para a frente
+    bombear();
+  }
+
+  /** Espaçamento mínimo da amostra: 16 até a 1ª rolagem; depois 8 em conexão lenta (ou 1 em conexão boa). */
+  function passoDaFila() {
+    if (conexaoLenta()) return 8;
+    return rolou ? 1 : 16;
+  }
+
+  /** 1ª rolagem em conexão boa: completa a fila com os quadros que faltam, em segundo plano. */
+  function liberarAmostra() {
+    if (amostraLiberada) return;
+    amostraLiberada = true;
+    bombear();
+  }
+  for (const tipo of ["pointerdown", "touchstart", "wheel", "keydown"]) addEventListener(tipo, liberarAmostra, { once: true, passive: true });
+
+  function completarFila() {
+    liberarAmostra();
+    if (rolou) return;
+    rolou = true;
+    if (conexaoLenta() || !animando()) return;
+    const dados = formatoAtual();
+    const agora = quadroDoProgresso(Math.min(1, atual), dados.quadros);
+    filas[pasta] = ordemDeCarga(dados.quadros, [agora], 1).filter((n) => !imagens[pasta]?.[n]);
     bombear();
   }
 
   function liberarDepoisDoLoad() {
     const liberar = () => {
       liberado = true;
+      if (!conexaoLenta()) setTimeout(liberarAmostra, 5000);
       bombear();
     };
     const ocioso = (fn: () => void) =>
@@ -191,8 +223,15 @@ export function ligarHeroMapa(secao: HTMLElement) {
   function pintar() {
     const dados = formatoAtual();
     const pedido = quadroDoProgresso(Math.min(1, atual), dados.quadros);
-    // Conexão lenta: o quadro exato do ponto da rolagem é pedido na hora (no máximo 3 de cada vez).
-    if (animando() && liberado && baixando < 3 && !imagens[pasta]?.[pedido] && conexaoLenta()) baixar(pasta, pedido);
+    // O quadro exato do ponto da rolagem (e os 3 seguintes, no sentido em que a pessoa anda) é pedido na hora,
+    // em qualquer conexão (no máximo 3 de cada vez em conexão lenta, 6 nas demais).
+    if (animando() && liberado) {
+      const limite = conexaoLenta() ? 3 : DOWNLOADS_SIMULTANEOS;
+      for (let i = 0; i < (rolou ? 4 : 1) && baixando < limite; i++) {
+        const n = pedido + i * direcao;
+        if (n >= 1 && n <= dados.quadros && !imagens[pasta]?.[n]) baixar(pasta, n);
+      }
+    }
     const numero = quadroMaisProximo(prontos[pasta] ?? [], pedido);
     if (numero == null) return; // nada desta pasta ainda: fica o que já está desenhado
 
@@ -243,6 +282,11 @@ export function ligarHeroMapa(secao: HTMLElement) {
 
   function passo() {
     alvo = medir();
+    if (alvo !== ultimoAlvo) {
+      direcao = alvo > ultimoAlvo ? 1 : -1;
+      ultimoAlvo = alvo;
+      if (alvo > 0.002) completarFila();
+    }
     atual = aproximar(atual, alvo, HERO_MAPA.lerp);
     aplicarProgresso(atual);
     pintar();
@@ -269,6 +313,7 @@ export function ligarHeroMapa(secao: HTMLElement) {
     }
     escolherFormato();
     prepararPasta();
+    if (atual > 0.002) completarFila(); // recarregou no meio da página
     ultimaPintura = "";
     pintar();
     pedirPasso();

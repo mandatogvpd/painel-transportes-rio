@@ -11,4 +11,21 @@ export default defineConfig({
   build: { format: "directory" },
   compressHTML: true,
   integrations: [react()],
+  vite: {
+    build: {
+      rolldownOptions: {
+        output: {
+          // Junta os pedaços miúdos de bibliotecas em poucos arquivos: menos requisições no carregamento (cada uma custa
+          // uma ida e volta numa rede lenta). Só entram módulos que as ilhas já usam juntas.
+          codeSplitting: {
+            groups: [
+              { name: "vendor-react", test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/, priority: 30 },
+              { name: "vendor-icones", test: /node_modules[\\/]@hugeicons[\\/]/, priority: 25 }, // 23 ícones, ~6 KB juntos
+              { name: "vendor-motion", test: /node_modules[\\/](motion|motion-dom|motion-utils|framer-motion)[\\/]/, priority: 20 },
+            ],
+          },
+        },
+      },
+    },
+  },
 });

@@ -1489,3 +1489,60 @@ Leitura honesta:
 ### Para conferir
 `npm run conferir`, `npm run testar` (367), `npm run build`, `npm run links` e, com o wrangler na 8788, `npm run e2e` (107). Os testes do VLT e do Radar usam o `/api/vivo` real e
 às vezes falham sozinhos (sem VLT no retrato daquele minuto); rodar de novo.
+
+## Rodada cirúrgica em `/inicio/` e `/painel/` (14/12/2026, branch `mapa-ao-vivo`, sem merge na `main` e sem publicar)
+
+Segunda rodada de desempenho (a primeira está na seção anterior, commit `a3880d9`). Nada visual mudou.
+
+### O que mudou
+- **Quadros do topo de `/inicio/` (`hero-mapa-motor.ts`), em qualquer conexão:** ao abrir só vem o 1º quadro (o do LCP). A amostra espaçada
+  (12 quadros no computador) só é buscada quando a pessoa mostra que vai rolar (roda do mouse, toque, tecla) ou 5 s depois do carregamento
+  (conexão boa; em conexão lenta, só com a intenção). Na 1ª rolagem o resto vem em segundo plano, e a todo momento o quadro exato do ponto
+  da rolagem (mais os 3 seguintes, no sentido em que a pessoa anda) é pedido na hora. Quem não rola não baixa os ~20 MB (computador) / ~6 MB (retrato).
+  Conferido com rolagem real em 1280 px claro e 390 px escuro: sem erro no console, animação igual.
+- **Recompressão dos quadros: não feita.** Testei `sharp` (WebP, esforço 6) em quadros de amostra: com a mesma nitidez ganha só 4 a 5 %;
+  com perda visível (PSNR 40 dB) 20 a 25 %. Os quadros já saíram comprimidos de uma sequência original que não está no repositório; recomprimir
+  de novo acumularia perda. O corte vem do carregamento sob demanda. AVIF ficaria para quando houver a sequência original.
+- **Ilhas abaixo da dobra:** `NumerosCidade` (números da cidade, com Indicadores, MagicBento e animate: ~70 KB) passou de `client:idle` para
+  `client:visible`. O formulário de contato (`captacao.ts`) só é baixado quando o convite está a 600 px da tela (`Convite.astro`) ou quando a janela
+  "Compartilhar" abre pela 1ª vez (`acoes.ts`, evento `abrindo`).
+- **`otimizar-html.mjs`:** o `modulepreload` agora vale só para ilhas `client:load` e `client:only` (as `idle` e `visible` esperam a vez delas). Era isso que
+  inflava o evento `load` em 3G no `/painel/`. Teste novo em `tests/otimizar-html.test.mjs`.
+- **Menos arquivos de JavaScript (`astro.config.mjs`):** React, motion (`vendor-react`, `vendor-motion`) e os 23 ícones do site (`vendor-icones`, ~6 KB) saem
+  em poucos arquivos em vez de ~15 pedaços miúdos (cada um custa uma ida e volta em rede lenta). O grupo do Base UI foi descartado de propósito: puxaria código
+  que só outras páginas usam para dentro do mapa.
+- **Topo fixo de `/inicio/` (`landing.css`, `Landing.astro`):** a regra `.lp:has([data-fim-da-abertura])` virou `.lp[data-com-mapa]` (marca no `<body>`). Em
+  rede lenta o HTML chega em partes e a barra só virava "fixa" quando o mapa chegava, empurrando a página 60 px (CLS 0,042 no computador). Agora CLS ≈ 0,001.
+- **Gancho dos testes do mapa (`MapaVivo.jsx`):** `.mv__mapa.__mapa` agora é um getter que devolve o mapa só enquanto ele tem estilo. Com a nova
+  ordem de carga, os testes que consultam `querySourceFeatures` caíam na janela em que `map.style` ainda é nulo (e o E2E do Radar falhava em sequência). Nada muda para quem usa o site.
+- **Já estava certo e foi conferido:** `h1` único, `title`/`description`/canonical/Open Graph/Twitter/JSON-LD e `width`/`height` + `alt` em todas as imagens de
+  `/inicio/`, `/painel/` e `/linha/<código>/`; nenhum JSON de `/dados/*` é baixado na abertura do `/painel/` (só `/dados/landing/indice.json` na landing e nas linhas).
+
+### Tentado e descartado (para não repetir)
+- **Fontes de reserva com `size-adjust`:** o `font-size-adjust: 0.53` do site anula o `size-adjust` (medido no navegador): a reserva fica do mesmo tamanho.
+- **Embutir fontes (data:) com `font-display: block`:** a fonte ainda chega depois do 1º layout, e o salto continua; só engordava o HTML.
+- **`fetchpriority="low"` nos `modulepreload`:** a emulação de 3G não mudou a ordem de chegada das fontes.
+- O CLS de 0,03 que sobra no celular em 3G (`/painel/` e `/inicio/`) é a troca de fonte (a Source Sans 3 é mais estreita que a reserva e o título/parágrafo perde uma linha).
+  Fica abaixo de 0,1 ("bom"); em rede boa é 0.
+
+### Resultado (Antes = `a3880d9`, Depois = esta rodada; mediana de 3 rodadas; "pronto" = evento `load`)
+| Perfil / página | KB | Req | FCP | LCP | TBT | CLS | load |
+|---|---|---|---|---|---|---|---|
+| Fast 3G + CPU 4x, celular 390: `/inicio/` | 465 → 440 | 55 → 34 | 1,41 → 1,23 s | 1,74 → 1,47 s | 0,82 → 0,59 s | 0,031 → 0,031 | 6,88 → 4,95 s |
+| idem `/painel/` | 410 → 411 | 38 → 28 | 1,23 → 1,10 s | 1,91 → 1,65 s | 1,70 → 1,30 s | 0,031 → 0,030 | 5,35 → 4,14 s |
+| Fast 3G + CPU 4x, computador: `/inicio/` | 498 → 460 | 55 → 32 | 1,40 → 1,23 s | 1,58 → 1,50 s | 1,02 → 0,57 s | 0,044 → 0,001 | 7,01 → 4,72 s |
+| idem `/painel/` | 449 → 441 | 47 → 34 | 1,27 → 1,15 s | 2,00 → 1,81 s | 1,84 → 1,27 s | 0,004 → 0,004 | 5,83 → 4,43 s |
+| Rede boa, computador: `/inicio/` | 8.414 → 474 | 124 → 34 | 284 → 376 ms (ruído: 248 a 376) | = FCP | 20 → 8 ms | 0,001 | 752 → 640 ms |
+| idem `/painel/` | 449 → 441 | 47 → 34 | 448 → 328 ms | = FCP | 0 | 0,005 | 719 → 483 ms |
+| Rede boa, celular 390: `/inicio/` | 6.201 → 440 | 143 → 34 | 268 → 244 ms | = FCP | 0 | 0 | 626 → 524 ms |
+| idem `/painel/` | 410 → 411 | 38 → 28 | 340 → 308 ms | = FCP | 0 | 0 | 587 → 480 ms |
+
+Leitura honesta:
+- **Peso em rede boa:** de 8,4 MB para 0,47 MB no computador e de 6,2 MB para 0,44 MB no celular, até a pessoa rolar. Quem rola baixa o resto (190 quadros no computador) em segundo plano.
+- **Requisições:** `/inicio/` 55 → 32 a 34 em 3G (e 124 → 34 em rede boa); `/painel/` 38 → 28 no celular. A meta de 20 a 25 não foi atingida: a conta
+  é feita até 3 s depois do `load`, então inclui as ilhas ociosas e visíveis (barra de progresso, grade, texto rotativo) e 6 fontes. O que roda no boot propriamente
+  dito é menos que isso.
+- **`load` do `/painel/` em 3G:** de 5,35 s para 4,14 s (e abaixo dos 4,3 s do commit anterior ao `a3880d9`).
+- **TBT do `/painel/`** (1,3 s) é medido com o Chrome por software (SwiftShader) e CPU 4x: 35 tarefas longas, a maior parte rasterização do cartão em canvas.
+  Medido sem as opções de software, o mesmo cenário dá ~0,33 s e 8 tarefas. O código do `PixelCard` não é o gargalo (bloqueá-lo não mudou o TBT).
+- Não medido: aparelho real; Slow 3G não foi repetido nesta rodada.

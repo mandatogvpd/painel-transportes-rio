@@ -121,7 +121,7 @@ for (const rel of paginas()) {
   const entradas = [];
   for (const tag of ilhas) {
     const cliente = tag.match(/\bclient="([^"]+)"/)?.[1];
-    if (cliente === "visible" || cliente === "media") continue; // só quando aparecem: não disputam a largura de banda
+    if (cliente === "visible" || cliente === "media" || cliente === "idle") continue; // só quando aparecem (ou com o aparelho ocioso, depois do load): não disputam a largura de banda
     const comp = nomeAstro(tag.match(/component-url="([^"]+)"/)?.[1]);
     const rend = nomeAstro(tag.match(/renderer-url="([^"]+)"/)?.[1]);
     if (rend) entradas.push(rend);

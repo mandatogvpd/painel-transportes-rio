@@ -52,7 +52,7 @@
    página e na última seção ("Quer ver mais?" e o rodapé); durante a leitura dos dados e dos
    rankings ela some (data-oculto, src/lib/landing-moldura.ts), subindo e esmaecendo. Com o foco do
    teclado dentro dela, aparece de qualquer jeito. Sem JavaScript, fica como nas outras páginas. */
-html.js .lp:has([data-fim-da-abertura]) .lp-topo {
+html.js .lp[data-com-mapa] .lp-topo {
   position: fixed;
   inset: 0 0 auto;
   transition:
@@ -60,7 +60,7 @@ html.js .lp:has([data-fim-da-abertura]) .lp-topo {
     opacity 0.35s ease;
 }
 
-html.js .lp:has([data-fim-da-abertura]) .lp-topo[data-oculto]:not(:focus-within) {
+html.js .lp[data-com-mapa] .lp-topo[data-oculto]:not(:focus-within) {
   opacity: 0;
   transform: translateY(-100%);
   pointer-events: none;
@@ -73,7 +73,7 @@ html.js .lp:has([data-fim-da-abertura]) .lp-topo[data-oculto]:not(:focus-within)
   transition: opacity 0.3s;
 }
 
-html.js .lp:has([data-fim-da-abertura]) .barra-progresso {
+html.js .lp[data-com-mapa] .barra-progresso {
   height: 2px;
   background: linear-gradient(90deg, color-mix(in srgb, var(--ciano) 45%, transparent), var(--ciano));
   box-shadow: 0 0 10px color-mix(in srgb, var(--ciano) 55%, transparent);
@@ -81,13 +81,13 @@ html.js .lp:has([data-fim-da-abertura]) .barra-progresso {
 }
 
 @media (max-width: 639px) {
-  html.js .lp:has([data-fim-da-abertura]):has(.lp-topo[data-oculto]:not(:focus-within)) .barra-progresso {
+  html.js .lp[data-com-mapa]:has(.lp-topo[data-oculto]:not(:focus-within)) .barra-progresso {
     opacity: 1;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html.js .lp:has([data-fim-da-abertura]) .lp-topo {
+  html.js .lp[data-com-mapa] .lp-topo {
     transition: none;
   }
 }

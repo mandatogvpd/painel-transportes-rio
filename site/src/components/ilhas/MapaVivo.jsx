@@ -914,7 +914,9 @@ export default function MapaVivo() {
         if (imagem) map.addImage(id, imagem.data, imagem.opcoes);
       });
       mapaRef.current = map;
-      conteiner.current.__mapa = map; // gancho para os testes de navegador (tests-e2e/)
+      // Gancho para os testes de navegador (tests-e2e/): devolve o mapa só enquanto ele tem estilo (antes de carregar e depois de
+      // remove(), map.style é nulo e consultas como querySourceFeatures falham).
+      Object.defineProperty(conteiner.current, '__mapa', { configurable: true, get: () => (map.style ? map : undefined) });
       map.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: 'Dados: SMTR/Prefeitura do Rio (CC BY 4.0)' }), 'bottom-right');
 
       // A atribuição começa fechada (só o "i"): o texto inteiro abre ao tocar e não cobre o mapa.

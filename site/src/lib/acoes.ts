@@ -8,7 +8,6 @@
 //   ação, a mesma janela passa para o convite de acompanhar as atualizações do painel e os novos painéis
 //   do mandato (formulário → /api/contato). O convite fecha sem custo ("Agora não") e, depois de
 //   dispensado ou enviado, não volta na visita.
-import { ligarCaptacao } from "./captacao";
 import { FUSO } from "./landing-comum.js";
 import { LARGURA_FOLHA_PX, montarPaginas } from "./relatorio-paginas";
 
@@ -43,6 +42,7 @@ const q = <T extends Element>(raiz: ParentNode, seletor: string) => raiz.querySe
 
 function abrir(dialogo: HTMLDialogElement) {
   if (dialogo.open) return;
+  dialogo.dispatchEvent(new Event("abrindo")); // o formulário de contato só é baixado agora (ligarCompartilhar)
   dialogo.showModal();
   document.documentElement.classList.add("dialogo-aberto");
 }
@@ -296,13 +296,22 @@ function ligarCompartilhar(dados: Dados) {
   });
 
   // Convite para acompanhar o painel e os próximos levantamentos do mandato (formulário em captacao.ts).
-  ligarCaptacao(q<HTMLElement>(passoContato, "[data-captacao]"), {
-    aoDispensar: () => mostrarPasso("cartao"),
-    aoEnviar: () =>
-      passoContato
-        .querySelectorAll<HTMLElement>(".compartilhar__contato-titulo, .compartilhar__passo--contato > .dialogo__texto")
-        .forEach((el) => (el.hidden = true)),
-  });
+  // O código do formulário (captacao.ts) só é baixado quando a janela abre pela primeira vez.
+  dialogo.addEventListener(
+    "abrindo",
+    () => {
+      import("./captacao").then(({ ligarCaptacao }) =>
+        ligarCaptacao(q<HTMLElement>(passoContato, "[data-captacao]"), {
+          aoDispensar: () => mostrarPasso("cartao"),
+          aoEnviar: () =>
+            passoContato
+              .querySelectorAll<HTMLElement>(".compartilhar__contato-titulo, .compartilhar__passo--contato > .dialogo__texto")
+              .forEach((el) => (el.hidden = true)),
+        }),
+      );
+    },
+    { once: true },
+  );
 }
 
 // ------------------------------------------------------------------ entrada

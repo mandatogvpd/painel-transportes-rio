@@ -143,7 +143,7 @@ const porHora = cidade.embarques_por_hora_onibus;
     cidade.
   </p>
   <slot name="acoes" />
-  <NumerosCidade client:idle itens={itens} />
+  <NumerosCidade client:visible itens={itens} />
   {
     periodos.length > 0 && (
       <p class="lp-resumo__periodos">

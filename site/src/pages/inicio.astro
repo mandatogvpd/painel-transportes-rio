@@ -39,6 +39,7 @@ const quadros = quadrosIniciais(lerManifestoDosQuadros());
   descricao={`Busque a sua linha de ônibus e veja quantos ônibus estão rodando agora, se a linha cumpre o planejado, se tem ar-condicionado e a que horas mais gente embarca. ${data}, com dados abertos da Prefeitura do Rio.`}
   imagem="/compartilhar.png"
   imagemAlt={`Como está a sua linha? Painel de Transportes do Rio. ${data}.`}
+  comMapa
 >
   {
     quadros.map((q) => (

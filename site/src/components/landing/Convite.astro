@@ -33,8 +33,20 @@ const { linha } = Astro.props;
 </section>
 
 <script>
-  import { ligarCaptacao } from "../../lib/captacao";
-
+  // O código do formulário só é baixado quando o convite está perto de aparecer.
   const caixa = document.querySelector<HTMLElement>("#novidades [data-captacao]");
-  if (caixa) ligarCaptacao(caixa);
+  if (caixa) {
+    const ligar = () => import("../../lib/captacao").then(({ ligarCaptacao }) => ligarCaptacao(caixa));
+    if ("IntersectionObserver" in window) {
+      const olho = new IntersectionObserver(
+        (itens) => {
+          if (!itens.some((i) => i.isIntersecting)) return;
+          olho.disconnect();
+          ligar();
+        },
+        { rootMargin: "600px 0px" },
+      );
+      olho.observe(caixa);
+    } else ligar();
+  }
 </script>

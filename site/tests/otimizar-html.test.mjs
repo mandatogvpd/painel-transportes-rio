@@ -22,6 +22,9 @@ function montar() {
   astro("react.ggg.js", "export const a=1;");
   astro("rolldown-runtime.eee.js", "export{};");
   astro("Dinamico.hhh.js", "export{};");
+  astro("Ocioso.jjj.js", "export{};");
+  astro("Visivel.kkk.js", "export{};");
+  astro("Carga.lll.js", "export{};");
   astro("maplibre-gl.iii.js", 'import"./rolldown-runtime.eee.js";');
   const head = '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">';
   fs.writeFileSync(
@@ -29,7 +32,7 @@ function montar() {
     `${head}<link rel="stylesheet" href="/_astro/CabecaComum.aaa.css"><link rel="stylesheet" href="/_astro/MapaResumoSeo.bbb.css"><link rel="stylesheet" href="/_astro/MapaVivo.ccc.css"></head><body><img class="logo x--claro" src="/a.svg" alt=""><astro-island component-url="/_astro/MapaVivo.fff.js" renderer-url="/_astro/client.ddd.js" client="only"></astro-island></body></html>`,
   );
   fs.mkdirSync(path.join(dist, "painel"));
-  fs.writeFileSync(path.join(dist, "painel", "index.html"), `${head}<link rel="stylesheet" href="/_astro/CabecaComum.aaa.css"></head><body></body></html>`);
+  fs.writeFileSync(path.join(dist, "painel", "index.html"), `${head}<link rel="stylesheet" href="/_astro/CabecaComum.aaa.css"></head><body><astro-island component-url="/_astro/Carga.lll.js" renderer-url="/_astro/client.ddd.js" client="load"></astro-island><astro-island component-url="/_astro/Ocioso.jjj.js" renderer-url="/_astro/client.ddd.js" client="idle"></astro-island><astro-island component-url="/_astro/Visivel.kkk.js" renderer-url="/_astro/client.ddd.js" client="visible"></astro-island></body></html>`);
   return dist;
 }
 
@@ -49,6 +52,9 @@ test("otimizar-html: CSS da moldura no HTML, folha da ilha do mapa depois da pin
   assert.match(mapa, /<img loading="lazy" class="logo x--claro"/);
   const painel = fs.readFileSync(path.join(dist, "painel", "index.html"), "utf8");
   assert.doesNotMatch(painel, /preconnect/);
+  // Só as ilhas de carga imediata entram no modulepreload; as ociosas e as visíveis esperam a vez delas.
+  assert.match(painel, /rel="modulepreload" href="\/_astro\/Carga\.lll\.js"/);
+  assert.doesNotMatch(painel, /modulepreload" href="\/_astro\/(Ocioso|Visivel)/);
   assert.match(painel, /<style>body\{color:red\}/);
 });
 
