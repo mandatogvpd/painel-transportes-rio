@@ -122,9 +122,10 @@ export function temaDisponivel(pedido, disponiveis) {
 
 /**
  * Ordem de carga dos quadros: primeiro uma amostra espaçada (a animação já funciona, com saltos),
- * depois os buracos vão sendo preenchidos. Começa pelos que vêm em `primeiros`.
+ * depois os buracos vão sendo preenchidos. Começa pelos que vêm em `primeiros`. `passoMinimo` (1, 2, 4, 8 ou 16)
+ * para o preenchimento em quadros mais espaçados: usado em conexão lenta (o resto vem só se a rolagem chegar lá).
  */
-export function ordemDeCarga(total, primeiros = []) {
+export function ordemDeCarga(total, primeiros = [], passoMinimo = 1) {
   const vistos = new Set();
   const ordem = [];
   const pegar = (n) => {
@@ -134,7 +135,7 @@ export function ordemDeCarga(total, primeiros = []) {
     }
   };
   primeiros.forEach(pegar);
-  for (let passo = 16; passo >= 1; passo /= 2) {
+  for (let passo = 16; passo >= passoMinimo; passo /= 2) {
     for (let n = 1; n <= total; n += passo) pegar(n);
   }
   pegar(total);

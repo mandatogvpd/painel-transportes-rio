@@ -21,6 +21,27 @@
 # Arquivos do build com o código no nome (o nome muda quando o conteúdo muda): cache longo.
 /_astro/*
   Cache-Control: public, max-age=31536000, immutable
+# Dados em JSON gerados no build (traçados, linhas, bairros, rankings): o robô atualiza uma vez por dia, então 5 minutos
+# no navegador e até 1 dia "velho enquanto revalida" poupam a viagem de volta à rede (3G) sem mostrar dado antigo por muito tempo.
+/dados/*
+  Cache-Control: public, max-age=300, stale-while-revalidate=86400
+# Logos, ícones e imagens de compartilhamento: nome fixo, mudam raramente.
+/marca/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/parceiros/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/favicon.*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/icone-*.png
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/apple-touch-icon.png
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/painel.png
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+/compartilhar.png
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+/linha/*.png
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
 # API: fora dos buscadores (cada função define o próprio cache).
 /api/*
   X-Robots-Tag: noindex

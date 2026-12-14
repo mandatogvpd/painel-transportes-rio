@@ -1,0 +1,12 @@
+---
+// Título e texto da página do mapa para quem não roda JavaScript: buscadores, leitores de tela antes do mapa
+// carregar e pré-visualizações. O mapa é uma ilha só do navegador (client:only), então sem isto a página não teria
+// título (h1) nem texto no HTML. Fica fora da tela (visualmente-oculto), sem mudar o que a pessoa vê. Sem links de
+// propósito: os caminhos do site já estão na barra do topo, e links escondidos virariam paradas vazias do teclado.
+const { descricao } = Astro.props;
+---
+
+<div class="visualmente-oculto" data-resumo-seo>
+  <h1>Mapa ao vivo de transportes do Rio de Janeiro</h1>
+  <p>{descricao}</p>
+</div>

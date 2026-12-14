@@ -155,3 +155,14 @@ test("cortina só começa quando o vídeo acaba e termina quando o mapa solta", 
   // Sem cortina ("reduzir movimento"): sempre 0.
   assert.equal(progressoDaCortina(-9999, 800, 800, 0), 0);
 });
+
+test("ordemDeCarga em conexão lenta (passo mínimo 8) só traz os quadros espaçados, sem repetir", () => {
+  const completa = ordemDeCarga(190, [96, 1]);
+  const leve = ordemDeCarga(190, [96, 1], 8);
+  assert.ok(leve.length < completa.length / 6, `leve=${leve.length} completa=${completa.length}`);
+  assert.equal(new Set(leve).size, leve.length);
+  assert.deepEqual(leve.slice(0, 2), [96, 1]);
+  assert.ok(leve.includes(190));
+  // o que a ordem leve traz é sempre um começo da ordem completa (mesma prioridade)
+  assert.deepEqual(ordemDeCarga(190, [96, 1], 1), completa);
+});

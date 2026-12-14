@@ -58,7 +58,7 @@ const imagemAbsoluta = new URL(imagem, Astro.site);
     <title>{titulo}</title>
     <meta name="description" content={descricao} />
     <link rel="canonical" href={canonico} />
-    <CabecaComum titulo={titulo} descricao={descricao} imagem={imagemAbsoluta.href} />
+    <CabecaComum titulo={titulo} descricao={descricao} imagem={imagemAbsoluta.href} url={canonico.href} />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="pt_BR" />
     <meta property="og:site_name" content="Painel de Transportes do Rio" />

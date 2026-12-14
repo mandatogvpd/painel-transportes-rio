@@ -6,10 +6,15 @@ import { useEffect, useState } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Alert02Icon, ArrowDown01Icon } from '@hugeicons/core-free-icons';
 
-const hora = (iso) => new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' });
-const dia = (iso) => new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', timeZone: 'America/Sao_Paulo' });
+// Formatadores criados uma vez só: `toLocale…String` com opções monta um Intl novo a cada chamada (lento em celular fraco).
+const FUSO = 'America/Sao_Paulo';
+const fHora = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: FUSO });
+const fDia = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', timeZone: FUSO });
+const fDiaIso = new Intl.DateTimeFormat('en-CA', { timeZone: FUSO });
+const hora = (iso) => fHora.format(new Date(iso));
+const dia = (iso) => fDia.format(new Date(iso));
 const ehHoje = (iso) => dia(iso) === dia(new Date().toISOString());
-const diaIso = (iso) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+const diaIso = (iso) => fDiaIso.format(new Date(iso));
 // Só vale o publicado hoje ou o que traz `valido_ate` (data comprovada no texto) de hoje em diante: reconfere no navegador
 // (a resposta pode ter ficado guardada até a virada do dia).
 const vigente = (a) => ehHoje(a.em) || (a.valido_ate && a.valido_ate >= diaIso(new Date().toISOString()));

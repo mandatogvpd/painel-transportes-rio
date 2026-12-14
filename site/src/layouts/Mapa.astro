@@ -42,7 +42,7 @@ const imagemDoLink = new URL("/painel.png", Astro.site);
     <title>{tituloCompleto}</title>
     <meta name="description" content={descricao} />
     <link rel="canonical" href={canonico} />
-    <CabecaComum titulo={tituloCompleto} descricao={descricao} imagem={imagemDoLink.href} />
+    <CabecaComum titulo={tituloCompleto} descricao={descricao} imagem={imagemDoLink.href} url={canonico.href} aplicacao={canonico.pathname === "/"} />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="pt_BR" />
     <meta property="og:site_name" content={nomeSite} />
@@ -65,6 +65,13 @@ const imagemDoLink = new URL("/painel.png", Astro.site);
         }
         document.documentElement.dataset.theme = tema;
       } catch (e) {}
+      // O estilo do mapa-base (o do tema em uso) começa a baixar já aqui, e não só depois do JavaScript do mapa.
+      var estilo = document.createElement("link");
+      estilo.rel = "preload";
+      estilo.as = "fetch";
+      estilo.crossOrigin = "anonymous";
+      estilo.href = "https://tiles.openfreemap.org/styles/" + (document.documentElement.dataset.theme === "dark" ? "dark" : "positron");
+      document.head.appendChild(estilo);
     </script>
   </head>
   <body class="mapa-corpo">

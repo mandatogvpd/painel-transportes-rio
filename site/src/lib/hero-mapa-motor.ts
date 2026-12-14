@@ -62,6 +62,14 @@ export function ligarHeroMapa(secao: HTMLElement) {
   const economia = Boolean(conexao?.saveData);
   if (economia) secao.classList.add("hm--estatico");
 
+  // Conexão lenta (3G ou pior, ou aparelho com pouca memória): não baixa os 190 quadros de uma vez (são 6 a 28 MB).
+  // Vêm só os espaçados de 8 em 8 e, conforme a rolagem avança, o quadro exato daquele ponto. A animação continua
+  // a mesma, só que com a imagem mais "em degraus" até o quadro chegar.
+  const rede = (navigator as Navigator & { connection?: { effectiveType?: string; downlink?: number; rtt?: number }; deviceMemory?: number }).connection;
+  const memoria = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
+  const conexaoLenta = () =>
+    Boolean(rede && (/^(slow-2g|2g|3g)$/.test(rede.effectiveType ?? "") || (rede.rtt ?? 0) >= 400)) ||
+    (memoria !== undefined && memoria <= 2);
   const mqMovimento = matchMedia("(prefers-reduced-motion: reduce)");
   const animando = () => !economia && !mqMovimento.matches;
 
@@ -136,7 +144,7 @@ export function ligarHeroMapa(secao: HTMLElement) {
       if (!liberado) liberarDepoisDoLoad();
     });
     if (!animando()) return;
-    if (!filas[pasta]) filas[pasta] = ordemDeCarga(dados.quadros, [agora, 1]);
+    if (!filas[pasta]) filas[pasta] = ordemDeCarga(dados.quadros, [agora, 1], conexaoLenta() ? 8 : 1);
     else filas[pasta].unshift(agora); // já começada antes: o quadro atual vai para a frente
     bombear();
   }
@@ -183,6 +191,8 @@ export function ligarHeroMapa(secao: HTMLElement) {
   function pintar() {
     const dados = formatoAtual();
     const pedido = quadroDoProgresso(Math.min(1, atual), dados.quadros);
+    // Conexão lenta: o quadro exato do ponto da rolagem é pedido na hora (no máximo 3 de cada vez).
+    if (animando() && liberado && baixando < 3 && !imagens[pasta]?.[pedido] && conexaoLenta()) baixar(pasta, pedido);
     const numero = quadroMaisProximo(prontos[pasta] ?? [], pedido);
     if (numero == null) return; // nada desta pasta ainda: fica o que já está desenhado
 

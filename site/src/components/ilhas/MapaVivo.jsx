@@ -1217,7 +1217,16 @@ export default function MapaVivo() {
   // Depois que o mapa está pronto, adianta o "perto de mim" (h3-js) para o primeiro toque ser rápido.
   useEffect(() => {
     if (!mapaPronto) return undefined;
-    const t = window.setTimeout(() => import('./PertoDeMim.jsx'), 1500);
+    // Só com o aparelho ocioso e fora de conexão lenta / economia de dados / pouca memória: ali o bloco baixa quando a pessoa abre.
+    const rede = navigator.connection;
+    const poupar = Boolean(rede && (rede.saveData || /^(slow-2g|2g|3g)$/.test(rede.effectiveType ?? '') || (rede.rtt ?? 0) >= 400)) || (navigator.deviceMemory !== undefined && navigator.deviceMemory <= 2);
+    if (poupar) return undefined;
+    const carregar = () => import('./PertoDeMim.jsx');
+    if ('requestIdleCallback' in window) {
+      const id = window.requestIdleCallback(carregar, { timeout: 8000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const t = window.setTimeout(carregar, 4000);
     return () => window.clearTimeout(t);
   }, [mapaPronto]);
 
@@ -1762,7 +1771,7 @@ export default function MapaVivo() {
 
           {!linha && (
             <>
-              <h1 className="visualmente-oculto">Ônibus ao vivo no Rio</h1>
+              <h2 className="visualmente-oculto">Ônibus ao vivo no Rio</h2>
               {pertoAberto ? (
                 <Suspense fallback={<p className="mv-nota">Carregando os pontos…</p>}>
                   <PertoDeMim

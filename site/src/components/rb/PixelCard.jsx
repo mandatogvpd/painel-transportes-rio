@@ -156,6 +156,9 @@ export default function PixelCard({
       x: new Float32Array(0),
       y: new Float32Array(0),
       tint: new Uint8Array(0),
+      groups: [],
+      custo: 0,
+      ultimo: 0,
       size: new Float32Array(0),
       phase: new Float32Array(0),
       rate: new Float32Array(0),
@@ -230,6 +233,10 @@ export default function PixelCard({
         }
       }
       state.maxDistance = Math.hypot(width, height);
+      // Índices de cada cor, para o desenho percorrer só os pixels da cor da vez (antes varria todos, uma vez por cor).
+      const grupos = s.colors.map(() => []);
+      for (let k = 0; k < count; k++) grupos[state.tint[k]].push(k);
+      state.groups = grupos.map(lista => Int32Array.from(lista));
       schedule();
     };
 
@@ -320,8 +327,10 @@ export default function PixelCard({
 
       for (let color = 0; color < s.colors.length; color++) {
         ctx.fillStyle = s.colors[color];
-        for (let i = 0; i < state.count; i++) {
-          if (state.tint[i] !== color) continue;
+        const grupo = state.groups[color];
+        if (!grupo) continue;
+        for (let g = 0; g < grupo.length; g++) {
+          const i = grupo[g];
           const presence = state.presence[i];
           if (presence <= 0.002) continue;
           const x = state.x[i];
@@ -378,6 +387,13 @@ export default function PixelCard({
     const frame = now => {
       state.raf = 0;
       if (!state.alive) return;
+      // Aparelho fraco (o desenho de um quadro custa mais de 9 ms): desenha a cada 2 quadros, no máximo ~30 por segundo.
+      // O tempo da animação segue o relógio (dt), então ela não fica mais lenta, só menos "cheia" de quadros; em aparelho
+      // bom o custo é de 1 a 3 ms e nada muda.
+      if (state.custo > 9 && state.last && now - state.ultimo < 30) {
+        if (state.visible) state.raf = requestAnimationFrame(frame);
+        return;
+      }
       const s = settingsRef.current;
       const dt = state.last ? Math.min(0.05, (now - state.last) / 1000) : 1 / 60;
       state.last = now;
@@ -414,7 +430,10 @@ export default function PixelCard({
         return pulse.power > 0;
       });
 
+      const inicioDoDesenho = performance.now();
       const presence = draw();
+      state.custo = state.custo * 0.7 + (performance.now() - inicioDoDesenho) * 0.3;
+      state.ultimo = now;
       const settling =
         state.active ||
         state.introAt >= 0 ||

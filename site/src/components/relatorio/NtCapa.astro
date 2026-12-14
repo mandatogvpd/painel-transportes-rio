@@ -14,7 +14,8 @@ const { rotulo, titulo, subtitulo } = Astro.props;
 <header class="nt-capa" data-bloco>
   <div class="nt-capa__texto">
     <p class="nt-capa__rotulo">{rotulo}</p>
-    <h1 class="nt-capa__titulo">{titulo.map((l) => <span class="nt-capa__linha">{l}</span>)}</h1>
+    <!-- p com papel de título (nível 2): o h1 da página é só o título da própria página; esta capa vive escondida, no relatório. -->
+    <p class="nt-capa__titulo" role="heading" aria-level="2">{titulo.map((l) => <span class="nt-capa__linha">{l}</span>)}</p>
     {subtitulo && <p class="nt-capa__sub">{subtitulo}</p>}
   </div>
   <div class="nt-capa__marca">

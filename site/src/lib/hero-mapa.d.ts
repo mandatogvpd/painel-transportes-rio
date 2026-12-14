@@ -48,5 +48,5 @@ export declare function enquadrar(
 export declare function pastaDosQuadros(tema: string, formato: FormatoDosQuadros): string;
 export declare function urlDoQuadro(pasta: string, numero: number, versao: string): string;
 export declare function temaDisponivel(pedido: string, disponiveis: string[]): string | null;
-export declare function ordemDeCarga(total: number, primeiros?: number[]): number[];
+export declare function ordemDeCarga(total: number, primeiros?: number[], passoMinimo?: number): number[];
 export declare function quadroMaisProximo(carregados: ArrayLike<unknown>, numero: number): number | null;

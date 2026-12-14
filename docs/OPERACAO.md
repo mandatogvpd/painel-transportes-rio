@@ -1432,3 +1432,60 @@ Rodada cirúrgica de correção de bugs e polimento, antes de abrir os PRs de fr
 - **Barra do topo no celular.** Sem fundo, borda nem padding em **nenhum** tema (no escuro sobrava um retângulo de fundo atrás de "Painel" e do botão de tema, vindo
   de `:root[data-theme="dark"] .mapa-topo`). O botão de tema fica a 10 px da borda direita, no mesmo eixo da régua (Localização, Camadas, Radar), e a régua começa 8 px abaixo dele.
   Em `/inicio/` o link "Nosso Projeto" (a própria página) agora some mesmo no celular: antes cobria a logo.
+
+## Desempenho em rede lenta e SEO técnico (12/12/2026, branch `mapa-ao-vivo`, sem merge na `main` e sem publicar)
+
+Rodada de otimização para 3G e celular fraco. Nada visual mudou; privacidade e medição (Cloudflare Web Analytics) ficaram como estavam.
+
+### O que mudou
+- **Pós-build `site/scripts/otimizar-html.mjs`** (roda no `npm run build`, depois do sitemap; idempotente; teste em `tests/otimizar-html.test.mjs`):
+  CSS dentro do HTML (uma viagem à rede a menos antes da primeira pintura; no mapa só a moldura, as folhas da ilha chegam logo depois
+  sem travar a pintura), `modulepreload` do JavaScript das ilhas e dos scripts da página (e do MapLibre no mapa), `preconnect` +
+  `preload` do mapa-base (OpenFreeMap: estilo do tema em uso no `Mapa.astro` e `planet`), pré-carga das 2 a 3 fontes da primeira tela
+  e `loading="lazy"` na logo do tema que não aparece (some uma requisição de 6,6 KB por página).
+- **Quadros do topo de `/inicio/`** (`hero-mapa-motor.ts`): em conexão lenta (`effectiveType` 3g ou pior, RTT ≥ 400 ms, ou aparelho com ≤ 2 GB)
+  só vêm os quadros de 8 em 8 e, ao rolar, o quadro exato daquele ponto. Conexão boa continua baixando tudo (190 quadros, 20 MB no
+  computador, 95 e 5,8 MB no celular em pé). Medido em Fast 3G, 40 s parado: 13 quadros / 0,8 MB (celular) e 25 / 2,7 MB (computador).
+- **"Perto de mim"** (h3-js, 56 KB): deixou de ser adiantado 1,5 s depois do mapa; agora só com o aparelho ocioso e fora de conexão lenta.
+- **CPU**: `AvisosTransito` criava um `Intl` a cada chamada (160 ms a 4x); `PixelCard` varre só os pixels da cor da vez e, se o desenho de um
+  quadro custa mais de 9 ms, desenha a cada 2 quadros (o tempo da animação segue o relógio).
+- **Cache** (`_headers`): `/dados/*` 5 min + 1 dia "velho enquanto revalida"; logos, ícones e favicons 1 dia; imagens de compartilhamento 1 h.
+  `/_astro/*` e `/frames/*` já eram `immutable`. Os dados mudam 1 vez por dia, então no máximo 5 min de atraso.
+- **SEO**: o mapa (`/` e `/mapa/`) ganhou `h1` e texto no HTML (`MapaResumoSeo.astro`, fora da tela; antes o único `h1` estava em `<noscript>`);
+  JSON-LD (Organization, WebSite, WebPage e, no mapa, WebApplication) em `CabecaComum.astro`, só com fatos que já estão no site; descrição própria do `/painel/`;
+  um só `h1` por página (a capa escondida do relatório virou `p` com `role="heading"`, e o título escondido do painel do mapa virou `h2`).
+  Já estavam certos: `title` e `description` únicos, `canonical`, Open Graph/Twitter com `painel.png` 1200×630, `alt` em todas as imagens, `robots.txt` e `sitemap.xml` (452 páginas, sem `/mapa/`).
+
+### Como medir (de novo)
+Playwright + Chrome com CDP: `Network.emulateNetworkConditions` e `Emulation.setCPUThrottlingRate`, cache desligado, 3 rodadas (mediana por LCP; 1 no Slow 3G).
+Fast 3G = 562,5 ms de latência, 180 KB/s; CPU 4x. Slow 3G = 2 s, 50 KB/s; CPU 6x. Boas-vindas marcadas como vistas. "Pronto" = mapa com ônibus
+desenhados (`/`) ou evento `load` (demais). KB = bytes transferidos até 3 s depois disso (o `/inicio/` em rede boa varia com a pressa
+dos quadros). Para trocar o `dist` é preciso parar o wrangler (ele trava a pasta) e subi-lo de novo na 8788.
+
+### Resultado (antes → depois)
+| Perfil / página | KB | Req | FCP | LCP | TBT | CLS |
+|---|---|---|---|---|---|---|
+| Fast 3G + CPU 4x, celular 390: `/` | 989 → 940 | 72 → 63 | 1,87 → 1,52 s | 6,92 → 5,81 s | 3,04 → 3,99 s | 0,042 → 0,042 |
+| idem `/inicio/` | 448 → 465 | 58 → 55 | 2,07 → 1,41 s | 2,35 → 1,74 s | 1,19 → 0,82 s | 0,031 → 0,031 |
+| idem `/painel/` | 426 → 410 | 42 → 38 | 1,81 → 1,23 s | 2,36 → 1,91 s | 0,59 → 1,70 s | 0,031 → 0,031 |
+| Fast 3G + CPU 4x, computador: `/` | 930 → 877 | 73 → 64 | 1,91 → 1,56 s | 6,91 → 5,67 s | 3,17 → 3,61 s | 0,002 → 0,002 |
+| idem `/inicio/` | 477 → 498 | 57 → 55 | 2,10 → 1,40 s | 2,39 → 1,58 s | 1,13 → 1,02 s | 0,043 → 0,044 |
+| idem `/painel/` | 464 → 449 | 51 → 47 | 1,87 → 1,27 s | 2,42 → 2,00 s | 1,29 → 1,84 s | 0,004 → 0,004 |
+| Slow 3G + CPU 6x, celular: `/` | 926 → 968 | 73 → 64 | 5,93 → 3,24 s | 22,8 → 19,0 s | 6,36 → 7,13 s | 0,042 → 0,042 |
+| idem `/inicio/` | 389 → 465 | 53 → 55 | 6,28 → 3,44 s | 7,08 → 3,81 s | 2,66 → 2,59 s | 0,102 → 0,102 |
+| idem `/painel/` | 348 → 417 | 36 → 39 | 5,56 → 2,97 s | 6,62 → 3,97 s | 0,40 → 1,54 s | 0,031 → 0,031 |
+| Rede boa, computador: `/` | 931 → 921 | 73 → 70 | 312 → 164 ms | 488 → 364 ms | 1,14 → 0,89 s | 0,002 |
+| Rede boa, computador: `/inicio/` e `/painel/` | | | 284 → 284 ms; 292 → 448 ms | iguais ao FCP | 0 a 20 ms | 0,001; 0,005 |
+
+Leitura honesta:
+- **Ganho real**: primeira pintura e LCP, na ordem de 25 % a 50 % mais rápidos em 3G (no Slow 3G, quase metade); menos requisições; quadros do topo 7x a 8x mais leves em conexão lenta.
+- **FCP em rede boa**: o do mapa caiu a metade; os de `/painel/` e `/inicio/` ficaram dentro do ruído (0,2 a 0,45 s) e abaixo de 1 s. O CSS dentro do HTML deixa o HTML maior (97 a 165 KB sem compressão).
+- **TBT não melhorou de modo consistente** e em alguns casos subiu: com a primeira pintura mais cedo, tarefas que antes caíam antes do FCP passam a contar. A maior parte do trabalho do mapa é do próprio MapLibre
+  (cerca de 3 s a 4x) e o Chrome sem placa de vídeo (SwiftShader) desenha por software, então esses números exageram o que um celular com GPU sente. O que dá para cortar foi cortado (itens de CPU acima).
+- **"Pronto" das páginas estáticas subiu** (evento `load`, 4,3 → 5,3 s no `/painel/` em 3G): os módulos pré-carregados agora entram na conta do `load`. A página é pintada antes.
+- **CLS do mapa no celular**: 0,042 (antes 0 em rede boa, 0,042 em 3G): a gaveta cresce quando o aviso do COR chega depois da primeira pintura. Dentro do "bom" (< 0,1); não mexi na gaveta.
+- Não medido: dispositivo real, e o worker do MapLibre (524 KB, ~150 KB comprimido) fica fora da conta de bytes (o CDP da página não o enxerga); é igual antes e depois.
+
+### Para conferir
+`npm run conferir`, `npm run testar` (367), `npm run build`, `npm run links` e, com o wrangler na 8788, `npm run e2e` (107). Os testes do VLT e do Radar usam o `/api/vivo` real e
+às vezes falham sozinhos (sem VLT no retrato daquele minuto); rodar de novo.

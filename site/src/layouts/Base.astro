@@ -66,7 +66,7 @@ const irmas = ehInicio
     <title>{tituloCompleto}</title>
     <meta name="description" content={resumo} />
     {!semCanonico && <link rel="canonical" href={canonico} />}
-    <CabecaComum titulo={tituloCompleto} descricao={resumo} imagem={imagemDoLink.href} />
+    <CabecaComum titulo={tituloCompleto} descricao={resumo} imagem={imagemDoLink.href} url={semCanonico ? undefined : canonico.href} />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="pt_BR" />
     <meta property="og:site_name" content={nomeSite} />

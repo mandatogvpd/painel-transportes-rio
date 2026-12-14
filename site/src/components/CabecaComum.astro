@@ -9,8 +9,57 @@ interface Props {
   titulo: string;
   descricao: string;
   imagem: string;
+  /** Endereço canônico da página (some o JSON-LD se faltar: a 404 não tem). */
+  url?: string;
+  /** Página do mapa ("/"): descreve também o aplicativo web. */
+  aplicacao?: boolean;
 }
-const { titulo, descricao, imagem } = Astro.props;
+const { titulo, descricao, imagem, url, aplicacao = false } = Astro.props;
+const origem = new URL("/", Astro.site).href;
+// Dados estruturados (schema.org): quem publica (o Gabinete), o site e esta página; no mapa, também o aplicativo.
+// Só fatos que já estão no site; nada de nota, avaliação ou contagem inventada.
+const grafo = url
+  ? [
+      { "@type": "Organization", "@id": `${origem}#gabinete`, name: "Gabinete do Vereador Pedro Duarte", url: origem },
+      {
+        "@type": "WebSite",
+        "@id": `${origem}#site`,
+        url: origem,
+        name: "Mapa de Transportes do Rio",
+        alternateName: "Painel de Transportes do Rio",
+        inLanguage: "pt-BR",
+        publisher: { "@id": `${origem}#gabinete` },
+      },
+      {
+        "@type": "WebPage",
+        "@id": `${url}#pagina`,
+        url,
+        name: titulo,
+        description: descricao,
+        inLanguage: "pt-BR",
+        isPartOf: { "@id": `${origem}#site` },
+        primaryImageOfPage: { "@type": "ImageObject", url: imagem },
+        ...(aplicacao ? { mainEntity: { "@id": `${origem}#aplicativo` } } : {}),
+      },
+      ...(aplicacao
+        ? [
+            {
+              "@type": "WebApplication",
+              "@id": `${origem}#aplicativo`,
+              name: "Mapa de Transportes do Rio",
+              url: origem,
+              description: descricao,
+              applicationCategory: "TravelApplication",
+              operatingSystem: "Qualquer navegador",
+              browserRequirements: "Requer JavaScript",
+              isAccessibleForFree: true,
+              inLanguage: "pt-BR",
+              publisher: { "@id": `${origem}#gabinete` },
+            },
+          ]
+        : []),
+    ]
+  : null;
 const tokenMedicao = import.meta.env.PUBLIC_CF_ANALYTICS_TOKEN;
 ---
 
@@ -23,6 +72,7 @@ const tokenMedicao = import.meta.env.PUBLIC_CF_ANALYTICS_TOKEN;
 <meta name="twitter:title" content={titulo} />
 <meta name="twitter:description" content={descricao} />
 <meta name="twitter:image" content={imagem} />
+{grafo && <script is:inline type="application/ld+json" set:html={JSON.stringify({ "@context": "https://schema.org", "@graph": grafo }).replace(/</g, "\\u003c")} />}
 {
   tokenMedicao && (
     <script
