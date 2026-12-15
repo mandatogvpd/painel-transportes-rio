@@ -6,8 +6,11 @@
 //      (CabecaComum e Mapa), e as da ilha do mapa chegam logo depois, sem travar a pintura.
 //   2. modulepreload: o navegador baixa em paralelo o JavaScript que as ilhas e os scripts da página vão pedir
 //      em cadeia (cada nível da cadeia custa uma viagem à rede).
-//   3. Mapa: preconnect + preload do estilo e do TileJSON do mapa-base (OpenFreeMap), que o MapLibre só
-//      pediria depois de baixar e rodar o JavaScript do mapa.
+//   3. Mapa: o script do <head> do mapa sobe para antes de tudo; preconnect ao OpenFreeMap e preload das letras do mapa
+//      (negrito dos números dos agrupamentos de ônibus e regular dos nomes), liberado pelo portão "depois do MapLibre"
+//      (data-href), que só seriam pedidas depois de o estilo carregar. O estilo do mapa-base
+//      vem pronto de /api/estilo, pedido no <head> (src/scripts/mapa-cabecalho.js). As folhas das telas que não aparecem
+//      na abertura (Menu, Rankings...) baixam com prioridade baixa.
 //   4. Fontes críticas (as letras da primeira tela) pré-carregadas, no máximo três por página.
 //   5. Imagem da logo do tema que não está em uso não é baixada (loading="lazy" em elemento escondido).
 // Sem dependências; idempotente (rodar duas vezes não muda nada). Uso: node scripts/otimizar-html.mjs [pasta-do-build]
@@ -27,6 +30,10 @@ const LIMITE_CSS_INLINE = 240 * 1024;
 const ehMoldura = (nome, css) => /^CabecaComum\./.test(nome) || css.includes(".mapa-topo");
 const PAGINAS_DO_MAPA = new Set(["index.html", "mapa/index.html"]);
 const MAX_PRELOADS = 70;
+/** Letras 0-255 do mapa (OpenFreeMap) usadas na primeira tela. */
+const LETRAS_DO_MAPA = ["Noto%20Sans%20Bold", "Noto%20Sans%20Regular"].map((f) => `https://tiles.openfreemap.org/fonts/${f}/0-255.pbf`);
+/** Folhas da ilha do mapa que a primeira tela usa (as outras são de telas abertas depois, e baixam com prioridade baixa). */
+const FOLHAS_DA_ABERTURA = /^(MapaVivo|BoasVindas)\./;
 
 const lerTexto = (arq) => fs.readFileSync(arq, "utf8");
 const cacheTexto = new Map();
@@ -109,7 +116,8 @@ for (const rel of paginas()) {
         for (const f of folhas.filter((x) => !incluir.includes(x))) {
           atrasadas.push(f.href);
           // preload (prioridade alta) e vira folha ao chegar; sem JavaScript, a ilha do mapa nem existe.
-          html = html.replace(f.tag, () => `<link rel="preload" as="style" href="${f.href}" onload="this.onload=null;this.rel='stylesheet'">`);
+          const baixa = FOLHAS_DA_ABERTURA.test(f.nome) ? "" : ' fetchpriority="low"';
+          html = html.replace(f.tag, () => `<link rel="preload" as="style"${baixa} href="${f.href}" onload="this.onload=null;this.rel='stylesheet'">`);
         }
       }
     }
@@ -140,10 +148,24 @@ for (const rel of paginas()) {
   const cabeca = [];
   if (ehMapa) {
     cabeca.push('<link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>');
-    cabeca.push('<link rel="preload" as="fetch" href="https://tiles.openfreemap.org/planet" crossorigin>');
+    // Letras: no HTML, mas com data-href (sem baixar ainda). O portão do <head> (src/scripts/mapa-cabecalho.js) põe o href
+    // quando o arquivo do MapLibre termina de chegar; assim, em rede lenta, elas não disputam a banda com o próprio MapLibre.
+    // O worker NÃO tem preload: o navegador não aproveita um preload ainda em andamento para um "new Worker" e baixava os
+    // 512 KB duas vezes; o MapLibre já pede o worker (prewarm) logo que chega (src/lib/mapa-boot.js).
+    // Em rede lenta, o portão só libera a negrito (números dos ônibus); as outras levam data-so-rede-rapida.
+    const depois = (href, i) => `<link rel="preload" as="fetch" crossorigin data-depois-do-maplibre${i > 0 ? " data-so-rede-rapida" : ""} data-href="${href}">`;
+    LETRAS_DO_MAPA.forEach((l, i) => cabeca.push(depois(l, i)));
   }
   for (const f of fontesCriticas(html, ehMapa)) cabeca.push(`<link rel="preload" as="font" type="font/woff2" href="${f}" crossorigin>`);
   for (const n of preloads) cabeca.push(`<link rel="modulepreload" href="/_astro/${n}">`);
+
+  // O script do <head> do mapa (src/scripts/mapa-cabecalho.js: pede /api/vivo, /api/estilo, cores.json e a imagem de fundo)
+  // sobe para antes de todos os preloads: esses pedidos pequenos saem primeiro, à frente dos ~30 módulos de JavaScript.
+  const roteiro = ehMapa ? html.match(/<script data-mapa-cabecalho>[\s\S]*?<\/script>/) : null;
+  if (roteiro) {
+    html = html.replace(roteiro[0], "");
+    cabeca.unshift(roteiro[0]);
+  }
 
   if (cabeca.length) {
     const ancora = html.match(/<meta name="viewport"[^>]*>/);

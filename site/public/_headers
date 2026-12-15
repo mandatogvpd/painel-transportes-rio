@@ -25,6 +25,9 @@
 # no navegador e até 1 dia "velho enquanto revalida" poupam a viagem de volta à rede (3G) sem mostrar dado antigo por muito tempo.
 /dados/*
   Cache-Control: public, max-age=300, stale-while-revalidate=86400
+# Imagem da vista inicial do mapa (claro/escuro): pedida com ?v=<versão> (src/scripts/mapa-cabecalho.js).
+/mapa-fundo/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 # Logos, ícones e imagens de compartilhamento: nome fixo, mudam raramente.
 /marca/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800

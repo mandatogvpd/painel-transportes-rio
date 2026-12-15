@@ -18,6 +18,10 @@ import Logo from "../components/marca/Logo.astro";
 import CabecaComum from "../components/CabecaComum.astro";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowLeft01Icon, Moon02Icon, Sun03Icon } from "@hugeicons/core-free-icons";
+import scriptDoCabecalho from "../scripts/mapa-cabecalho.js?raw";
+// Tamanho, em pixels da tela, da área do mapa que a imagem de fundo cobre (a imagem em si tem metade disso e é ampliada).
+const LARGURA_FUNDO = 2000;
+const ALTURA_FUNDO = 1300;
 
 interface Props {
   titulo: string;
@@ -55,39 +59,9 @@ const imagemDoLink = new URL("/painel.png", Astro.site);
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="Mapa de Transportes do Rio, do Gabinete do Vereador Pedro Duarte." />
     <meta name="twitter:card" content="summary_large_image" />
-    <script is:inline>
-      // Antes de desenhar: tema escolhido no botão ou, sem escolha, o do aparelho (a tela não pisca).
-      document.documentElement.classList.add("js");
-      try {
-        var tema = localStorage.getItem("painel-tema");
-        if (tema !== "dark" && tema !== "light") {
-          tema = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-        }
-        document.documentElement.dataset.theme = tema;
-      } catch (e) {}
-      // O estilo do mapa-base (o do tema em uso) começa a baixar já aqui, e não só depois do JavaScript do mapa.
-      var estilo = document.createElement("link");
-      estilo.rel = "preload";
-      estilo.as = "fetch";
-      estilo.crossOrigin = "anonymous";
-      estilo.href = "https://tiles.openfreemap.org/styles/" + (document.documentElement.dataset.theme === "dark" ? "dark" : "positron");
-      document.head.appendChild(estilo);
-      // O retrato ao vivo começa a baixar junto com o HTML, em paralelo ao MapLibre e ao MapaVivo.*.js (antes, só depois que o
-      // React montava). MapaVivo.jsx consome este pedido uma vez, na abertura; o ciclo de 12 s continua com os pedidos dele.
-      // Cache "default": recarregar em seguida aproveita a resposta de até 4 s que o navegador já tem.
-      try {
-        window.__vivoInicial = {
-          em: Date.now(),
-          retrato: fetch("/api/vivo", { headers: { Accept: "application/json" } })
-            .then(function (r) {
-              return r.ok && (r.headers.get("Content-Type") || "").indexOf("json") >= 0 ? r.json() : null;
-            })
-            .catch(function () {
-              return null;
-            }),
-        };
-      } catch (e) {}
-    </script>
+    {/* Tema antes de desenhar e, em paralelo ao JavaScript, estilo do mapa-base, retrato ao vivo e cores das linhas
+        (src/scripts/mapa-cabecalho.js). */}
+    <script is:inline data-mapa-cabecalho set:html={scriptDoCabecalho} />
   </head>
   <body class="mapa-corpo">
     <header class="mapa-topo">
@@ -116,8 +90,27 @@ const imagemDoLink = new URL("/painel.png", Astro.site);
       </button>
     </header>
     <main class="mapa-main" id="conteudo">
+      {/* O mapa nasce aqui, fora do React (lib/mapa-boot.js); a ilha do mapa o adota quando monta. Dentro, ATRÁS do canvas do
+          mapa, a vista inicial pronta (imagem leve, ~16 KB, sem rótulos, gerada por scripts/gerar-fundo-mapa.mjs): aparece em
+          milissegundos e os tiles e os ônibus vão sendo desenhados por cima dela; some quando o mapa termina a primeira tela.
+          O tema certo vem do script do <head>. */}
+      <div id="mapa-boot" class="mv-boot">
+        <div class="mapa-fundo" aria-hidden="true">
+          <img id="mapa-fundo" data-fundo-mapa alt="" width={LARGURA_FUNDO} height={ALTURA_FUNDO} decoding="async" fetchpriority="high" />
+        </div>
+      </div>
+      <script is:inline>
+        (function () {
+          var f = document.getElementById("mapa-fundo");
+          if (f && window.__fundoMapa) f.src = window.__fundoMapa;
+        })();
+      </script>
       <slot />
     </main>
+    <script>
+      import { iniciarMapaBoot } from "../lib/mapa-boot.js";
+      iniciarMapaBoot();
+    </script>
     <script>
       import { ligarTema } from "../lib/landing-moldura";
       ligarTema();

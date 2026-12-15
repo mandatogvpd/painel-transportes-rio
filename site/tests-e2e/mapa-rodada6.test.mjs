@@ -112,6 +112,9 @@ test('Barcas: o tracejado anda sozinho e para com a camada desligada', async () 
     await mapaPronto(pagina);
     await pagina.waitForFunction(() => document.querySelector('.mv__mapa').__mapa.getLayer('tril-l-barcas'), null, { timeout: 30_000 });
     const ler = () => pagina.evaluate(() => JSON.stringify(document.querySelector('.mv__mapa').__mapa.getPaintProperty('tril-l-barcas', 'line-dasharray')));
+    // A animação é carregada sob demanda depois que os ônibus aparecem (pode começar um pouco depois da camada): espera o 1º quadro
+    // (padrão de 4 números; o do estilo tem 2).
+    await pagina.waitForFunction(() => (document.querySelector('.mv__mapa').__mapa.getPaintProperty('tril-l-barcas', 'line-dasharray') ?? []).length === 4, null, { timeout: 15_000 });
     const a = await ler();
     await pagina.waitForTimeout(500);
     const b = await ler();

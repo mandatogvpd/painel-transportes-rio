@@ -17,6 +17,8 @@ function montar() {
   astro("CabecaComum.aaa.css", "body{color:red}@font-face{font-family:X;src:url(/_astro/source-sans-3-latin-400-normal.abc.woff2)}");
   astro("MapaResumoSeo.bbb.css", ".mapa-topo{margin:0}");
   astro("MapaVivo.ccc.css", ".mv{height:100%}");
+  astro("MenuRapido.nnn.css", ".menu{color:blue}");
+  astro("maplibre-gl-worker.www.mjs", "export{};");
   astro("client.ddd.js", 'import"./rolldown-runtime.eee.js";');
   astro("MapaVivo.fff.js", 'import{a}from"./react.ggg.js";import("./Dinamico.hhh.js");');
   astro("react.ggg.js", "export const a=1;");
@@ -29,7 +31,7 @@ function montar() {
   const head = '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">';
   fs.writeFileSync(
     path.join(dist, "index.html"),
-    `${head}<link rel="stylesheet" href="/_astro/CabecaComum.aaa.css"><link rel="stylesheet" href="/_astro/MapaResumoSeo.bbb.css"><link rel="stylesheet" href="/_astro/MapaVivo.ccc.css"></head><body><img class="logo x--claro" src="/a.svg" alt=""><astro-island component-url="/_astro/MapaVivo.fff.js" renderer-url="/_astro/client.ddd.js" client="only"></astro-island></body></html>`,
+    `${head}<link rel="stylesheet" href="/_astro/CabecaComum.aaa.css"><link rel="stylesheet" href="/_astro/MapaResumoSeo.bbb.css"><link rel="stylesheet" href="/_astro/MapaVivo.ccc.css"><link rel="stylesheet" href="/_astro/MenuRapido.nnn.css"><script data-mapa-cabecalho>window.__vivoInicial=1</script></head><body><img class="logo x--claro" src="/a.svg" alt=""><astro-island component-url="/_astro/MapaVivo.fff.js" renderer-url="/_astro/client.ddd.js" client="only"></astro-island></body></html>`,
   );
   fs.mkdirSync(path.join(dist, "painel"));
   fs.writeFileSync(path.join(dist, "painel", "index.html"), `${head}<link rel="stylesheet" href="/_astro/CabecaComum.aaa.css"></head><body><astro-island component-url="/_astro/Carga.lll.js" renderer-url="/_astro/client.ddd.js" client="load"></astro-island><astro-island component-url="/_astro/Ocioso.jjj.js" renderer-url="/_astro/client.ddd.js" client="idle"></astro-island><astro-island component-url="/_astro/Visivel.kkk.js" renderer-url="/_astro/client.ddd.js" client="visible"></astro-island></body></html>`);
@@ -48,6 +50,19 @@ test("otimizar-html: CSS da moldura no HTML, folha da ilha do mapa depois da pin
   assert.match(mapa, /rel="modulepreload" href="\/_astro\/maplibre-gl\.iii\.js"/);
   assert.doesNotMatch(mapa, /Dinamico/); // import dinâmico não entra
   assert.match(mapa, /rel="preconnect" href="https:\/\/tiles\.openfreemap\.org"/);
+  // Letras do mapa já no HTML, mas com data-href (o portão do <head> libera depois do MapLibre); o worker não tem preload (seria
+  // baixado duas vezes) e o TileJSON não entra (o estilo vem pronto de /api/estilo).
+  assert.doesNotMatch(mapa, /maplibre-gl-worker/);
+  assert.match(mapa, /<link rel="preload" as="fetch" crossorigin data-depois-do-maplibre data-href="https:\/\/tiles\.openfreemap\.org\/fonts\/Noto%20Sans%20Bold\/0-255\.pbf">/);
+  // A regular só em rede rápida (o portão pula em rede lenta).
+  assert.match(mapa, /data-depois-do-maplibre data-so-rede-rapida data-href="https:\/\/tiles\.openfreemap\.org\/fonts\/Noto%20Sans%20Regular\/0-255\.pbf"/);
+  assert.doesNotMatch(mapa, /openfreemap\.org\/planet/);
+  // Folha de tela aberta depois (Menu) com prioridade baixa; a do mapa, não.
+  assert.match(mapa, /<link rel="preload" as="style" fetchpriority="low" href="\/_astro\/MenuRapido\.nnn\.css"/);
+  assert.doesNotMatch(mapa, /fetchpriority="low" href="\/_astro\/MapaVivo/);
+  // O script do <head> do mapa vem logo depois do viewport, antes de todos os preloads (e só uma vez).
+  assert.match(mapa, /<meta name="viewport"[^>]*><script data-mapa-cabecalho>window\.__vivoInicial=1<\/script><link rel="preconnect"/);
+  assert.equal(mapa.split("data-mapa-cabecalho").length, 2);
   assert.match(mapa, /rel="preload" as="font" type="font\/woff2" href="\/_astro\/source-sans-3-latin-400-normal\.abc\.woff2"/);
   assert.match(mapa, /<img loading="lazy" class="logo x--claro"/);
   const painel = fs.readFileSync(path.join(dist, "painel", "index.html"), "utf8");

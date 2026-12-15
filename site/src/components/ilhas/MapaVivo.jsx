@@ -7,9 +7,8 @@
 // Plano: docs/PLANO-MAPA-AO-VIVO.md.
 import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import 'maplibre-gl/dist/maplibre-gl.css';
-// O MapLibre 6 carrega o processamento dos tiles num arquivo separado (worker) que o Vite não copia
-// sozinho para o build; sem isto aparece "Worker failed to load" e o mapa fica em branco.
-import urlDoWorker from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
+// O mapa é criado fora do React, assim que o MapLibre chega (lib/mapa-boot.js, chamado no HTML); a ilha o adota.
+import { adotarMapaBoot, encerrarMapaBoot, trocarTemaDoMapa } from '../../lib/mapa-boot.js';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   Alert02Icon,
@@ -57,26 +56,23 @@ import { DURACAO_CAMERA_MS, criarRastreioGps, passoDoRastreio, proximoModoGps } 
 import { PEDIDO_LENTO_MS, PEDIDO_MUITO_LENTO_MS, decidirVoltaDaAba } from '../../lib/mapa-aba.js';
 import { tracadoPreparado } from '../../lib/mapa-tracados.js';
 import { FOLGA_TOQUE_PX, caixaEmVolta, chaveDeFeicao, destaqueGeoJson, escolherAlvo, folgaDoEvento } from '../../lib/mapa-toque.js';
-import { tingirEstilo } from '../../lib/mapa-tema-escuro.js';
 import { estiloDoDistintivo, corDaLinha, numeroDaLinhaVlt, rotuloDoVeiculo } from '../../lib/mapa-pilula.js';
 import { MAX_CELULAS, ZOOM_PONTOS_MIN, celulasDaCaixa, chaveDeCelulas, pontosDasCelulas } from '../../lib/mapa-pontos-vista.js';
 import { CORES, ZOOM_MAXIMO, aplicarEstiloOnibus, aplicarMapa3d, aplicarOnibusRealista, atualizarOnibus3d, instalarCamadas } from './mapa-estilo.js';
 import { aplicarRadarNoMapa, realcarRadar } from './radar-nativo.js';
-import { animarBarcas } from './animar-barcas.js';
 import { marcarRadar } from '../../lib/mapa-radar.js';
 import { marcarBoasVindasVistas, precisaDeBoasVindas } from '../../lib/mapa-boasvindas.js';
 import { useRadar } from './useRadar.js';
 import '../../styles/mapa-radar.css';
 import '../../styles/mapa-dicas.css';
 import { animacaoDosOnibus } from '../../lib/mapa-animacao.js';
-import { instalarDicas } from '../../lib/mapa-dicas.js';
-import { traduzirEstilo, TEXTOS_DO_MAPA } from '../../lib/mapa-idioma.js';
 import { aparelhoFraco, definirTemaDaPagina, guardarOpcoes, lerOpcoes, temaDaBarra } from '../../lib/mapa-opcoes.js';
 import { acharVeiculo } from '../../lib/mapa-seguir.js';
 
 import { criarImagem } from './mapa-imagens.js';
 import { alternarAlerta, chaveDoAlerta, conferirProximidade, guardarAlertas, guardarSom, lerAlertas, lerSom, liberarAudio, notificar, pedirNotificacao, textoDoAviso, tocarAviso } from '../../lib/mapa-sino.js';
-import AvisosSino from './AvisosSino.jsx';
+// A folha do sino e dos cartões fica com o mapa (prioridade da abertura), mesmo com o componente do sino carregado sob demanda.
+import '../../styles/mapa-rodada3.css';
 import { criarMarcadorLocalizacao } from './MarcadorLocalizacao.js';
 import { LINHAS_VLT, sentidoDoVlt, trajetoDoVlt } from '../../lib/mapa-vlt.js';
 import BarraLugares from './BarraLugares.jsx';
@@ -92,17 +88,10 @@ const BoasVindas = lazy(() => import('./BoasVindas.jsx'));
 const RadarMapa = lazy(() => import('./RadarMapa.jsx'));
 const RankingsMapa = lazy(() => import('./RankingsMapa.jsx'));
 const AvisosTransito = lazy(() => import('./AvisosTransito.jsx'));
+// Faixa dos alertas de chegada: só existe quando há um sino ligado ou um aviso na tela.
+const AvisosSino = lazy(() => import('./AvisosSino.jsx'));
 
 
-const ESTILOS = {
-  claro: 'https://tiles.openfreemap.org/styles/positron',
-  escuro: 'https://tiles.openfreemap.org/styles/dark',
-};
-const CENTRO_RIO = [-43.2, -22.92];
-const LIMITES_RIO = [
-  [-44.3, -23.3],
-  [-42.7, -22.45],
-];
 /** Pedido de /api/vivo disparado no <head> (layouts/Mapa.astro): usado uma vez só, e só se saiu há menos de 20 s. */
 const RETRATO_DO_CABECALHO_MAX_MS = 20_000;
 function retratoDoCabecalho() {
@@ -390,6 +379,7 @@ export default function MapaVivo() {
   const pontosVistaRef = useRef(null); // todos os pontos de ônibus da tela (zoom >= 15), direto na fonte do mapa
   const [painelFechado, setPainelFechado] = useState(false); // desktop: painel recolhido para a esquerda
   const maplibreRef = useRef(null);
+  const bootRef = useRef(null); // o mapa criado fora do React (lib/mapa-boot.js)
   const marcadorRef = useRef(null);
   // GPS contínuo (lib/mapa-gps.js): desligado | acompanhando | livre
   const [modoGps, setModoGps] = useState('desligado');
@@ -403,6 +393,12 @@ export default function MapaVivo() {
   const [rankingsAberto, setRankingsAberto] = useState(false);
   const [radarLigado, setRadarLigado] = useState(false);
   const [radarAba, setRadarAba] = useState('lento'); // 'lento' (retenções, com pontos no mapa) ou 'linhas' (linhas com demora, ônibus em destaque)
+  // Camadas e dados que não aparecem na primeira tela (trilhos, prédios 3D, Barcas, índice da busca, avisos de trânsito):
+  // só depois que os ônibus foram desenhados, para não disputarem rede e processador com eles na abertura.
+  const [secundariasLiberadas, setSecundariasLiberadas] = useState(false);
+  const secundariasRef = useRef(false);
+  secundariasRef.current = secundariasLiberadas;
+  const [querIndice, setQuerIndice] = useState(false); // a pessoa começou a digitar na busca: o índice das linhas vem já
   const [radarSel, setRadarSel] = useState(null); // retenção escolhida (no mapa ou na lista): { lat, lon }
   const selecionarRadarRef = useRef(null);
   const seguirRef = useRef(null); // { linha, ordem } do ônibus que a câmera acompanha quadro a quadro
@@ -521,10 +517,33 @@ export default function MapaVivo() {
   }, []);
 
   // Tracejado das Barcas em movimento calmo (só com a camada ligada, aba visível e sem "reduzir movimento").
-  useEffect(() => (mapaPronto && camadas.barcas ? animarBarcas(mapaRef.current, { ligada: true }) : undefined), [mapaPronto, camadas.barcas, opcoes, escuro]);
+  // O módulo da animação só baixa quando ela vai rodar (depois que os ônibus aparecem).
+  useEffect(() => {
+    if (!mapaPronto || !secundariasLiberadas || !camadas.barcas) return undefined;
+    let ativo = true;
+    let parar = null;
+    import('./animar-barcas.js').then(({ animarBarcas }) => {
+      if (ativo) parar = animarBarcas(mapaRef.current, { ligada: true });
+    });
+    return () => {
+      ativo = false;
+      parar?.();
+    };
+  }, [mapaPronto, secundariasLiberadas, camadas.barcas, opcoes, escuro]);
 
   // Dicas próprias (tooltip na identidade do Gabinete) no lugar do balão nativo do navegador.
-  useEffect(() => instalarDicas(document.body), []);
+  // (módulo à parte: só faz diferença com o mouse em cima de algo, não precisa estar no JavaScript da abertura)
+  useEffect(() => {
+    let ativo = true;
+    let desfazer = null;
+    import('../../lib/mapa-dicas.js').then(({ instalarDicas }) => {
+      if (ativo) desfazer = instalarDicas(document.body);
+    });
+    return () => {
+      ativo = false;
+      desfazer?.();
+    };
+  }, []);
 
   useEffect(() => {
     let parar = false;
@@ -620,12 +639,34 @@ export default function MapaVivo() {
   }, [chaveDaTela, irAoTopo]);
 
   // Cores oficiais das linhas (route_color do GTFS da SMTR, ~10 KB): sem elas, a cor padrão do modal.
+  // Já pedidas no <head> (src/scripts/mapa-cabecalho.js), junto com o retrato: os ônibus pintam na cor certa no primeiro quadro.
   useEffect(() => {
-    fetch('/dados/vivo/cores.json')
-      .then((r) => (r.ok ? r.json() : null))
+    const doCabecalho = window.__coresIniciais;
+    window.__coresIniciais = undefined;
+    const pedir = () => fetch('/dados/vivo/cores.json').then((r) => (r.ok ? r.json() : null));
+    (doCabecalho ? doCabecalho.then((d) => d ?? pedir()) : pedir())
       .then((d) => d?.cores && setCoresLinhas(d.cores))
       .catch(() => {});
   }, []);
+
+  // Libera as camadas secundárias no primeiro momento livre depois que os ônibus foram desenhados (ou 4 s depois do mapa
+  // pronto, se o retrato não vier).
+  useEffect(() => {
+    if (secundariasLiberadas || !mapaPronto) return undefined;
+    const liberar = () => setSecundariasLiberadas(true);
+    if (!vivo && !erroVivo) {
+      const t = window.setTimeout(liberar, 4000);
+      return () => window.clearTimeout(t);
+    }
+    let ocioso = 0;
+    const quadro = requestAnimationFrame(() => {
+      ocioso = 'requestIdleCallback' in window ? window.requestIdleCallback(liberar, { timeout: 1500 }) : window.setTimeout(liberar, 300);
+    });
+    return () => {
+      cancelAnimationFrame(quadro);
+      if (ocioso) ('cancelIdleCallback' in window ? window.cancelIdleCallback(ocioso) : window.clearTimeout(ocioso));
+    };
+  }, [secundariasLiberadas, mapaPronto, vivo, erroVivo]);
 
   // --- sino: aviso de proximidade ----------------------------------------------------------------
   sinoRef.current = { alertas, somLigado };
@@ -709,7 +750,10 @@ export default function MapaVivo() {
   );
 
   // --- lista de linhas (busca) -------------------------------------------------------------------
+  // Na abertura, só depois dos ônibus; já, se a pessoa digita na busca, abre uma linha ou liga o Radar.
+  const precisaIndice = secundariasLiberadas || querIndice || Boolean(linha) || radarLigado;
   useEffect(() => {
+    if (!precisaIndice || indice) return;
     fetch('/dados/landing/indice.json')
       .then((r) => r.json())
       .then((d) => {
@@ -717,7 +761,8 @@ export default function MapaVivo() {
         setIndice(d.linhas.map((l) => [l[c.indexOf('codigo')], l[c.indexOf('nome')], l[c.indexOf('consorcio')]]));
       })
       .catch(() => setIndice([]));
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [precisaIndice]);
 
   // --- linha escolhida --------------------------------------------------------------------------
   const abrirLinha = useCallback(async (codigo, sentidoInicial = null) => {
@@ -983,46 +1028,37 @@ export default function MapaVivo() {
   }, [linha, sentido, ponto, mapaPronto]);
 
   useEffect(() => {
+    if (!secundariasLiberadas) return;
     fetch('/dados/vivo/rotas.json')
       .then((r) => r.json())
       .then((d) => setPeriodos(d.periodos ?? null))
       .catch(() => {});
-  }, []);
+  }, [secundariasLiberadas]);
 
   // --- mapa -------------------------------------------------------------------------------------
-  // O MapLibre (cerca de 1 MB) é baixado em um arquivo à parte, logo depois do primeiro desenho da
-  // página (busca, camadas e painel já aparecem): o JS inicial de /mapa/ fica abaixo de 300 KB gzip.
+  // O mapa nasce FORA do React (lib/mapa-boot.js, chamado no HTML), assim que o MapLibre chega, com o estilo pronto de
+  // /api/estilo (ou a cópia do aparelho). Aqui a ilha só o adota: move o <div> do mapa para dentro dela e liga cliques,
+  // camadas e ônibus. Se o estilo já carregou antes da adoção, as camadas entram na hora.
   useEffect(() => {
     let cancelado = false;
     let limpar = null;
-    import('maplibre-gl').then((maplibregl) => {
-      if (cancelado) return;
-      maplibregl.setWorkerUrl(urlDoWorker);
-      maplibreRef.current = maplibregl;
-      limpar = iniciarMapa(maplibregl);
+    const boot = adotarMapaBoot(conteiner.current);
+    bootRef.current = boot;
+    boot.pronto.then(() => {
+      if (cancelado || !boot.mapa) return;
+      maplibreRef.current = boot.maplibre;
+      limpar = iniciarMapa(boot);
     });
     return () => {
       cancelado = true;
       limpar?.();
+      encerrarMapaBoot(boot);
+      bootRef.current = null;
     };
-    function iniciarMapa(maplibregl) {
-      const tema = document.documentElement.dataset.theme === 'dark' ? 'escuro' : 'claro';
-      temaAplicado.current = tema;
-      const map = new maplibregl.Map({
-        container: conteiner.current,
-        style: ESTILOS[tema],
-        center: CENTRO_RIO,
-        zoom: 10.8,
-        minZoom: 9.5,
-        maxZoom: ZOOM_MAXIMO,
-        maxBounds: LIMITES_RIO,
-        attributionControl: false,
-        pitchWithRotate: false,
-        locale: TEXTOS_DO_MAPA,
-        // O tema escuro é o estilo "dark" tingido de azul-marinho (lib/mapa-tema-escuro.js). A função vale também
-        // para as trocas de tema seguintes (setStyle).
-        transformStyle: (_antes, depois) => traduzirEstilo(temaAplicado.current === 'escuro' ? tingirEstilo(depois) : depois),
-      });
+    function iniciarMapa(boot) {
+      const maplibregl = boot.maplibre;
+      temaAplicado.current = boot.tema;
+      const map = boot.mapa;
       // Pílulas, setas e pontos são desenhados sob demanda, pelo nome (mapa-imagens.js).
       map.setMissingStyleImageResolver((id) => {
         if (map.hasImage(id)) return;
@@ -1039,13 +1075,17 @@ export default function MapaVivo() {
       const atribuicao = conteiner.current.querySelector('.maplibregl-ctrl-attrib');
       atribuicao?.removeAttribute('open');
       atribuicao?.classList.remove('maplibregl-compact-show');
-      map.on('style.load', () => {
+      const aoCarregarEstilo = () => {
         instalarCamadas(map, CORES[temaAplicado.current], { detalhado: estado.current.opcoes.detalhado });
-        if (estado.current.opcoes.mapa3d) aplicarMapa3d(map, CORES[temaAplicado.current], true, { semMovimento: semMovimento(), aparelhoFraco: aparelhoFraco() });
+        // Prédios em 3D: na abertura só depois que os ônibus aparecem (efeito do "mapa3d", com secundariasLiberadas);
+        // numa troca de tema, já.
+        if (estado.current.opcoes.mapa3d && secundariasRef.current) aplicarMapa3d(map, CORES[temaAplicado.current], true, { semMovimento: semMovimento(), aparelhoFraco: aparelhoFraco() });
         aplicarOnibusRealista(map, CORES[temaAplicado.current], realistaRef.current, estado.current.opcoes.detalhado);
         aplicarNoMapa();
         setMapaPronto(true);
-      });
+      };
+      map.on('style.load', aoCarregarEstilo);
+      if (boot.estiloCarregado) aoCarregarEstilo();
 
       // --- clique e passar o mouse: UMA escolha de alvo para tudo -------------------------------
       // Caixa de folga em volta do ponteiro (14 a 18 px) e prioridade Veículo > Agrupamento >
@@ -1127,8 +1167,8 @@ export default function MapaVivo() {
       });
       // O tamanho dos blocos 3D depende do zoom e quem entra na tela depende de onde o mapa está: refaz quando o mapa para.
       map.on('moveend', () => realistaRef.current && atualizarOnibus3d(map, todasFeicoes.current, temaAplicado.current));
+      // O mapa em si é removido em encerrarMapaBoot (saída da ilha).
       return () => {
-        map.remove();
         mapaRef.current = null;
       };
     }
@@ -1153,7 +1193,8 @@ export default function MapaVivo() {
     const tema = document.documentElement.dataset.theme === 'dark' ? 'escuro' : 'claro';
     if (!map || temaAplicado.current === tema) return;
     temaAplicado.current = tema;
-    map.setStyle(ESTILOS[tema]);
+    // Estilo pronto do outro tema (aparelho -> /api/estilo -> OpenFreeMap direto); as camadas voltam no "style.load".
+    trocarTemaDoMapa(bootRef.current ?? window.__mapaBoot, map, tema);
   }, [escuro]);
 
   // Tema: o botão da barra do topo e o "Tema" das Camadas falam do mesmo valor (localStorage "painel-tema").
@@ -1190,8 +1231,8 @@ export default function MapaVivo() {
   }, [opcoes.detalhado, realistaEfetivo, mapaPronto]);
   useEffect(() => {
     const map = mapaRef.current;
-    if (map && mapaPronto) aplicarMapa3d(map, CORES[temaAplicado.current], opcoes.mapa3d, { semMovimento: semMovimento(), aparelhoFraco: aparelhoFraco() });
-  }, [opcoes.mapa3d, mapaPronto]);
+    if (map && mapaPronto && secundariasLiberadas) aplicarMapa3d(map, CORES[temaAplicado.current], opcoes.mapa3d, { semMovimento: semMovimento(), aparelhoFraco: aparelhoFraco() });
+  }, [opcoes.mapa3d, mapaPronto, secundariasLiberadas]);
 
   // Traçado das linhas com ★: baixa cada arquivo uma vez, só se a opção estiver ligada.
   useEffect(() => {
@@ -1330,9 +1371,9 @@ export default function MapaVivo() {
   }, [eu, mapaPronto]);
   useEffect(() => () => marcadorRef.current?.remover(), []);
 
-  // Traçado e estações do metrô, trem, VLT e barcas: só baixam depois do mapa pronto (~11 KB).
+  // Traçado e estações do metrô, trem, VLT e barcas: só baixam depois que os ônibus aparecem (~14 KB).
   useEffect(() => {
-    if (!mapaPronto || trilhos) return;
+    if (!mapaPronto || !secundariasLiberadas || trilhos) return;
     let vivo = true;
     fetch('/dados/vivo/trilhos.json')
       .then((r) => (r.ok ? r.json() : null))
@@ -1341,11 +1382,11 @@ export default function MapaVivo() {
     return () => {
       vivo = false;
     };
-  }, [mapaPronto, trilhos]);
+  }, [mapaPronto, secundariasLiberadas, trilhos]);
 
-  // Depois que o mapa está pronto, adianta o "perto de mim" (h3-js) para o primeiro toque ser rápido.
+  // Depois que os ônibus aparecem, adianta o "perto de mim" (h3-js) para o primeiro toque ser rápido.
   useEffect(() => {
-    if (!mapaPronto) return undefined;
+    if (!mapaPronto || !secundariasLiberadas) return undefined;
     // Só com o aparelho ocioso e fora de conexão lenta / economia de dados / pouca memória: ali o bloco baixa quando a pessoa abre.
     const rede = navigator.connection;
     const poupar = Boolean(rede && (rede.saveData || /^(slow-2g|2g|3g)$/.test(rede.effectiveType ?? '') || (rede.rtt ?? 0) >= 400)) || (navigator.deviceMemory !== undefined && navigator.deviceMemory <= 2);
@@ -1357,7 +1398,7 @@ export default function MapaVivo() {
     }
     const t = window.setTimeout(carregar, 4000);
     return () => window.clearTimeout(t);
-  }, [mapaPronto]);
+  }, [mapaPronto, secundariasLiberadas]);
 
   // Margem do enquadramento: deixa o painel (desktop) ou a gaveta (celular) fora da área útil.
   const margemDoMapa = () => {
@@ -1380,6 +1421,7 @@ export default function MapaVivo() {
 
   const estacoesBusca = useMemo(() => (trilhos ? indexarEstacoes(trilhos) : []), [trilhos]);
   const carregarBairros = useCallback(() => {
+    setQuerIndice(true);
     if (bairros) return;
     setBairros([]); // marca "carregando" para não pedir de novo
     fetch('/dados/mapa/bairros.json')
@@ -1689,7 +1731,11 @@ export default function MapaVivo() {
         onOnibus={mudarOnibus}
         realistaDisponivel={!aparelhoFraco() && !semMovimento()}
       />
-      <AvisosSino alertas={alertas} avisos={avisosSino} somLigado={somLigado} permissao={permissaoNotif} onCancelar={cancelarSino} onSom={mudarSom} onTestar={testarSom} onDispensar={(id) => setAvisosSino((v) => v.filter((a) => a.id !== id))} />
+      {(alertas.length > 0 || avisosSino.length > 0) && (
+        <Suspense fallback={null}>
+          <AvisosSino alertas={alertas} avisos={avisosSino} somLigado={somLigado} permissao={permissaoNotif} onCancelar={cancelarSino} onSom={mudarSom} onTestar={testarSom} onDispensar={(id) => setAvisosSino((v) => v.filter((a) => a.id !== id))} />
+        </Suspense>
+      )}
       {seguindo && veiculo && (
         <div className="mv-seguindo" role="status">
           <span className="mv-seguindo__ponto" aria-hidden="true" />
@@ -1893,7 +1939,7 @@ export default function MapaVivo() {
             </Suspense>
           )}
 
-          {!linha && !radarLigado && (
+          {!linha && !radarLigado && secundariasLiberadas && (
             <Suspense fallback={null}>
               <AvisosTransito />
             </Suspense>

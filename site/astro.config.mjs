@@ -20,7 +20,7 @@ export default defineConfig({
           codeSplitting: {
             groups: [
               { name: "vendor-react", test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/, priority: 30 },
-              { name: "vendor-icones", test: /node_modules[\\/]@hugeicons[\\/]/, priority: 25 }, // 23 ícones, ~6 KB juntos
+              // (sem grupo para os ícones: cada tela leva só os dela; antes, os ícones de todas as telas do mapa entravam na abertura)
               { name: "vendor-motion", test: /node_modules[\\/](motion|motion-dom|motion-utils|framer-motion)[\\/]/, priority: 20 },
             ],
           },

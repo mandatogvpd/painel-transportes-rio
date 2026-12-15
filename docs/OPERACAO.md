@@ -1648,3 +1648,145 @@ Objetivo: o mapa abrir com os ônibus já pintados e se mexendo o quanto antes, 
   MISS que chega durante a renovação; MISS depois de 60 s; Prefeitura fora na renovação; erro não servido velho; `ant` recuperado pela Cache API com
   memória vazia; só pela memória do isolate; memória de mais de 3 min ignorada; formato antigo).
 - Não verificado: comportamento na borda real da Cloudflare (só no wrangler local) e em aparelho real.
+
+## Abertura radical do mapa (15/12/2026, branch `perf-mapa-radical`, sem merge na `main` e sem publicar)
+
+Objetivo: `/` abrir, pintar o mapa e responder o mais rápido possível, **sem tirar nenhuma função, visual ou animação**. O diagnóstico
+(Passo 0, trace com marcos em ms desde a navegação) mostrou quem segurava a abertura, nesta ordem:
+- o worker do MapLibre (512 KB) só começava a baixar **depois** de o MapLibre (1,1 MB) chegar e criar o mapa;
+- o estilo do OpenFreeMap pedia, em fila, o TileJSON `planet`, o sprite e as letras; as bolinhas de contagem dos ônibus (`v-cidade`) esperavam
+  a letra "Noto Sans Bold" (a última a chegar, ~1,7 s depois dos blocos em 3G);
+- pedidos que não aparecem na primeira tela (folhas do Menu e dos Rankings, `indice.json`, `rotas.json`, `trilhos.json`, avisos de trânsito)
+  disputavam a banda com o mapa;
+- o `MapaVivo.js` levava junto o conteúdo das Camadas, o sino, a animação das Barcas, as dicas e o marcador de localização, e o grupo
+  `vendor-icones` trazia os ícones de todas as telas.
+
+### O que mudou
+1. **Code-splitting** (`astro.config.mjs` sem o grupo `vendor-icones`; cada tela leva os ícones dela):
+   - `CamadasMapa.jsx` ficou só com o botão; o conteúdo do popover é `CamadasPainel.jsx` (`React.lazy`), baixado ao abrir ou ao passar o
+     ponteiro no botão. Os modais dos chips ficam em `camadas-chips.js`.
+   - `AvisosSino.jsx` só monta (e baixa) quando há um alerta ligado ou um aviso na tela; a folha `mapa-rodada3.css` continua importada
+     pelo `MapaVivo.jsx` (sem mudança visual).
+   - `animar-barcas.js` e `lib/mapa-dicas.js` viraram `import()` dentro dos efeitos que os usam.
+   - Já eram sob demanda antes: BoasVindas, MenuRapido (com Meus gastos, Todas as linhas, Bairros, BRT, Como chegar, PaginaNaJanela),
+     RankingsMapa, RadarMapa, CartaoLinha, CartaoOnibus, PertoDeMim, AvisosTransito, Movimento.
+2. **O mapa nasce fora do React** (`src/lib/mapa-boot.js`, chamado por um `<script>` de `layouts/Mapa.astro`): importa o MapLibre,
+   aponta o worker (`setWorkerUrl`), chama `prewarm()` (o worker começa a baixar e subir na hora) e cria o mapa em `#mapa-boot` assim que o estilo está
+   pronto, em paralelo com o React, o `MapaVivo.js` e o `/api/vivo`. A ilha **adota** essa instância (`adotarMapaBoot`): move o contêiner
+   para dentro de `.mv__mapa`, não cria outro mapa nem duplica ouvintes. Os ônibus continuam desenhados pelo `MapaVivo` (em todas as medições
+   a ilha montou antes do estilo ficar pronto, e a memória anti-recuo de `mapa-movimento.js` não pode existir em dobro).
+   - `fadeDuration: 0` (os rótulos aparecem sem os 300 ms de esmaecimento).
+   - `crossSourceCollisions` ficou no padrão (`true`): com `false`, os rótulos do mapa-base deixam de dar lugar aos ônibus, pontos e trilhos
+     (31 → 40 rótulos numa tela do Centro, alguns por cima das pílulas). Não compensa.
+   - **CSP do MapLibre:** a versão 6 já publica o worker como arquivo separado (`maplibre-gl-worker.*.mjs`, criado com `new Worker(url,
+     {type: 'module'})`); não existe mais um `maplibre-gl-csp.js`. O que dava para ganhar foi feito: worker por URL + `prewarm()`; o preload do worker foi testado e descartado (item 4).
+3. **`/api/estilo?tema=claro|escuro`** (`functions/api/estilo.js` + `functions/_lib/estilo.js`; preparo puro em `src/lib/mapa-estilo-base.js`,
+   o mesmo usado no navegador):
+   - busca no servidor o estilo do OpenFreeMap e o TileJSON `planet`, embute `tiles`/`bounds`/`minzoom`/`maxzoom` (um pedido a menos e
+     sem esperar o TileJSON), aplica o português (`mapa-idioma.js`) e, no escuro, o marinho (`mapa-tema-escuro.js`);
+   - poda só o que nunca aparece no Rio (zoom mínimo do mapa é 9,5): camadas com `maxzoom <= 9,5` (gelo, geleira, rótulos de país e de
+     estado, rodovia "subtle"), escudos de rodovia dos EUA e o rótulo de capital; fontes que ficam sem camada. Claro: 55 → 45 camadas;
+     escuro: 47 → 39. Nada visível no Rio some (conferido em 1280 e 390, claro e escuro);
+   - cache na borda: **6 h** fresco + **24 h** "velho enquanto revalida" (`X-Estilo-Cache: HIT|STALE|MISS`, `X-Estilo-Idade`); no navegador,
+     `max-age=21600, stale-while-revalidate=86400`. OpenFreeMap fora: 502 sem cache e o mapa cai sozinho no estilo direto do OpenFreeMap
+     (preparado no navegador, como antes). Se o OpenFreeMap trocar a versão dos blocos e um bloco der 404, o mapa esquece a cópia local e pede o estilo de novo, uma
+     vez; se a borda ainda devolver os mesmos blocos (cópia de até 30 h), usa o estilo direto do OpenFreeMap, que lê a versão atual.
+4. **`<head>` do mapa** (`src/scripts/mapa-cabecalho.js`, sobe para logo depois do `viewport`, antes de todos os preloads, via
+   `scripts/otimizar-html.mjs`): tema, `/api/vivo` (`__vivoInicial`), `/api/estilo` (`__estiloInicial`), `cores.json` (`__coresIniciais`)
+   e a imagem de fundo saem antes dos ~30 módulos de JavaScript.
+   - Cópia do estilo no `localStorage` (`mapa-estilo:v1:<tema>`, **12 h**, versão em `metadata`): a 2ª visita monta o mapa sem rede para o
+     estilo e revalida em segundo plano 3 s depois do `load`. Versões antigas da chave são apagadas.
+   - **Portão "depois do MapLibre"** (`window.__depoisDoMaplibre`): as letras (Noto Sans Bold e Regular 0-255) ficam no HTML como
+     `<link rel=preload>` com `data-href` (sem baixar) e o sprite/demais letras do estilo vêm do `preaquecer` de `mapa-boot.js`; tudo isso só
+     começa quando o arquivo do MapLibre termina de chegar (`PerformanceObserver` de `resource`; rede de segurança de 8 s). Medido: com tudo
+     junto desde o HTML, o MapLibre chegava ~2 s mais tarde em 3G (6,3 s em vez de 4,3 s) e os ônibus pioravam.
+   - **Rede lenta** (o MapLibre chegou a menos de 1,5 Mbit/s, pelo Resource Timing; cópia em cache conta como rápida): o portão libera só a
+     negrito (números dos agrupamentos de ônibus) e não chama o `preaquecer`; o resto o MapLibre pede na ordem dele, sem dividir a banda com o
+     worker, que os ônibus esperam (`window.__redeLenta`).
+   - **Worker sem preload:** um preload ainda em andamento não é aproveitado pelo `new Worker` e o arquivo (512 KB, 148 KB gzip) era baixado
+     duas vezes (conferido no servidor). O MapLibre já pede o worker (`prewarm()`) assim que chega.
+   - `otimizar-html.mjs`: sem o preload do TileJSON; folhas de telas abertas depois (Menu, Rankings) com `fetchpriority="low"`. O `preconnect`
+     ao `tiles.openfreemap.org` continua (é o host final dos `.pbf`). CSP sem mudança (já permitia `connect-src` e `img-src` do OpenFreeMap).
+5. **Imagem de fundo** (`public/mapa-fundo/claro.webp` e `escuro.webp`, ~16 KB, 1200 × 780 cobrindo 2000 × 1300 px de tela, **sem rótulos**),
+   gerada por `site/scripts/gerar-fundo-mapa.mjs` (o próprio mapa-base, mesmo centro e zoom da abertura). Fica **atrás** do canvas; enquanto
+   ela existe, a camada `background` do estilo fica transparente, então os blocos e os ônibus vão sendo desenhados por cima da imagem, sem
+   salto. Some quando o mapa termina a primeira tela (`load`), quando o mapa se mexe, numa troca de tema ou depois de 20 s; esmaece em 150 ms
+   (sem animação com "reduzir movimento"). Gerar de novo: site construído + `wrangler pages dev site/dist --port 8788` +
+   `node scripts/gerar-fundo-mapa.mjs`, e subir `VERSAO_FUNDO` em `mapa-cabecalho.js`. Cache: `/mapa-fundo/*` 1 dia + 7 dias SWR (`_headers`).
+6. **Depois dos ônibus** (`requestAnimationFrame` + `requestIdleCallback`, até 1,5 s; sem retrato, 4 s): `indice.json` (salvo se a pessoa
+   busca, abre uma linha, os Bairros ou o Radar antes), `rotas.json`, a animação das Barcas, os prédios 3D, `trilhos.json`, os avisos de
+   trânsito e o pré-carregamento do "Perto de mim".
+
+### Tamanho do JavaScript da abertura de `/` (só o que entra antes dos ônibus; KB bruto / gzip)
+| | Antes (`1dc2f26`) | Depois |
+|---|---|---|
+| `MapaVivo.*.js` | 107,1 / 34,8 | **99,2 / 31,7** (+ `mapa-boot.*.js` 8,4 / 3,9, que saiu dele) |
+| `vendor-icones` (ícones de todas as telas) | 57,0 / 16,2 | **sai** (cada tela leva os seus; na abertura, ~10 ícones pequenos) |
+| `maplibre-gl.*.js` / `vendor-react` | 1.094,5 / 296,2 e 214,2 / 66,0 | iguais |
+| Worker do MapLibre (`maplibre-gl-worker.*.mjs`) | 512,0 / 148,0 | igual (baixado uma vez, logo depois do MapLibre) |
+| **Total no fio principal** (sem o worker) | 1.507,2 / 430,1 (20 arquivos) | **1.461,5 / 420,3** (37 arquivos, HTTP/2) |
+| Saíram para sob demanda nesta rodada | | `CamadasPainel` 4,3 / 1,8; `AvisosSino` 3,3 / 1,4; `mapa-dicas` 2,6 / 1,2; `animar-barcas` 1,4 / 0,7 |
+| Estilo do mapa-base | `positron` 25,2 KB + TileJSON + 55 camadas | `/api/estilo` 19,5 KB (2,6 KB gzip), 45 camadas, TileJSON embutido |
+| Imagem de fundo | — | 16,2 KB (claro) / 15,1 KB (escuro) |
+
+Ainda no `MapaVivo.js` por serem usados na primeira tela (ou por serem pequenos e síncronos): estilo das camadas dos ônibus, imagens das pílulas,
+Casa/Trabalho, controles, VLT, sino (lógica dos alertas), marcador de localização (1,8 KB) e o Realista em 3D (`mapa-onibus3d`, 2 KB, chamado a cada
+quadro pelo estilo das camadas). O `h3-js` não entra na abertura.
+
+### Medições (Antes = `1dc2f26`, Depois = esta branch; mediana de 3 aberturas por linha)
+Como medir de novo: os dois builds servidos pelo `wrangler pages dev` (8790 = antes, 8788 = depois), cada um atrás de um proxy local **HTTP/2 + gzip**
+(como a Cloudflare serve em produção; o wrangler sozinho é HTTP/1.1 sem compressão, com fila de 6 conexões, e distorce a ordem dos pedidos), Chrome
+sem GPU (swiftshader) com o certificado local aceito por SPKI (com "ignorar erros de certificado" o Chrome não usa o cache e a 2ª visita não vale).
+Marcos em ms desde a navegação: **1ª imagem** = imagem de fundo visível (antes: 1º tile pintado); **estilo pronto** = `style._loaded`; **1º tile** = primeiro
+bloco do mapa-base desenhado; **ônibus pintados** = fonte `v-cidade` com feições na tela; **mexendo** = 3 ônibus mudaram de posição (zoom 14 no Centro);
+**TBT** = tarefas longas até os ônibus. Scripts: `trace-abertura.mjs`, `proxy-h2.mjs`, `resumo.mjs` (scratchpad da sessão, não versionados).
+
+| Rede | Largura | Visita | 1ª imagem do mapa | Estilo pronto | 1º tile do mapa-base | Ônibus pintados | 1º ônibus se mexendo | TBT até os ônibus | Pedidos externos antes do 1º tile |
+|---|---|---|---|---|---|---|---|---|---|
+| Sem limite | 1280 | 1ª (fria) | 919 → **388** | 559 → 677 | 919 → 1.008 | 1.584 → **1.413** | 2.482 → 2.657 | 638 → **490** | 10 → **9** |
+| Sem limite | 1280 | 2ª | 577 → **109** | 317 → **298** | 577 → 591 | 1.265 → **959** | 2.185 → **1.750** | 563 → **388** | 11 → **9** |
+| Sem limite | 390 | 1ª (fria) | 792 → **428** | 562 → 663 | 792 → 850 | 909 → 1.004 | 1.952 → (*) | 197 → 290 | 11 → **9** |
+| Sem limite | 390 | 2ª | 447 → **81** | 288 → **257** | 447 → 477 | 791 → 836 | 1.647 → (*) | 462 → 549 | 9 → 9 |
+| 6 Mbit/s + 100 ms | 1280 | 1ª (fria) | 1.661 → **602** | 1.234 → 1.248 | 1.661 → 1.815 | 2.096 → **1.915** | 2.672 → 2.933 | 516 → **270** | 9 → 9 |
+| 6 Mbit/s + 100 ms | 1280 | 2ª | 626 → **270** | 464 → **449** | 626 → **608** | 774 → **699** | 2.085 → **1.769** | 226 → **209** | 9 → 9 |
+| 6 Mbit/s + 100 ms | 390 | 1ª (fria) | 1.688 → **624** | 1.236 → 1.247 | 1.688 → 1.926 | 2.068 → 2.286 | 2.540 → (*) | 430 → 466 | 9 → 9 |
+| 6 Mbit/s + 100 ms | 390 | 2ª | 512 → **229** | 368 → 397 | 512 → 548 | 881 → **791** | 1.651 → (*) | 368 → **319** | 9 → 9 |
+| Fast 3G + CPU 4x | 1280 | 1ª (fria) | 6.324 → **2.241** | 5.418 → 5.477 | 6.324 → 6.658 | 8.031 → **6.983** | 9.632 → **8.904** | 2.227 → **1.892** | 9 → **7** |
+| Fast 3G + CPU 4x | 1280 | 2ª | 2.756 → **1.259** | 2.198 → **1.963** | 2.756 → 2.996 | 3.149 → 3.506 | 5.637 → **4.920** | 1.330 → **1.081** | 11 → **9** |
+| Fast 3G + CPU 4x | 390 | 1ª (fria) | 6.289 → **2.329** | 5.381 → 5.425 | 6.289 → 6.713 | 8.011 → **7.053** | 9.137 → **8.477** | 1.961 → **1.711** | 9 → **7** |
+| Fast 3G + CPU 4x | 390 | 2ª | 2.706 → **1.115** | 2.196 → **1.767** | 2.706 → **2.657** | 3.054 → **3.029** | 4.895 → **4.178** | 1.075 → **880** | 9 → 9 |
+
+(*) Sem medida válida: nessas aberturas (por volta de 1h da manhã) o retrato ao vivo veio sem pares "anterior → atual" suficientes na tela de 390 px e o
+primeiro movimento só veio no retrato seguinte (~25 s). Não é efeito da mudança: logo depois, as duas versões medidas em sequência na mesma condição
+deram, sem limite e 390 px, 1.970 e 1.646 ms (antes) contra 1.919 e 1.619 ms (depois), e o "antes" também teve uma abertura de 25.965 ms.
+
+Leitura honesta:
+- **A 1ª imagem do mapa** caiu em todos os cenários: de 0,9 s para 0,39 s sem limite, de 1,7 s para 0,6 s em 6 Mbit/s e de 6,3 s para 2,2 s em 3G
+  (2ª visita: 0,08 a 0,27 s em rede boa). Meta de "mapa aparece em menos de 300 ms": atingida na 2ª visita em rede boa (em 3G, 1,1 a 1,3 s); na 1ª visita fria, ~0,4 s sem limite
+  (o HTML + a imagem já são o piso).
+- **Ônibus pintados** melhoraram em 8 dos 12 cenários (até −24% na 2ª visita sem limite, −13% e −12% em 3G frio). Pioraram em 4: 390 px sem limite
+  (+10% e +6%), 390 px em 6 Mbit/s fria (+11%) e 3G 1280 px 2ª visita (+11%). Na 2ª visita em 3G (CPU 4x), o mapa agora é criado antes de o React
+  montar a ilha e os dois disputam a mesma CPU.
+- **O 1º tile do mapa-base** ficou um pouco mais tarde em 10 dos 12 cenários (+2 a +14%): em rede lenta ele agora espera o worker sem disputar a banda
+  com letras e sprite, e os ônibus passam na frente. A imagem de fundo cobre esse intervalo (o mapa já aparece).
+- **TBT** caiu em 9 dos 12 (3G fria: 2,2 s → 1,9 s). **Pedidos externos antes do 1º tile:** 9–11 → 7–9 (sem o TileJSON; em 3G, sem as letras extras).
+- Testado e descartado: preload do worker no HTML (baixado duas vezes, ver item 4); preload de worker + letras desde o HTML (MapLibre +2 s em 3G);
+  `crossSourceCollisions: false` (rótulos por cima dos ônibus). Possível próximo passo: abrir o portão já no HTML quando `navigator.connection`
+  indicar rede boa (só Chrome/Android, e com estimativa pouco confiável na 1ª visita).
+- Telas sob demanda (proxy HTTP/2 sem limite de rede, Chrome sem GPU, do clique até aparecer): Menu ~0,4 s; Todas as linhas 0,9–1,2 s; Como chegar
+  0,4–1,1 s; Rankings 0,7–1,3 s; Bairros 0,8–1,0 s; BRT 0,4–1,0 s; Radar 0,3–1,0 s; Camadas 0,4–0,5 s; cartão da linha 1,2–1,5 s; Meus gastos abre
+  (conferido à parte). Sem erros no console além de um 503 passageiro, que não se repetiu na conferência seguinte (nenhuma resposta 4xx/5xx).
+- Não verificado: borda real da Cloudflare (prioridades do HTTP/2 e cache da Cache API em produção), aparelho real e Safari/Firefox (o portão usa
+  `PerformanceObserver`, que existe nos dois; sem ele, libera na hora).
+
+### Testes
+- `tests/funcoes/estilo.test.mjs` (9): poda, TileJSON embutido, preparo, `recursosIniciais`, MISS/HIT/STALE com uma busca só, OpenFreeMap fora
+  (502 sem cache), limite de 30 h, tema inválido, sem TileJSON.
+- `tests/mapa-cabecalho.test.mjs` (9): versão igual à do preparo, tema e imagem de fundo, 1ª e 2ª visita, cópia vencida/de outra versão/quebrada,
+  API fora, portão "depois do MapLibre" (abre só com o MapLibre, uma vez; rede de segurança de 8 s; sem `PerformanceObserver`) e rede lenta.
+- `tests/otimizar-html.test.mjs`: script do mapa no topo, letras com `data-href`, sem preload do worker e do TileJSON, folhas de prioridade baixa.
+- `tests-e2e/mapa-rodada6.test.mjs` ("Barcas: o tracejado anda sozinho"): agora espera o 1º quadro da animação antes de medir, porque ela é carregada
+  sob demanda depois dos ônibus e pode começar um pouco depois da camada (sem a espera, falhou 1 de 2 vezes; com ela, 3 de 3).
+- Validação desta rodada: `astro check` 0 erros; 413 testes de unidade; `npm run links` (455 páginas, 46.775 links); e2e completo 104 de 107. As 3
+  falhas, repetidas à parte: Barcas (resolvido acima); "layout 1920 px, claro" (espera um ônibus visível em 5 s; 3 de 3 à parte); "cores oficiais"
+  (precisa de mais de 40 ônibus soltos em zoom 14 no Centro; de madrugada passou 2 de 3 à parte, e o build antigo passou só 1 de 3 na mesma hora).

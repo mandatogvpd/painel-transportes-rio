@@ -82,6 +82,48 @@
   height: 100%;
   background: var(--mapa-fundo);
 }
+/* Mapa criado antes do React (lib/mapa-boot.js): o <div> nasce em .mapa-main e a ilha o move para dentro de .mv__mapa.
+   Dois níveis de classe para vencer o "position: relative" do .maplibregl-map. */
+.mapa-main > .mv-boot,
+.mapa-corpo .mv__mapa > .mv-boot {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--mapa-fundo);
+}
+/* Vista inicial pronta (imagem leve, sem rótulos) ATRÁS do canvas do mapa, centrada como ele (mesmo centro e zoom). Enquanto ela
+   existe, o fundo do estilo fica transparente (lib/mapa-boot.js): tiles e ônibus aparecem por cima dela, sem salto. */
+.mapa-fundo {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.mapa-fundo img {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 2000px;
+  height: 1300px;
+  max-width: none;
+  transform: translate(-50%, -50%);
+  user-select: none;
+}
+html:not(.js) .mapa-fundo {
+  display: none;
+}
+.mapa-fundo img:not([src]) {
+  visibility: hidden;
+}
+.mapa-fundo--saindo {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mapa-fundo {
+    transition: opacity 0.15s ease-out;
+  }
+}
 /* Atribuição: mesma superfície do painel (claro e escuro) e ícone "i" com alvo de 44 px. */
 .mv .maplibregl-ctrl-attrib {
   background: color-mix(in srgb, var(--papel) 90%, transparent);

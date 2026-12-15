@@ -78,7 +78,8 @@ const opacidade = ['case', ['==', ['get', 'esm'], 1], 0.28, ['>', ['get', 'idade
 export const ZOOM_AGRUPAR = 12;
 export const RAIO_AGRUPAR = 40;
 // Zoom máximo do mapa: o OpenFreeMap só tem tiles até o 14; de 14 a 19,5 o MapLibre amplia o desenho vetorial (sem borrar).
-export const ZOOM_MAXIMO = 19.5;
+// Zoom máximo do mapa: mesmo valor do boot (lib/mapa-estilo-base.js), que cria o mapa antes do React.
+export { ZOOM_MAXIMO } from '../../lib/mapa-estilo-base.js';
 export const ZOOM_PILULA = 14.5; // daqui em diante o veículo vira pílula + seta presa
 export const ZOOM_PONTOS = 15; // daqui em diante aparecem todos os pontos de ônibus da tela
 // pares zoom, valor (o ponto fica miúdo: de perto ele só aparece por baixo da pílula ou quando ela some)
