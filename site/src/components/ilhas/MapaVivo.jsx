@@ -103,6 +103,14 @@ const LIMITES_RIO = [
   [-44.3, -23.3],
   [-42.7, -22.45],
 ];
+/** Pedido de /api/vivo disparado no <head> (layouts/Mapa.astro): usado uma vez só, e só se saiu há menos de 20 s. */
+const RETRATO_DO_CABECALHO_MAX_MS = 20_000;
+function retratoDoCabecalho() {
+  const inicial = typeof window !== 'undefined' ? window.__vivoInicial : null;
+  if (!inicial) return null;
+  window.__vivoInicial = undefined;
+  return Date.now() - inicial.em <= RETRATO_DO_CABECALHO_MAX_MS ? inicial.retrato : null;
+}
 const INTERVALO_MS = 12_000; // a borda guarda a leitura por 10 s: um leitor nunca fica mais de ~22 s atrás do GPS
 const ESPERA_ERRO_MAX = 4;
 const semMovimento = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -483,10 +491,17 @@ export default function MapaVivo() {
   const buscarVivo = useCallback(async () => {
     const numero = ++pedidoVivo.current.ultimo;
     try {
-      const r = await fetch('/api/vivo', { cache: 'no-store', headers: { Accept: 'application/json' } });
-      const tipo = r.headers.get('Content-Type') ?? '';
-      if (!tipo.includes('json')) throw new Error(`HTTP ${r.status}`);
-      const corpo = await r.json();
+      // Abertura: o retrato que o <head> já pediu (layouts/Mapa.astro), em paralelo ao JavaScript do mapa. Se ele falhou,
+      // ou se é velho demais, segue o pedido normal. O ciclo de 12 s pede com no-store: o navegador guarda a resposta por
+      // 4 s + 10 s "velha enquanto revalida", e um ciclo de 12 s cairia nessa janela e leria o retrato anterior.
+      const inicial = retratoDoCabecalho();
+      let corpo = inicial ? await inicial : null;
+      if (!corpo) {
+        const r = await fetch('/api/vivo', { cache: 'no-store', headers: { Accept: 'application/json' } });
+        const tipo = r.headers.get('Content-Type') ?? '';
+        if (!tipo.includes('json')) throw new Error(`HTTP ${r.status}`);
+        corpo = await r.json();
+      }
       if (corpo.situacao !== 'ok') throw new Error(corpo.mensagem || corpo.situacao);
       if (numero < pedidoVivo.current.aplicado) return true; // chegou depois de um pedido mais novo: descarta
       pedidoVivo.current.aplicado = numero;

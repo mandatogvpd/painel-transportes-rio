@@ -7,6 +7,7 @@ import { decodificarFeed } from "../../../functions/_lib/gtfsrt.js";
 import {
   COLUNAS,
   anexarAnteriores,
+  criarEstadoIsolate,
   consultarVivo,
   montarRetrato,
   responderVivo,
@@ -219,8 +220,13 @@ test("responderVivo guarda no cache e a segunda chamada não vai à Prefeitura",
   assert.equal(pedidas.length, 4); // nenhuma chamada nova
   assert.equal(segunda.headers.get("Cache-Control"), "public, max-age=4, stale-while-revalidate=10"); // validade curta no navegador
   assert.equal((await segunda.json()).total, 1);
-  // No cache, a resposta guarda o tempo cheio (10 s), sem revalidação velha.
-  assert.equal([...cache.guardado.values()][0].headers.get("Cache-Control"), "public, max-age=10");
+  assert.equal(primeira.headers.get("X-Vivo-Cache"), "MISS");
+  assert.equal(segunda.headers.get("X-Vivo-Cache"), "HIT");
+  // No cache da borda o retrato fica 60 s (pode ser servido velho enquanto o novo chega), mas só vale como novo por 10 s.
+  const guardada = cache.guardado.get("https://site.test/api/vivo");
+  assert.equal(guardada.headers.get("Cache-Control"), "public, max-age=60");
+  assert.equal(guardada.headers.get("X-Cache-Max-Age"), "10");
+  assert.equal(guardada.headers.get("X-Vivo-Gerado-Em"), String(AGORA));
 });
 
 test("responderVivo avisa quando a lista de linhas do GTFS não existe", async () => {
@@ -420,4 +426,212 @@ test("responderVivo: o segundo retrato traz o par real (anterior → atual), sem
   assert.equal(idade, 35);
   // Nenhuma placa nem identificador de viagem no par.
   assert.doesNotMatch(JSON.stringify(dois.ant), /ABC1D23|viagem-secreta/);
+});
+
+// --- stale-while-revalidate na borda (HIT / STALE / MISS) ----------------------------------------
+/** Cenário com relógio, um ônibus que anda ~110 m a cada leitura nova da Prefeitura e Prefeitura que pode cair. */
+function cenario() {
+  const cache = cacheFalso();
+  const pedidas = [];
+  const relogio = { agoraMs: AGORA };
+  let lat = -22.9;
+  let fora = false;
+  let portao = null; // segura as respostas da Prefeitura (para pegar uma busca "em andamento")
+  const buscar = async (url) => {
+    pedidas.push(url);
+    if (portao) await portao.aberto;
+    if (fora) return new Response("erro", { status: 500 });
+    const agoraS = relogio.agoraMs / 1000;
+    if (url === URL_ONIBUS) {
+      lat -= 0.001;
+      return new Response(feed([veiculo({ rota: "O0636AAA0A", sentido: 0, lat, lon: -43.2, ts: agoraS - 5 })], agoraS - 2), { status: 200 });
+    }
+    if (url === URL_BRT) return new Response(feed([]), { status: 200 });
+    return new Response(JSON.stringify({ data: [] }), { status: 200 });
+  };
+  const pedir = (agoraMs, estado = criarEstadoIsolate()) => {
+    relogio.agoraMs = agoraMs;
+    const esperas = [];
+    const resposta = responderVivo({
+      request: new Request("https://site.test/api/vivo"),
+      cache,
+      buscar,
+      esperar: (p) => esperas.push(p),
+      carregarRotas: async () => ROTAS,
+      agoraMs,
+      estado,
+    });
+    return { resposta, esperas, terminar: async () => Promise.all(esperas) };
+  };
+  /** Um pedido completo (resposta + gravações do waitUntil). */
+  const rodar = async (agoraMs, estado) => {
+    const p = pedir(agoraMs, estado);
+    const r = await p.resposta;
+    await p.terminar();
+    return r;
+  };
+  const segurar = () => {
+    let abrir;
+    portao = { aberto: new Promise((ok) => (abrir = ok)) };
+    return () => {
+      portao = null;
+      abrir();
+    };
+  };
+  return { cache, pedidas, pedir, rodar, segurar, derrubar: () => (fora = true) };
+}
+const CONSULTAS_POR_RETRATO = 4; // 2 feeds GTFS-RT + 2 minutos do VLT
+
+test("HIT: retrato de até 10 s sai do cache da borda, sem ir à Prefeitura", async () => {
+  const c = cenario();
+  await c.rodar(AGORA);
+  const hit = c.pedir(AGORA + 9_000);
+  const r = await hit.resposta;
+  assert.equal(r.headers.get("X-Vivo-Cache"), "HIT");
+  assert.equal(r.headers.get("X-Vivo-Idade"), "9");
+  assert.equal(hit.esperas.length, 0);
+  assert.equal(c.pedidas.length, CONSULTAS_POR_RETRATO);
+});
+
+test("STALE: entre 10 e 60 s devolve na hora o retrato guardado e busca o novo em segundo plano (waitUntil)", async () => {
+  const c = cenario();
+  const corpoUm = await (await c.rodar(AGORA)).json();
+  const velho = c.pedir(AGORA + 30_000);
+  const r = await velho.resposta;
+  assert.equal(r.status, 200);
+  assert.equal(r.headers.get("X-Vivo-Cache"), "STALE");
+  assert.equal(r.headers.get("X-Vivo-Idade"), "30");
+  assert.equal(r.headers.get("Cache-Control"), "public, max-age=4, stale-while-revalidate=10");
+  const corpo = await r.json();
+  assert.equal(corpo.gerado_em, corpoUm.gerado_em); // o retrato servido diz de quando é: nada é reescrito nem adiantado
+  assert.equal(velho.esperas.length, 1); // a busca nova foi entregue ao waitUntil
+  await velho.terminar();
+  assert.equal(c.pedidas.length, 2 * CONSULTAS_POR_RETRATO);
+
+  const depois = await c.pedir(AGORA + 31_000).resposta;
+  assert.equal(depois.headers.get("X-Vivo-Cache"), "HIT");
+  const novo = await depois.json();
+  assert.equal(novo.gerado_em, new Date(AGORA + 30_000).toISOString());
+  assert.equal(novo.ant.length, 1); // o retrato novo já traz o par real anterior → atual
+});
+
+test("STALE: pedidos simultâneos geram UMA consulta (no mesmo isolate e entre isolates do mesmo data center)", async () => {
+  const c = cenario();
+  await c.rodar(AGORA);
+  const isolateA = criarEstadoIsolate();
+  const isolateB = criarEstadoIsolate();
+  const soltar = c.segurar(); // a Prefeitura demora a responder
+  const pedidos = [c.pedir(AGORA + 20_000, isolateA), c.pedir(AGORA + 20_000, isolateA)];
+  // O isolate B chega enquanto a busca do A está a caminho: a marca "renovando" já está na Cache API (que não é atômica:
+  // no mesmo instante exato dois isolates ainda podem buscar juntos, o que só custa uma consulta a mais).
+  await Promise.all(pedidos.map((p) => p.resposta));
+  await new Promise((ok) => setTimeout(ok, 5));
+  setTimeout(soltar, 5);
+  pedidos.push(c.pedir(AGORA + 21_000, isolateB));
+  const respostas = await Promise.all(pedidos.map((p) => p.resposta));
+  assert.deepEqual(respostas.map((r) => r.headers.get("X-Vivo-Cache")), ["STALE", "STALE", "STALE"]);
+  await Promise.all(pedidos.map((p) => p.terminar()));
+  assert.equal(c.pedidas.length, 2 * CONSULTAS_POR_RETRATO); // só uma busca nova
+});
+
+test("tempo de guarda na borda: retrato 60 s, último bom 10 min, anterior 5 min, erro 15 s", async () => {
+  const c = cenario();
+  await c.rodar(AGORA);
+  const guarda = (chave) => c.cache.guardado.get(`https://site.test${chave}`).headers.get("Cache-Control");
+  assert.equal(guarda("/api/vivo"), "public, max-age=60");
+  assert.equal(guarda("/api/vivo-bom"), "public, max-age=600");
+  assert.equal(guarda("/api/vivo-ant"), "public, max-age=300");
+  const erro = cenario();
+  erro.derrubar();
+  await erro.rodar(AGORA);
+  assert.equal(erro.cache.guardado.get("https://site.test/api/vivo").headers.get("Cache-Control"), "public, max-age=15");
+});
+
+test("MISS que chega durante uma renovação do mesmo isolate espera a mesma consulta", async () => {
+  const c = cenario();
+  await c.rodar(AGORA);
+  const isolate = criarEstadoIsolate();
+  const velho = c.pedir(AGORA + 30_000, isolate); // dispara a renovação em segundo plano
+  await velho.resposta;
+  c.cache.guardado.delete("https://site.test/api/vivo"); // o retrato some do cache no meio do caminho
+  const miss = await c.pedir(AGORA + 30_000, isolate).resposta;
+  assert.equal(miss.headers.get("X-Vivo-Cache"), "MISS");
+  await velho.terminar();
+  assert.equal(c.pedidas.length, 2 * CONSULTAS_POR_RETRATO);
+  assert.equal((await miss.json()).gerado_em, new Date(AGORA + 30_000).toISOString());
+});
+
+test("MISS: sem retrato com menos de 60 s, espera a Prefeitura", async () => {
+  const c = cenario();
+  await c.rodar(AGORA);
+  const r = await c.pedir(AGORA + 61_000).resposta;
+  assert.equal(r.headers.get("X-Vivo-Cache"), "MISS");
+  assert.equal(c.pedidas.length, 2 * CONSULTAS_POR_RETRATO);
+  assert.equal((await r.json()).gerado_em, new Date(AGORA + 61_000).toISOString());
+});
+
+test("STALE com a Prefeitura fora do ar: o erro não toma o lugar do retrato bom", async () => {
+  const c = cenario();
+  await c.rodar(AGORA);
+  c.derrubar();
+  const velho = await c.rodar(AGORA + 20_000);
+  assert.equal(velho.headers.get("X-Vivo-Cache"), "STALE");
+  const depois = await c.pedir(AGORA + 21_000).resposta;
+  assert.equal(depois.status, 200);
+  const corpo = await depois.json();
+  assert.equal(corpo.total, 1);
+  assert.equal(corpo.oscilou, true); // a última leitura completa, avisando que é retida
+});
+
+test("erro guardado não é servido velho: depois da validade, volta a consultar", async () => {
+  const c = cenario();
+  c.derrubar();
+  assert.equal((await c.rodar(AGORA)).status, 502);
+  assert.equal((await c.pedir(AGORA + 5_000).resposta).headers.get("X-Vivo-Cache"), "HIT");
+  assert.equal((await c.pedir(AGORA + 20_000).resposta).headers.get("X-Vivo-Cache"), "MISS");
+});
+
+test("ant: isolate novo (memória vazia, como num cold start) recupera o anterior pela Cache API", async () => {
+  const c = cenario();
+  assert.deepEqual((await (await c.rodar(AGORA, criarEstadoIsolate())).json()).ant, []);
+  c.cache.guardado.delete("https://site.test/api/vivo"); // retrato expirado: força um retrato novo
+  const novoIsolate = criarEstadoIsolate();
+  assert.equal(novoIsolate.anterior, null);
+  const corpo = await (await c.rodar(AGORA + 30_000, novoIsolate)).json();
+  assert.equal(corpo.ant.length, 1);
+  assert.ok(Math.abs(corpo.ant[0][1] - -22.901) < 1e-4); // a posição REAL lida antes
+  assert.equal(corpo.ant[0][3], 35); // 5 s de idade no 1º retrato + 30 s
+  // O isolate passa a ter a cópia rápida, e a da Cache API guarda a hora em que foi gravada (TTL de 5 min).
+  assert.ok(novoIsolate.anterior?.memoria);
+  const naBorda = c.cache.guardado.get("https://site.test/api/vivo-ant");
+  assert.equal(naBorda.headers.get("Cache-Control"), "public, max-age=300");
+  assert.equal((await naBorda.clone().json()).gravada_em, AGORA + 30_000);
+});
+
+test("ant: sem a cópia na Cache API, a memória do próprio isolate basta", async () => {
+  const c = cenario();
+  const isolate = criarEstadoIsolate();
+  await c.rodar(AGORA, isolate);
+  c.cache.guardado.delete("https://site.test/api/vivo");
+  c.cache.guardado.delete("https://site.test/api/vivo-ant");
+  const corpo = await (await c.rodar(AGORA + 20_000, isolate)).json();
+  assert.equal(corpo.ant.length, 1);
+});
+
+test("ant: memória com mais de 3 minutos não forma par (nada de leitura velha como ponto de partida)", async () => {
+  const c = cenario();
+  await c.rodar(AGORA);
+  c.cache.guardado.delete("https://site.test/api/vivo");
+  const corpo = await (await c.rodar(AGORA + 200_000)).json();
+  assert.deepEqual(corpo.ant, []);
+});
+
+test("ant: cópia antiga na Cache API (formato sem a hora) ainda é lida", async () => {
+  const c = cenario();
+  await c.rodar(AGORA);
+  const atual = await c.cache.guardado.get("https://site.test/api/vivo-ant").clone().json();
+  c.cache.guardado.set("https://site.test/api/vivo-ant", new Response(JSON.stringify(atual.memoria)));
+  c.cache.guardado.delete("https://site.test/api/vivo");
+  const corpo = await (await c.rodar(AGORA + 20_000)).json();
+  assert.equal(corpo.ant.length, 1);
 });

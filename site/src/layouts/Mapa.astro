@@ -72,6 +72,21 @@ const imagemDoLink = new URL("/painel.png", Astro.site);
       estilo.crossOrigin = "anonymous";
       estilo.href = "https://tiles.openfreemap.org/styles/" + (document.documentElement.dataset.theme === "dark" ? "dark" : "positron");
       document.head.appendChild(estilo);
+      // O retrato ao vivo começa a baixar junto com o HTML, em paralelo ao MapLibre e ao MapaVivo.*.js (antes, só depois que o
+      // React montava). MapaVivo.jsx consome este pedido uma vez, na abertura; o ciclo de 12 s continua com os pedidos dele.
+      // Cache "default": recarregar em seguida aproveita a resposta de até 4 s que o navegador já tem.
+      try {
+        window.__vivoInicial = {
+          em: Date.now(),
+          retrato: fetch("/api/vivo", { headers: { Accept: "application/json" } })
+            .then(function (r) {
+              return r.ok && (r.headers.get("Content-Type") || "").indexOf("json") >= 0 ? r.json() : null;
+            })
+            .catch(function () {
+              return null;
+            }),
+        };
+      } catch (e) {}
     </script>
   </head>
   <body class="mapa-corpo">

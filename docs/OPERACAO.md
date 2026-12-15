@@ -1560,7 +1560,8 @@ Quatro ajustes depois do teste real (computador e celular, andando na rua). Tudo
   ficou parado (ruído de GPS) mantém o par anterior; leitura repetida não gera par; veículo sem código é ignorado. Só retratos novos e bons
   atualizam a memória (cópia retida de feed fora do ar não mexe). Sem placa, sem identificador de viagem.
 - Custo: com o feed real, ~2 mil veículos têm par a partir do 2º retrato (mais ~80 KB de JSON antes da compressão). Na primeira resposta de um
-  Worker "frio" o campo vem vazio; no 2º retrato (≥ 10 s depois) já vem cheio.
+  Worker "frio" o campo vem vazio; no 2º retrato (≥ 10 s depois) já vem cheio. (Atualizado em 14/12/2026, rodada "Abertura instantânea", abaixo:
+  isolate novo recupera o anterior pela Cache API; o campo só vem vazio se o data center passou mais de 3 min sem nenhum retrato novo.)
 - Cliente: `retratoAnterior` e `prepararMemoria` (`lib/mapa-movimento.js`). Na abertura e na volta de uma ausência longa (> 30 s) a memória por
   veículo recomeça das leituras anteriores reais; o intervalo da animação é o intervalo real entre as duas leituras. `useMovimentoSuave.js` usa o
   mesmo par como "antes" na primeira pintura, sem esperar o 2º retrato.
@@ -1592,3 +1593,58 @@ Quatro ajustes depois do teste real (computador e celular, andando na rua). Tudo
 - `tests/funcoes/vivo.test.mjs` (4 novos: par anterior→atual, repetição/parado/sem código, janela de 3 min, `responderVivo` ponta a ponta) e `tests/mapa-fluidez.test.mjs` (12: `retratoAnterior`,
   `prepararMemoria`, os 3 estados do GPS, `watchPosition` com pausa por aba escondida, regras da volta à aba, chave de células).
 - Não verificado: caminhada real com GPS de aparelho (o Playwright só simula uma posição fixa).
+
+## Abertura instantânea do mapa ao vivo (14/12/2026, `main`)
+
+Objetivo: o mapa abrir com os ônibus já pintados e se mexendo o quanto antes, sem inventar posição. Três mudanças:
+
+### 1. `/api/vivo` sai junto com o HTML
+- `layouts/Mapa.astro` (vale para `/` e `/mapa/`): o script em linha do `<head>` (o mesmo do tema, já permitido pela CSP com `'unsafe-inline'`)
+  dispara `fetch('/api/vivo')` e guarda em `window.__vivoInicial = { em, retrato }`. O pedido corre em paralelo ao MapLibre e ao `MapaVivo.*.js`.
+- `MapaVivo.jsx` (`retratoDoCabecalho`): o primeiro `buscarVivo` usa esse pedido **uma vez** e apaga a referência. Se ele falhou, ou saiu há mais de **20 s**
+  (página aberta escondida), segue o pedido normal.
+- Cache no navegador: o pedido do `<head>` usa o cache padrão (recarregar em seguida aproveita a resposta de até 4 s). **O ciclo de 12 s continua com
+  `no-store`**: o navegador guarda a resposta por 4 s + 10 s "velha enquanto revalida" (14 s), então um pedido a cada 12 s cairia nessa janela e leria o
+  retrato anterior (o navegador devolve o velho e só depois revalida). Por isso a troca para `cache: 'default'` ficou só no pedido de abertura.
+
+### 2. "Velho enquanto revalida" de verdade na borda (`functions/_lib/vivo.js`)
+- O retrato fica na Cache API por **60 s** (`STALE_SEGUNDOS`), com a hora em que foi montado (`X-Vivo-Gerado-Em`) e a validade (`X-Cache-Max-Age: 10`).
+- Até **10 s**: devolve na hora (`X-Vivo-Cache: HIT`). De **10 a 60 s**: devolve na hora o retrato guardado (`STALE`, com o `gerado_em` verdadeiro dele) e
+  busca o novo em segundo plano com `context.waitUntil`. Só sem nenhum retrato bom de menos de 60 s o leitor espera a Prefeitura (`MISS`).
+  Cabeçalho `X-Vivo-Idade`: a idade, em segundos, do retrato servido.
+- A Prefeitura continua sendo consultada no máximo a cada 10 s por data center. Sem consultas em dobro: um isolate só tem uma busca por vez (`estado.emVoo`;
+  quem chega durante a busca espera a mesma) e, entre isolates, a chave interna `/api/vivo-renovando` (8 s) avisa que alguém já está buscando. A Cache API
+  não é atômica: no mesmo instante exato dois isolates ainda podem buscar juntos (custa uma consulta a mais, nunca um dado errado).
+- Falha da Prefeitura na busca em segundo plano **não** substitui o retrato bom: ele segue servido até 60 s. Erro guardado (502/503) nunca é servido velho:
+  vale só 15 s e depois volta a consultar. A retenção do último retrato bom (queda abrupta, Prefeitura fora) não mudou.
+- O navegador continua recebendo `Cache-Control: public, max-age=4, stale-while-revalidate=10`.
+
+### 3. O "anterior" sobrevive a isolate novo
+- Diagnóstico (14/12/2026): o código de antes já guardava a memória do "anterior" na Cache API, não só na memória do isolate. Em produção, às 23h56 de 14/12,
+  `/api/vivo` veio com `ant` de 2.153 de 2.333 veículos. O `"ant": []` aparece quando o data center fica **mais de 3 min sem gerar retrato** (pouca
+  visita): a leitura guardada passa da janela de 3 min e, pela regra de não usar posição velha, nenhum par é formado. Agora, com o "velho enquanto revalida",
+  qualquer visita nos 60 s seguintes já renova o retrato em segundo plano, então isso só acontece depois de 3 min sem visita nenhuma naquele data center.
+- Memória em duas camadas: cópia rápida no isolate (`estado.anterior`, usada se tiver até 30 s) e cópia na Cache API (`/api/vivo-ant`, agora
+  `{ gravada_em, memoria }` com TTL de **5 min**). Isolate novo (cold start) lê a da Cache API; das duas, vale a mais nova. Memória com mais de 3 min é
+  ignorada (nenhuma leitura dela formaria par). O formato antigo (só a memória) ainda é lido.
+- Limite honesto: o GTFS-RT só traz a posição atual. Depois de mais de 3 min sem visita num data center, o primeiro retrato vem sem `ant` e o movimento
+  começa no 2º retrato (12 s). Fonte possível para fechar essa lacuna sem inventar nada: a API Centralizada da Prefeitura (`its.mobilidade.rio`, `modo=onibus`)
+  serve as posições de ônibus minuto a minuto, mas o volume é grande (milhares de registros por minuto). Não implementado; fica como decisão.
+
+### Medições (wrangler local na 8788, Chrome sem GPU, rede limitada a 6 Mbit/s e 100 ms de latência, 5 aberturas de `/`, medianas)
+| | Antes | Depois |
+|---|---|---|
+| `/api/vivo` começa (ms desde a navegação) | 919 (depois do `MapaVivo.js`, que termina em 440) | **168** (junto com o HTML, que termina em 149) |
+| `/api/vivo` termina | 1.200 | 1.043 |
+| Ônibus pintados | 2.443 | 2.475 |
+| Primeiro ônibus se mexendo (zoom 14 no Centro) | 4.610 | 3.924 |
+
+- `/api/vivo` direto (curl): **HIT** ~12 ms; **STALE** ~29 ms (antes, o mesmo caso era um MISS de 1,1 a 1,3 s); **MISS** ~1,3 s (consulta à Prefeitura).
+  Com o wrangler reiniciado (isolate novo, memória vazia) e o retrato com mais de 60 s: MISS com `ant` de 2.175 de 2.285 veículos, lido da Cache API.
+- Leitura: o pedido saiu do caminho crítico. Localmente a pintura não mudou porque o retrato já chegava antes do mapa ficar pronto; quem segura a pintura agora
+  é o MapLibre (~1,4 s para baixar) mais o estilo e os blocos do mapa-base (~1 s). Em produção, onde o MISS custava 1,1 a 1,7 s a cada 10 s, o STALE tira
+  essa espera da abertura (o "antes" local com MISS pintou em 3,4 s). Script da medição: `bench-abertura.mjs` (scratchpad da sessão, não versionado).
+- Testes: `tests/funcoes/vivo.test.mjs` (12 novos: HIT; tempo de guarda de cada chave na borda; STALE com `waitUntil`; uma consulta só com pedidos simultâneos no mesmo isolate e entre isolates;
+  MISS que chega durante a renovação; MISS depois de 60 s; Prefeitura fora na renovação; erro não servido velho; `ant` recuperado pela Cache API com
+  memória vazia; só pela memória do isolate; memória de mais de 3 min ignorada; formato antigo).
+- Não verificado: comportamento na borda real da Cloudflare (só no wrangler local) e em aparelho real.
