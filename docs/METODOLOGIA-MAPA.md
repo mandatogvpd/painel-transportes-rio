@@ -323,11 +323,47 @@ dentro de uma linha. Código: `site/src/lib/mapa-estimativa.js` (testes em `site
    faixa horária de agora (a mesma duração do "Previsto × real").
 3. Minutos = (distância − velocidade × idade do sinal) ÷ velocidade, arredondado para cima. Abaixo de 150 m: "chegando".
 
-**Quando não aparece (só a distância e os pontos que faltam):** sem duração do GTFS para o horário; velocidade programada fora
-de 8 a 45 km/h (cadastro errado); sinal com mais de 3 min; espera maior que 45 min.
+**Quando não aparece (só a distância e os pontos que faltam):** sem nenhuma velocidade plausível na cascata abaixo; sinal com
+mais de 5 min; espera maior que 60 min. (Até 18/12/2026: sem duração do GTFS para o horário, sinal com mais de 3 min ou espera
+maior que 45 min; ver "Cascata de velocidade" abaixo.)
 
 **Limites:** é a velocidade média programada, não a real do ônibus; não considera trânsito, semáforo, parada longa nem
 desvio. Pode errar para mais ou para menos, sobretudo no horário de pico. Não usamos nenhum dado individual de passageiro.
+
+### Cascata de velocidade e limites revistos (pente-fino de 18/12/2026, branch `fix-pos-main`)
+
+**Problema medido:** com o retrato real de `/api/vivo` às 23h18 de 18/12/2026 (1.244 veículos, 331 linhas; arquivos de linha da
+produção), só **74,6%** das chegadas de ônibus aos pontos ganhavam minutos (21.484 de 28.814; 237 de 320 linhas). Quase toda a
+falta (7.296 chegadas) era "sem faixa do GTFS neste horário": de noite e de madrugada muitas linhas não têm viagem-modelo na
+hora. Mais 34 chegadas caíam pela espera acima de 45 min.
+
+**Velocidade, na ordem (a primeira que existir e for plausível, de 8 a 45 km/h):**
+1. `gtfs-agora`: a média programada da faixa de agora (a conta de antes).
+2. `gtfs-dia`: a média programada da **faixa mais próxima de agora no mesmo tipo de dia** (dia útil, sábado ou domingo), pela
+   distância no relógio. Cobre a noite depois da última faixa e a madrugada antes da primeira. Não usa faixa de outro tipo de dia.
+3. `gps`: a velocidade **medida** do próprio ônibus entre a leitura anterior e a atual, **ao longo do traçado**, só com 20 s ou
+   mais entre as leituras e só se ele andou para a frente. Depende da leitura anterior (`ant`) do retrato, que só vem com o
+   coletor contínuo (`coletor-vivo`, Etapa 3) ligado; até lá esta fonte fica parada.
+4. `tipica`: a **velocidade típica da cidade**, a mediana das velocidades programadas de todas as faixas plausíveis do GTFS.
+   Gerada no build por `site/scripts/gerar-velocidade-tipica.mjs` em `dados/mapa/velocidade-tipica.json`; em 18/12/2026,
+   **22,4 km/h** (mediana de 17.216 faixas de 485 linhas). É conservadora: não é medida na rua.
+
+**Limites revistos:** sinal até **300 s** (antes 180 s; é a janela do próprio `/api/vivo`, que já descarta o que é mais velho) e
+espera até **60 min** (antes 45). A faixa de 8 a 45 km/h e o "chegando" abaixo de 150 m continuam. O texto continua "a X min daqui
+(estimativa)" em todas as fontes.
+
+**Antes × depois** (mesmos retratos; "depois" com a cascata e os limites novos):
+
+| Retrato | Antes | Depois |
+|---|---|---|
+| Real, 23h18 | 74,6% (21.484 de 28.814; 237 de 320 linhas) | 100,0% (28.810; 320 de 320 linhas) |
+| Simulado, 17h30 de dia útil | 79,8% | 99,6% |
+| Simulado, 00h30 | 40,7% | 100,0% |
+
+No retrato das 23h18, depois: 21.514 chegadas pela faixa de agora, 7.294 pela faixa mais próxima do dia, 2 pela típica e 4 sem
+número por espera acima de 60 min. Os retratos simulados reusam as posições reais com o relógio trocado (às 17h30 aparecem
+linhas noturnas, um artefato da simulação). Com os arquivos de linha do ZIP local antigo, que não tem 27 das linhas, a conta foi
+de 70,0% para 100,0%; a publicação usa o GTFS do BigQuery e tem todas. Testes: `site/tests/estimativa-cascata.test.mjs`.
 
 ## Busca, pontos favoritos, "Tô no ponto!" e aviso de todas as linhas (18/12/2026, Rodada B)
 

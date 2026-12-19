@@ -36,7 +36,8 @@ test("minutos: distância pelo traçado ÷ velocidade, menos a idade do sinal; a
   assert.equal(minutosAteOPonto({ metros: (MINUTOS_MAXIMOS + 1) * 60 * 5, idadeS: 0, velocidadeMs: 5 }), null, "espera longa demais");
   assert.equal(minutosAteOPonto({ metros: 3000, idadeS: 0, velocidadeMs: null }), null, "sem velocidade");
   assert.equal(minutosDaChegada({ metros: 3000, idade: 0 }, { previsto, sentido: 0, tracado: { total: 16_500 }, agoraMs: T }), 10);
-  assert.equal(minutosDaChegada({ metros: 3000, idade: 0 }, { previsto, sentido: 0, tracado: { total: 16_500 }, agoraMs: rio("2026-12-18T03:00:00") }), null);
+  // pente-fino 18/12/2026: sem faixa do GTFS na hora (madrugada), vale a faixa mais próxima do mesmo tipo de dia (16,5 km em 58 min)
+  assert.equal(minutosDaChegada({ metros: 3000, idade: 0 }, { previsto, sentido: 0, tracado: { total: 16_500 }, agoraMs: rio("2026-12-18T03:00:00") }), 11);
   assert.equal(textoMinutos(7), "a 7 min daqui (estimativa)");
   assert.equal(textoMinutos(0), "chegando (estimativa)");
   assert.equal(textoMinutos(null), "", "sem estimativa, sem texto");

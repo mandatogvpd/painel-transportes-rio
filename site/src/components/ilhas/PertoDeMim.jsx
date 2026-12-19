@@ -19,7 +19,7 @@ import {
   StarIcon,
   WhatsappIcon,
 } from '@hugeicons/core-free-icons';
-import { minutosDaChegada, textoMinutos } from '../../lib/mapa-estimativa.js';
+import { carregarVelocidadeTipica, estimarChegada, textoMinutos, veiculosDoSentido } from '../../lib/mapa-estimativa.js';
 import { alertaDoPonto, ehAlertaDoPonto } from '../../lib/mapa-sino.js';
 import '../../styles/mapa-rankings.css'; // só o bloco .mvr-info (Como funciona)
 import '../../styles/mapa-rodada3.css';
@@ -287,7 +287,7 @@ function PertoDeMim({ vivo, deslocamentoS, ponto, aoPonto, aoMapa, voarPara, esc
     let cancelado = false;
     (async () => {
       const codigos = [...new Set(pontoSel.usos.map((u) => u.codigo))];
-      await Promise.all(codigos.map(carregarLinha));
+      await Promise.all([...codigos.map(carregarLinha), carregarVelocidadeTipica()]);
       if (cancelado) return;
       const linhas = pontoSel.usos.map((u) => {
         const info = linhasCache.get(u.codigo);
@@ -296,17 +296,12 @@ function PertoDeMim({ vivo, deslocamentoS, ponto, aoPonto, aoMapa, voarPara, esc
         const nome = info?.dados.nome ?? '';
         if (!sentido || indiceAlvo < 0) return { ...u, destino: sentido?.destino, nome, chegadas: [], semTracado: true };
         const iLinha = vivo.linhas.indexOf(u.codigo);
-        const veiculos =
-          iLinha < 0
-            ? []
-            : vivo.v
-                .filter((x) => x[0] === iLinha && x[1] === u.sentido)
-                .map((x) => ({ lat: x[2], lon: x[3], idade: x[5] + deslocamentoS, ordem: x[6] }));
+        const veiculos = veiculosDoSentido(vivo, iLinha, u.sentido, sentido.tracado, deslocamentoS);
         const agoraMs = Date.now();
-        const lista = chegadasAoPonto({ tracado: sentido.tracado, alongPontos: sentido.along, indiceAlvo, veiculos }).map((c) => ({
-          ...c,
-          min: minutosDaChegada(c, { previsto: info.dados.previsto, sentido: u.sentido, tracado: sentido.tracado, agoraMs }),
-        }));
+        const lista = chegadasAoPonto({ tracado: sentido.tracado, alongPontos: sentido.along, indiceAlvo, veiculos }).map((c) => {
+          const e = estimarChegada(c, { previsto: info.dados.previsto, sentido: u.sentido, tracado: sentido.tracado, agoraMs });
+          return { ...c, min: e.min, fonteMin: e.fonte };
+        });
         return { ...u, destino: sentido.destino, nome, chegadas: lista };
       });
       linhas.sort((a, b) => (a.chegadas[0]?.metros ?? Infinity) - (b.chegadas[0]?.metros ?? Infinity));

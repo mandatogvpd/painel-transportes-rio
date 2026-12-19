@@ -170,7 +170,9 @@ export function chegadasAoPonto({ tracado, alongPontos, indiceAlvo, veiculos }) 
     if (along == null || along > alvo) continue; // longe do traçado, ou já passou
     let n = 0;
     for (let i = 0; i <= indiceAlvo; i++) if (alongPontos[i] != null && alongPontos[i] > along) n += 1;
-    saida.push({ metros: alvo - along, pontosAteAqui: Math.max(1, n), idade: v.idade, ordem: v.ordem });
+    const c = { metros: alvo - along, pontosAteAqui: Math.max(1, n), idade: v.idade, ordem: v.ordem };
+    if (v.velocidadeMs != null) c.velocidadeMs = v.velocidadeMs; // medida pelo GPS (mapa-estimativa.js, fonte 3)
+    saida.push(c);
   }
   return saida.sort((a, b) => a.metros - b.metros);
 }

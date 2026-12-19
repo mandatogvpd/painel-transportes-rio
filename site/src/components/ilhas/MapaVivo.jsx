@@ -53,7 +53,7 @@ import {
 } from '../../lib/mapa-vivo.js';
 import { LIMITE_PONTO_PERTO_M, alternarFavorita, alternarPontoFavorito, ehNavegadorInterno, lerFavoritas, lerLugares, lerPontosFavoritos, pontoMaisPerto, salvarLugar, textoDistancia, textoErroLocalizacao, textoPontos } from '../../lib/mapa-pontos.js';
 import { buscarPontos } from '../../lib/mapa-busca-pontos.js';
-import { chegadasNoPontoDaLinha, textoMinutos } from '../../lib/mapa-estimativa.js';
+import { carregarVelocidadeTipica, chegadasNoPontoDaLinha, textoMinutos } from '../../lib/mapa-estimativa.js';
 import { criarBuscadorEnderecos, deveBuscarRemoto, normalizarTermo } from '../../lib/mapa-endereco.js';
 import { carregarLogradouros, sugerirLogradouros } from '../../lib/mapa-endereco-local.js';
 import { NOMES_DO_MODO, NOMES_DO_VEICULO, avisoDoModo, buscarNoMapa, camadasDaSelecao, camadasNaTela, camadasPadrao, linhaIsolada, mudarFoco, indexarBairros, indexarEstacoes, trilhosLigados, veiculosLigados } from '../../lib/mapa-camadas.js';
@@ -1766,6 +1766,8 @@ export default function MapaVivo() {
   // linha que ainda vão passar ali (Rodada B).
   useEffect(() => {
     if (pontoLinha?.lat != null) voarPara(pontoLinha.lat, pontoLinha.lon, 16);
+    // Velocidade típica da cidade (última fonte do "a X min daqui"): só baixa quando há ponto escolhido. Vale a partir do retrato seguinte.
+    if (pontoLinha) carregarVelocidadeTipica();
   }, [pontoLinha, voarPara]);
   const chegadasPontoLinha = useMemo(
     () => (pontoLinha && linha && dadosLinha && Number.isInteger(pontoLinha.sentido) ? chegadasNoPontoDaLinha({ dadosLinha, sentidoId: pontoLinha.sentido, ordemPonto: pontoLinha.ordem, linha, vivo, deslocamentoS }) : null),

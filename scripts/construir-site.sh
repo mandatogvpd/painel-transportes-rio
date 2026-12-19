@@ -32,4 +32,5 @@ node scripts/gerar-lista-linhas.mjs
 node scripts/gerar-fichas-veiculos.mjs
 # Linhas parecidas (pontos, traçado e terminais em comum), para o cartão da linha do mapa e a página /linha/<código>/.
 node scripts/gerar-linhas-parecidas.mjs
+node scripts/gerar-velocidade-tipica.mjs
 npm run build
