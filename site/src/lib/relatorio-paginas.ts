@@ -17,7 +17,11 @@
 // Cada folha ganha o cabeçalho corrente (a partir da 2ª) e o rodapé institucional com o número da página, como
 // na Nota Técnica. A medida é toda em mm/pt, então o que se vê na janela é o que sai no PDF.
 
-const RODAPE = "Gabinete do Vereador Pedro Duarte · Câmara Municipal do Rio de Janeiro";
+// Rodapé do guia 2027: as duas logos (arquivos oficiais) e a assinatura aprovada pelo gabinete em 17/12/2026.
+const RODAPE = "Desenvolvido pelo mandato do vereador Pedro Duarte com apoio da Comissão de Assuntos Urbanos";
+const RODAPE_CASA = "Gabinete do Vereador Pedro Duarte · Câmara Municipal do Rio de Janeiro";
+const LOGO_PD = "/marca/pd2027-preta.svg";
+const LOGO_CAU = "/marca/comissao-marinho.svg";
 /** Tolerância de arredondamento (px) ao medir se um bloco coube na folha. */
 const TOLERANCIA = 0.5;
 /** Folga (px) deixada no fim de cada folha, para o texto não encostar na borda da área útil. */
@@ -233,13 +237,21 @@ function decorar(folhas: Folha[], cabecalho: string) {
     }
     const rodape = document.createElement("footer");
     rodape.className = "nt-rodape";
+    const pd = document.createElement("img");
+    pd.className = "nt-rodape__logo nt-rodape__logo--pd";
+    pd.src = LOGO_PD;
+    pd.alt = "Pedro Duarte, o vereador da cidade";
+    const cau = document.createElement("img");
+    cau.className = "nt-rodape__logo nt-rodape__logo--cau";
+    cau.src = LOGO_CAU;
+    cau.alt = "Comissão de Assuntos Urbanos da Câmara Municipal do Rio de Janeiro";
     const texto = document.createElement("p");
     texto.className = "nt-rodape__texto";
-    texto.textContent = RODAPE;
+    texto.append(RODAPE, document.createElement("br"), RODAPE_CASA);
     const num = document.createElement("p");
     num.className = "nt-rodape__num";
     num.textContent = String(i + 1);
-    rodape.append(texto, num);
+    rodape.append(pd, cau, texto, num);
     pagina.append(rodape);
   });
 }

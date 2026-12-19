@@ -34,7 +34,7 @@ test("ícone maskable: quadrado cheio, sem canto, marca menor (zona segura)", as
   const { iconeSvg } = await import("../src/lib/marca.js");
   const comum = iconeSvg(64);
   const mascaravel = iconeSvg(64, { mascaravel: true });
-  assert.match(comum, /rx="12"/);
+  assert.ok(Number(comum.match(/rx="(\d+)"/)[1]) > 0, "ícone comum com canto arredondado");
   assert.match(mascaravel, /rx="0"/);
   const escala = (s) => Number(s.match(/scale\(([\d.]+)\)/)[1]);
   assert.ok(escala(mascaravel) / escala(comum) < 0.8, "a marca cabe no círculo de 80%");

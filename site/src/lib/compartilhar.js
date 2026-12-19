@@ -1,28 +1,29 @@
 // Imagens de compartilhamento do link (WhatsApp e redes sociais), geradas no build em PNG 1200×630.
-// Padrão das Notas Técnicas do gabinete, como o cartão de compartilhar (cartao-stories.js): capa azul com
-// o rótulo amarelo espaçado, título em Archivo condensada e caixa alta, a logo do Gabinete (versão branca,
-// como no brandbook), fio ciano, faixa de dados (rótulo pequeno em caixa alta e valor) e, embaixo, a fonte
-// dos dados e a parceria com o Diário do Rio (logo numa placa branca). Toda imagem traz a data do dado.
+// Identidade 2027 (guia de janeiro de 2027): capa azul #005A91 com o rótulo amarelo espaçado, título em Archivo condensada
+// e caixa alta, a logo oficial branca no alto à direita, fio ciano, faixa de dados em azul escuro #003A5D (rótulo pequeno em
+// ciano claro, valor em branco) e um pé branco com a logo da Comissão de Assuntos Urbanos, o texto do pé e a parceria com o
+// Diário do Rio (a logo do jornal sempre sobre branco). Só cores da paleta, sem degradê. Toda imagem traz a data do dado.
 // O texto vira curvas: Archivo condensada (src/fontes/) e Source Sans 3 (pacote @fontsource/source-sans-3).
 // A logo do jornal entra como imagem, reduzida uma vez por build. Roda só no build (Node).
 import fs from "node:fs";
 import path from "node:path";
 import { Resvg } from "@resvg/resvg-js";
-import { caminhosMarca, desenhoMarca, escrever, iconeSvg, lerArquivoDeFonte, lerFonte } from "./marca.js";
+import { caminhosMarca, CORES_COMISSAO, desenhoComissao, desenhoMarca, escrever, iconeSvg, lerArquivoDeFonte, lerFonte } from "./marca.js";
 
 const L = 1200;
 const A = 630;
 const MARGEM = 72;
 const LARGURA_UTIL = L - 2 * MARGEM;
 
-// Cores da Nota Técnica e do cartão de compartilhar.
+// Paleta do guia 2027 (e os apoios funcionais do guia: texto #1A1A1A e borda #D0D8E4).
 const AZUL = "#005A91";
+const AZUL_ESCURO = "#003A5D";
 const CIANO = "#00BCE8";
 const AMARELO = "#FFDA00";
-const FUNDO_TOPO = "#123A66";
-const FUNDO_BASE = "#0A1F38";
 const BRANCO = "#FFFFFF";
-const SUAVE = "#C9D6E5";
+const SUAVE = "#C9E3F2"; // rótulos sobre o azul escuro (11,9:1)
+const TEXTO = "#1A1A1A";
+const CINZA_ROTULO = "#4A5568"; // rótulo "Em parceria com" sobre branco (7,5:1)
 
 // Faixas, de cima para baixo: capa azul, fio ciano, faixa de dados, pé (fonte e parceria), faixa ciano.
 const FIM_CAPA = 388;
@@ -34,6 +35,7 @@ const CENTRO_DO_PE = Math.round((FIM_CAPA + FIO + FAIXA + (A - PE)) / 2);
 const ROTULO_PADRAO = "Mapa de Transportes do Rio";
 const LARGURA_LOGO = 290; // maior que antes (230), a pedido do gabinete
 const ALTURA_LOGO_PARCEIRO = 60;
+const ALTURA_LOGO_COMISSAO = 64;
 
 const texto400 = () => lerFonte("source-sans-3", "source-sans-3-latin-400-normal.woff");
 const texto700 = () => lerFonte("source-sans-3", "source-sans-3-latin-700-normal.woff");
@@ -174,13 +176,13 @@ function faixaDeDados(itens) {
   if (!itens.length) return "";
   const y0 = FIM_CAPA + FIO;
   const coluna = LARGURA_UTIL / itens.length;
-  let s = `<rect y="${y0}" width="${L}" height="${FAIXA}" fill="${BRANCO}" fill-opacity="0.06"/>`;
+  let s = `<rect y="${y0}" width="${L}" height="${FAIXA}" fill="${AZUL_ESCURO}"/>`;
   itens.forEach((item, i) => {
     const recuo = i > 0 ? 26 : 0;
     const x = MARGEM + i * coluna + recuo;
     const limite = coluna - recuo - 22;
     if (i > 0) {
-      s += `<rect x="${(MARGEM + i * coluna).toFixed(1)}" y="${y0 + 20}" width="2" height="${FAIXA - 40}" fill="${BRANCO}" fill-opacity="0.16"/>`;
+      s += `<rect x="${(MARGEM + i * coluna).toFixed(1)}" y="${y0 + 20}" width="2" height="${FAIXA - 40}" fill="${BRANCO}" fill-opacity="0.22"/>`;
     }
     s += rotulo(item.rotulo, x, y0 + 38, 17, SUAVE, 0.16);
     const tamanho = caber(texto700(), item.valor, 30, limite, 20);
@@ -196,26 +198,43 @@ function faixaDeDados(itens) {
   return s;
 }
 
-/** Pé: à direita, "Em parceria com" e a placa branca com a logo do jornal; à esquerda, até duas linhas de texto. */
+/** Logo da Comissão de Assuntos Urbanos (arquivo oficial, na cor marinho), à esquerda do pé. */
+function logoComissao(x, centro) {
+  const { caixa, caminhos } = desenhoComissao();
+  const escala = ALTURA_LOGO_COMISSAO / caixa.altura;
+  const largura = caixa.largura * escala;
+  const y = centro - ALTURA_LOGO_COMISSAO / 2;
+  const svg =
+    `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${escala.toFixed(5)})" fill="${CORES_COMISSAO.marinho}">` +
+    caminhos.map((d) => `<path d="${d}"/>`).join("") +
+    `</g>`;
+  return { svg, largura };
+}
+
+/**
+ * Pé branco: à esquerda, a logo da Comissão e até duas linhas de texto; à direita, "Em parceria com" e a logo do jornal
+ * (o pé já é branco, então a logo do Diário do Rio entra direto, sem placa).
+ */
 function pe(textoEsquerda) {
-  let s = "";
+  const y0 = FIM_CAPA + FIO + FAIXA;
+  let s = `<rect y="${y0}" width="${L}" height="${A - PE - y0}" fill="${BRANCO}"/>`;
   let fimDoTexto = L - MARGEM;
   const logo = logoParceiro();
   if (logo) {
-    const largPlaca = logo.largura + 44;
-    const altPlaca = logo.altura + 28;
-    const xPlaca = L - MARGEM - largPlaca;
-    const yPlaca = CENTRO_DO_PE - altPlaca / 2;
-    s += `<rect x="${xPlaca}" y="${yPlaca}" width="${largPlaca}" height="${altPlaca}" rx="16" fill="${BRANCO}"/>`;
-    s += `<image x="${xPlaca + 22}" y="${yPlaca + 14}" width="${logo.largura}" height="${logo.altura}" href="${logo.href}"/>`;
-    const xRotulo = xPlaca - 20 - larguraDoRotulo("Em parceria com", 16, 0.18);
-    s += rotulo("Em parceria com", xRotulo, CENTRO_DO_PE + 6, 16, SUAVE, 0.18);
+    const xLogo = L - MARGEM - logo.largura;
+    s += `<image x="${xLogo}" y="${CENTRO_DO_PE - logo.altura / 2}" width="${logo.largura}" height="${logo.altura}" href="${logo.href}"/>`;
+    const xRotulo = xLogo - 24 - larguraDoRotulo("Em parceria com", 16, 0.18);
+    s += rotulo("Em parceria com", xRotulo, CENTRO_DO_PE + 6, 16, CINZA_ROTULO, 0.18);
     fimDoTexto = xRotulo - 40;
   }
+  const comissao = logoComissao(MARGEM, CENTRO_DO_PE);
+  s += comissao.svg;
+  const xTexto = MARGEM + comissao.largura + 28;
+  s += `<rect x="${(xTexto - 15).toFixed(1)}" y="${CENTRO_DO_PE - 30}" width="2" height="60" fill="#D0D8E4"/>`;
   if (textoEsquerda) {
-    const linhas = quebrar(texto400(), textoEsquerda, 22, fimDoTexto - MARGEM, 2);
-    const primeira = CENTRO_DO_PE + 8 - ((linhas.length - 1) * 30) / 2;
-    linhas.forEach((l, i) => (s += texto(texto400(), l, MARGEM, primeira + i * 30, 22, SUAVE)));
+    const linhas = quebrar(texto400(), textoEsquerda, 20, fimDoTexto - xTexto, 3);
+    const primeira = CENTRO_DO_PE + 7 - ((linhas.length - 1) * 26) / 2;
+    linhas.forEach((l, i) => (s += texto(texto400(), l, xTexto, primeira + i * 26, 20, TEXTO)));
   }
   return s;
 }
@@ -223,9 +242,7 @@ function pe(textoEsquerda) {
 function moldura({ rotuloCapa, capa, faixa, textoDoPe }) {
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" width="${L}" height="${A}" viewBox="0 0 ${L} ${A}">` +
-    `<defs><linearGradient id="fundo" x1="0" y1="0" x2="0" y2="1">` +
-    `<stop offset="0" stop-color="${FUNDO_TOPO}"/><stop offset="1" stop-color="${FUNDO_BASE}"/></linearGradient></defs>` +
-    `<rect width="${L}" height="${A}" fill="url(#fundo)"/>` +
+    `<rect width="${L}" height="${A}" fill="${BRANCO}"/>` +
     `<rect width="${L}" height="${FIM_CAPA}" fill="${AZUL}"/>` +
     `<rect y="${FIM_CAPA}" width="${L}" height="${FIO}" fill="${CIANO}"/>` +
     rotulo(rotuloCapa ?? ROTULO_PADRAO, MARGEM, 84, 21, AMARELO, 0.25) +

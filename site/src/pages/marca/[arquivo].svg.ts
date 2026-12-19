@@ -1,6 +1,7 @@
-// Arquivos da logo do Gabinete (em curvas), gerados no build a partir de src/lib/marca.js:
-// /marca/pedroduarte-azul.svg (fundo claro), /marca/pedroduarte-branca.svg (fundo azul) e as
-// versões centralizadas (-centro). Ficam em arquivo próprio para o navegador baixar uma vez só.
+// Arquivos da logo oficial 2027 (lida de src/assets/marca/PD_PRETO.svg por src/lib/marca.js):
+// /marca/pd2027-preta.svg (fundo claro), /marca/pd2027-branca.svg (fundo escuro) e as versões -centro.
+// Os nomes antigos (/marca/pedroduarte-azul.svg e -branca.svg) seguem gerados, já com a logo nova, para páginas
+// guardadas em cache ou links externos; o site só usa os nomes pd2027-*, que nenhum navegador tem com a logo antiga.
 import type { APIRoute, GetStaticPaths } from "astro";
 import { logoSvg } from "../../lib/marca.js";
 
@@ -9,10 +10,12 @@ const ALINHAMENTOS = ["esquerda", "centro"] as const;
 
 export const getStaticPaths = (() =>
   VARIANTES.flatMap((variante) =>
-    ALINHAMENTOS.map((alinhar) => ({
-      params: { arquivo: `pedroduarte-${variante}${alinhar === "centro" ? "-centro" : ""}` },
-      props: { variante, alinhar },
-    })),
+    ALINHAMENTOS.flatMap((alinhar) =>
+      [`pedroduarte-${variante}`, `pd2027-${variante === "branca" ? "branca" : "preta"}`].map((nome) => ({
+        params: { arquivo: `${nome}${alinhar === "centro" ? "-centro" : ""}` },
+        props: { variante, alinhar },
+      })),
+    ),
   )) satisfies GetStaticPaths;
 
 export const GET: APIRoute = ({ props }) => {

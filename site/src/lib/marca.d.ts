@@ -1,5 +1,5 @@
-// Tipos de marca.js (logo do Gabinete em curvas, gerada no build).
-export declare const CORES_MARCA: Record<"azul" | "branca", { nome: string; sub: string }>;
+// Tipos de marca.js (logo oficial 2027 lida do arquivo do gabinete, no build).
+export declare const AZUL_ICONE: string;
 export declare function lerArquivoDeFonte(relativo: string): unknown;
 export declare function lerFonte(pacote: string, arquivo: string): unknown;
 export declare function escrever(

@@ -15,6 +15,7 @@ import "@fontsource/poppins/latin-700.css";
 import "../styles/global.css";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Bus01Icon, Search01Icon, DatabaseIcon, SidebarLeftIcon, Moon02Icon, Sun03Icon } from "@hugeicons/core-free-icons";
+import Logo from "../components/marca/Logo.astro";
 import MarcasAssinatura from "../components/marca/MarcasAssinatura.astro";
 import CabecaComum from "../components/CabecaComum.astro";
 import { grupos, abaAtual, todasAsAbas } from "../lib/navegacao";
@@ -119,7 +120,10 @@ const irmas = ehInicio
       </button>
 
       <a class="marca" href="/">
-        <span class="marca__gabinete">Gabinete do Vereador Pedro Duarte</span>
+        {/* Logo 2027 (arquivo oficial, pente-fino de 18/12/2026): antes o painel mostrava o nome do gabinete digitado em texto. */}
+        <Logo variante="azul" class="marca__logo marca__logo--claro" />
+        <Logo variante="branca" class="marca__logo marca__logo--escuro" />
+        <span class="marca__divisor" aria-hidden="true"></span>
         <span class="marca__titulo">
           <GradientText client:idle colors={CORES_MARCA} animationSpeed={10} variant="flow" scale={2}>
             {nomeSite}
@@ -130,7 +134,7 @@ const irmas = ehInicio
       <span class="barra-topo__divisor" aria-hidden="true"></span>
       <MenuNavegacao client:load grupos={gruposMenu} atual={atual?.href ?? null} />
 
-      <button class="busca-gatilho" type="button" data-abrir-busca aria-haspopup="dialog">
+      <button class="busca-gatilho" type="button" data-abrir-busca aria-haspopup="dialog" aria-label="Buscar aba">
         <HugeiconsIcon icon={Search01Icon} size={16} strokeWidth={2} />
         <span class="busca-gatilho__texto">Buscar aba…</span>
         <kbd>Ctrl K</kbd>

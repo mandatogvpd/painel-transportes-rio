@@ -12,7 +12,9 @@ interface Props {
 }
 const { variante = "azul", alinhar = "esquerda", class: classe = "" } = Astro.props;
 const { caixa } = desenhoMarca(alinhar);
-const arquivo = `/marca/pedroduarte-${variante}${alinhar === "centro" ? "-centro" : ""}.svg`;
+// Nome com o ano (pd2027-*): a logo antiga gerada tinha o nome pedroduarte-*.svg, que o navegador guarda por até 8 dias
+// (_headers); com nome novo, ninguém vê a logo antiga por cache. "azul" é o nome antigo da versão de fundo claro (preta).
+const arquivo = `/marca/pd2027-${variante === "branca" ? "branca" : "preta"}${alinhar === "centro" ? "-centro" : ""}.svg`;
 ---
 
 <img

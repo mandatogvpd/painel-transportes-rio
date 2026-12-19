@@ -18,7 +18,8 @@
   --nt-ciano: #00bce8;
   --nt-amarelo: #ffda00;
   --nt-texto: #2c2c2c;
-  --nt-suave: #8899aa;
+  --nt-suave: #5f6b7a; /* guia 2027: cinza de cabeçalho e rodapé, escurecido para o AA (5,6:1 no branco) */
+  --nt-azul-escuro: #003a5d;
   --nt-leve: #e8eef6;
   --nt-fundo: #f0f2f5;
   --nt-borda: #d0d8e4;
@@ -106,31 +107,53 @@
   margin-right: -0.16em;
 }
 
+/* Rodapé do guia 2027: filete #D0D8E4, logo preta do Pedro Duarte e a da Comissão à esquerda, a assinatura oficial e o
+   número da página em negrito azul à direita. */
 .nt-rodape {
   position: absolute;
   top: 794pt;
   right: var(--nt-margem);
   left: var(--nt-margem);
   height: 40pt;
-  border-top: 0.75pt solid var(--nt-ciano);
+  display: flex;
+  gap: 9pt;
+  align-items: center;
+  padding-top: 6pt;
+  border-top: 0.75pt solid var(--nt-borda);
+}
+
+.nt-rodape__logo {
+  display: block;
+  flex: none;
+  width: auto;
+}
+
+.nt-rodape__logo--pd {
+  height: 10.5pt;
+}
+
+.nt-rodape__logo--cau {
+  height: 20pt;
+  padding-left: 9pt;
+  border-left: 0.5pt solid var(--nt-borda);
 }
 
 .nt-rodape__texto {
-  position: absolute;
-  top: 8.5pt;
-  left: 0;
-  font-size: 7pt;
-  line-height: 9pt;
+  flex: 1;
+  min-width: 0;
+  padding-left: 9pt;
+  font-size: 6.5pt;
+  line-height: 8.5pt;
   color: var(--nt-suave);
+  border-left: 0.5pt solid var(--nt-borda);
 }
 
 .nt-rodape__num {
-  position: absolute;
-  top: 5pt;
-  right: 0;
+  flex: none;
   font-size: 11pt;
+  font-weight: 700;
   line-height: 14pt;
-  color: var(--nt-texto);
+  color: var(--nt-azul);
 }
 
 /* ------------------------------------------------------------------ capa e metadados */
@@ -195,17 +218,18 @@
   height: auto;
 }
 
+/* Ficha do documento, presa à capa (guia 2027): faixa em azul escuro, rótulo pequeno espaçado em ciano e valor branco. */
 .nt-meta {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin-top: 13pt;
-  background: var(--nt-fundo);
+  margin-top: 0;
+  background: var(--nt-azul-escuro);
 }
 
 .nt-meta__item {
   min-height: 50.4pt;
   padding: 6.5pt 8pt 8pt 10.3pt;
-  border-left: 0.5pt solid var(--nt-borda);
+  border-left: 0.5pt solid rgb(255 255 255 / 22%);
 }
 
 .nt-meta__item:first-child {
@@ -217,7 +241,7 @@
   line-height: 9pt;
   letter-spacing: 0.13em;
   text-transform: uppercase;
-  color: var(--nt-suave);
+  color: var(--nt-ciano); /* 5,6:1 sobre o azul escuro */
 }
 
 .nt-meta__valor {
@@ -225,7 +249,7 @@
   font-size: 9pt;
   font-weight: 700;
   line-height: 13pt;
-  color: var(--nt-azul);
+  color: #fff;
 }
 
 /* ------------------------------------------------------------------ títulos */

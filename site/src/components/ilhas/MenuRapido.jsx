@@ -196,8 +196,8 @@ export default function MenuRapido({
           gerados no build (/marca/). As duas versões vêm no HTML e o CSS mostra a do tema (mapa.css, .mv-menu__assinatura). */}
       <footer className="mv-menu__assinatura">
         <div className="mv-menu__logos">
-          <img className="mv-menu__logo-pd mv-menu__logo--claro" src="/marca/pedroduarte-azul.svg" alt="Pedro Duarte, o vereador da cidade" width="1666" height="269" />
-          <img className="mv-menu__logo-pd mv-menu__logo--escuro" src="/marca/pedroduarte-branca.svg" alt="" aria-hidden="true" width="1666" height="269" />
+          <img className="mv-menu__logo-pd mv-menu__logo--claro" src="/marca/pd2027-preta.svg" alt="Pedro Duarte, o vereador da cidade" width="1666" height="269" />
+          <img className="mv-menu__logo-pd mv-menu__logo--escuro" src="/marca/pd2027-branca.svg" alt="" aria-hidden="true" width="1666" height="269" />
           <span className="mv-menu__fio" aria-hidden="true" />
           <img className="mv-menu__logo-cau mv-menu__logo--claro" src="/marca/comissao-marinho.svg" alt="Comissão de Assuntos Urbanos da Câmara Municipal do Rio de Janeiro" width="1669" height="962" />
           <img className="mv-menu__logo-cau mv-menu__logo--escuro" src="/marca/comissao-branca.svg" alt="" aria-hidden="true" width="1669" height="962" />

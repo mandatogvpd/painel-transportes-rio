@@ -1,0 +1,102 @@
+// Identidade 2027 (pente-fino de 18/12/2026): logo com nome novo (sem cache da antiga), ícones com as letras oficiais,
+// imagens de compartilhar e cartão de Stories na paleta do guia, assinatura aprovada e nada do manual antigo.
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { test } from "node:test";
+import sharp from "sharp";
+
+const ler = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
+const ASSINATURA = "Desenvolvido pelo mandato do vereador Pedro Duarte com apoio da Comissão de Assuntos Urbanos";
+
+test("logo: as páginas usam o nome com o ano (pd2027-*) e o nome antigo continua servindo a logo nova", () => {
+  const logo = ler("../src/components/marca/Logo.astro");
+  assert.match(logo, /\/marca\/pd2027-/);
+  assert.doesNotMatch(logo, /\/marca\/pedroduarte-/);
+  const menu = ler("../src/components/ilhas/MenuRapido.jsx");
+  assert.match(menu, /pd2027-preta\.svg/);
+  assert.match(menu, /pd2027-branca\.svg/);
+  // barra do topo do painel (Base.astro): logo oficial, não o nome do gabinete digitado
+  const base = ler("../src/layouts/Base.astro");
+  assert.match(base, /<Logo variante="azul" class="marca__logo marca__logo--claro"/);
+  assert.match(base, /<Logo variante="branca" class="marca__logo marca__logo--escuro"/);
+  assert.doesNotMatch(base, /marca__gabinete/);
+  const rota = ler("../src/pages/marca/[arquivo].svg.ts");
+  assert.match(rota, /pedroduarte-\$\{variante\}/, "nome antigo ainda gerado (links e caches antigos recebem a logo nova)");
+  assert.match(rota, /pd2027-/);
+});
+
+test("ícone PD: letras P e D do arquivo oficial, em branco sobre o azul #005A91, sem fonte digitada", async () => {
+  const { iconeSvg, AZUL_ICONE } = await import("../src/lib/marca.js");
+  const oficial = ler("../src/assets/marca/PD_PRETO.svg");
+  const caminhos = [...oficial.matchAll(/ d="([^"]+)"/g)].map((m) => m[1]);
+  const svg = iconeSvg(64);
+  assert.equal(AZUL_ICONE, "#005A91");
+  assert.ok(svg.includes(caminhos[0]) && svg.includes(caminhos[5]), "P e D vêm do desenho oficial");
+  assert.match(svg, /fill="#005A91"/);
+  assert.doesNotMatch(svg, /<text|font-family|Comfortaa/i);
+});
+
+const corEm = async (png, x, y) => {
+  const { data, info } = await sharp(Buffer.from(png)).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const i = (y * info.width + x) * info.channels;
+  return "#" + [data[i], data[i + 1], data[i + 2]].map((v) => v.toString(16).padStart(2, "0")).join("");
+};
+
+test("imagens de compartilhar: capa azul #005A91, faixa azul escuro #003A5D e pé branco (sem degradê)", async () => {
+  const { imagemGeral, imagemLinha } = await import("../src/lib/compartilhar.js");
+  const faixa = [{ rotulo: "Dados até", valor: "16/12/2026" }, { rotulo: "Fonte", valor: "Prefeitura do Rio" }];
+  for (const png of [imagemGeral({ rotulo: "Mapa de Transportes do Rio", titulo: "Teste", subtitulo: "Resumo de teste", faixa }), imagemLinha({ codigo: "000", nome: "Linha de teste", faixa })]) {
+    const { width, height } = await sharp(Buffer.from(png)).metadata();
+    assert.deepEqual([width, height], [1200, 630]);
+    assert.equal(await corEm(png, 5, 5), "#005a91", "capa");
+    assert.equal(await corEm(png, 1195, 5), "#005a91", "capa sem degradê");
+    assert.equal(await corEm(png, 600, 520), "#ffffff", "pé branco");
+  }
+  const fonte = ler("../src/lib/compartilhar.js");
+  assert.match(fonte, /#003A5D/i);
+  assert.doesNotMatch(fonte, /linearGradient/);
+});
+
+test("Stories: assinatura aprovada, logo da Comissão, áreas seguras de 250 px e paleta 2027", async () => {
+  const stories = await import("../src/lib/cartao-stories.js");
+  assert.equal(stories.ASSINATURA, ASSINATURA);
+  assert.equal(stories.LARGURA, 1080);
+  assert.equal(stories.ALTURA, 1920);
+  assert.equal(stories.TOPO_SEGURO, 250);
+  assert.equal(stories.BASE_SEGURA, 1920 - 250);
+  const fonte = ler("../src/lib/cartao-stories.js");
+  assert.match(fonte, /spec\.comissao/);
+  assert.match(fonte, /#003a5d/i);
+  const acoes = ler("../src/lib/acoes.ts");
+  assert.match(acoes, /comissao: COMISSAO/);
+  assert.match(acoes, /pd2027-branca\.svg/);
+});
+
+test("relatório executivo: rodapé com logo preta, logo da Comissão, assinatura e número da página em azul", () => {
+  const rel = ler("../src/lib/relatorio-paginas.ts");
+  assert.ok(rel.includes(ASSINATURA));
+  assert.match(rel, /\/marca\/pd2027-preta\.svg/);
+  assert.match(rel, /\/marca\/comissao-marinho\.svg/);
+  assert.match(rel, /Gabinete do Vereador Pedro Duarte · Câmara Municipal do Rio de Janeiro/);
+  const css = ler("../src/styles/relatorio.css");
+  assert.match(css, /\.nt-rodape__num[^}]*font-weight:\s*700[^}]*var\(--nt-azul\)|\.nt-rodape__num[^}]*var\(--nt-azul\)[^}]*font-weight:\s*700/s);
+});
+
+test("nada do manual antigo no código do site (Comfortaa, VEREADOR DO RIO, paleta #0D3567/#02B2EA/#08E0E9)", () => {
+  const raiz = new URL("../src/", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
+  const achados = [];
+  const andar = (dir) => {
+    for (const n of readdirSync(dir)) {
+      const p = join(dir, n);
+      if (statSync(p).isDirectory()) andar(p);
+      else if (/\.(astro|jsx?|tsx?|css|mjs)$/.test(n)) {
+        // tira comentários de linha e de bloco: a explicação do que NÃO usar pode citar o antigo
+        const sem = readFileSync(p, "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
+        if (/comfortaa|VEREADOR DO RIO|#0d3567|#02b2ea|#08e0e9|rgb\(8 224 233/i.test(sem)) achados.push(p);
+      }
+    }
+  };
+  andar(raiz);
+  assert.deepEqual(achados, []);
+});

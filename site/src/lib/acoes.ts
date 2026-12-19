@@ -34,8 +34,9 @@ interface Dados {
   };
 }
 
-const LOGO = "/marca/pedroduarte-branca.svg";
+const LOGO = "/marca/pd2027-branca.svg";
 const PARCEIRO = "/parceiros/diario-do-rio.png";
+const COMISSAO = "/marca/comissao-branca.svg";
 let convitePendente = true; // some depois de dispensado ou enviado, até recarregar a página
 
 const q = <T extends Element>(raiz: ParentNode, seletor: string) => raiz.querySelector<T>(seletor)!;
@@ -206,7 +207,7 @@ function ligarCompartilhar(dados: Dados) {
   const montar = () => {
     montado ??= (async () => {
       const { desenharCartao } = await import("./cartao-stories.js");
-      await desenharCartao(canvas, { ...dados.cartao, url: dados.url, urlCurta: dados.urlCurta, logo: LOGO, parceiro: PARCEIRO });
+      await desenharCartao(canvas, { ...dados.cartao, url: dados.url, urlCurta: dados.urlCurta, logo: LOGO, parceiro: PARCEIRO, comissao: COMISSAO });
       carregando.hidden = true;
     })().catch(() => {
       carregando.textContent = "Não foi possível montar a imagem agora. O texto e o link continuam funcionando.";

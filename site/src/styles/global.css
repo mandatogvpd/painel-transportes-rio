@@ -564,22 +564,35 @@ html:not(.js) .split-parent {
 .marca {
   flex-shrink: 0;
   display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 0.1rem;
+  align-items: center;
+  gap: 0.75rem;
   min-width: 0;
   padding: 0 0.25rem;
   text-decoration: none;
 }
 
-.marca__gabinete {
-  font-size: 0.75rem;
-  font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--cinza);
-  white-space: nowrap;
+/* Logo 2027 na barra do topo do painel (pente-fino de 18/12/2026): preta no claro, branca no escuro, como na landing e no mapa. */
+.marca__logo {
+  display: block;
+  flex-shrink: 0;
+  width: auto;
+  height: 30px;
+}
+
+.marca__logo--escuro,
+:root[data-theme="dark"] .marca__logo--claro {
+  display: none;
+}
+
+:root[data-theme="dark"] .marca__logo--escuro {
+  display: block;
+}
+
+.marca__divisor {
+  flex-shrink: 0;
+  width: 1px;
+  height: 26px;
+  background: var(--borda);
 }
 
 /* Nome do painel na barra do topo: o visual de antes da rodada de identidade (Poppins 700, caixa mista, o
@@ -4427,8 +4440,21 @@ a.ranking__item {
   }
 }
 
+/* Com a logo na barra (1241 a 1360 px), a busca mostra só a lupa e o atalho, para o botão do tema não sair da tela. */
+@media (min-width: 1241px) and (max-width: 1360px) {
+  .busca-gatilho {
+    min-width: 0;
+  }
+
+  .busca-gatilho__texto {
+    display: none;
+  }
+}
+
 @media (max-width: 1240px) {
-  .marca__gabinete,
+  .marca__logo,
+  :root[data-theme="dark"] .marca__logo--escuro,
+  .marca__divisor,
   .barra-topo__divisor {
     display: none;
   }
@@ -4710,7 +4736,7 @@ a.ranking__item {
 
 :root[data-theme="dark"] .realce--linha {
   background:
-    radial-gradient(280px circle at var(--mx, 50%) 50%, rgb(8 224 233 / 16%), transparent 72%),
+    radial-gradient(280px circle at var(--mx, 50%) 50%, rgb(0 188 232 / 18%), transparent 72%), /* ciano 2027; era o #08E0E9 antigo */
     rgb(158 203 247 / 8%);
 }
 
