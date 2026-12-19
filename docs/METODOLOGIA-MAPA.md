@@ -1,4 +1,4 @@
-# Metodologia do mapa ao vivo (`/`; o endereço antigo `/mapa/` abre o mesmo mapa)
+# Metodologia do mapa ao vivo (`/mapa/`; desde 17/12/2026, `/` é a landing e links antigos do mapa na raiz seguem para `/mapa/`)
 
 Regras de cada número e alerta do mapa. Texto do site é rascunho até o gabinete revisar. Tudo é fato medido em dado
 oficial, e o mapa diz de quando é. A única exceção são as **estimativas**, liberadas em 17/12/2026 e sempre rotuladas
@@ -414,3 +414,18 @@ do trajeto (o caso mais comum) não aparece. Na base gerada em 19/12/2026, só 2
 **Faixa pós-pico (9h–12h):** o mesmo cálculo do "Tempo entre um ônibus e outro" no bloco de 9h às 11h59, usado na troca
 "9h às 12h" da página da linha, no "Como costuma ser" do mapa e no comparativo "pico × pós-pico × contrato" do painel
 (`/qualidade/`). O ranking e os números da cidade continuam só com a manhã.
+
+
+## Polimento da Rodada C (19/12/2026, branch `rodada-c`)
+
+- **Ritmo da linha (cartão do mapa):** "Previsto agora" é o mesmo previsto da seção "Previsto × real" acima (quadro oficial ou
+  GTFS). "Real registrado" é o intervalo mediano **medido** no GPS (o mesmo da página da linha) na faixa de dia útil que contém a
+  hora de agora: 6h–9h (`intervalo`), 9h–12h (`intervalo_pos_pico`) ou 15h–18h (`intervalo_tarde`), no sentido aberto. A
+  diferença é real ÷ previsto da MESMA faixa − 1: até 10% vira "no ritmo"; acima, "+X% de espera"; abaixo, "X% mais rápido". Fora
+  das faixas, no fim de semana ou sem medição, não há número (`lib/mapa-linha.js`, `realRegistradoAgora`).
+- **Avisos da linha:** mesmas regras de antes (`lib/mapa-alertas.js`), só o texto mudou: título curto ("Trecho longo sem ônibus
+  (Ida)", "Frota abaixo do normal", "Sem sinal", "Possível comboio"), uma frase ("15,6 km vazios entre dois ônibus · 52% do
+  trajeto") e o método em letra menor ("3 ônibus com sinal neste sentido · medido pelo traçado oficial"). A frase completa antiga
+  continua em `texto` (Radar).
+- **Relatos:** um voto por pessoa, por tipo e por linha na janela de 1 hora (servidor: código embaralhado do IP; aparelho: lista
+  local). A contagem mostrada é de pessoas que avisaram, não de toques.

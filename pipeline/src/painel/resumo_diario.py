@@ -8,7 +8,10 @@ cada bloco, só números que já estão no histórico oficial:
 - as 10 melhores e as 10 piores linhas em quilometragem rodada e em ar-condicionado;
 - ar-condicionado da cidade; multas aplicadas (transporte público) nos últimos 7 dias com dado;
 - lacres ativos e novos no último retrato; pico x pós-pico x contrato; indícios de comboio;
-- pontos positivos (contagens de linhas que cumpriram 100%).
+- pontos positivos (contagens de linhas que cumpriram 100%);
+- desde o polimento da Rodada C: a descrição oficial de cada infração
+  (`dados/referencia/infracoes.json`, lida de `rj-smtr.veiculo.infracao`), o resumo do último IQT
+  e o subsídio do mês, para o 1º relatório mensal (janeiro de 2027) já sair completo.
 
 A Prefeitura revisa estes dados de 10 a 90 dias para trás: o resumo de um dia é um retrato do que
 havia naquele dia, não um número final. Sem dado pessoal (lacres e multas só em totais).
@@ -21,10 +24,11 @@ from collections import Counter
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
-from painel import config, historico, landing
+from painel import config, historico, infracoes, landing
 
 PASTA = "resumos-diarios"
 TAMANHO = 10
+TAMANHO_IQT = 5
 DIAS_MULTAS = 7
 DIAS_LACRES_NOVOS = 7
 MODOS_TRANSPORTE_PUBLICO = ["ONIBUS", "BRT", "STPL", "COMPLEMENTAR", "ESPECIAL COMPLEMENTA"]
@@ -38,6 +42,9 @@ FONTES = {
     "intervalo": "Prefeitura do Rio (SMTR), viagens registradas e quadro de horários programado",
     "multas": "Prefeitura do Rio (SMTR), autuações por serviço (data.rio / BigQuery)",
     "lacres": "Prefeitura do Rio (SMTR), veículos lacrados (data.rio / BigQuery)",
+    "iqt": (
+        "Prefeitura do Rio (SMTR), relatórios trimestrais do Índice de Qualidade do Transporte"
+    ),
 }
 
 
@@ -57,7 +64,11 @@ def _extremos(ranking: dict | None) -> dict | None:
 
 
 def multas(base: Path) -> dict | None:
-    """Autuações de transporte público nos últimos DIAS_MULTAS dias com dado."""
+    """Autuações de transporte público nos últimos DIAS_MULTAS dias com dado.
+
+    Cada infração mais comum leva o código e, quando existe na referência oficial
+    (`dados/referencia/infracoes.json`, ao lado de `historico/`), a descrição e a norma.
+    """
     dias = historico.dias_existentes("autuacoes_servico_dia", base)
     if not dias:
         return None
@@ -80,7 +91,63 @@ def multas(base: Path) -> dict | None:
         "autuacoes": sum(por_modo.values()),
         "valor": round(valor, 2),
         "por_modo": dict(sorted(por_modo.items())),
-        "infracoes_mais_comuns": [[c, n] for c, n in por_infracao.most_common(5)],
+        "infracoes_mais_comuns": _com_descricao(por_infracao.most_common(5), base),
+    }
+
+
+def _com_descricao(contagem: list[tuple[str, int]], base: Path) -> list[dict]:
+    """[(código, autuações)] -> [{codigo, autuacoes, descricao, norma}] (None sem referência)."""
+    referencia = infracoes.carregar(base.parent / "referencia")
+    saida = []
+    for codigo, n in contagem:
+        item = referencia.get(codigo) or {}
+        saida.append(
+            {
+                "codigo": codigo,
+                "autuacoes": n,
+                "descricao": item.get("descricao"),
+                "norma": item.get("norma"),
+            }
+        )
+    return saida
+
+
+def iqt(linhas: dict, cidade: dict) -> dict | None:
+    """Último IQT: trimestre, média da cidade (ponderada pela km) e as 5 maiores e menores notas."""
+    notas = [
+        (codigo, r["nota"]["nota"])
+        for codigo, r in (linhas.get("linhas") or {}).items()
+        if (r.get("nota") or {}).get("nota") is not None
+    ]
+    if not notas:
+        return None
+    notas.sort(key=lambda x: (-x[1], x[0]))
+    return {
+        "trimestre": cidade.get("periodos", {}).get("nota"),
+        "fonte": FONTES["iqt"],
+        "media_ponderada_km": cidade.get("nota_media_ponderada_km"),
+        "linhas_com_nota": len(notas),
+        "maiores": [[c, n] for c, n in notas[:TAMANHO_IQT]],
+        "menores": [[c, n] for c, n in reversed(notas[-TAMANHO_IQT:])],
+    }
+
+
+def subsidio_do_mes(sub: dict | None) -> dict | None:
+    """Subsídio do último mês fechado: totais da cidade, de `subsidio_desempenho` da landing."""
+    if not sub or not sub.get("linhas"):
+        return None
+    ls = list(sub["linhas"].values())
+    apuradas = sum(r.get("viagens_apuradas") or 0 for r in ls)
+    nao_pagas = sum(r.get("viagens_nao_pagas") or 0 for r in ls)
+    return {
+        "periodo": sub.get("periodo"),
+        "dados_ate": sub.get("dados_ate"),
+        "fonte": sub.get("fonte"),
+        "linhas": len(ls),
+        "valor_apurado": round(sum(r.get("valor_apurado") or 0 for r in ls), 2),
+        "viagens_apuradas": apuradas,
+        "viagens_nao_pagas": nao_pagas,
+        "pct_viagens_nao_pagas": round(nao_pagas / apuradas, 4) if apuradas else None,
     }
 
 
@@ -160,6 +227,8 @@ def montar(base: Path, hoje: date | None = None) -> dict | None:
         "multas": multas(base),
         "lacres": lacres(base),
         "pontos_positivos": pontos_positivos(rankings),
+        "iqt": iqt(saida["landing/linhas.json"], cidade),
+        "subsidio": subsidio_do_mes(saida.get("landing/subsidio_desempenho.json")),
     }
     return resumo
 

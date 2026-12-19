@@ -64,7 +64,9 @@ def test_multas_so_transporte_publico_nos_ultimos_7_dias(tmp_path):
     m = resumo_diario.multas(tmp_path)
     assert m["autuacoes"] == 3 and m["valor"] == 300.0  # táxi e dia antigo ficam fora
     assert m["periodo"]["fim"] == FIM.isoformat()
-    assert m["infracoes_mais_comuns"] == [["07.I", 3]]
+    assert m["infracoes_mais_comuns"] == [
+        {"codigo": "07.I", "autuacoes": 3, "descricao": None, "norma": None}
+    ]
 
 
 def test_lacres_so_totais_sem_veiculo(tmp_path):
@@ -114,3 +116,56 @@ def test_gravar_resumo_do_dia_sem_hora_e_sem_dado_pessoal(tmp_path):
     # Rodar de novo com os mesmos dados não muda o arquivo (o robô não faz commit à toa).
     resumo_diario.gravar(tmp_path, date(2026, 11, 23))
     assert destino.read_text(encoding="utf-8") == texto
+
+
+def test_multas_trazem_a_descricao_oficial_da_infracao(tmp_path):
+    base = tmp_path / "historico"
+    base.mkdir()
+    _multas(base)
+    ref = tmp_path / "referencia"
+    ref.mkdir()
+    item = {"codigo": "07.I", "descricao": "Texto fictício da infração", "norma": "art. 7, inc. I"}
+    (ref / "infracoes.json").write_text(json.dumps({"itens": [item]}), encoding="utf-8")
+    m = resumo_diario.multas(base)
+    assert m["infracoes_mais_comuns"] == [
+        {
+            "codigo": "07.I",
+            "autuacoes": 3,
+            "descricao": "Texto fictício da infração",
+            "norma": "art. 7, inc. I",
+        }
+    ]
+
+
+def test_iqt_resume_trimestre_media_e_extremos():
+    linhas = {
+        "linhas": {
+            "A": {"nota": {"trimestre": "2026T3", "nota": 0.9}},
+            "B": {"nota": {"trimestre": "2026T3", "nota": 0.5}},
+            "C": {"nota": None},
+        }
+    }
+    cidade = {"periodos": {"nota": "2026T3"}, "nota_media_ponderada_km": 0.8}
+    r = resumo_diario.iqt(linhas, cidade)
+    assert r["trimestre"] == "2026T3"
+    assert r["linhas_com_nota"] == 2
+    assert r["maiores"][0] == ["A", 0.9]
+    assert r["menores"][0] == ["B", 0.5]
+    assert resumo_diario.iqt({"linhas": {}}, cidade) is None
+
+
+def test_subsidio_do_mes_soma_a_cidade():
+    sub = {
+        "periodo": {"mes": "2026-11"},
+        "dados_ate": {"valor": "2026-12-11"},
+        "fonte": "fictícia",
+        "linhas": {
+            "A": {"valor_apurado": 100.0, "viagens_apuradas": 90, "viagens_nao_pagas": 9},
+            "B": {"valor_apurado": 50.5, "viagens_apuradas": 10, "viagens_nao_pagas": 1},
+        },
+    }
+    r = resumo_diario.subsidio_do_mes(sub)
+    assert r["valor_apurado"] == 150.5
+    assert r["viagens_nao_pagas"] == 10
+    assert r["pct_viagens_nao_pagas"] == 0.1
+    assert resumo_diario.subsidio_do_mes(None) is None

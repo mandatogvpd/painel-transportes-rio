@@ -2129,3 +2129,79 @@ Itens de código das Etapas 3, 4 e 6 que não dependem do painel da Cloudflare (
   binding só vale a partir da próxima publicação.
 - No computador, os ganchos são conferidos pelos testes com um D1 de mentira; o `wrangler pages dev` sem `HISTORICO` segue
   o caminho sem banco (nada é gravado). `npx wrangler d1 create` dá erro se o banco já existir: nesse caso, pule para o `execute`.
+
+### Polimento da Rodada C (19/12/2026, ainda na branch `rodada-c`)
+
+Ajustes de UX/UI pedidos na revisão da Rodada C, antes de publicar:
+
+- **Foco (anel de teclado):** no mapa, o anel forte só aparece com `:focus-visible` (2 px, sem o halo de 5 px que dobrava a
+  borda). Nos campos compostos (pílula com o `<input>` e o botão × dentro: busca do mapa, filtros das telas, busca das
+  boas-vindas), o destaque fica **só na pílula** (`:focus-within`: borda azul + halo suave) e o `<input>` de dentro não desenha
+  nada. Regras em `mapa-rodada5.css` ("Campos compostos").
+- **Cartão da linha (`CartaoLinha.jsx`), nova ordem:** topo (LED, abas, contagem ao vivo) → **Ritmo da linha** (placar Previsto
+  agora × Real registrado, interruptor dos previstos e "Como calculamos" recolhido) → **Avisos da linha** (título curto + uma
+  frase + o método em letra menor; o "Possível comboio" entrou aqui) → ponto e linha do tempo → Qualidade e dados → Linhas
+  parecidas → **Participação** ("Como tá a XXX?" + "Denuncie aqui!" + "Cobrar melhoria") → Cor no seu mapa → ações finais.
+  O "Real registrado" é a mediana medida no GPS na mesma faixa de dia útil (6h–9h, 9h–12h, 15h–18h; `intervalo_tarde` passou a
+  ir para o cartão do mapa). Fora dessas faixas o placar diz "Sem medição nesta hora".
+- **Relatos: um voto por tipo.** Cada aparelho vota uma vez por tipo e por linha na janela do relato (1 hora): o chip fica
+  marcado (`aria-pressed`, ✓) e um novo toque só avisa que o aviso já está na conta. No servidor, o mesmo código embaralhado do
+  IP não grava de novo o mesmo tipo da mesma linha em 1 hora (antes eram 10 minutos). Sem banco, o aparelho também não duplica.
+  "Outro..." é sempre o último chip e a grade completa termina em "Outro assunto: Denuncie aqui!".
+- **"Denuncie aqui!"** virou rodapé do bloco de Participação e abre uma gaveta (`<dialog>` nativo: Esc fecha, foco preso; no
+  celular sobe do rodapé). Canais iguais aos do C1.
+- **Páginas "Sobre" na moldura da landing:** Como calculamos, Sobre os dados, Privacidade e Termos usam
+  `layouts/LeituraLanding.astro` (barra do topo e rodapé da landing, sem a lateral do painel). Os links da landing e da página
+  da linha que levam ao painel dizem "no Painel de dados".
+- **Identidade 2027 (revisão com a skill `/pd-brandbook-id-com`):** `mapa.png` e `painel.png` passaram a usar o rótulo da marca
+  unificada ("Mapa de Transportes do Rio"); saiu o `alternateName` "Painel de Transportes do Rio" dos dados estruturados; o
+  quadro forte do relatório é azul escuro `#003A5D`; o cartão de Stories diz "Veja a linha completa". Na barra do topo da
+  landing, entre 600 e 899 px, o nome fica só para leitores de tela (antes invadia "Nossa Plataforma"). Fontes seguem Archivo +
+  Source Sans 3 (decisão de 17/12/2026); `--verde-guia` segue `#51CE00` no site (ver pendência abaixo).
+- **Resumo diário:** as infrações mais comuns trazem a descrição e a norma oficiais (`dados/referencia/infracoes.json`), e o
+  resumo ganhou os blocos `iqt` (último trimestre, média ponderada pela km, 5 maiores e 5 menores notas) e `subsidio` (último
+  mês fechado: valor apurado, viagens e viagens não pagas da cidade).
+- **Pendência de marca:** a skill de 2027 diz que o verde oficial é `#53AE4C` e que o verde só aparece em peças da Comissão de
+  Assuntos Urbanos. O site usa `--verde-guia: #51CE00` (decisão de 18/12/2026) nos selos "Com ar"/"Elevador" e no ✓ das
+  boas-vindas. Fica como está até o gabinete decidir.
+
+### Feed de Denúncias: base pronta e DESLIGADA (decidir na segunda, 21/12/2026)
+
+O que já está no código (sem nada visível no site enquanto as duas flags estiverem desligadas):
+
+- `infra/denuncias.sql`: tabela `denuncias` com `status` `pendente | aprovada | rejeitada` (começa sempre em `pendente`),
+  `nome_original` (privado) e `nome_exibicao` (público, "Maria Clara" → "M* C*"), `texto`, `midia_chave`/`midia_tipo` (referência
+  no R2), `consente_publicar` (obrigatório) e `autoriza_contato` + `contato` (caixa separada, privada). Sem IP, sem cartão, sem
+  localização da pessoa.
+- `site/src/lib/denuncias-feed.js`: `mascararNome`, `validarDenuncia` (texto de 10 a 1000 caracteres, sem telefone ou e-mail no
+  texto, consentimento obrigatório, contato só com a autorização marcada, mídia só JPEG/PNG/WebP/MP4 até 15 MB com chave
+  `denuncias/<id>.<ext>`) e `paraOFeed` (só aprovadas, sem nome original nem contato). Testes em `site/tests/denuncias-feed.test.mjs`.
+- `functions/api/denuncias.js` + `functions/_lib/denuncias.js`: `GET /api/denuncias?linha=474` (até 20 aprovadas) e
+  `POST /api/denuncias` (grava como `pendente`; até 5 por pessoa por dia, pelo código embaralhado do IP, que não vai para a
+  tabela). Sem `EXIBIR_FEED_DENUNCIAS=1` no servidor: **404**. Sem o banco: **503**.
+- `FeedDenuncias.jsx`: lista das aprovadas dentro da gaveta "Denuncie aqui!", só baixada com `PUBLIC_EXIBIR_FEED_DENUNCIAS=1`.
+
+**Contrato de upload (a fazer quando o bucket existir):** o navegador pede `POST /api/denuncias/midia` com tipo e tamanho; a
+Function valida (`MIDIAS_ACEITAS`, `MIDIA_MAX_BYTES`), gera a chave `denuncias/<uuid>.<ext>` e grava no R2 `MIDIAS_DENUNCIAS` (corpo
+da requisição, sem URL pública); a denúncia leva só a chave. A mídia só é servida (por uma rota que confere `status = 'aprovada'`)
+depois da aprovação. Denúncia rejeitada é apagada com a mídia em até 30 dias. O formulário de envio entra junto com essa rota:
+até lá, nenhum formulário aparece em produção.
+
+**Moderação (equipe, direto no banco):**
+
+```powershell
+npx wrangler d1 execute painel-denuncias --remote --command "SELECT id, linha, texto, nome_original, autoriza_contato, contato, criado_em FROM denuncias WHERE status = 'pendente' ORDER BY criado_em"
+npx wrangler d1 execute painel-denuncias --remote --command "UPDATE denuncias SET status = 'aprovada', moderado_em = unixepoch() * 1000 WHERE id = 123"
+npx wrangler d1 execute painel-denuncias --remote --command "UPDATE denuncias SET status = 'rejeitada', motivo_moderacao = 'foto com rosto', moderado_em = unixepoch() * 1000 WHERE id = 124"
+```
+
+**Para ligar na segunda (Cloudflare + GitHub):**
+
+1. `npx wrangler d1 create painel-denuncias` e `npx wrangler d1 execute painel-denuncias --remote --file infra/denuncias.sql`.
+2. `npx wrangler r2 bucket create painel-midias-denuncias` (só quando a rota de upload existir).
+3. Cloudflare Pages > Settings > Functions > Bindings (produção e prévia): D1 `DENUNCIAS` = `painel-denuncias` e, depois, R2
+   `MIDIAS_DENUNCIAS` = `painel-midias-denuncias`.
+4. Cloudflare Pages > Settings > Environment variables: `EXIBIR_FEED_DENUNCIAS` = `1` (liga a API).
+5. GitHub > Settings > Variables > Actions: `PUBLIC_EXIBIR_FEED_DENUNCIAS` = `1` (liga o feed no site, no próximo build).
+6. Antes: revisão jurídica do texto de consentimento e da política de privacidade (a denúncia guarda nome e, se autorizado,
+   contato).
