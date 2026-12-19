@@ -2043,3 +2043,9 @@ Branch nova a partir da `main` (`12f7808` + `8fdd759`), só local, sem envio. Na
   Testes de unidade em `site/tests/mapa-selecao-linha.test.mjs`; E2E com contagem de pixels em `fix-pos-main.test.mjs`.
 - **"a X min daqui" faltando:** cascata de velocidade e limites revistos, com os números de antes e depois em
   `docs/METODOLOGIA-MAPA.md` ("Cascata de velocidade").
+
+
+### Ajustes menores (19/12/2026)
+- **Ponto guardado:** o símbolo na lista "Seus pontos" é agora um pino de traço em círculo azul-claro (#005A91 sobre #E8EEF6 no claro; #8EC5FF sobre azul translúcido no escuro), que vira azul cheio ao passar o mouse ou quando o ponto está aberto. A estrela do cartão do ponto segue o padrão da estrela da linha.
+- **Favicon antigo:** o navegador guarda o favicon por endereço, por muito tempo. As páginas passaram a pedir `/favicon.svg?v=2027`, `/favicon.ico?v=2027` e `/apple-touch-icon.png?v=2027`, e os ícones têm cache de 1 hora. **Ao trocar o ícone outra vez, mude o número do `?v=` em `CabecaComum.astro`.** Quem instalou o app na tela inicial pode precisar reinstalar para o ícone do atalho mudar (isso é do aparelho).
+- **Landing no celular:** até 599 px os links ficam "Mapa" e "Painel" e a logo encolhe por faixas (320 a 439 px). Folga mínima de 9 px entre a logo e os botões, medida de 320 a 768 px.
