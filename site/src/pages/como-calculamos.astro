@@ -1,8 +1,9 @@
 ---
+// Moldura da landing desde o polimento da Rodada C (19/12/2026): layouts/LeituraLanding.astro.
 // Como a landing "Como está a sua linha?" calcula cada número e os rankings, em linguagem simples.
 // Versão completa (com tabelas e colunas de cada fonte): docs/METODOLOGIA-LANDING.md. Os limites
 // (dias, amostras, horário de pico) vêm do arquivo gerado pelo robô, não são digitados aqui.
-import Base from "../layouts/Base.astro";
+import LeituraLanding from "../layouts/LeituraLanding.astro";
 import Chamada from "../components/Chamada.astro";
 import { lerLanding, periodoBR, trimestreBR } from "../lib/landing";
 import { horarioDoPico } from "../lib/landing-comum.js";
@@ -17,7 +18,7 @@ const dias = c?.dias ?? "—";
 const tamanho = rankings?.intervalo.tamanho ?? "—";
 ---
 
-<Base titulo="Como calculamos">
+<LeituraLanding titulo="Como calculamos">
   <Chamada rotulo="Rascunho">
     <p>
       Estas regras valem para a página “Como está a sua linha?”. São um rascunho para revisão do
@@ -143,4 +144,4 @@ const tamanho = rankings?.intervalo.tamanho ?? "—";
     <li>Pontualidade: as linhas não têm horário fixo em cada ponto.</li>
     <li>Ônibus que deveriam estar rodando agora: a frota programada por linha não está nos dados abertos.</li>
   </ul>
-</Base>
+</LeituraLanding>

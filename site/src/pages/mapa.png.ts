@@ -4,7 +4,6 @@ import { imagemGeral } from "../lib/compartilhar.js";
 
 export const GET: APIRoute = () => {
   const png = imagemGeral({
-    rotulo: "Gabinete do Vereador Pedro Duarte",
     titulo: "Mapa ao vivo",
     subtitulo: "Onde estão os ônibus, o BRT e o VLT do Rio agora, com metrô, trem e barcas no mesmo mapa.",
     faixa: [

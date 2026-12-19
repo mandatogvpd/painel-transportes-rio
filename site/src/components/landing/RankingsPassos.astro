@@ -210,7 +210,7 @@ const passos = PASSOS.map((p) => {
                       {g.empate && (
                         <p class="nota-de-rodape">
                           {numero(g.empate.quantidade)} linhas empatam com {valorDoRanking(p.chave, g.empate.valor)}; nem
-                          todas cabem aqui. <a href={`/rankings/?ranking=${p.chave}${linhaAtual ? `&linha=${encodeURIComponent(linhaAtual)}` : ""}#ranking-linhas`}>Ver o ranking completo</a>.
+                          todas cabem aqui. <a href={`/rankings/?ranking=${p.chave}${linhaAtual ? `&linha=${encodeURIComponent(linhaAtual)}` : ""}#ranking-linhas`}>Ver o ranking completo no Painel de dados</a>.
                         </p>
                       )}
                     </ListaRanking>

@@ -1,0 +1,37 @@
+---
+// Páginas institucionais e explicativas (Como calculamos, Sobre os dados, Privacidade, Termos) na moldura da landing
+// (polimento da Rodada C, 19/12/2026): mesma barra do topo e mesmo rodapé de "Nossa Plataforma" e "Nossa Missão", sem a
+// barra lateral do Painel de dados. Coluna de leitura estreita, com o rótulo, o título e o resumo da página no alto.
+// O texto de cada página continua no seu arquivo; aqui só a moldura e a tipografia (.leitura em landing.css).
+import Landing from "./Landing.astro";
+import { abaAtual } from "../lib/navegacao";
+
+interface Props {
+  titulo: string;
+  descricao?: string;
+  /** Rótulo pequeno acima do título (padrão: "Sobre o Mapa"). */
+  rotulo?: string;
+}
+
+const { titulo, descricao, rotulo = "Sobre o Mapa" } = Astro.props;
+const aba = abaAtual(Astro.url.pathname);
+const resumo = aba?.resumo ?? descricao ?? "";
+---
+
+<Landing
+  titulo={`${titulo} · Mapa de Transportes do Rio`}
+  descricao={descricao ?? resumo}
+  imagem="/compartilhar.png"
+  imagemAlt="Mapa de Transportes do Rio, do Gabinete do Vereador Pedro Duarte."
+>
+  <article class="leitura">
+    <header class="leitura__abertura">
+      <p class="leitura__rotulo">{rotulo}</p>
+      <h1 class="leitura__titulo">{titulo}</h1>
+      {resumo && <p class="leitura__lide">{resumo}</p>}
+    </header>
+    <div class="leitura__corpo">
+      <slot />
+    </div>
+  </article>
+</Landing>

@@ -4002,3 +4002,120 @@ html:not(.js) .lp-rota .parada {
 .subsidio-linha dd strong.nota--baixa {
   color: var(--alerta);
 }
+
+/* ------------------------------------------------------------------ Páginas "Sobre" na moldura da landing (19/12/2026) */
+/* Como calculamos, Sobre os dados, Privacidade e Termos (layouts/LeituraLanding.astro): mesma abertura de "Nossa Missão"
+   (rótulo, título em Archivo, resumo) e uma coluna de leitura de até 70 caracteres. Tabelas e chamadas do painel continuam com
+   os estilos de global.css; aqui só o ritmo e as larguras. */
+.leitura {
+  max-width: 820px;
+  margin: 0 auto;
+  padding: clamp(32px, 5vw, 72px) 0 clamp(48px, 6vw, 88px);
+}
+.leitura__abertura {
+  max-width: 46rem;
+  padding-bottom: clamp(24px, 3vw, 40px);
+  margin-bottom: clamp(20px, 2.5vw, 32px);
+  border-bottom: 1px solid var(--borda);
+}
+.leitura__rotulo {
+  margin: 0 0 0.9rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--cinza);
+}
+.leitura__titulo {
+  margin: 0 0 1rem;
+  font-family: var(--fonte-titulo);
+  font-weight: 900;
+  font-stretch: 78%;
+  font-size: clamp(2.1rem, 1.3rem + 2.8vw, 3.25rem);
+  line-height: 0.98;
+  text-transform: uppercase;
+  color: var(--titulo-secao);
+  text-wrap: balance;
+}
+:root[data-theme="dark"] .leitura__titulo {
+  color: var(--ciano);
+}
+.leitura__lide {
+  max-width: 60ch;
+  margin: 0;
+  font-size: clamp(1.05rem, 1rem + 0.3vw, 1.2rem);
+  line-height: 1.6;
+  color: var(--marinho);
+  text-wrap: pretty;
+}
+:root[data-theme="dark"] .leitura__lide {
+  color: var(--tinta);
+}
+.leitura__corpo {
+  max-width: 70ch;
+  font-size: 1.02rem;
+  line-height: 1.65;
+}
+.leitura__corpo > :first-child {
+  margin-top: 0;
+}
+.leitura__corpo p,
+.leitura__corpo li {
+  text-wrap: pretty;
+}
+.leitura__corpo h2 {
+  margin: 2.4rem 0 0.8rem;
+  padding-top: 1.6rem;
+  border-top: 1px solid var(--borda);
+  font-family: var(--fonte-titulo);
+  font-weight: 900;
+  font-stretch: 78%;
+  font-size: clamp(1.35rem, 1.15rem + 0.8vw, 1.75rem);
+  line-height: 1.05;
+  text-transform: uppercase;
+  color: var(--titulo-secao);
+}
+.leitura__corpo h3 {
+  margin: 1.6rem 0 0.5rem;
+  font-size: 1.08rem;
+  color: var(--marinho);
+}
+:root[data-theme="dark"] .leitura__corpo h3 {
+  color: var(--tinta);
+}
+.leitura__corpo ul,
+.leitura__corpo ol {
+  padding-left: 1.25rem;
+}
+.leitura__corpo li + li {
+  margin-top: 0.35rem;
+}
+.leitura__corpo a {
+  color: var(--azul);
+  text-underline-offset: 3px;
+}
+:root[data-theme="dark"] .leitura__corpo a {
+  color: #9ecbf7;
+}
+/* Tabelas da página "Sobre os dados": podem passar da coluna de texto e rolam dentro do próprio cartão. */
+.leitura__corpo .tabela-rolagem,
+.leitura__corpo table {
+  max-width: 100%;
+}
+
+/* Tablet (600 a 899 px; revisão de 19/12/2026): o nome "Mapa de Transportes do Rio" quebrava em 3 linhas e invadia
+   "Nossa Plataforma". Nessa faixa ele fica só para leitores de tela, como no celular; a logo e os links continuam. */
+@media (min-width: 600px) and (max-width: 899px) {
+  .lp-topo__divisor {
+    display: none;
+  }
+
+  .lp-topo__nome {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}

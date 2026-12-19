@@ -1,5 +1,6 @@
 ---
-import Base from "../layouts/Base.astro";
+// Moldura da landing desde o polimento da Rodada C (19/12/2026): layouts/LeituraLanding.astro.
+import LeituraLanding from "../layouts/LeituraLanding.astro";
 import SituacaoDados from "../components/SituacaoDados.astro";
 import DatasDasFontes from "../components/DatasDasFontes.astro";
 import { lerMeta } from "../lib/meta";
@@ -8,7 +9,7 @@ const meta = lerMeta();
 const fontes = meta?.fontes ?? [];
 ---
 
-<Base titulo="Sobre os dados">
+<LeituraLanding titulo="Sobre os dados">
   <h2 id="origem">De onde vêm</h2>
   <p>
     Todos os números deste painel vêm de fontes oficiais e públicas da Prefeitura do Rio. Nada é
@@ -123,4 +124,4 @@ const fontes = meta?.fontes ?? [];
     </li>
     <li>A tabela de integrações entre linhas está marcada pela SMTR como em fase de teste.</li>
   </ul>
-</Base>
+</LeituraLanding>

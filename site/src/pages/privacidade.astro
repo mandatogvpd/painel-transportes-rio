@@ -1,11 +1,12 @@
 ---
+// Moldura da landing desde o polimento da Rodada C (19/12/2026): layouts/LeituraLanding.astro.
 // Política de Privacidade. Descreve exatamente o que o site coleta e guarda (conferido no código em 09/12/2026).
 // Rascunho: a assessoria jurídica do gabinete precisa revisar antes da publicação (CLAUDE.md).
-import Base from "../layouts/Base.astro";
+import LeituraLanding from "../layouts/LeituraLanding.astro";
 import { contatoLgpd } from "../lib/contato-lgpd";
 ---
 
-<Base
+<LeituraLanding
   titulo="Política de Privacidade"
   descricao="O que o Mapa de Transportes do Rio guarda sobre você: quase nada. Entenda o cadastro opcional, a localização que fica no seu aparelho e como pedir a exclusão dos seus dados."
 >
@@ -165,4 +166,4 @@ import { contatoLgpd } from "../lib/contato-lgpd";
     Quando algo mudar, a data de atualização no topo da página muda também. Veja ainda os
     <a href="/termos/">Termos de Uso</a> e <a href="/sobre-os-dados/#privacidade">como os dados do painel são tratados</a>.
   </p>
-</Base>
+</LeituraLanding>
