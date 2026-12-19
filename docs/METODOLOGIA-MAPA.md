@@ -394,7 +394,7 @@ de 70,0% para 100,0%; a publicação usa o GTFS do BigQuery e tem todas. Testes:
 - **Esboço do traçado** (página da linha): SVG estático feito no build a partir do traçado oficial, sem mapa por trás, sem escala.
   Mostra os dois sentidos (a volta tracejada), a saída e a chegada do sentido de ida e o botão "Abrir no mapa ao vivo".
 
-## Comboio (19/12/2026, branch `rodada-c`, Rodada C)
+## Comboio (19/12/2026, Rodada C)
 
 **Ao vivo (cartão da linha e Radar):** `lib/mapa-comboio.js`. Para o sentido escolhido, cada ônibus com sinal de até 3 minutos é
 projetado no traçado oficial (distância percorrida desde o início). Dois ônibus seguidos formam um comboio quando a distância
@@ -416,7 +416,7 @@ do trajeto (o caso mais comum) não aparece. Na base gerada em 19/12/2026, só 2
 (`/qualidade/`). O ranking e os números da cidade continuam só com a manhã.
 
 
-## Polimento da Rodada C (19/12/2026, branch `rodada-c`)
+## Polimento da Rodada C (19/12/2026)
 
 - **Ritmo da linha (cartão do mapa; refeito em 19/12/2026):** placar Previsto agora × No GPS agora. "Previsto agora" é o mesmo
   previsto da seção "Previsto × real" acima (quadro oficial ou GTFS), escrito "a cada X min". "No GPS agora" é a **contagem** de

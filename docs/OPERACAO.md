@@ -2049,7 +2049,7 @@ Branch nova a partir da `main` (`12f7808` + `8fdd759`), só local, sem envio. Na
 - **Ponto guardado:** o símbolo na lista "Seus pontos" é agora um pino de traço em círculo azul-claro (#005A91 sobre #E8EEF6 no claro; #8EC5FF sobre azul translúcido no escuro), que vira azul cheio ao passar o mouse ou quando o ponto está aberto. A estrela do cartão do ponto segue o padrão da estrela da linha.
 - **Favicon antigo:** o navegador guarda o favicon por endereço, por muito tempo. As páginas passaram a pedir `/favicon.svg?v=2027`, `/favicon.ico?v=2027` e `/apple-touch-icon.png?v=2027`, e os ícones têm cache de 1 hora. **Ao trocar o ícone outra vez, mude o número do `?v=` em `CabecaComum.astro`.** Quem instalou o app na tela inicial pode precisar reinstalar para o ícone do atalho mudar (isso é do aparelho).
 - **Landing no celular:** até 599 px os links ficam "Mapa" e "Painel" e a logo encolhe por faixas (320 a 439 px). Folga mínima de 9 px entre a logo e os botões, medida de 320 a 768 px.
-## Rodada C (19/12/2026, branch `rodada-c`, só no computador: sem envio e sem merge)
+## Rodada C (19/12/2026; na `main` e publicada em 19/12/2026, commit 8daf898)
 
 Itens de código das Etapas 3, 4 e 6 que não dependem do painel da Cloudflare (a infraestrutura fica para segunda-feira,
 21/12/2026). Três commits: C1 (Etapa 3), C2 (Etapa 4) e C3 (Etapa 6 e validação).
@@ -2130,7 +2130,7 @@ Itens de código das Etapas 3, 4 e 6 que não dependem do painel da Cloudflare (
 - No computador, os ganchos são conferidos pelos testes com um D1 de mentira; o `wrangler pages dev` sem `HISTORICO` segue
   o caminho sem banco (nada é gravado). `npx wrangler d1 create` dá erro se o banco já existir: nesse caso, pule para o `execute`.
 
-### Polimento da Rodada C (19/12/2026, ainda na branch `rodada-c`)
+### Polimento da Rodada C (19/12/2026)
 
 Ajustes de UX/UI pedidos na revisão da Rodada C, antes de publicar:
 
@@ -2165,7 +2165,7 @@ Ajustes de UX/UI pedidos na revisão da Rodada C, antes de publicar:
   Assuntos Urbanos. O site usa `--verde-guia: #51CE00` (decisão de 18/12/2026) nos selos "Com ar"/"Elevador" e no ✓ das
   boas-vindas. Fica como está até o gabinete decidir.
 
-### Ajustes finos de UX/UI (19/12/2026, ainda na branch `rodada-c`)
+### Ajustes finos de UX/UI (19/12/2026)
 
 - **Desmarcar o voto:** em "Como tá a XXX?", o 2º toque no chip marcado desfaz o voto e tira 1 da conta. Sem banco, sai da lista do
   aparelho. Com o D1 `RELATOS`, o navegador manda `DELETE /api/relatos-linha` com `{ linha, tipo }`, e o servidor apaga só o relato
@@ -2232,3 +2232,11 @@ npx wrangler d1 execute painel-denuncias --remote --command "UPDATE denuncias SE
 5. GitHub > Settings > Variables > Actions: `PUBLIC_EXIBIR_FEED_DENUNCIAS` = `1` (liga o feed no site, no próximo build).
 6. Antes: revisão jurídica do texto de consentimento e da política de privacidade (a denúncia guarda nome e, se autorizado,
    contato).
+
+### Envio da Rodada C para a main (19/12/2026)
+
+Merge sem conflito (avanço direto da `main` de 0234907 para 8daf898). Antes: sem arquivos das fontes pagas, segredos ou dados locais;
+`PUBLIC_EXIBIR_LOTACAO` e `PUBLIC_EXIBIR_FEED_DENUNCIAS` seguem desligadas (não existem nas variáveis do GitHub). Depois: checagem
+de tipos sem erros, 578 testes rápidos, 174 do robô, ruff, build e 51.775 links; fluxos Publicar na Cloudflare Pages e Verificar
+verdes. Falta ativar na Cloudflare (segunda-feira): coletor-vivo e os D1 `RELATOS`, `CONTATOS` e `HISTORICO` (e `DENUNCIAS`, se o
+feed for ligado), seguindo os passos das seções acima.
