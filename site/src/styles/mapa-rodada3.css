@@ -1416,3 +1416,37 @@
 :root[data-theme="dark"] .mvl-parecidas small {
   color: #b9c8db;
 }
+
+/* ---------- comboio ao vivo (Rodada C, 19/12/2026; lib/mapa-comboio.js) ----------
+   Aviso âmbar, sem animação: título #8A5F00 sobre #FFF7E0 (5,6:1) no claro; #FFDA00 sobre #3A2F0B (10:1) no escuro. */
+.mvl-comboio {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid #e8c766;
+  border-left-width: 4px;
+  border-radius: var(--raio-interno);
+  background: #fff7e0;
+  color: #3d2c00;
+}
+.mvl-comboio__titulo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-weight: 800;
+  color: #8a5f00;
+}
+.mvl-comboio small {
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+:root[data-theme="dark"] .mvl-comboio {
+  border-color: #7a6214;
+  background: #3a2f0b;
+  color: #ffe9a6;
+}
+:root[data-theme="dark"] .mvl-comboio__titulo {
+  color: #ffda00;
+}

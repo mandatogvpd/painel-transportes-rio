@@ -10,6 +10,7 @@ import Landing from "../../layouts/Landing.astro";
 import SplitText from "../../components/rb/SplitText.jsx";
 import BuscaLinha from "../../components/ilhas/BuscaLinha.jsx";
 import CartaoLinha from "../../components/landing/CartaoLinha.astro";
+import SubsidioLinha from "../../components/landing/SubsidioLinha.astro";
 import AcoesDaPagina from "../../components/landing/AcoesDaPagina.astro";
 import RelatorioLinha from "../../components/relatorio/RelatorioLinha.astro";
 import RankingsPassos from "../../components/landing/RankingsPassos.astro";
@@ -126,6 +127,7 @@ const whatsapp = urlWhatsApp(textoWhatsAppDaLinha({ ...base, codigo: linha.codig
   </section>
 
   <CartaoLinha linha={linha} dados={dados!} rankings={rankings} />
+  <SubsidioLinha codigo={linha.codigo} sistemaRio={linha.sistema === "RIO"} />
   <EsbocoLinha codigo={linha.codigo} />
   <LinhasParecidas codigo={linha.codigo} existe={(c) => comPagina.has(c)} />
   {rankings && <RankingsPassos rankings={rankings} criterios={dados!.criterios} linhaAtual={linha.codigo} />}

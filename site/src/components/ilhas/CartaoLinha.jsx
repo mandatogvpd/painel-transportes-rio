@@ -16,6 +16,8 @@ import { rotuloDoVeiculo } from '../../lib/mapa-pilula.js';
 import { contarDaLinha, textoIdade } from '../../lib/mapa-vivo.js';
 import { trajetoComSeta } from '../../lib/mapa-menu-telas.js';
 import { motivoDaParecida } from '../../lib/linhas-parecidas.js';
+import { detectarComboio, textoComboio } from '../../lib/mapa-comboio.js';
+import { EXIBIR_LOTACAO } from '../../lib/mapa-lotacao.js';
 import LetreiroLed from './LetreiroLed.jsx';
 import RelatoLinha from './RelatoLinha.jsx';
 import DenuncieAqui from './DenuncieAqui.jsx';
@@ -69,6 +71,8 @@ function EscolherPontoDaLinha({ sentido, sentidoId, onEscolher }) {
 }
 
 const AvisosDaLinha = lazy(() => import('./AvisosDaLinha.jsx'));
+// Lotação (Rodada C): gancho desligado. Sem PUBLIC_EXIBIR_LOTACAO=1 no build, o componente nem é baixado.
+const LotacaoLinha = EXIBIR_LOTACAO ? lazy(() => import('./LotacaoLinha.jsx')) : null;
 
 const Icone = ({ icone, tamanho = 18 }) => <HugeiconsIcon icon={icone} size={tamanho} strokeWidth={1.8} aria-hidden="true" />;
 
@@ -210,6 +214,8 @@ export default function CartaoLinha({
     if (i < 0) return [];
     return vivo.v.filter((x) => x[0] === i && x[1] === sentidoEf).map((x) => ({ lat: x[2], lon: x[3], idade: x[5] + deslocamentoS, ordem: x[6] }));
   }, [vivo, linha, sentidoEf, deslocamentoS]);
+  // Detector de comboio ao vivo (Rodada C): ônibus deste sentido colados no traçado, com o programado de agora. Critério em lib/mapa-comboio.js.
+  const comboio = useMemo(() => detectarComboio({ sentido: sentidoPronto, veiculos: veiculosDoSentido, previsto }), [sentidoPronto, veiculosDoSentido, previsto]);
   const resumo = vivo ? contarDaLinha(vivo, linha) : null;
   const noSentido = resumo ? (sentidoEf === 0 || sentidoEf === 1 ? resumo[sentidoEf] : resumo.total) : null;
 
@@ -319,6 +325,18 @@ export default function CartaoLinha({
         )}
       </p>
 
+      {comboio && (
+        <div className="mvl-comboio" role="status">
+          <p className="mvl-comboio__titulo">
+            <Icone icone={Bus01Icon} tamanho={16} /> {textoComboio(comboio)}
+          </p>
+          <small>
+            A menos de {numero(comboio.limiteM)} m um do outro pelo traçado, quando o programado agora é um ônibus {textoIntervalo(comboio.intervaloMin)}. Depois de um
+            comboio, a espera costuma ser maior. Não indica a causa.
+          </small>
+        </div>
+      )}
+
       <section className="mvl-bloco mvl-previsto" aria-label="Previsto e real">
         <h3>Previsto × real</h3>
         {previsto ? (
@@ -358,6 +376,11 @@ export default function CartaoLinha({
       </section>
 
       <RelatoLinha linha={linha} rotuloLinha={rotulo} onDados={setRelatos} />
+      {LotacaoLinha && (
+        <Suspense fallback={null}>
+          <LotacaoLinha linha={linha} relatos={relatos} agora={agora} />
+        </Suspense>
+      )}
       <DenuncieAqui linha={linha} nomeLinha={nomeLinha} ponto={pontoSelecionado?.nome ?? ''} />
 
       <EscolherPontoDaLinha sentido={sentidoPronto} sentidoId={sentidoEf} onEscolher={onPontoLinha} />
@@ -388,13 +411,25 @@ export default function CartaoLinha({
           ))}
         </div>
         {costuma.espera ? (
-          <ul className="mvl-espera">
+          <ul className="mvl-espera" aria-label="Pico da manhã, 6h às 8h59">
             {costuma.espera.map((e) => (
-              <li key={e.sentido}><strong>{e.sentido === 'ida' ? 'Ida' : 'Volta'}</strong> {textoEspera(e)}</li>
+              <li key={e.sentido}><strong>{e.sentido === 'ida' ? 'Ida' : 'Volta'}</strong> {textoEspera(e)}{costuma.esperaPosPico ? ' (6h às 9h)' : ''}</li>
             ))}
           </ul>
         ) : (
           dia === 'dia_util' && cartao && <p className="mv-nota">Sem medição de espera para esta linha no período.</p>
+        )}
+        {costuma.esperaPosPico && (
+          <ul className="mvl-espera" aria-label="Pós-pico, 9h às 11h59">
+            {costuma.esperaPosPico.map((e) => (
+              <li key={e.sentido}><strong>{e.sentido === 'ida' ? 'Ida' : 'Volta'}</strong> {textoEspera(e)} (9h às 12h)</li>
+            ))}
+          </ul>
+        )}
+        {dia === 'dia_util' && cartao?.comboio?.recorrente && (
+          <p className="mv-nota mvl-comboio-historico">
+            Indício recorrente de comboio na saída: em {numero(cartao.comboio.faixas_com_indicio)} de {numero(cartao.comboio.faixas_avaliadas)} períodos de pico, os ônibus saíram agrupados.
+          </p>
         )}
         {grafico && (
           <figure className="mvl-grafico">

@@ -47,6 +47,13 @@ export interface Intervalo {
   circular?: IntervaloSentido;
 }
 
+export interface Comboio {
+  faixas_avaliadas: number;
+  faixas_com_indicio: number;
+  pct_faixas: number;
+  recorrente: boolean;
+}
+
 export interface Movimento {
   dias_com_embarque: number;
   dia_util?: number[];
@@ -66,6 +73,10 @@ export interface LinhaLanding {
   intervalo: Intervalo | null;
   /** Pico da tarde (15h às 17h59), calculado como o da manhã. Só na página da linha, sem ranking. */
   intervalo_tarde?: Intervalo | null;
+  /** Pós-pico (9h às 11h59, Rodada C), calculado como os picos. Só comparação: sem ranking. */
+  intervalo_pos_pico?: Intervalo | null;
+  /** Indício de comboio na saída (faixas de pico com a mediana na metade do programado, sem saída a mais). */
+  comboio?: Comboio | null;
   movimento: Movimento | null;
   nota: { trimestre: string; nota: number } | null;
   planejado: Planejado | null;
@@ -87,6 +98,8 @@ export interface Criterios {
   intervalo_planejado_maximo_min: number;
   pico_manha: [number, number];
   pico_tarde?: [number, number];
+  pico_pos?: [number, number];
+  comboio?: { mediana_maxima: number; partidas_minimas: number; faixas_minimas: number; recorrente: number };
 }
 
 export interface DadosLinhas {
@@ -151,6 +164,37 @@ export function lerLanding() {
     rankings: ler<Rankings>("rankings.json"),
   };
   return cache;
+}
+
+/** Subsídio apurado e cortado × desempenho de cada linha no último mês completo (Rodada C; landing.py). */
+export interface SubsidioDaLinha {
+  valor_apurado: number;
+  viagens_apuradas: number;
+  viagens_pagas: number;
+  viagens_nao_pagas: number;
+  pct_viagens_nao_pagas: number | null;
+  viagens_com_glosa: number;
+  valor_glosado_tecnologia: number;
+  km_planejada: number;
+  km_apurada: number;
+  pct_km: number | null;
+  faixas: number;
+  faixas_ate_60: number;
+  pct_faixas_ate_60: number | null;
+  nome: string | null;
+  consorcio: string | null;
+}
+export interface SubsidioDesempenho {
+  periodo: { inicio: string; fim: string; mes: string };
+  dados_ate: { valor: string; operacao: string };
+  fonte: string;
+  linhas: Record<string, SubsidioDaLinha>;
+}
+let subsidioCache: SubsidioDesempenho | null | undefined;
+/** landing/subsidio_desempenho.json (só no build; não vai para a abertura de nenhuma página). */
+export function lerSubsidioDesempenho(): SubsidioDesempenho | null {
+  if (subsidioCache === undefined) subsidioCache = ler<SubsidioDesempenho>("subsidio_desempenho.json");
+  return subsidioCache;
 }
 
 /** Ônibus que rodaram na linha: média por dia no período (viagens/linhas.json, o mesmo número da aba Subsídio). */

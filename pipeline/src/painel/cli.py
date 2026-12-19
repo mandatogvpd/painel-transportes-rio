@@ -387,6 +387,17 @@ def cmd_baixar_interno(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_estudo_lotacao(args: argparse.Namespace) -> int:
+    """Estudo de calibração da lotação (não vai para o site; docs/ESTUDO-LOTACAO.md)."""
+    from painel import lotacao
+
+    linhas = [x.strip() for x in (args.linhas or "").split(",") if x.strip()] or None
+    r = lotacao.executar(linhas=linhas)
+    print(lotacao.markdown(r).split("## Por hora")[0])
+    print(f"Gravado em {lotacao.PASTA_SAIDA}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="painel", description="Robô de dados do painel")
     sub = parser.add_subparsers(dest="comando", required=True)
@@ -452,6 +463,10 @@ def main(argv: list[str] | None = None) -> int:
 
     p = sub.add_parser("baixar-interno", help="baixa do GitHub os dados internos mais recentes")
     p.set_defaults(func=cmd_baixar_interno)
+
+    p = sub.add_parser("estudo-lotacao", help="estudo de calibração da lotação (não publica)")
+    p.add_argument("--linhas", help="códigos separados por vírgula (padrão: as 10 do estudo)")
+    p.set_defaults(func=cmd_estudo_lotacao)
 
     p = sub.add_parser("fontes", help="lista as fontes cadastradas")
     p.set_defaults(

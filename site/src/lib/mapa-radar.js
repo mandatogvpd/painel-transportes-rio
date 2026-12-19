@@ -8,6 +8,8 @@ import { chaveDoVeiculo } from "./mapa-movimento.js";
 import { distanciaReta, posicoesPossiveis } from "./mapa-pontos.js";
 import { FRACAO_VAO_ATENCAO, alertasDaLinha, tracadosPreparados } from "./mapa-alertas.js";
 import { minutosRio, partidasPlanejadasAgora, tipoDeDiaRio } from "./landing-comum.js";
+import { comboioDaLinha } from "./mapa-comboio.js";
+import { previstoAgora } from "./mapa-previsto.js";
 
 // --- retenção medida ---------------------------------------------------------------------------------
 /** Entre duas leituras consecutivas do GPS do mesmo ônibus (horas do próprio GPS) têm de passar de 20 s a 180 s. */
@@ -192,11 +194,14 @@ export function situacaoCriticaDaLinha({ linha, vivo, dadosLinha, tracados = nul
   const veiculos = vivo.v.filter((x) => x[0] === i).map((x) => ({ sentido: x[1], lat: x[2], lon: x[3], ordem: x[6] }));
   const faixas = partidasPlanejadasAgora(dadosLinha?.cartao?.planejado, tipoDeDiaRio(agoraMs), minutosRio(agoraMs));
   const frota = vivo.modos?.[i] === "onibus" && retratoIntegro && dadosLinha?.habitual ? { habitual: dadosLinha.habitual, agoraMs, calendario } : null;
-  const alertas = alertasDaLinha({ veiculos, tracados: tracados ?? tracadosPreparados(dadosLinha), faixas, frota }).filter((a) => a.nivel === "atencao");
+  const tp = tracados ?? tracadosPreparados(dadosLinha);
+  const alertas = alertasDaLinha({ veiculos, tracados: tp, faixas, frota }).filter((a) => a.nivel === "atencao");
   if (!alertas.length) return null;
+  // Rodada C: nas linhas que já estão no Radar, diz também se há possível comboio agora (critério em lib/mapa-comboio.js).
+  const comboio = comboioDaLinha({ vivo, linha, tracados: tp, previstoDe: (sentido) => previstoAgora(dadosLinha, sentido, agoraMs) });
   const principal = [...alertas].sort((a, b) => gravidade(b) - gravidade(a))[0];
   const fr = /\((\d+)%\)/.exec(principal.curto ?? "");
-  return { linha, modo: vivo.modos?.[i] ?? "onibus", alertas, principal, gravidade: principal.tipo === "vao" && fr ? Number(fr[1]) / 100 : gravidade(principal), veiculos: veiculos.length };
+  return { linha, modo: vivo.modos?.[i] ?? "onibus", alertas, principal, gravidade: principal.tipo === "vao" && fr ? Number(fr[1]) / 100 : gravidade(principal), veiculos: veiculos.length, comboio };
 }
 
 /** Ordena as linhas críticas: mais grave primeiro (sem sinal > vão maior > frota); empate: mais ônibus, depois código. */

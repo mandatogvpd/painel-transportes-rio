@@ -1,0 +1,102 @@
+---
+// Subsídio × desempenho da linha no último mês completo (Rodada C, 19/12/2026; dados de landing/subsidio_desempenho.json,
+// gerados por pipeline/src/painel/landing.py, `subsidio_desempenho`). Só fatos oficiais: o valor apurado das viagens pagas, as
+// viagens que ficaram sem pagamento, o desconto por tecnologia (glosa) e, ao lado, o que a linha rodou no mesmo mês. As
+// penalidades por faixa horária não têm valor na fonte: aparecem só como contagem de períodos. A Prefeitura revisa o subsídio
+// de 10 a 90 dias para trás, por isso o bloco diz o mês, até que dia vai o dado e a fonte.
+import { HugeiconsIcon } from "@hugeicons/react";
+import { Alert02Icon, Coins01Icon } from "@hugeicons/core-free-icons";
+import { dataBR, numero, pct, periodoBR } from "../../lib/landing-comum.js";
+import { reais } from "../../lib/paineis";
+import { lerSubsidioDesempenho } from "../../lib/landing";
+
+interface Props {
+  codigo: string;
+  sistemaRio?: boolean;
+}
+const { codigo, sistemaRio = false } = Astro.props;
+const dados = lerSubsidioDesempenho();
+const s = dados?.linhas?.[codigo] ?? null;
+const mesBR = dados
+  ? new Date(`${dados.periodo.mes}-15T12:00:00Z`).toLocaleDateString("pt-BR", { month: "long", year: "numeric", timeZone: "UTC" })
+  : "";
+// Mesmo limite de "ruim" do resto do cartão: rodou 70% ou menos do previsto.
+const kmRuim = s?.pct_km != null && s.pct_km <= 0.7;
+---
+
+<section class="bloco bloco--subsidio" aria-labelledby="bloco-subsidio" data-subsidio={s ? "ok" : dados ? "sem-linha" : "construcao"}>
+  <h2 class="bloco__titulo" id="bloco-subsidio">
+    <HugeiconsIcon icon={Coins01Icon} size={20} strokeWidth={1.8} aria-hidden="true" />
+    Subsídio × desempenho{mesBR ? ` em ${mesBR}` : ""}
+  </h2>
+  {!dados && <p class="bloco__vazio"><span class="selo">Em construção</span> Entra na próxima atualização dos dados.</p>}
+  {
+    dados && !s && (
+      <p class="bloco__vazio">
+        {sistemaRio
+          ? "Sem esta medida: a apuração do subsídio não cobre as linhas do Sistema Rio."
+          : `Sem apuração de subsídio desta linha em ${mesBR}.`}
+      </p>
+    )
+  }
+  {
+    dados && s && (
+      <>
+        <dl class="subsidio-linha">
+          <div>
+            <dt>Subsídio apurado</dt>
+            <dd>
+              <strong>{reais(s.valor_apurado)}</strong>
+              <span>pelas {numero(s.viagens_pagas)} viagens pagas</span>
+            </dd>
+          </div>
+          <div>
+            <dt>Viagens sem pagamento</dt>
+            <dd>
+              <strong>{numero(s.viagens_nao_pagas)}</strong>
+              <span>{pct(s.pct_viagens_nao_pagas)} das {numero(s.viagens_apuradas)} viagens apuradas</span>
+            </dd>
+          </div>
+          <div>
+            <dt>Desconto por tecnologia (glosa)</dt>
+            <dd>
+              <strong>{reais(s.valor_glosado_tecnologia)}</strong>
+              <span>{numero(s.viagens_com_glosa)} {s.viagens_com_glosa === 1 ? "viagem" : "viagens"} com desconto</span>
+            </dd>
+          </div>
+          <div>
+            <dt>Trajeto rodado no mês</dt>
+            <dd>
+              <strong class:list={{ "nota--baixa": kmRuim }}>
+                {kmRuim && <span aria-hidden="true">⚠ </span>}
+                {pct(s.pct_km)}
+              </strong>
+              <span>
+                do previsto; {numero(s.faixas_ate_60)} de {numero(s.faixas)} períodos do dia ({pct(s.pct_faixas_ate_60)}) com 60% ou
+                menos
+              </span>
+            </dd>
+          </div>
+        </dl>
+        {
+          kmRuim && (
+            <p class="bloco__alerta">
+              <HugeiconsIcon icon={Alert02Icon} size={16} strokeWidth={1.8} aria-hidden="true" />
+              A linha rodou 70% ou menos do trajeto previsto no mês.
+            </p>
+          )
+        }
+        <p class="bloco__texto">
+          O subsídio é o que a Prefeitura paga ao consórcio por quilômetro rodado. "Viagens sem pagamento" são as que a
+          Prefeitura apurou mas não pagou, por ficarem fora do limite de viagens remuneradas. A glosa é o desconto nas viagens feitas
+          com ônibus de tecnologia abaixo da prevista para a linha. O valor das penalidades por período rodado com 60% ou menos do previsto não está na fonte: por isso
+          mostramos só quantos períodos foram.
+        </p>
+        <p class="bloco__fonte">
+          {periodoBR(dados.periodo)} · dados até {dataBR(dados.dados_ate.valor)} · Fonte: Prefeitura do Rio (SMTR), apuração do
+          subsídio. A Prefeitura revisa estes números de 10 a 90 dias para trás.
+        </p>
+      </>
+    )
+  }
+</section>

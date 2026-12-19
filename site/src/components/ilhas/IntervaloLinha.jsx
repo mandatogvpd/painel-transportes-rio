@@ -4,6 +4,9 @@
 // aqui só se escolhe qual mostrar. A tarde é o bloco de 3 horas da Prefeitura das 15h às 17h59, calculado
 // como a manhã (docs/METODOLOGIA-LANDING.md). Sem o horário da tarde (dados antigos), mostra só a manhã,
 // sem a troca.
+// Rodada C (19/12/2026): terceira opção, o pós-pico das 9h às 11h59 (bloco seguinte ao da manhã), para comparar pico ×
+// pós-pico × contrato. Só aparece quando o robô manda o horário dela (criterios.pico_pos). Também mostra, abaixo, o indício
+// de comboio na saída (linha.comboio), sem atribuir causa.
 import { useState } from 'react';
 import { LayoutGroup } from 'motion/react';
 import Segmentos from './Segmentos';
@@ -16,21 +19,28 @@ const SENTIDOS = [
 ];
 const OPCOES = [
   { valor: 'manha', rotulo: 'Manhã' },
+  { valor: 'pos_pico', rotulo: '9h às 12h' },
   { valor: 'tarde', rotulo: 'Tarde' }
 ];
+const NOMES = { manha: 'de manhã', pos_pico: 'das 9h às 12h', tarde: 'à tarde' };
 const minutos = v => `${numero(v, Number.isInteger(v) ? 0 : 1)} min`;
 
 /**
  * linha: código da linha. manha e tarde: o intervalo de cada período (ou nulo, sem a amostra mínima).
  * horarios: { manha: "6h às 8h59", tarde: "15h às 17h59" }. posicao: lugar da linha no ranking da
  * manhã (a tarde não tem ranking). minimo e maximoPlanejado: as regras de amostra, para a mensagem.
+ * posPico: o intervalo das 9h às 11h59 (Rodada C). comboio: o indício recorrente de comboio da linha.
+ * @param {{ linha: string, manha?: any, tarde?: any, posPico?: any, horarios: any, periodo?: any, posicao?: any,
+ *   minimo?: any, maximoPlanejado?: any, comboio?: any }} props
  */
-export default function IntervaloLinha({ linha, manha, tarde, horarios, periodo, posicao, minimo, maximoPlanejado }) {
-  const comTroca = Boolean(horarios.tarde);
-  const [quando, setQuando] = useState(manha || !tarde || !comTroca ? 'manha' : 'tarde');
+export default function IntervaloLinha({ linha, manha, tarde, posPico = null, horarios, periodo, posicao, minimo, maximoPlanejado, comboio = null }) {
+  const opcoes = OPCOES.filter((o) => o.valor === 'manha' || horarios[o.valor]);
+  const comTroca = opcoes.length > 1;
+  const porPeriodo = { manha, pos_pico: posPico, tarde };
+  const [quando, setQuando] = useState(manha || !comTroca ? 'manha' : (opcoes.find((o) => porPeriodo[o.valor])?.valor ?? 'manha'));
   // O painel só anima depois da primeira troca: ao abrir a página, ele já está lá (sem piscar).
   const [trocou, setTrocou] = useState(false);
-  const atual = quando === 'manha' ? manha : tarde;
+  const atual = porPeriodo[quando] ?? null;
   const escolher = valor => {
     setQuando(valor);
     setTrocou(true);
@@ -40,7 +50,7 @@ export default function IntervaloLinha({ linha, manha, tarde, horarios, periodo,
       <div className="intervalo-linha__topo">
         {comTroca && (
           <LayoutGroup id={`intervalo-${linha}`}>
-            <Segmentos nome={`intervalo-${linha}`} rotulo="Horário de pico" opcoes={OPCOES} valor={quando} aoMudar={escolher} />
+            <Segmentos nome={`intervalo-${linha}`} rotulo="Horário" opcoes={opcoes} valor={quando} aoMudar={escolher} />
           </LayoutGroup>
         )}
         {quando === 'manha' && posicao && (
@@ -72,17 +82,23 @@ export default function IntervaloLinha({ linha, manha, tarde, horarios, periodo,
             </ul>
             <p className="bloco__texto">
               Dias úteis, saídas das {horarios[quando]}, {periodoBR(periodo)}. Medido na saída do ônibus, pelo GPS: no meio do
-              caminho, a espera pode ser diferente.
+              caminho, a espera pode ser diferente. Tempo maior que o programado é pior para o passageiro; menor, melhor.
             </p>
           </>
         ) : (
           <p className="bloco__vazio">
-            {quando === 'manha'
-              ? `Poucos dados de manhã: menos de ${minimo} intervalos por sentido, ou a linha é programada com mais de ${maximoPlanejado} minutos entre ônibus.`
-              : `Poucos dados à tarde: menos de ${minimo} intervalos por sentido, ou a linha é programada com mais de ${maximoPlanejado} minutos entre ônibus.`}
+            {`Poucos dados ${NOMES[quando]}: menos de ${minimo} intervalos por sentido, ou a linha é programada com mais de ${maximoPlanejado} minutos entre ônibus.`}
           </p>
         )}
       </div>
+      {comboio && (
+        <p className="bloco__texto intervalo-linha__comboio" data-comboio={comboio.recorrente ? 'recorrente' : 'nao'}>
+          {comboio.recorrente ? <strong>Indício recorrente de comboio na saída: </strong> : 'Comboio na saída: '}
+          em {numero(comboio.faixas_com_indicio)} de {numero(comboio.faixas_avaliadas)} períodos de pico (manhã e tarde), os ônibus
+          saíram agrupados (tempo típico entre eles na metade do programado ou menos, sem sair ônibus a mais).
+          {comboio.recorrente ? '' : ' Abaixo de 1 em cada 4 períodos: sem indício recorrente.'}
+        </p>
+      )}
     </div>
   );
 }

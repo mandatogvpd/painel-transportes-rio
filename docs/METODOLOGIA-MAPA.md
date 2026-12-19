@@ -393,3 +393,24 @@ de 70,0% para 100,0%; a publicação usa o GTFS do BigQuery e tem todas. Testes:
   no mesmo ranking. Sem a amostra mínima para entrar no ranking, só o aviso de que ela não entra: nunca uma posição estimada.
 - **Esboço do traçado** (página da linha): SVG estático feito no build a partir do traçado oficial, sem mapa por trás, sem escala.
   Mostra os dois sentidos (a volta tracejada), a saída e a chegada do sentido de ida e o botão "Abrir no mapa ao vivo".
+
+## Comboio (19/12/2026, branch `rodada-c`, Rodada C)
+
+**Ao vivo (cartão da linha e Radar):** `lib/mapa-comboio.js`. Para o sentido escolhido, cada ônibus com sinal de até 3 minutos é
+projetado no traçado oficial (distância percorrida desde o início). Dois ônibus seguidos formam um comboio quando a distância
+entre eles, **medida ao longo do traçado**, é menor que o limite: 400 m ou um quarto da distância que o ônibus percorre num
+intervalo programado (o que for menor; o intervalo e a duração da viagem vêm do quadro programado da hora). Só se avalia quando o programado é de um ônibus a cada 5 minutos ou mais: com intervalos menores, 400 m é a distância normal. Ônibus a menos de 300 m das
+pontas (garagem e ponto final) não contam, porque lá eles se juntam de propósito. O aviso é "Possível comboio: X ônibus juntos
+neste sentido", sempre com "possível": é uma leitura do GPS, não uma constatação. No Radar, o aviso só aparece em linhas que já
+estão na lista por atraso ou lentidão (não cria entrada nova).
+
+**Indício recorrente (painel e cartão "Como costuma ser"):** `pipeline/src/painel/landing.py`. Em cada faixa de 3 horas dos
+picos (manhã 6h–8h59 e tarde 15h–17h59) de cada dia útil, há indício quando a mediana do tempo entre partidas registradas é
+**no máximo metade** do intervalo programado e a linha **não** fez mais partidas que as planejadas (com pelo menos 3 partidas).
+Ou seja: os ônibus saíram juntos sem que houvesse ônibus a mais. A linha tem indício recorrente quando isso acontece em pelo
+menos 25% de no mínimo 10 faixas avaliadas. Como olha só as partidas, o indicador é conservador: o comboio que se forma no meio
+do trajeto (o caso mais comum) não aparece. Na base gerada em 19/12/2026, só 2 das 319 linhas avaliadas passaram do critério.
+
+**Faixa pós-pico (9h–12h):** o mesmo cálculo do "Tempo entre um ônibus e outro" no bloco de 9h às 11h59, usado na troca
+"9h às 12h" da página da linha, no "Como costuma ser" do mapa e no comparativo "pico × pós-pico × contrato" do painel
+(`/qualidade/`). O ranking e os números da cidade continuam só com a manhã.

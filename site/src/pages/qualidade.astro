@@ -15,6 +15,8 @@ import { lerServicos } from "../lib/iqt";
 import { histograma, resumoDoTrimestre } from "../lib/estatisticas";
 import { lerResumo, registros, inteiro, periodoBR } from "../lib/paineis";
 import { FONTES, periodoDeTrimestres, universo } from "../lib/universo";
+import TabelaInterativa from "../components/ilhas/TabelaInterativa.jsx";
+import { lerLanding } from "../lib/landing";
 import {
   FAIXAS,
   INDICADORES,
@@ -110,6 +112,22 @@ const uIqtBaseUltimo = universo({
   fonte: FONTES.iqt,
   conta: "média simples de cada nota entre os serviços",
 });
+// Rodada C (19/12/2026): tempo entre ônibus no pico da manhã × pós-pico (9h às 11h59) × pico da tarde, comparado ao
+// contrato (100% = igual ao programado), por consórcio; e as linhas com indício recorrente de comboio na saída.
+// Números prontos do robô (landing.py: comparativo_intervalos e resumo_comboio), mesmo período do intervalo da página da linha.
+const landingCidade = lerLanding().cidade as
+  | (Record<string, unknown> & {
+      periodos?: { intervalo?: { inicio: string; fim: string } | null };
+      intervalo_faixas?: { cidade: Record<string, { linhas: number; razao_mediana: number } | null>; por_consorcio: Record<string, Record<string, { linhas: number; razao_mediana: number } | null>> } | null;
+      comboio?: { linhas_avaliadas: number; linhas_recorrentes: number; colunas: string[]; linhas: (string | number)[][] } | null;
+    })
+  | null;
+const faixasIv = landingCidade?.intervalo_faixas ?? null;
+const PERIODOS_IV = [["manha", "Pico da manhã (6h às 8h59)"], ["pos_pico", "Pós-pico (9h às 11h59)"], ["tarde", "Pico da tarde (15h às 17h59)"]] as const;
+const gruposIv = faixasIv ? [["Cidade", faixasIv.cidade] as const, ...Object.entries(faixasIv.por_consorcio)] : [];
+const comboioCidade = landingCidade?.comboio ?? null;
+const comboioLinhas = (comboioCidade?.linhas ?? []).map((l) => Object.fromEntries((comboioCidade?.colunas ?? []).map((c, i) => [c, l[i]])));
+const uIntervalo = universo({ periodo: landingCidade?.periodos?.intervalo ?? undefined, ate: "regularidade_servico_dia", fonte: FONTES.viagens, conta: "partida registrada de cada linha e sentido, nos dias úteis" });
 const uDemanda = universo({ sobre: "Passageiros", periodo: periodoDemanda, ate: "jae_linha_hora_dia", fonte: FONTES.jae, conta: "validação na catraca, média por dia" });
 ---
 
@@ -241,6 +259,49 @@ const uDemanda = universo({ sobre: "Passageiros", periodo: periodoDemanda, ate: 
             </CartaoGrafico>
           )
         }
+
+        {faixasIv && (
+          <>
+            <h2 id="pico-pos-pico">Tempo entre ônibus: pico × pós-pico × contrato</h2>
+            <CartaoGrafico
+              titulo="Tempo real entre ônibus em relação ao programado, por período do dia"
+              descricao="Mediana entre as linhas de cada consórcio. 100% é igual ao contrato; acima de 100%, o passageiro esperou mais que o programado; abaixo, menos. Dias úteis, medido na saída do ônibus pelo GPS."
+              tabela={{ colunas: ["Grupo", ...PERIODOS_IV.map(([, r]) => r)], linhas: gruposIv.map(([g, p]) => [g, ...PERIODOS_IV.map(([k]) => (p?.[k] ? `${(p[k]!.razao_mediana * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}% (${p[k]!.linhas} linhas)` : "—"))]) }}
+              universo={uIntervalo}
+            >
+              <Barras client:visible horizontal rotulos={gruposIv.map(([g]) => g)} series={PERIODOS_IV.map(([k, r]) => ({ nome: r, valores: gruposIv.map(([, p]) => p?.[k]?.razao_mediana ?? null) }))} formato="percentual" rotuloValor={false} />
+            </CartaoGrafico>
+          </>
+        )}
+
+        {comboioCidade && (
+          <>
+            <h2 id="comboio">Indício recorrente de comboio na saída</h2>
+            <p class="nota-de-rodape">
+              {inteiro(comboioCidade.linhas_recorrentes)} de {inteiro(comboioCidade.linhas_avaliadas)} linhas avaliadas. Indício = num período
+              de pico (manhã ou tarde), o tempo típico entre um ônibus e o seguinte ficou na metade do programado ou menos, sem sair mais
+              ônibus que o previsto: eles saíram agrupados, deixando buracos depois. Recorrente = em pelo menos 1 de cada 4 períodos
+              avaliados. É medido na saída do ônibus; no meio do caminho, o mapa ao vivo mostra os comboios do momento. Não indica a causa.
+            </p>
+            {comboioLinhas.length > 0 && (
+              <TabelaInterativa
+                client:visible
+                titulo="Linhas com indício recorrente de comboio na saída"
+                linhas={comboioLinhas}
+                colunas={[
+                  { chave: "codigo", rotulo: "Linha", tipo: "texto" },
+                  { chave: "nome", rotulo: "Nome", tipo: "texto" },
+                  { chave: "consorcio", rotulo: "Consórcio", tipo: "texto" },
+                  { chave: "pct_faixas", rotulo: "Períodos com indício", tipo: "numero", formato: "percentual", barra: true },
+                  { chave: "faixas_com_indicio", rotulo: "Com indício", tipo: "numero" },
+                  { chave: "faixas_avaliadas", rotulo: "Avaliados", tipo: "numero" },
+                ]}
+                ordemInicial={{ chave: "pct_faixas", dir: "desc" }}
+                universo={uIntervalo}
+              />
+            )}
+          </>
+        )}
 
         <h2 id="tabela">Todas as linhas</h2>
         <form class="filtros" id="filtros" role="search" aria-label="Filtrar a tabela" onsubmit="return false">

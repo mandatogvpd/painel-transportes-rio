@@ -2076,3 +2076,17 @@ Itens de código das Etapas 3, 4 e 6 que não dependem do painel da Cloudflare (
   - Para testar localmente: `PUBLIC_WHATSAPP_MOBILIZACAO=21999990000 npm --prefix site run build` (número fictício só no
     computador; nunca commitar um número de teste).
 - Testes: `site/tests/mapa-denuncia.test.mjs`.
+
+### C2: comboio, pós-pico, subsídio × desempenho e estudo de lotação
+- **Comboio ao vivo:** aviso "Possível comboio" no cartão da linha (por sentido) e no Radar (só em linhas já listadas). Critério
+  em `docs/METODOLOGIA-MAPA.md` ("Comboio"); código em `site/src/lib/mapa-comboio.js`.
+- **Indício recorrente de comboio:** campo `comboio` por linha em `landing/linhas.json` (robô, `landing.py`), aviso no bloco
+  "Tempo entre um ônibus e outro" da página da linha, no "Como costuma ser" do mapa e tabela em `/qualidade/`.
+- **Faixa 9h–12h:** campo `intervalo_pos_pico` por linha; troca "Manhã | 9h às 12h | Tarde" na página da linha; comparativo
+  "pico × pós-pico × contrato" (cidade e consórcio) em `/qualidade/`.
+- **Subsídio × desempenho:** `landing/subsidio_desempenho.json` (último mês completo da apuração do subsídio: valor apurado,
+  viagens sem pagamento, glosa por tecnologia, km rodado ÷ planejado, faixas até 60 min), com período, "dados até" e fonte.
+  Aparece na página `/linha/<código>/` (bloco "Subsídio × desempenho") e em `/subsidio/` (tabela por linha). O arquivo só entra
+  no build (não é baixado pelo navegador).
+- **Lotação:** estudo interno em `docs/ESTUDO-LOTACAO.md` (comando `painel estudo-lotacao`). O componente está atrás da variável
+  pública `PUBLIC_EXIBIR_LOTACAO` (repassada em `publicar.yml`; vazia ou `0` = desligado). Não ligar antes da validação.

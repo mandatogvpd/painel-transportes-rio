@@ -108,6 +108,7 @@ export default function RadarMapa({ radar, aba = 'lento', onAba, selecionada = -
                       <span className="mv-radar__texto">
                         <strong>{TITULO_DO_TIPO[c.principal.tipo] ?? c.principal.titulo}{sentido ? ` (${sentido})` : ''}</strong>
                         <small>{nomeDaLinha(c.linha)}</small>
+                        {c.comboio && <small className="mv-radar__comboio">Possível comboio: {c.comboio.onibus} ônibus juntos ({c.comboio.sentido === 1 ? 'volta' : 'ida'})</small>}
                       </span>
                       <Icone icone={ArrowRight01Icon} tamanho={16} />
                     </button>

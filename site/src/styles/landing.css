@@ -3951,3 +3951,54 @@ html:not(.js) .lp-rota .parada {
     transition: none;
   }
 }
+
+/* Subsídio × desempenho na página da linha (Rodada C, 19/12/2026; SubsidioLinha.astro). Mesma moldura dos blocos do cartão,
+   quatro números lado a lado no computador e em coluna no celular. */
+.bloco--subsidio {
+  margin-top: 14px;
+}
+.subsidio-linha {
+  display: grid;
+  gap: 12px;
+  margin: 12px 0;
+}
+@media (min-width: 760px) {
+  .subsidio-linha {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.subsidio-linha > div {
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-interno, 14px);
+  background: var(--realce-2, var(--papel));
+}
+.subsidio-linha dt {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--cinza);
+}
+.subsidio-linha dd {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 4px 0 0;
+}
+.subsidio-linha dd strong {
+  font-family: var(--fonte-titulo);
+  font-size: 1.5rem;
+  line-height: 1.1;
+  color: var(--marinho);
+  overflow-wrap: anywhere;
+}
+.subsidio-linha dd span {
+  font-size: 0.85rem;
+  color: var(--tinta);
+}
+.intervalo-linha__comboio {
+  margin-top: 10px;
+}
+.subsidio-linha dd strong.nota--baixa {
+  color: var(--alerta);
+}

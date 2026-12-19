@@ -115,18 +115,23 @@ export function horariosDaLinha(cartao, horarioGtfs = null) {
  * Devolve { espera: [{ sentido, praticaMin, previstoMin }] | null, faixas: [{ sentido, inicio, fim, partidas }] }.
  */
 export function comoCostumaSer(cartao, dia) {
-  const espera = [];
-  if (dia === "dia_util" && cartao?.intervalo) {
+  // Rodada C (19/12/2026): além do pico da manhã, o pós-pico das 9h às 11h59 (cartao.intervalo_pos_pico), calculado igual.
+  const esperaDe = (bloco) => {
+    const lista = [];
+    if (dia !== "dia_util" || !bloco) return lista;
     for (const s of ["ida", "volta"]) {
-      const i = cartao.intervalo[s];
-      if (i) espera.push({ sentido: s, praticaMin: Math.round(i.registrado_min), previstoMin: Math.round(i.planejado_min) });
+      const i = bloco[s];
+      if (i) lista.push({ sentido: s, praticaMin: Math.round(i.registrado_min), previstoMin: Math.round(i.planejado_min) });
     }
-  }
+    return lista;
+  };
+  const espera = esperaDe(cartao?.intervalo);
+  const esperaPosPico = esperaDe(cartao?.intervalo_pos_pico);
   const faixas = [];
   for (const [sentido, lista] of Object.entries(cartao?.planejado?.[dia] ?? {})) {
     for (const [inicio, fim, partidas] of lista) faixas.push({ sentido, inicio: hhmmCurto(inicio), fim: hhmmCurto(fim), partidas });
   }
-  return { espera: espera.length ? espera : null, faixas };
+  return { espera: espera.length ? espera : null, esperaPosPico: esperaPosPico.length ? esperaPosPico : null, faixas };
 }
 
 /** "Na prática a cada 10 min · previsto 6 min". */

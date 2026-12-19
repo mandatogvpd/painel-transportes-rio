@@ -35,12 +35,17 @@ type Estado = "ok" | "insuficiente" | "construcao";
 const estado = (periodo: unknown, valor: unknown): Estado =>
   !periodo ? "construcao" : valor ? "ok" : "insuficiente";
 const estadoKm = estado(periodos.km, linha.km);
-const estadoIntervalo = estado(periodos.intervalo, linha.intervalo ?? linha.intervalo_tarde);
+const estadoIntervalo = estado(periodos.intervalo, linha.intervalo ?? linha.intervalo_pos_pico ?? linha.intervalo_tarde);
 const estadoAr = estado(periodos.ar, linha.ar);
 const sistemaRio = linha.sistema === "RIO";
 
 // Picos do tempo entre ônibus ("6h às 8h59" e "15h às 17h59"). Sem o da tarde (dados antigos), só a manhã.
-const horarios = { manha: horarioDoPico(criterios.pico_manha), tarde: horarioDoPico(criterios.pico_tarde) };
+// Rodada C: também o pós-pico ("9h às 11h59"), quando o robô manda o horário dele.
+const horarios = {
+  manha: horarioDoPico(criterios.pico_manha),
+  pos_pico: horarioDoPico(criterios.pico_pos),
+  tarde: horarioDoPico(criterios.pico_tarde),
+};
 const posicao = (chave: keyof Rankings) =>
   rankings ? posicaoNoRanking(rankings[chave].ordem, linha.codigo) : null;
 const posKm = posicao("cumprimento");
@@ -214,6 +219,8 @@ const notaBaixa = linha.nota !== null && linha.nota.nota < NOTA_DE_ALERTA;
             linha={linha.codigo}
             manha={linha.intervalo}
             tarde={horarios.tarde ? (linha.intervalo_tarde ?? null) : null}
+            posPico={horarios.pos_pico ? (linha.intervalo_pos_pico ?? null) : null}
+            comboio={linha.comboio ?? null}
             horarios={horarios}
             periodo={periodos.intervalo}
             posicao={posIntervalo}

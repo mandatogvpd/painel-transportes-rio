@@ -394,3 +394,157 @@ def test_preparar_sem_dados_e_com_dados(tmp_path):
     assert criterios["pico_manha"] == [6, 9] and criterios["pico_tarde"] == [15, 18]
     assert linha["movimento"]["dia_util"][7] == 10.0
     json.dumps(saida, ensure_ascii=False)  # tudo serializável, sem datas soltas
+
+
+# ---------------------------------------------------------------- Rodada C (19/12/2026)
+
+
+def test_pos_pico_usa_o_bloco_das_9h_as_11h59_e_nao_mexe_na_manha(tmp_path):
+    for d in _dias(28):
+        linhas = [
+            _faixa(d, 7),
+            _faixa(d, 9, intervalo_mediano_min=20.0, intervalo_planejado_min=10.0),
+            _faixa(d, 11, intervalo_mediano_min=20.0, intervalo_planejado_min=10.0),
+            _faixa(d, 12, intervalo_mediano_min=99.0),  # bloco do meio-dia: fora do pós-pico
+        ]
+        _gravar(tmp_path, "regularidade_servico_dia", d, linhas, ("data", "servico", "sentido"))
+    _viagens(tmp_path, _dias(28))
+    r = landing.intervalos_completo(tmp_path)
+    assert r["pos_pico"]["100"]["ida"]["registrado_min"] == 20.0
+    assert r["pos_pico"]["100"]["ida"]["faixas"] == 2 * 20
+    assert r["pos_pico"]["100"]["razao"] == 2.0
+    assert r["manha"]["100"]["ida"]["registrado_min"] == 12.0  # a manhã segue igual
+    assert r["cidade"]["intervalos"] == 4 * 20  # a cidade continua só com a manhã
+    # a assinatura antiga continua devolvendo os cinco resultados
+    manha, _, _, cidade, tarde = landing.intervalos(tmp_path)
+    assert manha == r["manha"] and cidade == r["cidade"] and tarde == r["tarde"]
+
+
+def test_indicio_de_comboio_mediana_na_metade_sem_saida_a_mais(tmp_path):
+    for d in _dias(28):
+        linhas = [
+            # 100: saídas agrupadas (mediana 4 de 10 programados, 5 de 6 partidas): indício
+            _faixa(d, 7, intervalo_mediano_min=4.0),
+            # 200: intervalo curto porque saiu MAIS ônibus que o previsto: não é comboio
+            _faixa(d, 7, servico="200", intervalo_mediano_min=4.0, partidas_registradas=9),
+            # 300: normal
+            _faixa(d, 7, servico="300"),
+            # 400: só 2 partidas registradas por faixa: não dá para avaliar
+            _faixa(d, 7, servico="400", intervalo_mediano_min=4.0, partidas_registradas=2),
+            # 100 no pós-pico: não entra no comboio (só manhã e tarde)
+            _faixa(d, 10, intervalo_mediano_min=1.0),
+        ]
+        _gravar(tmp_path, "regularidade_servico_dia", d, linhas, ("data", "servico", "sentido"))
+    _viagens(tmp_path, _dias(28))
+    comboio = landing.intervalos_completo(tmp_path)["comboio"]
+    assert comboio["100"] == {
+        "faixas_avaliadas": 20,
+        "faixas_com_indicio": 20,
+        "pct_faixas": 1.0,
+        "recorrente": True,
+    }
+    assert comboio["200"]["faixas_com_indicio"] == 0 and not comboio["200"]["recorrente"]
+    assert comboio["300"]["pct_faixas"] == 0.0
+    assert "400" not in comboio  # menos de 10 faixas avaliadas
+
+
+def test_comparativo_e_resumo_de_comboio():
+    linhas = {
+        "100": {
+            "nome": "A",
+            "consorcio": "Intersul",
+            "intervalo": {"razao": 1.2},
+            "intervalo_pos_pico": {"razao": 0.8},
+            "intervalo_tarde": None,
+            "comboio": {
+                "faixas_avaliadas": 40,
+                "faixas_com_indicio": 12,
+                "pct_faixas": 0.3,
+                "recorrente": True,
+            },
+        },
+        "200": {
+            "nome": "B",
+            "consorcio": "Internorte",
+            "intervalo": {"razao": 1.0},
+            "intervalo_pos_pico": None,
+            "intervalo_tarde": {"razao": 1.4},
+            "comboio": {
+                "faixas_avaliadas": 40,
+                "faixas_com_indicio": 1,
+                "pct_faixas": 0.025,
+                "recorrente": False,
+            },
+        },
+    }
+    c = landing.comparativo_intervalos(linhas)
+    assert c["cidade"]["manha"] == {"linhas": 2, "razao_mediana": 1.1}
+    assert c["cidade"]["pos_pico"] == {"linhas": 1, "razao_mediana": 0.8}
+    assert c["por_consorcio"]["Internorte"]["pos_pico"] is None
+    r = landing.resumo_comboio(linhas)
+    assert r["linhas_avaliadas"] == 2 and r["linhas_recorrentes"] == 1
+    assert r["linhas"] == [["100", "A", "Intersul", 12, 40, 0.3]]
+    assert landing.comparativo_intervalos({"1": {"nome": "x"}}) is None
+
+
+def test_subsidio_desempenho_no_ultimo_mes_completo(tmp_path):
+    outubro = [date(2026, 10, 1) + timedelta(days=i) for i in range(31)]
+    novembro = [date(2026, 11, 1) + timedelta(days=i) for i in range(10)]  # mês incompleto
+    for d in outubro + novembro:
+        _gravar(
+            tmp_path,
+            "subsidio_valor_servico_dia",
+            d,
+            [
+                {
+                    "data": d,
+                    "servico": "100",
+                    "viagens_apuradas": 10,
+                    "viagens_remuneradas": 8,
+                    "km_apurada": 100.0,
+                    "km_remunerada": 80.0,
+                    "valor_apurado": 500.0,
+                    "viagens_com_glosa": 1,
+                    "valor_glosado_tecnologia": 5.0,
+                }
+            ],
+        )
+        _gravar(
+            tmp_path,
+            "subsidio_operacao_servico_dia",
+            d,
+            [
+                {
+                    "data": d,
+                    "tipo_dia": _tipo(d),
+                    "consorcio": "Intersul",
+                    "servico": "100",
+                    "viagens": 10,
+                    "km_planejada": 200.0,
+                    "km_apurada": 150.0,
+                    "km_apurada_limitada": 150.0,
+                    "faixas": 4,
+                    "faixas_pof_ate_60": 1,
+                }
+            ],
+        )
+    r = landing.subsidio_desempenho(tmp_path, {"100": {"nome": "Linha A", "consorcio": "Intersul"}})
+    assert r["periodo"] == {"inicio": "2026-10-01", "fim": "2026-10-31", "mes": "2026-10"}
+    assert r["dados_ate"] == {"valor": "2026-11-10", "operacao": "2026-11-10"}
+    l100 = r["linhas"]["100"]
+    assert l100["valor_apurado"] == 31 * 500.0
+    assert l100["viagens_apuradas"] == 310 and l100["viagens_pagas"] == 248
+    assert l100["viagens_nao_pagas"] == 62 and l100["pct_viagens_nao_pagas"] == 0.2
+    assert l100["valor_glosado_tecnologia"] == 31 * 5.0
+    assert l100["pct_km"] == 0.75 and l100["pct_faixas_ate_60"] == 0.25
+    assert l100["nome"] == "Linha A"
+    assert "Prefeitura do Rio" in r["fonte"]
+    assert landing.subsidio_desempenho(tmp_path / "vazio", {}) is None
+
+
+def test_ultimo_mes_completo_exige_todas_as_fontes():
+    out = [date(2026, 10, 1) + timedelta(days=i) for i in range(31)]
+    falta = [d for d in out if d.day != 15]
+    assert landing._ultimo_mes_completo(out, out) == (date(2026, 10, 1), date(2026, 10, 31))
+    assert landing._ultimo_mes_completo(out, falta) is None
+    assert landing._ultimo_mes_completo([], out) is None

@@ -9,6 +9,8 @@ import Rosca from "../components/graficos/Rosca.jsx";
 import TabelaInterativa from "../components/ilhas/TabelaInterativa.jsx";
 import { compacto, decimal, inteiro, lerResumo, mesCurto, percentual, periodoBR, reais, registros } from "../lib/paineis";
 import { FONTES, periodoDeMeses, universo } from "../lib/universo";
+import { lerSubsidioDesempenho } from "../lib/landing";
+import { dataBR } from "../lib/landing-comum.js";
 
 const mensalValor = lerResumo("subsidio/mensal_valor.json");
 const mensalOper = lerResumo("subsidio/mensal_operacao.json");
@@ -62,6 +64,11 @@ const uKmMensal = universo({ periodo: mensalOper?.periodo, ate: "subsidio_operac
 const uReceitaMensal = universo({ periodo: lerResumo("receita/mensal.json")?.periodo, ate: "jae_receita_dia", fonte: FONTES.jaeReceita, conta: "valor das passagens (R$), pela data do pagamento" });
 const uReceita = universo({ periodo: resumoReceita?.periodo, ate: "jae_receita_dia", fonte: FONTES.jaeReceita, conta: "valor das passagens (R$), pela data do pagamento" });
 const uViagens = universo({ periodo: resumoViagens?.periodo, ate: "viagens_servico_dia", fonte: FONTES.viagens, conta: "viagem válida" });
+// Rodada C (19/12/2026): subsídio apurado e cortado × desempenho da linha no último mês completo das duas fontes
+// (landing/subsidio_desempenho.json, o mesmo bloco da página de cada linha).
+const subDes = lerSubsidioDesempenho();
+const subDesLinhas = subDes ? Object.entries(subDes.linhas).map(([codigo, l]) => ({ codigo, ...l })) : [];
+const uSubDes = universo({ periodo: subDes?.periodo, ate: "subsidio_valor_servico_dia", fonte: FONTES.subsidio, conta: "linha no mês: viagens pagas e não pagas, glosa e km rodado" });
 const uSubsidioLinha = universo({ periodo: mesRefTexto, ate: "subsidio_valor_servico_dia", fonte: FONTES.subsidio, conta: "linha (valor, viagens e km de cada uma no mês)" });
 ---
 
@@ -214,6 +221,35 @@ const uSubsidioLinha = universo({ periodo: mesRefTexto, ate: "subsidio_valor_ser
               ordemInicial={{ chave: "viagens_dia", dir: "desc" }}
               universo={uViagens}
             />
+          </>
+        )}
+
+        {subDes && subDesLinhas.length > 0 && (
+          <>
+            <h2 id="subsidio-desempenho">Subsídio × desempenho por linha em {mesCurto(subDes.periodo.mes)}</h2>
+            <TabelaInterativa
+              client:visible
+              titulo={`Subsídio cortado e desempenho por linha em ${mesCurto(subDes.periodo.mes)}`}
+              linhas={subDesLinhas}
+              colunas={[
+                { chave: "codigo", rotulo: "Linha", tipo: "texto" },
+                { chave: "consorcio", rotulo: "Consórcio", tipo: "texto" },
+                { chave: "valor_apurado", rotulo: "Subsídio apurado", tipo: "numero", formato: "reais" },
+                { chave: "pct_viagens_nao_pagas", rotulo: "Viagens sem pagamento", tipo: "numero", formato: "percentual", barra: true, dica: "Viagens apuradas que ficaram fora do limite de viagens remuneradas" },
+                { chave: "valor_glosado_tecnologia", rotulo: "Glosa por tecnologia", tipo: "numero", formato: "reais" },
+                { chave: "pct_km", rotulo: "Trajeto rodado", tipo: "numero", formato: "percentual", dica: "Km rodado ÷ km previsto no mês" },
+                { chave: "pct_faixas_ate_60", rotulo: "Períodos com 60% ou menos", tipo: "numero", formato: "percentual" },
+              ]}
+              filtros={[{ chave: "consorcio", rotulo: "Consórcio" }]}
+              busca={{ chaves: ["codigo", "consorcio", "nome"], exemplo: "Buscar linha (ex.: 474)", rotulo: "Buscar linha" }}
+              ordemInicial={{ chave: "pct_viagens_nao_pagas", dir: "desc" }}
+              universo={uSubDes}
+            />
+            <p class="nota-de-rodape">
+              Mês completo mais recente nas duas fontes do subsídio, com dados até {dataBR(subDes.dados_ate.valor)}.
+              A Prefeitura revisa o subsídio de 10 a 90 dias para trás. O valor das penalidades por período rodado com 60% ou menos não está
+              na fonte: a tabela mostra a parcela desses períodos. Cada linha tem o mesmo bloco na sua página.
+            </p>
           </>
         )}
 

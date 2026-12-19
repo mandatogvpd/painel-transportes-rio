@@ -319,3 +319,12 @@
   line-height: 1;
 }
 :root[data-theme='dark'] .mv-avisos__selo { background: #ffda00; color: #0e2c4f; }
+
+/* Rodada C: "Possível comboio" nas linhas do Radar (âmbar do tema: --ambar 5,9:1 no claro; amarelo no escuro). */
+.mv-radar__texto small.mv-radar__comboio {
+  color: var(--ambar);
+  font-weight: 700;
+}
+:root[data-theme="dark"] .mv-radar__texto small.mv-radar__comboio {
+  color: #ffda00;
+}

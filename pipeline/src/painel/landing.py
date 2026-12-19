@@ -4,7 +4,9 @@ Junta, por linha de ônibus, o que já está no histórico (regras em docs/METOD
 
 - quilometragem rodada x planejada, com cada faixa horária limitada ao planejado;
 - viagens feitas com ônibus com ar-condicionado (classificação oficial do subsídio);
-- intervalo entre partidas registradas x planejado, nos picos da manhã e da tarde dos dias úteis;
+- intervalo entre partidas registradas x planejado, nos picos da manhã e da tarde dos dias úteis e
+  no pós-pico das 9h às 11h59 (Rodada C, 19/12/2026), com o indício de comboio nas faixas de pico;
+- subsídio pago e cortado x desempenho da linha no último mês completo (Rodada C);
 - movimento por horário (embarques do Jaé; não é lotação);
 - nota do último trimestre do IQT;
 - partidas planejadas por faixa e tipo de dia (para comparar com o "ônibus agora").
@@ -36,7 +38,21 @@ PICO_MANHA = (6, 9)  # faixas que começam das 6h às 8h59 (hora local)
 # (6h, 9h, 12h, 15h, 18h) e só informa o intervalo programado por bloco, então o pico segue um
 # bloco inteiro, sem cortar no meio (isso exigiria estimar): o da tarde vai das 15h às 17h59.
 PICO_TARDE = (15, 18)
-PICOS = {"manha": PICO_MANHA, "tarde": PICO_TARDE}
+# Pós-pico (Rodada C, 19/12/2026): o bloco seguinte ao da manhã, das 9h às 11h59, também um bloco
+# inteiro da SMTR. Serve para comparar pico x pós-pico x contrato; não entra no ranking.
+PICO_POS = (9, 12)
+PICOS = {"manha": PICO_MANHA, "pos_pico": PICO_POS, "tarde": PICO_TARDE}
+# Indício de comboio (Rodada C): numa faixa de pico, a mediana do tempo entre partidas ficou na
+# metade do programado ou menos, SEM sair mais ônibus que o previsto. Com o mesmo número de saídas
+# (ou menos), intervalos curtos só existem se houver buracos longos: os ônibus saíram agrupados. A
+# linha tem indício RECORRENTE quando isso acontece em pelo menos 25% das faixas avaliadas (manhã e
+# tarde dos dias úteis, os dois sentidos), com pelo menos 10 faixas avaliadas. É um indício sobre a
+# saída do ônibus, sem causa atribuída (docs/METODOLOGIA-MAPA.md, "Comboio").
+COMBOIO_MEDIANA_MAXIMA = 0.5  # mediana do intervalo registrado <= 50% do programado
+COMBOIO_PARTIDAS_MINIMAS = 3  # faixa com pelo menos 3 partidas registradas (2 intervalos)
+COMBOIO_FAIXAS_MINIMAS = 10
+COMBOIO_RECORRENTE = 0.25
+COMBOIO_PICOS = ("manha", "tarde")
 TAMANHO_RANKING = 10
 
 # Tipo de dia do calendário da SMTR (feriado segue o domingo). "Ponto Facultativo" fica de fora.
@@ -306,7 +322,9 @@ def _acumulador() -> dict:
 
 
 def _pico_da_faixa(hora: int) -> str | None:
-    """O pico ("manha" ou "tarde") em que começa a faixa que abre às `hora` horas, ou None."""
+    """O período ("manha", "pos_pico" ou "tarde") em que começa a faixa que abre às `hora` horas, ou
+    None.
+    """
     for nome, (inicio, fim) in PICOS.items():
         if inicio <= hora < fim:
             return nome
@@ -314,10 +332,10 @@ def _pico_da_faixa(hora: int) -> str | None:
 
 
 def _intervalo_do_pico(pico: dict, qual: str) -> dict[str, dict]:
-    """Intervalo de cada linha, por sentido, em um pico ("manha" ou "tarde"): o valor típico é a
-    mediana, entre as faixas do pico nos dias úteis, da mediana diária dos intervalos (e do
-    intervalo planejado). Sem INTERVALOS_MINIMOS no período, o sentido não aparece. A razão da
-    linha é a média, entre os sentidos, de registrado ÷ planejado."""
+    """Intervalo de cada linha, por sentido, em um período ("manha", "pos_pico" ou "tarde"): o
+    valor típico é a mediana, entre as faixas do pico nos dias úteis, da mediana diária dos
+    intervalos (e do intervalo planejado). Sem INTERVALOS_MINIMOS no período, o sentido não
+    aparece. A razão da linha é a média, entre os sentidos, de registrado ÷ planejado."""
     saida: dict[str, dict] = defaultdict(dict)
     for (servico, sentido, nome), d in pico.items():
         if nome != qual or d["intervalos"] < INTERVALOS_MINIMOS or not d["medianas"]:
@@ -339,12 +357,38 @@ def _intervalo_do_pico(pico: dict, qual: str) -> dict[str, dict]:
 def intervalos(
     base: Path,
 ) -> tuple[dict[str, dict], dict[str, dict], dict | None, dict | None, dict[str, dict]]:
+    """Os cinco resultados de sempre de `intervalos_completo` (manhã, planejadas, período, cidade e
+    tarde), na ordem antiga."""
+    r = intervalos_completo(base)
+    return r["manha"], r["planejadas"], r["periodo"], r["cidade"], r["tarde"]
+
+
+def _comboio_por_linha(comboio: dict) -> dict[str, dict]:
+    """Indício de comboio de cada linha (ver COMBOIO_*): só com COMBOIO_FAIXAS_MINIMAS faixas
+    avaliadas.
+    """
+    saida = {}
+    for servico, d in comboio.items():
+        if d["avaliadas"] < COMBOIO_FAIXAS_MINIMAS:
+            continue
+        pct = round(d["indicio"] / d["avaliadas"], 4)
+        saida[servico] = {
+            "faixas_avaliadas": d["avaliadas"],
+            "faixas_com_indicio": d["indicio"],
+            "pct_faixas": pct,
+            "recorrente": pct >= COMBOIO_RECORRENTE,
+        }
+    return saida
+
+
+def intervalos_completo(base: Path) -> dict:
     """Intervalo registrado x planejado nos picos dos dias úteis (manhã e tarde), as partidas
     planejadas e, para a cidade, quantos intervalos do pico da manhã passaram do dobro do planejado
     (as mesmas faixas que entram no cálculo das linhas, de todas as linhas).
 
-    Devolve, nesta ordem: o intervalo da manhã por linha, as partidas planejadas, o período, o
-    resultado da cidade (só manhã) e o intervalo da tarde por linha. O ranking usa só a manhã.
+    Devolve um dicionário: `manha`, `pos_pico` e `tarde` (intervalo por linha em cada período),
+    `planejadas`, `periodo`, `cidade` (só manhã) e `comboio` (indício por linha, ver COMBOIO_*).
+    O ranking usa só a manhã.
 
     O valor típico de cada sentido, em cada pico (PICO_MANHA e PICO_TARDE, calculados do mesmo
     jeito), é a mediana, entre as faixas de pico dos dias úteis do período, da mediana diária dos
@@ -356,9 +400,11 @@ def intervalos(
     o robô aceitou em `viagens_servico_dia` (mesma tabela, já conferida pela trava de volume). As
     partidas planejadas não dependem do GPS e usam o dia mais recente de cada tipo.
     """
+    vazio = {"manha": {}, "planejadas": {}, "periodo": None, "cidade": None, "tarde": {}}
+    vazio |= {"pos_pico": {}, "comboio": {}}
     recente, _, _ = _janela("regularidade_servico_dia", base)
     if recente is None:
-        return {}, {}, None, None, {}
+        return vazio
     ultimo_dia: dict[str, date] = {}
     linhas = recente.to_pylist()
     for r in linhas:
@@ -375,8 +421,9 @@ def intervalos(
         if dias_validos
         else (None, None, None)
     )
-    # Uma entrada por linha, sentido e pico (manhã ou tarde).
+    # Uma entrada por linha, sentido e período (manhã, pós-pico ou tarde).
     pico: dict[tuple[str, str, str], dict] = defaultdict(_acumulador)
+    comboio: dict[str, dict] = defaultdict(lambda: {"avaliadas": 0, "indicio": 0})
     for r in tabela.to_pylist() if tabela is not None else []:
         if r["data"] not in aceitos:
             continue
@@ -399,6 +446,18 @@ def intervalos(
             d["medianas"].append(r["intervalo_mediano_min"])
         d["intervalos"] += r["intervalos"] or 0
         d["acima"] += r["intervalos_acima_do_dobro"] or 0
+        mediana, registradas = r["intervalo_mediano_min"], r["partidas_registradas"] or 0
+        if (
+            qual in COMBOIO_PICOS
+            and mediana is not None
+            and registradas >= COMBOIO_PARTIDAS_MINIMAS
+        ):
+            c = comboio[r["servico"]]
+            c["avaliadas"] += 1
+            if mediana <= COMBOIO_MEDIANA_MAXIMA * planejado and registradas <= (
+                r["partidas_planejadas"] or 0
+            ):
+                c["indicio"] += 1
 
     saida = _intervalo_do_pico(pico, "manha")
     saida_tarde = _intervalo_do_pico(pico, "tarde")
@@ -433,7 +492,15 @@ def intervalos(
         if total
         else None
     )
-    return saida, planejadas_final, periodo, cidade, saida_tarde
+    return {
+        "manha": saida,
+        "planejadas": planejadas_final,
+        "periodo": periodo,
+        "cidade": cidade,
+        "tarde": saida_tarde,
+        "pos_pico": _intervalo_do_pico(pico, "pos_pico"),
+        "comboio": _comboio_por_linha(comboio),
+    }
 
 
 def movimento(base: Path, cal: dict[date, str]) -> tuple[dict[str, dict], dict | None, dict, dict]:
@@ -519,6 +586,149 @@ def nota(base: Path) -> tuple[dict[str, dict], str | None, float | None]:
     return saida, trimestre, (round(soma / peso, 4) if peso else None)
 
 
+# ---------------------------------------------------------------- comparativos da Rodada C
+
+PERIODOS_DO_INTERVALO = {"manha": "intervalo", "pos_pico": "intervalo_pos_pico"}
+PERIODOS_DO_INTERVALO["tarde"] = "intervalo_tarde"
+
+
+def comparativo_intervalos(linhas: dict[str, dict]) -> dict | None:
+    """Pico da manhã x pós-pico (9h-12h) x pico da tarde, comparados ao contrato (o intervalo
+    programado). Para cada período: quantas linhas têm a medida e a mediana, entre elas, da razão
+    registrado ÷ programado (1,0 = igual ao contrato; 1,5 = 50% mais tempo entre ônibus). Só entram
+    as linhas com a amostra mínima naquele período. "Região" = consórcio (Intersul, Internorte...).
+    """
+
+    def resumo(grupo: list[dict]) -> dict:
+        saida = {}
+        for periodo, campo in PERIODOS_DO_INTERVALO.items():
+            razoes = [g[campo]["razao"] for g in grupo if g.get(campo) and g[campo].get("razao")]
+            saida[periodo] = (
+                {"linhas": len(razoes), "razao_mediana": round(median(razoes), 4)}
+                if razoes
+                else None
+            )
+        return saida
+
+    todas = list(linhas.values())
+    if not any(g.get(c) for g in todas for c in PERIODOS_DO_INTERVALO.values()):
+        return None
+    por_consorcio: dict[str, list[dict]] = defaultdict(list)
+    for g in todas:
+        if g.get("consorcio"):
+            por_consorcio[g["consorcio"]].append(g)
+    return {
+        "cidade": resumo(todas),
+        "por_consorcio": {c: resumo(g) for c, g in sorted(por_consorcio.items())},
+    }
+
+
+def resumo_comboio(linhas: dict[str, dict]) -> dict | None:
+    """Linhas com indício recorrente de comboio (ver COMBOIO_*), da maior para a menor parcela de
+    faixas com indício: [código, nome, consórcio, faixas com indício, faixas avaliadas, parcela]."""
+    avaliadas = [(c, g) for c, g in linhas.items() if g.get("comboio")]
+    if not avaliadas:
+        return None
+    recorrentes = sorted(
+        (
+            [c, g["nome"], g["consorcio"], *[g["comboio"][k] for k in CAMPOS_COMBOIO]]
+            for c, g in avaliadas
+            if g["comboio"]["recorrente"]
+        ),
+        key=lambda x: (-x[5], x[0]),
+    )
+    return {
+        "linhas_avaliadas": len(avaliadas),
+        "linhas_recorrentes": len(recorrentes),
+        "colunas": ["codigo", "nome", "consorcio", *CAMPOS_COMBOIO],
+        "linhas": recorrentes,
+    }
+
+
+CAMPOS_COMBOIO = ["faixas_com_indicio", "faixas_avaliadas", "pct_faixas"]
+
+CAMPOS_SUBSIDIO_VALOR = ["viagens_apuradas", "viagens_remuneradas", "valor_apurado"]
+CAMPOS_SUBSIDIO_VALOR += ["viagens_com_glosa", "valor_glosado_tecnologia"]
+CAMPOS_SUBSIDIO_OPERACAO = ["km_planejada", "km_apurada", "faixas", "faixas_pof_ate_60"]
+
+
+def _ultimo_mes_completo(*fontes: list[date]) -> tuple[date, date] | None:
+    """O mês mais recente em que TODAS as fontes têm todos os dias (primeiro e último dia)."""
+    conjuntos = [set(dias) for dias in fontes]
+    if not all(conjuntos):
+        return None
+    candidato = min(max(c) for c in conjuntos).replace(day=1)
+    piso = max(min(c) for c in conjuntos)
+    while candidato >= piso.replace(day=1):
+        proximo = (candidato + timedelta(days=32)).replace(day=1)
+        dias = [candidato + timedelta(days=i) for i in range((proximo - candidato).days)]
+        if all(all(d in c for d in dias) for c in conjuntos):
+            return candidato, proximo - timedelta(days=1)
+        candidato = (candidato - timedelta(days=1)).replace(day=1)
+    return None
+
+
+def subsidio_desempenho(base: Path, linhas: dict[str, dict]) -> dict | None:
+    """Subsídio pago e cortado x desempenho de cada linha no último mês completo das duas fontes do
+    subsídio (valor das viagens e operação por faixa horária).
+
+    - Apurado: valor das viagens remuneradas (regra da SMTR, `subsidio_valor_servico_dia`), antes
+      das penalidades por faixa horária.
+    - Cortado: viagens apuradas que ficaram SEM pagamento (fora do limite) e o desconto por
+      tecnologia (glosa). As penalidades por faixa horária (POF) não entram no valor: a fonte não
+      traz o valor delas, só a quantidade de faixas rodadas com 60% ou menos do previsto.
+    - Desempenho: km rodado ÷ km previsto e a parcela das faixas com 60% ou menos.
+    A Prefeitura revisa o subsídio de 10 a 90 dias para trás: o arquivo diz até que dia vai o dado.
+    """
+    dias_v = historico.dias_existentes("subsidio_valor_servico_dia", base)
+    dias_o = historico.dias_existentes("subsidio_operacao_servico_dia", base)
+    mes = _ultimo_mes_completo(dias_v, dias_o)
+    if mes is None:
+        return None
+    inicio, fim = mes
+    valor = historico.ler_dias("subsidio_valor_servico_dia", inicio, fim, None, base)
+    oper = historico.ler_dias("subsidio_operacao_servico_dia", inicio, fim, None, base)
+    soma: dict[str, dict] = defaultdict(lambda: defaultdict(float))
+    for r in valor.to_pylist():
+        for c in CAMPOS_SUBSIDIO_VALOR:
+            soma[r["servico"]][c] += r.get(c) or 0
+    for r in oper.to_pylist():
+        for c in CAMPOS_SUBSIDIO_OPERACAO:
+            soma[r["servico"]][c] += r.get(c) or 0
+    saida = {}
+    for servico, d in sorted(soma.items()):
+        apuradas, pagas = int(d["viagens_apuradas"]), int(d["viagens_remuneradas"])
+        if not apuradas and not d["km_planejada"]:
+            continue
+        saida[servico] = {
+            "valor_apurado": round(d["valor_apurado"], 2),
+            "viagens_apuradas": apuradas,
+            "viagens_pagas": pagas,
+            "viagens_nao_pagas": apuradas - pagas,
+            "pct_viagens_nao_pagas": _razao(apuradas - pagas, apuradas),
+            "viagens_com_glosa": int(d["viagens_com_glosa"]),
+            "valor_glosado_tecnologia": round(d["valor_glosado_tecnologia"], 2),
+            "km_planejada": round(d["km_planejada"], 2),
+            "km_apurada": round(d["km_apurada"], 2),
+            "pct_km": _razao(d["km_apurada"], d["km_planejada"]),
+            "faixas": int(d["faixas"]),
+            "faixas_ate_60": int(d["faixas_pof_ate_60"]),
+            "pct_faixas_ate_60": _razao(d["faixas_pof_ate_60"], d["faixas"]),
+            "nome": (linhas.get(servico) or {}).get("nome"),
+            "consorcio": (linhas.get(servico) or {}).get("consorcio"),
+        }
+    return {
+        "periodo": _periodo(inicio, fim) | {"mes": inicio.strftime("%Y-%m")},
+        "dados_ate": {"valor": dias_v[-1].isoformat(), "operacao": dias_o[-1].isoformat()},
+        "fonte": (
+            "Prefeitura do Rio (SMTR): viagens remuneradas do subsídio "
+            "(dashboard_subsidio_sppo.viagens_remuneradas) e percentual de operação por faixa "
+            "horária (subsidio.percentual_operacao_faixa_horaria)"
+        ),
+        "linhas": saida,
+    }
+
+
 # ---------------------------------------------------------------- rankings
 
 
@@ -600,7 +810,9 @@ def preparar(base: Path) -> dict[str, dict]:
     cal = calendario(base)
     km, periodo_km, km_cidade, faixas_cidade = quilometragem(base)
     ar, periodo_ar, tipos_viagem, ar_cidade, ar_viagens_cidade = ar_condicionado(base)
-    intervalo, planejadas, periodo_intervalo, intervalo_cidade, intervalo_tarde = intervalos(base)
+    iv = intervalos_completo(base)
+    intervalo, planejadas, periodo_intervalo = iv["manha"], iv["planejadas"], iv["periodo"]
+    intervalo_cidade, intervalo_tarde, intervalo_pos = iv["cidade"], iv["tarde"], iv["pos_pico"]
     mov, periodo_mov, embarques_cidade, horas_cidade = movimento(base, cal)
     notas, trimestre, nota_cidade = nota(base)
 
@@ -609,6 +821,8 @@ def preparar(base: Path) -> dict[str, dict]:
         linha["ar"] = ar.get(codigo)
         linha["intervalo"] = intervalo.get(codigo)
         linha["intervalo_tarde"] = intervalo_tarde.get(codigo)
+        linha["intervalo_pos_pico"] = intervalo_pos.get(codigo)
+        linha["comboio"] = iv["comboio"].get(codigo)
         linha["movimento"] = mov.get(linha["codigo_jae"]) if linha["codigo_jae"] else None
         linha["nota"] = notas.get(codigo)
         linha["planejado"] = planejadas.get(codigo)
@@ -628,6 +842,13 @@ def preparar(base: Path) -> dict[str, dict]:
         "intervalo_planejado_maximo_min": INTERVALO_PLANEJADO_MAXIMO,
         "pico_manha": list(PICO_MANHA),
         "pico_tarde": list(PICO_TARDE),
+        "pico_pos": list(PICO_POS),
+        "comboio": {
+            "mediana_maxima": COMBOIO_MEDIANA_MAXIMA,
+            "partidas_minimas": COMBOIO_PARTIDAS_MINIMAS,
+            "faixas_minimas": COMBOIO_FAIXAS_MINIMAS,
+            "recorrente": COMBOIO_RECORRENTE,
+        },
     }
 
     cidade = {
@@ -642,12 +863,16 @@ def preparar(base: Path) -> dict[str, dict]:
         "ar_viagens": ar_viagens_cidade,
         "intervalo_pico": intervalo_cidade,
         "embarques_por_hora_onibus": horas_cidade or None,
+        # Rodada C: pico x pós-pico (9h-12h) x contrato, por cidade e por consórcio (a "região" da
+        # SMTR).
+        "intervalo_faixas": comparativo_intervalos(linhas),
+        "comboio": resumo_comboio(linhas),
     }
     indice = {
         "colunas": ["codigo", "nome", "consorcio", "sistema"],
         "linhas": [[v["codigo"], v["nome"], v["consorcio"], v["sistema"]] for v in linhas.values()],
     }
-    return {
+    saida = {
         "landing/indice.json": indice,
         "landing/linhas.json": {
             "periodos": periodos,
@@ -658,3 +883,7 @@ def preparar(base: Path) -> dict[str, dict]:
         "landing/cidade.json": cidade,
         "landing/rankings.json": rankings(linhas, periodos),
     }
+    subsidio = subsidio_desempenho(base, linhas)
+    if subsidio is not None:
+        saida["landing/subsidio_desempenho.json"] = subsidio
+    return saida

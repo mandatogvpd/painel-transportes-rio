@@ -120,6 +120,8 @@ jobs:
           # leva ao site e ao telefone do 1746 e diz que o canal direto entra em breve (docs/OPERACAO.md, "Rodada C").
           PUBLIC_WHATSAPP_MOBILIZACAO: ${{ vars.PUBLIC_WHATSAPP_MOBILIZACAO }}
           PUBLIC_WHATSAPP_1746: ${{ vars.PUBLIC_WHATSAPP_1746 }}
+          # Lotação experimental (docs/ESTUDO-LOTACAO.md): desligada até a validação da equipe; "1" liga.
+          PUBLIC_EXIBIR_LOTACAO: ${{ vars.PUBLIC_EXIBIR_LOTACAO }}
           # Trava de indexação da prévia do teste fechado (docs/OPERACAO.md, "Prévia do teste fechado").
           # Ligada só na prévia; na publicação oficial fica vazia.
           PUBLIC_BLOQUEAR_INDEXACAO: ${{ inputs.previa_teste_fechado && '1' || '' }}
