@@ -335,3 +335,19 @@ test("real registrado: mediana medida da faixa de agora, no sentido aberto; fora
   assert.equal(realRegistradoAgora(cartao, 0, "sabado", 7), null);
   assert.equal(realRegistradoAgora(null, 0, "dia_util", 7), null);
 });
+
+// ---- ajuste de 19/12/2026: placar "Previsto agora × No GPS agora" e histórico só quando existe ----
+import { intervaloCurto, placarNoGps, textoHistoricoDaFaixa } from "../src/lib/mapa-linha.js";
+test("placar: intervalo curto, coluna do GPS sempre útil e histórico da faixa só com medição", () => {
+  assert.equal(intervaloCurto(13), "a cada 13 min");
+  assert.equal(intervaloCurto(7.4), "a cada 7,5 min");
+  assert.equal(intervaloCurto(0.5), "a cada menos de 1 min");
+  assert.equal(intervaloCurto(null), "");
+  assert.deepEqual(placarNoGps(1, 2), { valor: "1 ônibus", sub: "contra 2 previstos na faixa", abaixo: true });
+  assert.deepEqual(placarNoGps(3, 1), { valor: "3 ônibus", sub: "contra 1 previsto na faixa", abaixo: false });
+  assert.deepEqual(placarNoGps(2, null), { valor: "2 ônibus", sub: "sinal ativo neste sentido", abaixo: false });
+  assert.deepEqual(placarNoGps(0, null), { valor: "Nenhum sinal", sub: "neste sentido, nos últimos 5 min", abaixo: false });
+  assert.equal(placarNoGps(null, 2), null, "sem retrato do GPS ainda");
+  assert.equal(textoHistoricoDaFaixa({ praticaMin: 9, faixa: "6h às 9h", diferenca: 0.25 }), "Nos últimos dias úteis, das 6h às 9h: passava a cada 9 min");
+  assert.equal(textoHistoricoDaFaixa(null), "", "fim de semana, noite ou sem medição: nada");
+});

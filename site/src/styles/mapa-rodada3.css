@@ -235,14 +235,32 @@
 
 .mvl-vivo {
   display: flex;
-  align-items: center;
-  gap: 8px;
+  align-items: flex-start;
+  gap: 10px;
   margin: 0;
   font-size: 0.88rem;
   color: var(--tinta);
 }
+/* Ajuste de 19/12/2026: texto em bloco único (frase + idade embaixo); o ponto verde alinha com a 1ª linha. */
+.mvl-vivo__texto {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  line-height: 1.35;
+}
+.mvl-vivo__texto strong {
+  font-weight: 700;
+}
+.mvl-vivo__texto small {
+  font-size: 0.8rem;
+  color: var(--cinza);
+}
+.mvl-vivo__idade {
+  white-space: nowrap;
+}
 .mvl-vivo__ponto {
   flex: none;
+  margin-top: 0.42em;
   width: 8px;
   height: 8px;
   border-radius: 50%;
@@ -1608,4 +1626,71 @@
 }
 .mvl-acoes-finais {
   margin-top: 4px;
+}
+
+/* Linha do tempo recolhida por padrão (ajuste de 19/12/2026): o botão ocupa a largura do bloco, com o número de pontos, quantos
+   ônibus estão no trajeto e uma seta que gira ao abrir (giro só sem "reduzir movimento"). */
+.mvl-tempo__abrir {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--tinta);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.mvl-tempo__abrir-texto {
+  display: grid;
+  gap: 2px;
+}
+.mvl-tempo__abrir strong {
+  color: var(--marinho);
+  font-size: 0.95rem;
+}
+.mvl-tempo__abrir small {
+  color: var(--cinza);
+  font-size: 0.82rem;
+}
+.mvl-tempo__seta {
+  flex: none;
+  color: var(--azul);
+}
+.mvl-tempo__abrir[aria-expanded="true"] .mvl-tempo__seta {
+  transform: rotate(180deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mvl-tempo__seta {
+    transition: transform 160ms ease-out;
+  }
+}
+:root[data-theme="dark"] .mvl-tempo__abrir strong {
+  color: #ffda00;
+}
+:root[data-theme="dark"] .mvl-tempo__seta {
+  color: #8cc8ff;
+}
+
+/* Placar "Previsto agora × No GPS agora" (ajuste de 19/12/2026): valor vazio ("Sem quadro agora", "Carregando…") menor e em cinza,
+   para não competir com os números; a hora da faixa não quebra no meio; o histórico da faixa é uma linha curta abaixo. */
+.mvl-ritmo__valor--vazio {
+  font-size: 1rem;
+  color: var(--cinza);
+}
+:root[data-theme="dark"] .mvl-ritmo__valor--vazio {
+  color: var(--cinza);
+}
+.mvl-ritmo__hora {
+  white-space: nowrap;
+}
+.mvl-ritmo__historico {
+  margin: 8px 0 0;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--tinta);
 }

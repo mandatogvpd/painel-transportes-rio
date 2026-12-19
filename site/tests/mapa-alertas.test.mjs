@@ -133,3 +133,20 @@ test("medianaHabitual: lê a matriz do dia e da hora; sem calendário válido ou
   assert.equal(medianaHabitual({ habitual: null, agoraMs: quarta, calendario }), null);
   assert.equal(medianaHabitual({ habitual, agoraMs: quarta, calendario: { dias_especiais: {}, ate: "2026-01-01" } }), null, "calendário vencido");
 });
+
+// ---- ajuste de 19/12/2026: a caixa "Avisos da linha" só abre para alerta real ----
+test("caixa de avisos: espaço entre ônibus abaixo de 50% (fato neutro) não entra; trecho longo, frota e comboio entram", async () => {
+  const { alertasDoCartao, FRACAO_VAO_ATENCAO } = await import("../src/lib/mapa-alertas.js");
+  assert.equal(FRACAO_VAO_ATENCAO, 0.5);
+  const lista = [
+    { id: "vao-1", tipo: "vao", nivel: "info", linha: "10 m vazios entre dois ônibus · 0% do trajeto" },
+    { id: "vao-0", tipo: "vao", nivel: "atencao" },
+    { id: "frota", tipo: "frota", nivel: "atencao" },
+    { id: "comboio", tipo: "comboio", nivel: "atencao" },
+  ];
+  assert.deepEqual(alertasDoCartao(lista).map((a) => a.id), ["vao-0", "frota", "comboio"]);
+  assert.deepEqual(alertasDoCartao([lista[0]]), [], "só fato neutro: a caixa não aparece");
+  assert.deepEqual(alertasDoCartao(null), []);
+  const comp = (await import("node:fs")).readFileSync(new URL("../src/components/ilhas/AvisosDaLinha.jsx", import.meta.url), "utf8");
+  assert.match(comp, /return alertasDoCartao\(/);
+});

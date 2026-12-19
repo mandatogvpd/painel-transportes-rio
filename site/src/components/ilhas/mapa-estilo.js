@@ -313,13 +313,18 @@ export function instalarCamadas(map, cores, opcoes = {}) {
   // Traçado da linha escolhida (18/12/2026): cor viva e inequívoca, com contorno espesso e um brilho ciano por baixo, para não se
   // perder no mapa-base. Claro: núcleo #005A91, contorno branco. Escuro: núcleo ciano #00BCE8, contorno marinho #0E2C4F.
   // A cor do núcleo vem pronta em `cor` (lib/mapa-tracado.js: a cor pessoal se for viva; senão a do tema). Quando a cor pessoal some no
-  // fundo (laranja e amarelo no claro), `contorno` traz o contorno forte (marinho no claro, branco no escuro), 3 px mais grosso.
+  // fundo (laranja e amarelo no claro), `contorno` traz o contorno forte (marinho no claro, branco no escuro).
+  // Ajuste de 19/12/2026 (laranja e amarelo pareciam um risco grosso): o contorno forte virou um fio fino, só 1,5 px de cada lado
+  // do núcleo (antes eram 3,5 a 4,25 px), e com cor pessoal o brilho é da própria cor, mais estreito e fraco (antes, o brilho ciano
+  // largo do tema somava mais uma faixa em volta). A leitura vem do fio marinho (3:1 ou mais com a cor e com o fundo).
   const tracado = TRACADO_ESCOLHIDO[cores.tema];
   const larguraNucleo = ['interpolate', ['linear'], ['zoom'], 10, 4, 13, 5.5, 16, 7];
-  const larguraContornoTrac = ['interpolate', ['linear'], ['zoom'], 10, ['case', ['!=', ['get', 'contorno'], ''], 11, 8], 13, ['case', ['!=', ['get', 'contorno'], ''], 13, 10], 16, ['case', ['!=', ['get', 'contorno'], ''], 15.5, 12.5]];
-  const larguraBrilho = ['interpolate', ['linear'], ['zoom'], 10, 14, 13, 18, 16, 24];
+  const comForte = ['!=', ['get', 'contorno'], ''];
+  const comCor = ['!=', ['get', 'cor'], ''];
+  const larguraContornoTrac = ['interpolate', ['linear'], ['zoom'], 10, ['case', comForte, 7, 8], 13, ['case', comForte, 8.5, 10], 16, ['case', comForte, 10, 12.5]];
+  const larguraBrilho = ['interpolate', ['linear'], ['zoom'], 10, ['case', comCor, 10, 14], 13, ['case', comCor, 13, 18], 16, ['case', comCor, 17, 24]];
   const soEscolhido = ['==', ['get', 'selecionado'], 1];
-  map.addLayer({ id: 'trac-brilho', type: 'line', source: 'trac', filter: soEscolhido, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': tracado.brilho, 'line-width': larguraBrilho, 'line-blur': 6, 'line-opacity': cores.tema === 'escuro' ? 0.45 : 0.35 } });
+  map.addLayer({ id: 'trac-brilho', type: 'line', source: 'trac', filter: soEscolhido, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['case', comCor, ['get', 'cor'], tracado.brilho], 'line-width': larguraBrilho, 'line-blur': ['case', comCor, 4, 6], 'line-opacity': ['case', comCor, cores.tema === 'escuro' ? 0.3 : 0.22, cores.tema === 'escuro' ? 0.45 : 0.35] } });
   map.addLayer({ id: 'trac-contorno', type: 'line', source: 'trac', filter: soEscolhido, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['case', ['!=', ['get', 'contorno'], ''], ['get', 'contorno'], tracado.contorno], 'line-width': larguraContornoTrac, 'line-opacity': 1 } });
   map.addLayer({ id: 'trac-outro', type: 'line', source: 'trac', filter: ['==', ['get', 'selecionado'], 0], layout: { 'line-join': 'round' }, paint: { 'line-color': cores.tracado, 'line-width': 3, 'line-opacity': 0.4, 'line-dasharray': [2, 2] } });
   map.addLayer({ id: 'trac-sel', type: 'line', source: 'trac', filter: soEscolhido, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['case', ['!=', ['get', 'cor'], ''], ['get', 'cor'], tracado.nucleo], 'line-width': larguraNucleo } });

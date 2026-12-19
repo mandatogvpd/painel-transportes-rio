@@ -1,16 +1,20 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { MAXIMO_POR_HORA, gravarRelato, hashDoIp, lerRelatos } from "../../../functions/_lib/relatos.js";
+import { MAXIMO_POR_HORA, desfazerRelato, gravarRelato, hashDoIp, lerRelatos } from "../../../functions/_lib/relatos.js";
 
 // Banco D1 de mentira: guarda as linhas em memória e entende só as consultas usadas pela API.
 function bancoFalso() {
   const linhas = [];
+  let proximoId = 1;
   const prepara = (sql) => ({
     bind: (...a) => ({
       run: async () => {
-        if (sql.startsWith("DELETE")) {
+        if (sql.startsWith("DELETE FROM relatos WHERE id")) {
+          const i = linhas.findIndex((l) => l.id === a[0]);
+          if (i >= 0) linhas.splice(i, 1);
+        } else if (sql.startsWith("DELETE")) {
           for (let i = linhas.length - 1; i >= 0; i--) if (linhas[i].criado_em < a[0]) linhas.splice(i, 1);
-        } else if (sql.startsWith("INSERT")) linhas.push({ linha: a[0], tipo: a[1], criado_em: a[2], ip_hash: a[3] });
+        } else if (sql.startsWith("INSERT")) linhas.push({ id: proximoId++, linha: a[0], tipo: a[1], criado_em: a[2], ip_hash: a[3] });
       },
       all: async () => {
         const r = {};
@@ -19,6 +23,10 @@ function bancoFalso() {
       },
       first: async () => {
         if (sql.includes("COUNT")) return { n: linhas.filter((l) => l.ip_hash === a[0]).length };
+        if (sql.includes("ORDER BY")) {
+          const meus = linhas.filter((l) => l.ip_hash === a[0] && l.linha === a[1] && l.tipo === a[2] && l.criado_em >= a[3]).sort((x, y) => y.criado_em - x.criado_em);
+          return meus[0] ? { id: meus[0].id, criado_em: meus[0].criado_em } : null;
+        }
         return linhas.find((l) => l.ip_hash === a[0] && l.linha === a[1] && l.tipo === a[2] && l.criado_em >= a[3]) ? { x: 1 } : null;
       },
     }),
@@ -68,4 +76,31 @@ test("a mesma pessoa tocando várias vezes no mesmo tipo soma 1 só durante a ja
   await gravarRelato({ request: post({ linha: "474", tipo: "nao_passou" }), env: { RELATOS }, agoraMs: t0 + 2000 });
   const lido = await (await lerRelatos({ request: new Request("https://x.test/api/relatos-linha?linha=474"), env: { RELATOS }, agoraMs: t0 + 2_500_000 })).json();
   assert.deepEqual(lido.porTipo, { lotado: 2, nao_passou: 1 });
+});
+
+// ---- ajuste de 19/12/2026: DELETE desfaz o voto recente da mesma pessoa -----------------------------------------------
+const apagar = (corpo, ip = "1.1.1.1", origem = "https://x.test") =>
+  new Request("https://x.test/api/relatos-linha", { method: "DELETE", headers: { Origin: origem, "CF-Connecting-IP": ip }, body: JSON.stringify(corpo) });
+
+test("desfazer: 1º toque soma +1, 2º toque tira o voto da mesma pessoa e a conta volta ao valor anterior", async () => {
+  const RELATOS = bancoFalso();
+  const historico = [];
+  const HISTORICO = { prepare: (sql) => ({ bind: (...a) => ({ run: async () => historico.push({ sql, a }) }) }) };
+  const t0 = 1_000_000_000_000;
+  const ler = async (ms) => (await (await lerRelatos({ request: new Request("https://x.test/api/relatos-linha?linha=474"), env: { RELATOS }, agoraMs: ms })).json()).porTipo.lotado ?? 0;
+  await gravarRelato({ request: post({ linha: "474", tipo: "lotado" }, "9.9.9.9"), env: { RELATOS }, agoraMs: t0 });
+  assert.equal(await ler(t0 + 1), 1);
+  await gravarRelato({ request: post({ linha: "474", tipo: "lotado" }), env: { RELATOS, HISTORICO }, agoraMs: t0 + 1000 });
+  assert.equal(await ler(t0 + 1001), 2);
+  const r = await (await desfazerRelato({ request: apagar({ linha: "474", tipo: "lotado" }), env: { RELATOS, HISTORICO }, agoraMs: t0 + 2000 })).json();
+  assert.deepEqual(r, { ok: true, removido: true });
+  assert.equal(await ler(t0 + 2001), 1, "o voto da outra pessoa fica");
+  assert.match(historico.at(-1).sql, /total = total - 1 .* AND total > 0/);
+  // Sem voto para desfazer: nada muda.
+  assert.deepEqual(await (await desfazerRelato({ request: apagar({ linha: "474", tipo: "lotado" }), env: { RELATOS }, agoraMs: t0 + 3000 })).json(), { ok: true, removido: false });
+  assert.equal(await ler(t0 + 3001), 1);
+  // Mesmas recusas do POST.
+  assert.equal((await desfazerRelato({ request: apagar({ linha: "474", tipo: "lotado" }, "1.1.1.1", "https://outro.test"), env: { RELATOS } })).status, 403);
+  assert.equal((await desfazerRelato({ request: apagar({ linha: "474", tipo: "xx" }), env: { RELATOS } })).status, 400);
+  assert.equal((await desfazerRelato({ request: apagar({ linha: "474", tipo: "lotado" }), env: {} })).status, 503);
 });

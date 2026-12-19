@@ -3,11 +3,13 @@
 // quando há algo; "Fechar" esconde até trocar de linha. Regras e limites: docs/METODOLOGIA-MAPA.md.
 // Polimento da Rodada C (19/12/2026): cada aviso é título curto + uma frase de passageiro + o método em letra menor, e o
 // "Possível comboio" (detectado no cartão) entra aqui também, em vez de ser um bloco à parte.
+// Ajuste de 19/12/2026: a caixa só aparece para alerta real (alertasDoCartao: nível "atencao") ou aviso vigente do COR; o espaço
+// entre ônibus menor que 50% do trajeto é fato neutro e fica de fora.
 import { useEffect, useMemo, useState } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { Alert02Icon, Bus01Icon, InformationCircleIcon } from '@hugeicons/core-free-icons';
+import { Alert02Icon, Bus01Icon } from '@hugeicons/core-free-icons';
 import { avisoDoFeed } from '../../lib/mapa-vivo.js';
-import { alertasDaLinha, tracadosPreparados } from '../../lib/mapa-alertas.js';
+import { alertasDaLinha, alertasDoCartao, tracadosPreparados } from '../../lib/mapa-alertas.js';
 import { avisosQueAfetam, termosDaLinha } from '../../lib/mapa-avisos-linha.js';
 import { minutosRio, partidasPlanejadasAgora, tipoDeDiaRio } from '../../lib/landing-comum.js';
 import { avisoDeComboio } from '../../lib/mapa-comboio.js';
@@ -49,7 +51,7 @@ export default function AvisosDaLinha({ linha, nomeLinha, bairros, vivo, dadosLi
     const frota = vivo.modos?.[i] === 'onibus' && !avisoDoFeed(vivo, agora) ? { habitual: dadosLinha?.habitual, agoraMs: agora, calendario } : null;
     const lista = alertasDaLinha({ veiculos, tracados: tracadosPreparados(dadosLinha), faixas, frota });
     const c = avisoDeComboio(comboio, textoIntervalo);
-    return c ? [...lista, c] : lista;
+    return alertasDoCartao(c ? [...lista, c] : lista);
   }, [linha, vivo, dadosLinha, agora, calendario, comboio]);
   const doCor = useMemo(() => avisosQueAfetam(cor, termosDaLinha({ nomeLinha, bairros })), [cor, nomeLinha, bairros]);
 
@@ -62,8 +64,8 @@ export default function AvisosDaLinha({ linha, nomeLinha, bairros, vivo, dadosLi
       </header>
       <ul>
         {operacionais.map((a) => (
-          <li key={a.id} className={a.nivel === 'info' ? 'mvl-avisos__info' : undefined}>
-            <HugeiconsIcon icon={a.tipo === 'comboio' ? Bus01Icon : a.nivel === 'info' ? InformationCircleIcon : Alert02Icon} size={17} strokeWidth={1.8} aria-hidden="true" />
+          <li key={a.id}>
+            <HugeiconsIcon icon={a.tipo === 'comboio' ? Bus01Icon : Alert02Icon} size={17} strokeWidth={1.8} aria-hidden="true" />
             <div className="mvl-avisos__corpo">
               <strong className="mvl-avisos__titulo">{a.titulo}</strong>
               <span className="mvl-avisos__linha">{a.linha ?? a.texto}</span>

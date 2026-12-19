@@ -1,6 +1,7 @@
 // Bloco de Participação do cartão da linha: "Como tá a [linha]?" + "Denuncie aqui!" (polimento da Rodada C, 19/12/2026).
 // Um toque avisa quem está esperando; cada aparelho vota uma vez por tipo na janela do relato (o chip fica marcado, com
-// aria-pressed) e o servidor também não soma o mesmo tipo duas vezes. "Outro..." é sempre o último chip: abre a grade completa,
+// aria-pressed) e o servidor também não soma o mesmo tipo duas vezes. O 2º toque no chip marcado desfaz o voto e tira 1 da conta
+// (ajuste de 19/12/2026; lib/mapa-relatos.js, cancelarRelato). "Outro..." é sempre o último chip: abre a grade completa,
 // que termina em "Outro assunto: Denuncie aqui!". Os relatos somem sozinhos em 1 hora e não guardam quem avisou (servidor D1, ou o
 // aparelho quando não há banco). Regras em lib/mapa-relatos.js.
 // Roubo/furto (Rodada C): abre a orientação (190, Delegacia Online, não substitui o boletim) e só vira relato se a pessoa tocar
@@ -9,12 +10,20 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Alert02Icon, CurvyRightDirectionIcon, HourglassIcon, Megaphone01Icon, PoliceBadgeIcon, ThumbsUpIcon, TrafficConeIcon, UserGroupIcon, Wrench01Icon } from '@hugeicons/core-free-icons';
-import { CHIPS_DO_RELATO, TIPOS_DE_RELATO, buscarRelatos, enviarRelato, meusVotos, textoDosRelatos } from '../../lib/mapa-relatos.js';
+import { CHIPS_DO_RELATO, TIPOS_DE_RELATO, buscarRelatos, cancelarRelato, enviarRelato, meusVotos, textoDosRelatos } from '../../lib/mapa-relatos.js';
 import DenuncieAqui, { OrientacaoRoubo } from './DenuncieAqui.jsx';
 
 const ICONES = { tudo_certo: ThumbsUpIcon, lotado: UserGroupIcon, transito: TrafficConeIcon, nao_passou: HourglassIcon, desvio: CurvyRightDirectionIcon, acidente: Alert02Icon, veiculo: Wrench01Icon, roubo_furto: PoliceBadgeIcon };
 const ROTULO_RAPIDO = { transito: 'Trânsito' };
 const rotuloDe = (id) => TIPOS_DE_RELATO.find((t) => t.id === id)?.rotulo ?? id;
+/** Conta já mostrada com +1/-1 num tipo (resposta imediata ao toque; a releitura do servidor ou do aparelho confirma em seguida). */
+const ajustarConta = (d, tipo, delta) => {
+  if (!d) return d;
+  const n = Math.max(0, (d.porTipo?.[tipo] ?? 0) + delta);
+  const porTipo = { ...d.porTipo, [tipo]: n };
+  if (!n) delete porTipo[tipo];
+  return { ...d, porTipo, total: Math.max(0, (d.total ?? 0) + delta) };
+};
 
 function ModalRelato({ linha, votados, onEscolher, onRoubo, onDenunciar, onFechar }) {
   const caixa = useRef(null);
@@ -61,7 +70,7 @@ export default function RelatoLinha({ linha, rotuloLinha, nomeLinha = '', ponto 
   const [roubo, setRoubo] = useState(false);
   const [denuncia, setDenuncia] = useState(false);
   const [votados, setVotados] = useState(() => new Set());
-  const carregar = useCallback(() => buscarRelatos(linha).then((d) => { setDados(d); onDados?.(d); }), [linha, onDados]);
+  const carregar = useCallback((fresco = false) => buscarRelatos(linha, fetch, { fresco }).then((d) => { setDados(d); onDados?.(d); }), [linha, onDados]);
   useEffect(() => {
     setDados(null);
     setRoubo(false);
@@ -74,18 +83,34 @@ export default function RelatoLinha({ linha, rotuloLinha, nomeLinha = '', ponto 
     }, 60_000);
     return () => window.clearInterval(t);
   }, [carregar, linha]);
-  const enviar = async (tipo) => {
+  // `alternar`: nos chips e na grade, o toque num voto já marcado desfaz o voto. No "Avisar quem espera" do roubo/furto, não.
+  const enviar = async (tipo, alternar = true) => {
     setModal(false);
     if (votados.has(tipo)) {
-      setAviso(`Você já avisou “${rotuloDe(tipo)}” nesta hora. Seu aviso já está na conta.`);
+      if (!alternar) {
+        setAviso(`Você já avisou “${rotuloDe(tipo)}” nesta hora. Seu aviso já está na conta.`);
+        return;
+      }
+      const r = await cancelarRelato(linha, tipo);
+      if (!r.ok && !r.nada) {
+        setAviso('Não deu para desfazer agora. Seu aviso continua na conta; tente de novo daqui a pouco.');
+        return;
+      }
+      if (r.descontado) setDados((d) => ajustarConta(d, tipo, -1));
+      setAviso(`Você desmarcou “${rotuloDe(tipo)}”. Seu aviso saiu da conta.`);
+      setVotados(meusVotos(linha));
+      carregar(true);
       return;
     }
     const r = await enviarRelato(linha, tipo);
     if (r.limite) setAviso('Muitos avisos seguidos. Tente de novo daqui a pouco.');
     else if (r.repetido) setAviso(`Você já avisou “${rotuloDe(tipo)}” nesta hora. Seu aviso já está na conta.`);
-    else setAviso(`Obrigado! “${rotuloDe(tipo)}” aparece por até 1 hora${r.origem === 'aparelho' ? ' (neste aparelho)' : ''}.`);
+    else {
+      if (r.contado !== false) setDados((d) => ajustarConta(d, tipo, 1));
+      setAviso(`Obrigado! “${rotuloDe(tipo)}” aparece por até 1 hora${r.origem === 'aparelho' ? ' (neste aparelho)' : ''}. Toque de novo para desfazer.`);
+    }
     setVotados(meusVotos(linha));
-    carregar();
+    carregar(true);
   };
   const porTipo = dados?.porTipo ?? {};
   const chip = (id) => {
@@ -107,7 +132,7 @@ export default function RelatoLinha({ linha, rotuloLinha, nomeLinha = '', ponto 
     }
     const ja = votados.has(id);
     return (
-      <button key={id} type="button" className="mvl-relato__chip" aria-pressed={ja} onClick={() => enviar(id)} title={ja ? 'Você já avisou nesta hora' : undefined}>
+      <button key={id} type="button" className="mvl-relato__chip" aria-pressed={ja} onClick={() => enviar(id)} title={ja ? 'Você avisou nesta hora · toque de novo para desfazer' : undefined}>
         <HugeiconsIcon icon={ICONES[id]} size={16} strokeWidth={1.8} aria-hidden="true" />
         {ROTULO_RAPIDO[id] ?? rotuloDe(id)}
         {porTipo[id] ? <b>{porTipo[id]}</b> : null}
@@ -117,12 +142,12 @@ export default function RelatoLinha({ linha, rotuloLinha, nomeLinha = '', ponto 
   return (
     <section className="mvl-relato mvl-participa" aria-label={`Como tá a ${rotuloLinha}?`}>
       <h3 className="mvl-relato__titulo">Como tá a {rotuloLinha}?</h3>
-      <p className="mvl-relato__sub">Um toque avisa quem está esperando · um aviso por tipo, por hora</p>
+      <p className="mvl-relato__sub">Um toque avisa quem está esperando · toque de novo para desfazer</p>
       <div className="mvl-relato__chips">{CHIPS_DO_RELATO.map(chip)}</div>
       {roubo && (
         <OrientacaoRoubo
           avisado={votados.has('roubo_furto')}
-          onAvisar={() => enviar('roubo_furto')}
+          onAvisar={() => enviar('roubo_furto', false)}
         />
       )}
       <p className="mvl-relato__total" role="status">{aviso || (dados ? textoDosRelatos(dados.total) : 'Carregando os relatos…')}</p>

@@ -127,7 +127,8 @@ test('Realista: os blocos 3D não somem nem pulam para trás enquanto os ônibus
 
 // --- cor pessoal do traçado: laranja e amarelo nos dois temas ---------------------------------------------------------------------
 // Antes (regra de 3:1 de fdce2da), laranja e amarelo viravam o azul do tema no mapa claro. Agora a cor fica e, no claro, ganha o
-// contorno marinho #0E2C4F mais grosso. Conferido no dado da fonte, na pintura da camada e nos pixels da tela.
+// contorno marinho #0E2C4F (desde 19/12/2026 um fio fino de 1,5 px de cada lado). Conferido no dado da fonte, na pintura da camada e
+// nos pixels da tela.
 const hexRgb = (h) => [1, 3, 5].map((i) => Number.parseInt(h.slice(i, i + 2), 16));
 for (const [tema, cor, contornoEsperado] of [
   ['claro', '#f28c00', '#0e2c4f'],

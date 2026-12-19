@@ -54,6 +54,18 @@ export function registrarRelatoDiario(banco, { linha, tipo, agoraMs }) {
   );
 }
 
+/**
+ * Tira 1 relato do dia em que ele foi feito (a pessoa desmarcou o chip; ajuste de 19/12/2026). Nunca deixa o total negativo.
+ * `emMs` é a hora do relato desfeito, para cair no mesmo dia mesmo perto da meia-noite.
+ */
+export function desfazerRelatoDiario(banco, { linha, tipo, emMs }) {
+  if (!banco) return Promise.resolve(false);
+  const { dia } = diaEHoraNoRio(emMs);
+  return seguro(() =>
+    banco.prepare("UPDATE relatos_diario SET total = total - 1 WHERE dia = ?1 AND linha = ?2 AND tipo = ?3 AND total > 0").bind(dia, linha, tipo).run(),
+  );
+}
+
 /** Guarda os avisos de trânsito mostrados no dia (título e link públicos do COR; repetidos são ignorados). */
 export function registrarAlertasDiario(banco, { avisos, agoraMs }) {
   if (!banco || !Array.isArray(avisos) || !avisos.length) return Promise.resolve(false);

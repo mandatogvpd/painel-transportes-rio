@@ -2165,6 +2165,30 @@ Ajustes de UX/UI pedidos na revisão da Rodada C, antes de publicar:
   Assuntos Urbanos. O site usa `--verde-guia: #51CE00` (decisão de 18/12/2026) nos selos "Com ar"/"Elevador" e no ✓ das
   boas-vindas. Fica como está até o gabinete decidir.
 
+### Ajustes finos de UX/UI (19/12/2026, ainda na branch `rodada-c`)
+
+- **Desmarcar o voto:** em "Como tá a XXX?", o 2º toque no chip marcado desfaz o voto e tira 1 da conta. Sem banco, sai da lista do
+  aparelho. Com o D1 `RELATOS`, o navegador manda `DELETE /api/relatos-linha` com `{ linha, tipo }`, e o servidor apaga só o relato
+  mais recente desse tipo e dessa linha feito pelo mesmo código embaralhado do IP na última hora, tirando 1 também da soma do dia em
+  `relatos_diario` (nunca abaixo de zero). Se a rede ou o banco falharem, o chip continua marcado e o voto na conta (nada de desmarcar
+  só na tela). Se o servidor já tinha o voto daquele código de IP (`repetido`), desmarcar não apaga nada, para não tirar o voto de
+  outra pessoa da mesma rede. O código do IP muda à meia-noite: um voto das 23h50 desfeito às 0h05 sai do aparelho, mas fica no
+  servidor até expirar. "Avisar quem espera" do roubo/furto não alterna.
+- **Traçado em laranja e amarelo:** o contorno forte (marinho no claro) virou um fio de 1,5 px de cada lado do núcleo (antes 3,5 a
+  4,25 px), e, com cor pessoal, o brilho por baixo é da própria cor, mais estreito e fraco (antes, o brilho ciano largo do tema).
+  Ajuste em `components/ilhas/mapa-estilo.js` (camadas `trac-brilho` e `trac-contorno`).
+- **Pontos da linha recolhidos:** a linha do tempo começa fechada, com o botão "Ver os N pontos desta linha" e quantos ônibus estão
+  no trajeto agora; "Qual é o seu ponto nesta linha?" fica acima, sempre à mão.
+- **Placar "Ritmo da linha":** agora é Previsto agora (quadro oficial: "a cada X min" + previstos na faixa e o horário da faixa, ou
+  "Sem quadro agora") × No GPS agora (ônibus com sinal neste sentido, com "contra N previstos na faixa"). O histórico de dias úteis da
+  faixa vira uma linha curta abaixo, só quando existe (dia útil, das 6h às 12h ou das 15h às 18h, com medição). Fora disso, nada de
+  quadro "Sem medição nesta hora".
+- **Faixa de status ao vivo:** "1 ônibus com sinal neste sentido" numa linha, com o número dentro da frase, e "Atualizado há 37 s"
+  embaixo, em texto secundário; o "há 37 s" não quebra.
+- **Caixa "Avisos da linha":** só para alerta real (trecho sem ônibus com 50% ou mais do trajeto, frota abaixo do normal, sem sinal
+  com quadro ativo, possível comboio) ou aviso vigente do COR. O espaço entre ônibus menor que 50% é fato neutro e não abre a caixa
+  (`alertasDoCartao` em `lib/mapa-alertas.js`); o Radar continua com a lista inteira.
+
 ### Feed de Denúncias: base pronta e DESLIGADA (decidir na segunda, 21/12/2026)
 
 O que já está no código (sem nada visível no site enquanto as duas flags estiverem desligadas):

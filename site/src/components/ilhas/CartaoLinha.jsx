@@ -11,7 +11,7 @@ import { TIPOS_DIA, minutosRio, numero, partidasPlanejadasAgora, pct, periodoBR,
 import { TARIFA_MUNICIPAL, reais } from '../../lib/mapa-tarifas.js';
 import { ehExecutivo, seloDeAr } from '../../lib/mapa-lista-linhas.js';
 import { nivelDoIqt } from '../../lib/mapa-iqt.js';
-import { TOLERANCIA_RITMO, comoCostumaSer, horariosDaLinha, prepararSentido, realRegistradoAgora, saidasPorHora, textoEspera, textoRitmo } from '../../lib/mapa-linha.js';
+import { TOLERANCIA_RITMO, comoCostumaSer, horariosDaLinha, intervaloCurto, placarNoGps, prepararSentido, realRegistradoAgora, saidasPorHora, textoEspera, textoHistoricoDaFaixa, textoRitmo } from '../../lib/mapa-linha.js';
 import { linkWhatsApp } from '../../lib/mapa-compartilhar.js';
 import { textoDeCobranca, LINK_1746 } from '../../lib/mapa-cobrar.js';
 import { rotuloDoVeiculo } from '../../lib/mapa-pilula.js';
@@ -255,6 +255,7 @@ export default function CartaoLinha({
   const grafico = useMemo(() => saidasPorHora(cartao?.planejado, dia, sentidoEf === 1 ? 'volta' : 'ida'), [cartao, dia, sentidoEf]);
   const horaAgora = Math.floor(minutosRio(agora) / 60);
   const real = useMemo(() => realRegistradoAgora(cartao, sentidoEf, tipoDeDiaRio(agora), horaAgora), [cartao, sentidoEf, agora, horaAgora]);
+  const noGps = vivo ? placarNoGps(noSentido ?? 0, previsto?.previstos ?? null) : null;
 
   return (
     <div className="mvl-cartao mv-linha">
@@ -310,53 +311,62 @@ export default function CartaoLinha({
         </div>
       )}
 
+      {/* Faixa de status (ajuste de 19/12/2026): a frase inteira numa linha, com o número dentro dela, e a idade do retrato embaixo,
+          em texto secundário; "há 37 s" nunca quebra no meio. */}
       <p className="mvl-vivo" role="status">
         <span className="mvl-vivo__ponto" aria-hidden="true" />
         {vivo ? (
-          <>
-            <strong>{numero(noSentido ?? 0)}</strong> ônibus com sinal neste sentido · Atualizado há {textoIdade(deslocamentoS)}
-          </>
+          <span className="mvl-vivo__texto">
+            <strong>{numero(noSentido ?? 0)} ônibus com sinal neste sentido</strong>
+            <small>
+              Atualizado <span className="mvl-vivo__idade">há {textoIdade(deslocamentoS)}</span>
+            </small>
+          </span>
         ) : (
-          'Carregando os ônibus…'
+          <span className="mvl-vivo__texto">Carregando os ônibus…</span>
         )}
       </p>
 
-      {/* Ritmo da linha (polimento da Rodada C): placar enxuto Previsto agora × Real registrado, o interruptor dos previstos e o
-          método recolhido em "Como calculamos". O real é a mediana MEDIDA no GPS na mesma faixa de dia útil; nada é estimado nele. */}
-      <section className="mvl-bloco mvl-ritmo" aria-label="Ritmo da linha: previsto e real">
+      {/* Ritmo da linha (ajuste de 19/12/2026): placar sempre útil, Previsto agora (quadro oficial) × No GPS agora (ônibus com sinal neste
+          sentido). O histórico de dias úteis da faixa entra numa linha curta abaixo, SÓ quando existe (dia útil, 6h–12h ou 15h–18h, com
+          medição); fora disso não há aviso de "sem medição" aqui (o histórico continua em "Como costuma ser"). Nada estimado no GPS. */}
+      <section className="mvl-bloco mvl-ritmo" aria-label="Ritmo da linha: previsto e no GPS agora">
         <h3>Ritmo da linha</h3>
         <dl className="mvl-ritmo__placar">
           <div className="mvl-ritmo__coluna">
             <dt>Previsto agora</dt>
             {previsto ? (
               <>
-                <dd className="mvl-ritmo__valor">{textoIntervalo(previsto.intervaloMin)}</dd>
+                <dd className="mvl-ritmo__valor">{intervaloCurto(previsto.intervaloMin)}</dd>
                 <dd className="mvl-ritmo__sub">
                   {previsto.previstos != null ? `${numero(previsto.previstos)} ${previsto.previstos === 1 ? 'previsto' : 'previstos'} na faixa · ` : ''}
-                  {previsto.faixa.inicio} às {previsto.faixa.fim}
+                  <span className="mvl-ritmo__hora">{previsto.faixa.inicio} às {previsto.faixa.fim}</span>
                 </dd>
               </>
             ) : (
-              <dd className="mvl-ritmo__sub">{vivo ? 'Sem quadro previsto para este horário' : 'Carregando…'}</dd>
+              <dd className="mvl-ritmo__valor mvl-ritmo__valor--vazio">{vivo ? 'Sem quadro agora' : 'Carregando…'}</dd>
             )}
           </div>
           <div className="mvl-ritmo__coluna">
-            <dt>Real registrado</dt>
-            {real ? (
+            <dt>No GPS agora</dt>
+            {noGps ? (
               <>
-                <dd className="mvl-ritmo__valor">a cada {numero(real.praticaMin)} min</dd>
-                <dd className="mvl-ritmo__sub">
-                  <span className="mvl-ritmo__selo" data-ritmo={Math.abs(real.diferenca) <= TOLERANCIA_RITMO ? 'ok' : real.diferenca > 0 ? 'lento' : 'rapido'}>
-                    {textoRitmo(real.diferenca)}
-                  </span>{' '}
-                  vs. {numero(real.previstoMin)} min previstos
-                </dd>
+                <dd className="mvl-ritmo__valor">{noGps.valor}</dd>
+                <dd className="mvl-ritmo__sub">{noGps.sub}</dd>
               </>
             ) : (
-              <dd className="mvl-ritmo__sub">Sem medição nesta hora (o painel mede dias úteis, 6h–12h e 15h–18h)</dd>
+              <dd className="mvl-ritmo__valor mvl-ritmo__valor--vazio">Carregando…</dd>
             )}
           </div>
         </dl>
+        {real && (
+          <p className="mvl-ritmo__historico">
+            {textoHistoricoDaFaixa(real)}{' '}
+            <span className="mvl-ritmo__selo" data-ritmo={Math.abs(real.diferenca) <= TOLERANCIA_RITMO ? 'ok' : real.diferenca > 0 ? 'lento' : 'rapido'}>
+              {textoRitmo(real.diferenca)}
+            </span>
+          </p>
+        )}
         <button type="button" role="switch" aria-checked={previstosLigados} className="mv-interruptor mvl-previsto__chave mvl-ritmo__chave" disabled={!previsto?.previstos} onClick={() => onPrevistos?.(!previstosLigados)}>
           <Icone icone={Bus01Icon} tamanho={18} />
           <span className="mv-interruptor__texto">
@@ -382,15 +392,14 @@ export default function CartaoLinha({
             </p>
           )}
           <p>
-            <strong>Real registrado:</strong> mediana do tempo entre um ônibus e outro medida no GPS da Prefeitura, em dias úteis, na
-            faixa {real ? `das ${real.faixa}` : 'de agora'}{periodos?.intervalo ? `, ${periodoBR(periodos.intervalo)}` : ''}. "No ritmo" = até {numero(TOLERANCIA_RITMO * 100)}% de
-            diferença do previsto da mesma faixa.
+            <strong>No GPS agora:</strong> ônibus desta linha que mandaram sinal de GPS neste sentido nos últimos 5 minutos (GPS da
+            Prefeitura). É contagem, não estimativa; os "previstos" ao lado são estimativa do quadro.
           </p>
-          {previsto?.previstos != null && vivo && (
-            <p>
-              Agora: {numero(noSentido ?? 0)} no GPS neste sentido e {numero(previsto.previstos)} previstos na faixa (estimativa).
-            </p>
-          )}
+          <p>
+            <strong>Histórico da faixa</strong> (só em dia útil, das 6h às 12h e das 15h às 18h): mediana do tempo entre um ônibus e outro
+            medida no GPS{periodos?.intervalo ? `, ${periodoBR(periodos.intervalo)}` : ''}. "No ritmo" = até {numero(TOLERANCIA_RITMO * 100)}% de diferença do
+            programado da mesma faixa. Nas outras horas, o histórico de dias úteis fica em "Como costuma ser".
+          </p>
         </details>
       </section>
 

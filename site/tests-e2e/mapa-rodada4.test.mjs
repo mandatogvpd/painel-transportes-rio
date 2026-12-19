@@ -79,6 +79,11 @@ test('cartão da linha: letreiro LED, sentidos, gráfico por hora, linha do temp
     await pagina.locator('.mvl-visor .mg-led svg').waitFor();
     assert.match(await pagina.locator('.mvl-visor .visualmente-oculto').first().textContent(), /474/);
     assert.ok((await pagina.locator('.mvl-abas button').count()) >= 1);
+    // Ajuste de 19/12/2026: a lista de pontos começa recolhida; o botão abre todas as paradas.
+    assert.equal(await pagina.locator('.mvl-tempo__parada').count(), 0, 'pontos recolhidos ao abrir o cartão');
+    const verPontos = pagina.getByRole('button', { name: /^Ver os \d+ pontos desta linha/ });
+    assert.equal(await verPontos.getAttribute('aria-expanded'), 'false');
+    await verPontos.click();
     assert.ok((await pagina.locator('.mvl-tempo__parada').count()) > 5, 'a linha do tempo mostra os pontos');
     await pagina.locator('.mvl-grafico__barras span').first().waitFor();
     assert.match(await pagina.locator('.mvl-grafico figcaption').textContent(), /Saídas previstas por hora/);
@@ -87,6 +92,13 @@ test('cartão da linha: letreiro LED, sentidos, gráfico por hora, linha do temp
     // confirmação do próprio bloco de relato (antes dependia de um texto de outro bloco do cartão, que carregava em tempo variável)
     await pagina.locator('.mvl-relato__total').filter({ hasText: /Obrigado.*Tudo certo/ }).waitFor({ timeout: 10_000 });
     await pagina.locator('.mvl-relato__chip', { hasText: 'Tudo certo' }).locator('b', { hasText: '1' }).waitFor({ timeout: 10_000 });
+    const chipTudoCerto = pagina.locator('.mvl-relato__chip', { hasText: 'Tudo certo' });
+    assert.equal(await chipTudoCerto.getAttribute('aria-pressed'), 'true');
+    // 2º toque (ajuste de 19/12/2026): desmarca e a conta volta ao valor anterior (0: o número some do chip)
+    await chipTudoCerto.click();
+    await pagina.locator('.mvl-relato__total').filter({ hasText: /desmarcou.*Tudo certo/ }).waitFor({ timeout: 10_000 });
+    assert.equal(await chipTudoCerto.getAttribute('aria-pressed'), 'false');
+    await pagina.waitForFunction(() => ![...document.querySelectorAll('.mvl-relato__chip')].find((b) => b.textContent.includes('Tudo certo'))?.querySelector('b'));
     // modal "Outro..."
     await pagina.getByRole('button', { name: 'Outro...' }).click();
     const modal = pagina.getByRole('dialog');
@@ -148,6 +160,7 @@ test('sino: avisa de um ponto da linha, mostra o selo "1 alerta ativo" e cancela
   const { ctx, pagina } = await abrirMapa(navegador, { largura: 1280, altura: 900 });
   try {
     await irParaLinha(pagina, '474');
+    await pagina.getByRole('button', { name: /^Ver os \d+ pontos desta linha/ }).click();
     await pagina.locator('.mvl-tempo__nome').first().click();
     await pagina.getByRole('button', { name: /Avisar quando a linha 474 chegar perto deste ponto/ }).click();
     await pagina.getByText('1 alerta ativo').waitFor({ timeout: 10_000 });

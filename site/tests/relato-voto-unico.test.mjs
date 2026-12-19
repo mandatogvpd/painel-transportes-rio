@@ -8,7 +8,7 @@ globalThis.localStorage = {
   setItem: (k, v) => guardado.set(k, String(v)),
   removeItem: (k) => guardado.delete(k),
 };
-const { CHIPS_DO_RELATO, JANELA_DEDUPE_MS, VALIDADE_MS, contarRelatos, enviarRelato, guardarRelatoLocal, lerRelatosLocais, meusVotos } = await import("../src/lib/mapa-relatos.js");
+const { CHIPS_DO_RELATO, JANELA_DEDUPE_MS, VALIDADE_MS, cancelarRelato, contarRelatos, enviarRelato, guardarRelatoLocal, lerRelatosLocais, meusVotos } = await import("../src/lib/mapa-relatos.js");
 
 const semBanco = async () => new Response(JSON.stringify({ erro: "indisponivel" }), { status: 503 });
 const comBanco = (chamadas) => async (url, op) => {
@@ -60,4 +60,62 @@ test("guardarRelatoLocal não duplica o mesmo tipo na janela, mesmo chamado dire
 test("meus votos tolera armazenamento corrompido", () => {
   guardado.set("mapa-relatos-meus:474", "{quebrado");
   assert.equal(meusVotos("474").size, 0);
+});
+
+// ---- ajuste de 19/12/2026: o 2º toque no chip marcado desfaz o voto ----------------------------------------------------
+test("sem banco: 1º toque marca e soma +1; 2º toque desmarca e volta ao valor anterior", async () => {
+  guardado.clear();
+  const t0 = 1_700_000_000_000;
+  guardarRelatoLocal("474", "lotado", t0 - 5000); // um "Lotado" que já estava na conta
+  const conta = (ms) => contarRelatos(lerRelatosLocais("474", ms), ms).porTipo.lotado ?? 0;
+  assert.equal(conta(t0), 1);
+  // O voto testado é "Tudo certo", que começa em 0; o "Lotado" de antes não pode mudar.
+  assert.equal(contarRelatos(lerRelatosLocais("474", t0), t0).porTipo.tudo_certo ?? 0, 0);
+  await enviarRelato("474", "tudo_certo", semBanco, t0);
+  assert.equal(contarRelatos(lerRelatosLocais("474", t0 + 1), t0 + 1).porTipo.tudo_certo, 1);
+  assert.ok(meusVotos("474", t0 + 1).has("tudo_certo"));
+  const r = await cancelarRelato("474", "tudo_certo", semBanco, t0 + 2000);
+  assert.deepEqual(r, { ok: true, origem: "aparelho", descontado: true });
+  assert.equal(contarRelatos(lerRelatosLocais("474", t0 + 3000), t0 + 3000).porTipo.tudo_certo ?? 0, 0);
+  assert.ok(!meusVotos("474", t0 + 3000).has("tudo_certo"));
+  assert.equal(conta(t0 + 3000), 1, "o outro tipo não muda");
+  // Sem voto, desfazer não faz nada; e dá para votar de novo.
+  assert.deepEqual(await cancelarRelato("474", "tudo_certo", semBanco, t0 + 4000), { ok: false, nada: true });
+  assert.equal((await enviarRelato("474", "tudo_certo", semBanco, t0 + 5000)).repetido, undefined);
+});
+
+test("com banco: desfazer manda DELETE; se a rede falhar, o voto continua marcado", async () => {
+  guardado.clear();
+  const t0 = 1_700_000_000_000;
+  const chamadas = [];
+  const banco = async (url, op) => {
+    chamadas.push({ metodo: op.method, corpo: JSON.parse(op.body) });
+    return new Response(JSON.stringify(op.method === "DELETE" ? { ok: true, removido: true } : { ok: true, repetido: false }), { status: 200 });
+  };
+  await enviarRelato("474", "nao_passou", banco, t0);
+  assert.deepEqual(await cancelarRelato("474", "nao_passou", async () => { throw new Error("sem rede"); }, t0 + 1000), { ok: false, origem: "servidor" });
+  assert.ok(meusVotos("474", t0 + 1000).has("nao_passou"), "falhou: não desmarca só na tela");
+  assert.deepEqual(await cancelarRelato("474", "nao_passou", banco, t0 + 2000), { ok: true, origem: "servidor", descontado: true });
+  assert.deepEqual(chamadas.map((c) => c.metodo), ["POST", "DELETE"]);
+  assert.deepEqual(chamadas[1].corpo, { linha: "474", tipo: "nao_passou" });
+  assert.ok(!meusVotos("474", t0 + 2000).has("nao_passou"));
+});
+
+test("com banco: voto que o servidor já tinha (repetido) desmarca sem tirar ninguém da conta", async () => {
+  guardado.clear();
+  const t0 = 1_700_000_000_000;
+  const metodos = [];
+  const banco = async (url, op) => {
+    metodos.push(op.method);
+    return new Response(JSON.stringify({ ok: true, repetido: true }), { status: 200 });
+  };
+  assert.equal((await enviarRelato("474", "lotado", banco, t0)).contado, false);
+  assert.deepEqual(await cancelarRelato("474", "lotado", banco, t0 + 1000), { ok: true, origem: "aparelho", descontado: false });
+  assert.deepEqual(metodos, ["POST"], "não apaga o voto de outra pessoa com o mesmo código de IP");
+});
+
+test("votos guardados no formato antigo (só a hora) continuam valendo", () => {
+  guardado.clear();
+  guardado.set("mapa-relatos-meus:474", JSON.stringify({ lotado: 1000 }));
+  assert.ok(meusVotos("474", 2000).has("lotado"));
 });

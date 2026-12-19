@@ -166,6 +166,38 @@ export function textoRitmo(diferenca) {
   return diferenca > 0 ? `+${p}% de espera` : `${p}% mais rápido`;
 }
 
+// --- Placar "Previsto agora × No GPS agora" (ajuste de 19/12/2026) ------------------------------------------------------------
+// Antes, a coluna da direita era o "Real registrado" (mediana de dias úteis) e, à noite, no fim de semana e fora das faixas medidas,
+// ocupava metade do bloco com "Sem medição nesta hora". Agora a direita é sempre o que o GPS mostra agora neste sentido, e o
+// histórico da faixa vira uma linha curta abaixo, só quando existe (realRegistradoAgora).
+const fmt = (n) => Number(n).toLocaleString("pt-BR");
+
+/** "a cada 13 min" / "a cada 7,5 min" (meio minuto arredondado). Vazio sem intervalo. */
+export function intervaloCurto(min) {
+  if (!(min > 0)) return "";
+  if (min < 1) return "a cada menos de 1 min";
+  return `a cada ${fmt(Math.round(min * 2) / 2)} min`;
+}
+
+/**
+ * Coluna "No GPS agora": ônibus com sinal neste sentido e a comparação factual com os previstos na faixa (estimativa do quadro).
+ * -> { valor, sub, abaixo } ou null enquanto o retrato do GPS não chegou. `abaixo`: menos ônibus no GPS do que previstos.
+ */
+export function placarNoGps(comSinal, previstos = null) {
+  if (comSinal == null || !Number.isFinite(comSinal)) return null;
+  const valor = comSinal > 0 ? `${fmt(comSinal)} ônibus` : "Nenhum sinal";
+  let sub;
+  if (previstos != null && previstos > 0) sub = `contra ${fmt(previstos)} ${previstos === 1 ? "previsto" : "previstos"} na faixa`;
+  else sub = comSinal > 0 ? "sinal ativo neste sentido" : "neste sentido, nos últimos 5 min";
+  return { valor, sub, abaixo: previstos != null && comSinal < previstos };
+}
+
+/** Linha do histórico da faixa (só em dia útil, dentro de 6h–12h ou 15h–18h, com medição): "Nos últimos dias úteis, das 6h às 9h: passava a cada 9 min". */
+export function textoHistoricoDaFaixa(real) {
+  if (!real || !(real.praticaMin > 0)) return "";
+  return `Nos últimos dias úteis, das ${real.faixa}: passava a cada ${fmt(real.praticaMin)} min`;
+}
+
 /** "Na prática a cada 10 min · previsto 6 min". */
 export const textoEspera = (e) => `Na prática a cada ${e.praticaMin} min · previsto ${e.previstoMin} min`;
 

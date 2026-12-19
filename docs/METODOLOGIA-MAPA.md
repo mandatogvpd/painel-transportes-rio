@@ -418,14 +418,21 @@ do trajeto (o caso mais comum) não aparece. Na base gerada em 19/12/2026, só 2
 
 ## Polimento da Rodada C (19/12/2026, branch `rodada-c`)
 
-- **Ritmo da linha (cartão do mapa):** "Previsto agora" é o mesmo previsto da seção "Previsto × real" acima (quadro oficial ou
-  GTFS). "Real registrado" é o intervalo mediano **medido** no GPS (o mesmo da página da linha) na faixa de dia útil que contém a
-  hora de agora: 6h–9h (`intervalo`), 9h–12h (`intervalo_pos_pico`) ou 15h–18h (`intervalo_tarde`), no sentido aberto. A
-  diferença é real ÷ previsto da MESMA faixa − 1: até 10% vira "no ritmo"; acima, "+X% de espera"; abaixo, "X% mais rápido". Fora
-  das faixas, no fim de semana ou sem medição, não há número (`lib/mapa-linha.js`, `realRegistradoAgora`).
+- **Ritmo da linha (cartão do mapa; refeito em 19/12/2026):** placar Previsto agora × No GPS agora. "Previsto agora" é o mesmo
+  previsto da seção "Previsto × real" acima (quadro oficial ou GTFS), escrito "a cada X min". "No GPS agora" é a **contagem** de
+  ônibus desta linha com sinal neste sentido nos últimos 5 minutos (a mesma da faixa de status), comparada com os previstos na faixa
+  ("contra N previstos na faixa", estimativa) quando existem; sem nenhum, "Nenhum sinal". Abaixo, só quando existe, o histórico da
+  faixa: o intervalo mediano **medido** no GPS (o mesmo da página da linha) na faixa de dia útil que contém a hora de agora, 6h–9h
+  (`intervalo`), 9h–12h (`intervalo_pos_pico`) ou 15h–18h (`intervalo_tarde`), no sentido aberto. A diferença é medido ÷
+  programado da MESMA faixa − 1: até 10% vira "no ritmo"; acima, "+X% de espera"; abaixo, "X% mais rápido". Fora das faixas, no fim
+  de semana ou sem medição, a linha não aparece e não há aviso de "sem medição" (`lib/mapa-linha.js`: `realRegistradoAgora`,
+  `placarNoGps`, `textoHistoricoDaFaixa`).
 - **Avisos da linha:** mesmas regras de antes (`lib/mapa-alertas.js`), só o texto mudou: título curto ("Trecho longo sem ônibus
   (Ida)", "Frota abaixo do normal", "Sem sinal", "Possível comboio"), uma frase ("15,6 km vazios entre dois ônibus · 52% do
   trajeto") e o método em letra menor ("3 ônibus com sinal neste sentido · medido pelo traçado oficial"). A frase completa antiga
-  continua em `texto` (Radar).
+  continua em `texto` (Radar). Desde 19/12/2026, a caixa amarela do cartão só abre para alerta de nível "atenção" (trecho sem
+  ônibus com 50% ou mais do trajeto, frota abaixo do normal, sem sinal com quadro ativo, possível comboio) ou aviso vigente do COR;
+  o espaço entre ônibus menor que 50% é fato neutro e fica fora da caixa (`alertasDoCartao`).
 - **Relatos:** um voto por pessoa, por tipo e por linha na janela de 1 hora (servidor: código embaralhado do IP; aparelho: lista
-  local). A contagem mostrada é de pessoas que avisaram, não de toques.
+  local). A contagem mostrada é de pessoas que avisaram, não de toques. O 2º toque no chip marcado desfaz o voto (19/12/2026): sai da conta do
+  aparelho e, com o banco, o servidor apaga o relato mais recente do mesmo código de IP, tipo e linha na última hora.

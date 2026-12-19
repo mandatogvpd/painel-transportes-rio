@@ -101,9 +101,10 @@ test("visual dos previstos: anel e rótulo com contraste AA nos dois temas; rót
   assert.equal(ROTULO_PREVISTO, "Posição prevista · estimativa pelo quadro oficial da Prefeitura");
   const cartao = ler("../src/components/ilhas/CartaoLinha.jsx");
   assert.match(cartao, /Mostrar onde deveriam estar no mapa \(estimativa\)/);
-  assert.match(cartao, /Sem quadro previsto para este horário/);
+  assert.match(cartao, /Sem quadro agora/);
   assert.match(cartao, /disabled=\{!previsto\?\.previstos\}/);
-  assert.match(cartao, /no GPS neste sentido e .* previstos na faixa \(estimativa\)/);
+  assert.match(cartao, /<dt>No GPS agora<\/dt>/);
+  assert.doesNotMatch(cartao, /Sem medição nesta hora/, "nada de quadro vazio de \"sem medição\" no placar (ajuste de 19/12/2026)");
   const mapa = ler("../src/components/ilhas/MapaVivo.jsx");
   assert.match(mapa, /useState\(false\);\n|const \[previstosLigados, setPrevistosLigados\] = useState\(false\)/);
   assert.match(mapa, /semMovimento\(\) \? 30_000 : 1000/);

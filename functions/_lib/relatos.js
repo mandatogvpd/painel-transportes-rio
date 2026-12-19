@@ -3,7 +3,7 @@
 // código embaralhado do IP (hash com sal do dia, 16 caracteres) para limitar abuso, que some junto com o relato.
 // Sem o banco ligado, a API responde 503 "indisponivel" e o mapa guarda o relato só no aparelho (localStorage).
 import { IDS_DE_RELATO, JANELA_DEDUPE_MS, VALIDADE_MS, linhaValida, tipoValido } from "../../site/src/lib/mapa-relatos.js";
-import { registrarRelatoDiario } from "./historico-diario.js";
+import { desfazerRelatoDiario, registrarRelatoDiario } from "./historico-diario.js";
 
 export const MAXIMO_POR_HORA = 10; // relatos por pessoa (hash do IP) por hora
 export const LIMITE_CORPO = 512;
@@ -37,20 +37,27 @@ export async function lerRelatos({ request, env, agoraMs = Date.now() }) {
   }
 }
 
-/** POST /api/relatos-linha { linha, tipo } -> { ok: true }. */
-export async function gravarRelato({ request, env, agoraMs = Date.now() }) {
+/** Confere origem, tamanho e campos de um POST/DELETE. -> { corpo } ou { resposta } (a recusa pronta). */
+async function lerCorpo(request, env) {
   const origem = request.headers.get("Origin");
-  if (!origem || new URL(origem).host !== new URL(request.url).host) return responder({ erro: "origem" }, 403);
+  if (!origem || new URL(origem).host !== new URL(request.url).host) return { resposta: responder({ erro: "origem" }, 403) };
   const texto = await request.text();
-  if (texto.length > LIMITE_CORPO) return responder({ erro: "grande" }, 413);
+  if (texto.length > LIMITE_CORPO) return { resposta: responder({ erro: "grande" }, 413) };
   let corpo;
   try {
     corpo = JSON.parse(texto);
   } catch {
-    return responder({ erro: "json" }, 400);
+    return { resposta: responder({ erro: "json" }, 400) };
   }
-  if (!linhaValida(corpo?.linha) || !tipoValido(corpo?.tipo)) return responder({ erro: "campo" }, 400);
-  if (!env?.RELATOS) return responder({ erro: "indisponivel" }, 503);
+  if (!linhaValida(corpo?.linha) || !tipoValido(corpo?.tipo)) return { resposta: responder({ erro: "campo" }, 400) };
+  if (!env?.RELATOS) return { resposta: responder({ erro: "indisponivel" }, 503) };
+  return { corpo };
+}
+
+/** POST /api/relatos-linha { linha, tipo } -> { ok: true, repetido }. */
+export async function gravarRelato({ request, env, agoraMs = Date.now() }) {
+  const { corpo, resposta } = await lerCorpo(request, env);
+  if (resposta) return resposta;
   try {
     const hash = await hashDoIp(request.headers.get("CF-Connecting-IP") ?? "sem-ip", agoraMs);
     await limpar(env.RELATOS, agoraMs);
@@ -65,6 +72,26 @@ export async function gravarRelato({ request, env, agoraMs = Date.now() }) {
       await registrarRelatoDiario(env.HISTORICO, { linha: corpo.linha, tipo: corpo.tipo, agoraMs });
     }
     return responder({ ok: true, repetido: Boolean(repetido) });
+  } catch {
+    return responder({ erro: "indisponivel" }, 503);
+  }
+}
+
+/**
+ * DELETE /api/relatos-linha { linha, tipo } -> { ok: true, removido } (ajuste de 19/12/2026: o 2º toque no chip desmarca o voto).
+ * Apaga só o relato mais recente desse tipo e dessa linha feito pelo mesmo código de IP dentro da janela, e tira 1 da soma do dia.
+ * Sem relato para desfazer (o sal do código muda à meia-noite, ou o relato já expirou), responde removido: false.
+ */
+export async function desfazerRelato({ request, env, agoraMs = Date.now() }) {
+  const { corpo, resposta } = await lerCorpo(request, env);
+  if (resposta) return resposta;
+  try {
+    const hash = await hashDoIp(request.headers.get("CF-Connecting-IP") ?? "sem-ip", agoraMs);
+    const meu = await env.RELATOS.prepare("SELECT id, criado_em FROM relatos WHERE ip_hash = ?1 AND linha = ?2 AND tipo = ?3 AND criado_em >= ?4 ORDER BY criado_em DESC LIMIT 1").bind(hash, corpo.linha, corpo.tipo, agoraMs - JANELA_DEDUPE_MS).first();
+    if (!meu) return responder({ ok: true, removido: false });
+    await env.RELATOS.prepare("DELETE FROM relatos WHERE id = ?1").bind(meu.id).run();
+    await desfazerRelatoDiario(env.HISTORICO, { linha: corpo.linha, tipo: corpo.tipo, emMs: meu.criado_em });
+    return responder({ ok: true, removido: true });
   } catch {
     return responder({ erro: "indisponivel" }, 503);
   }

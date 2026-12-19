@@ -169,6 +169,13 @@ export function alertasDaLinha({ veiculos, tracados, faixas, frota }) {
 }
 
 /** Linhas da tabela "Ver dados": uma por linha do retrato, com a contagem por sentido. */
+/**
+ * O que entra na caixa amarela "Avisos da linha" do cartão (ajuste de 19/12/2026): só alerta real (nível "atencao": trecho sem ônibus
+ * com 50% ou mais do trajeto, frota abaixo do normal, sem sinal com quadro ativo, possível comboio). O espaço entre ônibus menor que
+ * 50% é fato neutro ("info") e não abre a caixa (antes aparecia até "10 m vazios · 0% do trajeto"). O Radar segue com a lista inteira.
+ */
+export const alertasDoCartao = (alertas) => (alertas ?? []).filter((a) => a?.nivel === "atencao");
+
 export function linhasDoRetrato(vivo) {
   if (!vivo?.v) return [];
   const por = vivo.linhas.map((codigo, i) => ({ codigo, modo: vivo.modos?.[i] ?? "onibus", ida: 0, volta: 0, sem: 0, total: 0 }));
