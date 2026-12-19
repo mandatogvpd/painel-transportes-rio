@@ -1956,7 +1956,7 @@ site funciona igual a antes.
 
 ## Rodada B (18/12/2026, branch `etapa-1`): "O meu ponto", página da linha e app instalável
 
-Três commits locais (sem `push`, sem merge na `main`). Métodos e limites em `docs/METODOLOGIA-MAPA.md`.
+Feita em três commits na `etapa-1` e levada à `main` em 18/12/2026 (ver "Envio da etapa-1 para a main", abaixo). Métodos e limites em `docs/METODOLOGIA-MAPA.md`.
 
 **B1, mapa:**
 - Busca do mapa ("Linha, ponto ou endereço"): linha, bairro, estação, **ponto de ônibus** (índice `/dados/vivo/pontos-busca.json`,
@@ -1986,3 +1986,16 @@ Três commits locais (sem `push`, sem merge na `main`). Métodos e limites em `d
   no `sw.js`. `/sw.js` vai com `Cache-Control: no-cache`.
 - Menu do mapa: "Instalar no celular" (pedido do navegador no Android; no iPhone, o caminho "Compartilhar → Adicionar à Tela de
   Início"). Já instalado, o botão some (`lib/instalar-app.js`).
+
+## Envio da etapa-1 para a main (18/12/2026)
+
+Com aprovação do gabinete, todo o trabalho da `etapa-1` (Etapa 1, Fluidez e Etapa 3, Rodada A, Rodada B e PWA) entrou na
+`main` no commit `12f7808`, por `git merge --squash`, e o envio disparou a publicação.
+
+- **Por que squash:** o repositório continua público, e o histórico da `etapa-1` guarda os arquivos das fontes pagas (Tusker
+  Grotesk e GC Arturm) testados e recusados em 17/12/2026. O squash leva só o resultado final, sem esse histórico. A branch
+  `etapa-1` **não** vai para o GitHub enquanto o repositório for público; ela fica só no computador.
+- **Conferido antes do commit:** nenhuma fonte paga no stage (`git diff --cached --name-only`), nenhum arquivo de `dados/`
+  e nenhuma cópia local de `dados/historico/gps_frota_5min/` fora do Git.
+- **Próximos envios:** continuar na `main` (ou numa branch nova a partir dela). Não fazer merge normal da `etapa-1` na
+  `main` enquanto o repositório for público, porque isso subiria o histórico com as fontes.
