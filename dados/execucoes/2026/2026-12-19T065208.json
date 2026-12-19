@@ -1,0 +1,283 @@
+{
+  "inicio": "2026-12-19T06:52:08-03:00",
+  "fim": "2026-12-19T06:54:21-03:00",
+  "gb_lidos": 3.662,
+  "fontes": [
+    {
+      "fonte": "jae_hexagono_dia",
+      "tipo": "diaria",
+      "situacao": "ok",
+      "periodo": "2026-12-08 a 2026-12-18",
+      "novos": 1,
+      "alterados": 1,
+      "iguais": 9,
+      "sem_dados": [],
+      "retidos": [],
+      "mensagens": [],
+      "linhas": 42371
+    },
+    {
+      "fonte": "jae_hexagono_linha_dia",
+      "tipo": "diaria",
+      "situacao": "ok",
+      "periodo": "2026-12-08 a 2026-12-18",
+      "novos": 1,
+      "alterados": 1,
+      "iguais": 9,
+      "sem_dados": [],
+      "retidos": [],
+      "mensagens": [],
+      "linhas": 305537
+    },
+    {
+      "fonte": "jae_mapa_resumo_dia",
+      "tipo": "diaria",
+      "situacao": "ok",
+      "periodo": "2026-12-08 a 2026-12-18",
+      "novos": 1,
+      "alterados": 1,
+      "iguais": 9,
+      "sem_dados": [],
+      "retidos": [],
+      "mensagens": [],
+      "linhas": 11
+    },
+    {
+      "fonte": "jae_linha_hora_dia",
+      "tipo": "diaria",
+      "situacao": "ok",
+      "periodo": "2026-12-08 a 2026-12-18",
+      "novos": 1,
+      "alterados": 1,
+      "iguais": 9,
+      "sem_dados": [],
+      "retidos": [],
+      "mensagens": [],
+      "linhas": 180489
+    },
+    {
+      "fonte": "jae_linha_tipo_dia",
+      "tipo": "diaria",
+      "situacao": "ok",
+      "periodo": "2026-12-08 a 2026-12-18",
+      "novos": 1,
+      "alterados": 2,
+      "iguais": 8,
+      "sem_dados": [],
+      "retidos": [],
+      "mensagens": [],
+      "linhas": 157493
+    },
+    {
+      "fonte": "jae_receita_dia",
+      "tipo": "diaria",
+      "situacao": "ok",
+      "periodo": "2026-11-18 a 2026-12-18",
+      "novos": 1,
+      "alterados": 0,
+      "iguais": 30,
+      "sem_dados": [],
+      "retidos": [],
+      "mensagens": [],
+      "linhas": 68891
+    },
+    {
+      "fonte": "subsidio_operacao_servico_dia",
+      "tipo": "diaria",
+      "situacao": "ok",
+      "periodo": "2026-10-10 a 2026-12-18",
+      "novos": 3,
+      "alterados": 0,
+      "iguais": 60,
+      "sem_dados": [
+        "2026-12-12",
+        "2026-12-13",
+        "2026-12-14",
+        "2026-12-15",
+        "2026-12-16",
+        "2026-12-17",
+        "2026-12-18"
+      ],
+      "retidos": [],
+      "mensagens": [],
+      "linhas": 24398
+    },
+    {
+      "fonte": "subsidio_valor_servico_dia",
+      "tipo": "diaria",
+      "situacao": "ok",
+      "periodo": "2026-10-10 a 2026-12-18",
+      "novos": 3,
+      "alterados": 0,
+      "iguais": 60,
+      "sem_dados": [
+        "2026-12-12",
+        "2026-12-13",
+        "2026-12-14",
+        "2026-12-15",
+        "2026-12-16",
+        "2026-12-17",
+        "2026-12-18"
+      ],
+      "retidos": [],
+      "mensagens": [],
+      "linhas": 24392
+    },
+    {
+      "fonte": "autuacoes_servico_dia",
+      "tipo": "diaria",
+      "situacao": "sem_novidade",
+      "periodo": "2026-09-18 a 2026-12-18",
+      "novos": 0,
+      "alterados": 0,
+      "iguais": 76,
+      "sem_dados": [
+        "2026-10-03",
+        "2026-10-04",
+        "2026-10-09",
+        "2026-10-11",
+        "2026-10-17",
+        "2026-10-18",
+        "2026-10-22",
+        "2026-11-02",
+        "2026-11-18",
+        "2026-12-04",
+        "2026-12-05",
+        "2026-12-06",
+        "2026-12-09",
+        "2026-12-11",
+        "2026-12-17",
+        "2026-12-18"
+      ],
+      "retidos": [],
+      "mensagens": [
+        "2026-10-11: a fonte não devolveu dados para um dia já guardado; o arquivo anterior foi mantido"
+      ],
+      "linhas": 679
+    },
+    {
+      "fonte": "viagens_servico_dia",
+      "tipo": "diaria",
+      "situacao": "aviso",
+      "periodo": "2026-11-29 a 2026-12-18",
+      "novos": 1,
+      "alterados": 2,
+      "iguais": 13,
+      "sem_dados": [
+        "2026-12-18"
+      ],
+      "retidos": [
+        "2026-12-15",
+        "2026-12-16",
+        "2026-12-17"
+      ],
+      "mensagens": [
+        "2026-12-15: volume fora do normal (total 2,896; referência 41,834; razão 0.07)",
+        "2026-12-16: volume fora do normal (total 2,930; referência 41,495; razão 0.07)",
+        "2026-12-17: volume fora do normal (total 2,820; referência 41,692; razão 0.07)"
+      ],
+      "linhas": 6773
+    },
+    {
+      "fonte": "regularidade_servico_dia",
+      "tipo": "diaria",
+      "situacao": "ok",
+      "periodo": "2026-12-03 a 2026-12-18",
+      "novos": 1,
+      "alterados": 15,
+      "iguais": 0,
+      "sem_dados": [],
+      "retidos": [],
+      "mensagens": [],
+      "linhas": 116043
+    },
+    {
+      "fonte": "gps_frota_5min",
+      "tipo": "diaria",
+      "situacao": "ok",
+      "periodo": "2026-12-17 a 2026-12-18",
+      "novos": 1,
+      "alterados": 0,
+      "iguais": 1,
+      "sem_dados": [],
+      "retidos": [],
+      "mensagens": [],
+      "linhas": 15680
+    },
+    {
+      "fonte": "viagens_tipo_servico_dia",
+      "tipo": "diaria",
+      "situacao": "ok",
+      "periodo": "2026-10-10 a 2026-12-18",
+      "novos": 3,
+      "alterados": 0,
+      "iguais": 60,
+      "sem_dados": [
+        "2026-12-12",
+        "2026-12-13",
+        "2026-12-14",
+        "2026-12-15",
+        "2026-12-16",
+        "2026-12-17",
+        "2026-12-18"
+      ],
+      "retidos": [],
+      "mensagens": [],
+      "linhas": 40329
+    },
+    {
+      "fonte": "lacres",
+      "tipo": "retrato",
+      "situacao": "sem_novidade",
+      "periodo": "",
+      "novos": 0,
+      "alterados": 0,
+      "iguais": 1,
+      "sem_dados": [],
+      "retidos": [],
+      "mensagens": [],
+      "linhas": 2372
+    },
+    {
+      "fonte": "cadastro_servico_operadora",
+      "tipo": "retrato",
+      "situacao": "aviso",
+      "periodo": "",
+      "novos": 0,
+      "alterados": 1,
+      "iguais": 0,
+      "sem_dados": [],
+      "retidos": [],
+      "mensagens": [
+        "2 combinação(ões) de chave repetida(s) na origem"
+      ],
+      "linhas": 17127
+    },
+    {
+      "fonte": "cadastro_servicos",
+      "tipo": "retrato",
+      "situacao": "ok",
+      "periodo": "",
+      "novos": 0,
+      "alterados": 1,
+      "iguais": 0,
+      "sem_dados": [],
+      "retidos": [],
+      "mensagens": [],
+      "linhas": 4153
+    },
+    {
+      "fonte": "bairros",
+      "tipo": "retrato",
+      "situacao": "sem_novidade",
+      "periodo": "",
+      "novos": 0,
+      "alterados": 0,
+      "iguais": 1,
+      "sem_dados": [],
+      "retidos": [],
+      "mensagens": [],
+      "linhas": 167
+    }
+  ]
+}
