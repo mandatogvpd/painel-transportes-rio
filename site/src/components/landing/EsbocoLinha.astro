@@ -1,0 +1,50 @@
+---
+// Esboço leve do traçado da linha (Rodada B, 18/12/2026): SVG estático gerado no build (lib/linha-esboco.js), com a origem e o
+// destino do sentido de ida e o botão "Abrir no mapa ao vivo". Nada de mapa, WebGL ou script na página da linha.
+import { esbocoDaLinha } from "../../lib/linha-extras";
+
+interface Props {
+  codigo: string;
+}
+const { codigo } = Astro.props;
+const esboco = esbocoDaLinha(codigo);
+const titulo = `Traçado da linha ${codigo}`;
+const descricao = esboco
+  ? `Desenho simplificado do trajeto oficial${esboco.origem.nome ? `, de ${esboco.origem.nome}` : ""}${esboco.destino.nome ? ` até ${esboco.destino.nome}` : ""}.`
+  : "";
+---
+
+{
+  esboco && (
+    <section class="bloco lp-esboco" aria-labelledby="esboco-titulo">
+      <div class="lp-esboco__cab">
+        <h2 id="esboco-titulo" class="bloco__titulo lp-esboco__titulo">Por onde passa</h2>
+        <a class="lp-esboco__abrir" href={`/mapa/?linha=${encodeURIComponent(codigo)}`}>
+          Abrir no mapa ao vivo
+        </a>
+      </div>
+      <figure class="lp-esboco__figura">
+        <svg viewBox={`0 0 ${esboco.largura} ${esboco.altura}`} role="img" aria-labelledby="esboco-svg-titulo esboco-svg-desc" class="lp-esboco__svg">
+          <title id="esboco-svg-titulo">{titulo}</title>
+          <desc id="esboco-svg-desc">{descricao}</desc>
+          {esboco.caminhos.map((c) => (
+            <path d={c.d} class:list={["lp-esboco__caminho", c.sentido === 1 && "lp-esboco__caminho--volta"]} />
+          ))}
+          <circle cx={esboco.origem.x} cy={esboco.origem.y} r="7" class="lp-esboco__marca lp-esboco__marca--origem" />
+          <circle cx={esboco.destino.x} cy={esboco.destino.y} r="7" class="lp-esboco__marca lp-esboco__marca--destino" />
+        </svg>
+        <figcaption class="lp-esboco__legenda">
+          <span class="lp-esboco__ponta">
+            <span class="lp-esboco__bolinha lp-esboco__bolinha--origem" aria-hidden="true" />
+            Saída: {esboco.origem.nome ?? "início do trajeto"}
+          </span>
+          <span class="lp-esboco__ponta">
+            <span class="lp-esboco__bolinha lp-esboco__bolinha--destino" aria-hidden="true" />
+            Chegada: {esboco.destino.nome ?? "fim do trajeto"}
+          </span>
+          <span class="lp-esboco__fonte">Traçado oficial da SMTR (GTFS), simplificado. Sem escala.</span>
+        </figcaption>
+      </figure>
+    </section>
+  )
+}

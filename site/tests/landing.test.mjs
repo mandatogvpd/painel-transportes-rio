@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
+  esperaComparada,
+  esperaPorExtenso,
   horaRio,
   horarioDoPico,
   minutosRio,
@@ -82,6 +84,16 @@ test("valores do ranking: porcentagem ou vezes o programado", () => {
   assert.equal(valorDoRanking("intervalo", 0.5), "−50%");
   assert.equal(valorDoRanking("intervalo", 1.004), "0%");
   assert.equal(valorDoRanking("intervalo", null), "—");
+});
+
+test("tempo entre ônibus por extenso: o sinal dito em palavras, na mesma conta do número", () => {
+  // −52%: intervalo registrado menor que o programado = ônibus mais frequentes.
+  assert.equal(esperaComparada(0.48), "−52%");
+  assert.equal(esperaPorExtenso(0.48), "52% menos tempo entre um ônibus e outro que o programado (ônibus passando mais seguido)");
+  assert.equal(esperaComparada(1.6), "+60%");
+  assert.equal(esperaPorExtenso(1.6), "60% mais tempo entre um ônibus e outro que o programado (ônibus demorando mais)");
+  assert.equal(esperaPorExtenso(1.004), "o mesmo tempo entre um ônibus e outro que o programado");
+  assert.equal(esperaPorExtenso(null), "sem dado");
 });
 
 test("períodos do dia com pouco serviço: a frase simples e os números de verdade", () => {

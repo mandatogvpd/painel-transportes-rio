@@ -15,9 +15,9 @@ after(async () => {
   await navegador?.close();
 });
 
-const ROTAS = ['/', '/inicio/', '/painel/', '/linha/369/', '/mapa/', '/privacidade/', '/termos/', '/rota-que-nao-existe/'];
+const ROTAS = ['/', '/painel/', '/linha/369/', '/mapa/', '/privacidade/', '/termos/', '/rota-que-nao-existe/'];
 // Elementos que o próprio teste ignora de propósito (documentado em docs/OPERACAO.md, "Pré-lançamento").
-const ehMapa = (r) => r === '/' || r === '/mapa/';
+const ehMapa = (r) => r === '/mapa/';
 const EXCECOES_TOQUE = ['mv-aba', 'maplibregl-ctrl-attrib-button'];
 
 async function abrir(rota, { largura, tema }) {
@@ -83,7 +83,7 @@ for (const largura of [390, 768]) {
 }
 
 for (const tema of ['light', 'dark']) {
-  for (const rota of ['/', '/painel/', '/linha/369/', '/privacidade/', '/termos/', '/rota-que-nao-existe/']) {
+  for (const rota of ['/', '/mapa/', '/painel/', '/linha/369/', '/privacidade/', '/termos/', '/rota-que-nao-existe/']) {
     test(`${rota} no tema ${tema}: todo texto visível passa no contraste AA`, async () => {
       const { ctx, pagina } = await abrir(rota, { largura: 390, tema });
       try {
@@ -163,7 +163,7 @@ test('o site não grava cookies (só localStorage funcional) e a medição só c
 for (const tema of ['light', 'dark']) {
   test(`cartões de vidro azul da landing no tema ${tema}: texto com contraste AA medido nos pixels`, async () => {
     const sharp = (await import('sharp')).default;
-    const { ctx, pagina } = await abrir('/inicio/', { largura: 1280, tema });
+    const { ctx, pagina } = await abrir('/', { largura: 1280, tema });
     try {
       const luz = (c) => {
         const f = (v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);

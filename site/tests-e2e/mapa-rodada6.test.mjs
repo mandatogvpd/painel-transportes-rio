@@ -73,7 +73,7 @@ test('Radar: duas abas com contador, cada uma com o seu subtítulo, e a faixa do
   const pagina = await ctx.newPage();
   const controle = await controlarVivo(pagina);
   try {
-    await pagina.goto(BASE + '/');
+    await pagina.goto(BASE + '/mapa/');
     await mapaPronto(pagina);
     await pagina.locator('button.mv-controle--radar').click();
     const radar = pagina.getByRole('region', { name: 'Radar de trânsito' });
@@ -108,7 +108,7 @@ test('Barcas: o tracejado anda sozinho e para com a camada desligada', async () 
   await ctx.addInitScript(() => localStorage.setItem('mapa-barcas-anim', '1'));
   const pagina = await ctx.newPage();
   try {
-    await pagina.goto(BASE + '/');
+    await pagina.goto(BASE + '/mapa/');
     await mapaPronto(pagina);
     await pagina.waitForFunction(() => document.querySelector('.mv__mapa').__mapa.getLayer('tril-l-barcas'), null, { timeout: 30_000 });
     const ler = () => pagina.evaluate(() => JSON.stringify(document.querySelector('.mv__mapa').__mapa.getPaintProperty('tril-l-barcas', 'line-dasharray')));
@@ -136,7 +136,7 @@ test('Barcas: com "reduzir movimento" o tracejado fica parado', async () => {
   await ctx.addInitScript(() => localStorage.setItem('mapa-barcas-anim', '1'));
   const pagina = await ctx.newPage();
   try {
-    await pagina.goto(BASE + '/');
+    await pagina.goto(BASE + '/mapa/');
     await mapaPronto(pagina);
     await pagina.waitForFunction(() => document.querySelector('.mv__mapa').__mapa.getLayer('tril-l-barcas'), null, { timeout: 30_000 });
     const ler = () => pagina.evaluate(() => JSON.stringify(document.querySelector('.mv__mapa').__mapa.getPaintProperty('tril-l-barcas', 'line-dasharray')));

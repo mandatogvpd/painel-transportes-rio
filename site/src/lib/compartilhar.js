@@ -31,8 +31,8 @@ const FAIXA = 100;
 const PE = 10;
 const CENTRO_DO_PE = Math.round((FIM_CAPA + FIO + FAIXA + (A - PE)) / 2);
 
-const ROTULO_PADRAO = "Painel de Transportes do Rio";
-const LARGURA_LOGO = 230;
+const ROTULO_PADRAO = "Mapa de Transportes do Rio";
+const LARGURA_LOGO = 290; // maior que antes (230), a pedido do gabinete
 const ALTURA_LOGO_PARCEIRO = 60;
 
 const texto400 = () => lerFonte("source-sans-3", "source-sans-3-latin-400-normal.woff");
@@ -265,8 +265,8 @@ export function imagemGeral({ rotulo: rotuloCapa, titulo, subtitulo, faixa }) {
 }
 
 /** Ícone em PNG (tela inicial do celular). */
-export function iconePng(lado = 180) {
+export function iconePng(lado = 180, { mascaravel = false } = {}) {
   return new Uint8Array(
-    new Resvg(iconeSvg(64), { ...OPCOES_RESVG, fitTo: { mode: "width", value: lado } }).render().asPng(),
+    new Resvg(iconeSvg(64, { mascaravel }), { ...OPCOES_RESVG, fitTo: { mode: "width", value: lado } }).render().asPng(),
   );
 }

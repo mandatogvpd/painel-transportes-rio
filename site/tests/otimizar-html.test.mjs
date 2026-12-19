@@ -29,8 +29,9 @@ function montar() {
   astro("Carga.lll.js", "export{};");
   astro("maplibre-gl.iii.js", 'import"./rolldown-runtime.eee.js";');
   const head = '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">';
+  fs.mkdirSync(path.join(dist, "mapa"));
   fs.writeFileSync(
-    path.join(dist, "index.html"),
+    path.join(dist, "mapa", "index.html"),
     `${head}<link rel="stylesheet" href="/_astro/CabecaComum.aaa.css"><link rel="stylesheet" href="/_astro/MapaResumoSeo.bbb.css"><link rel="stylesheet" href="/_astro/MapaVivo.ccc.css"><link rel="stylesheet" href="/_astro/MenuRapido.nnn.css"><script data-mapa-cabecalho>window.__vivoInicial=1</script></head><body><img class="logo x--claro" src="/a.svg" alt=""><astro-island component-url="/_astro/MapaVivo.fff.js" renderer-url="/_astro/client.ddd.js" client="only"></astro-island></body></html>`,
   );
   fs.mkdirSync(path.join(dist, "painel"));
@@ -41,7 +42,7 @@ function montar() {
 test("otimizar-html: CSS da moldura no HTML, folha da ilha do mapa depois da pintura, modulepreload e preconnect", () => {
   const dist = montar();
   execFileSync("node", [script, dist]);
-  const mapa = fs.readFileSync(path.join(dist, "index.html"), "utf8");
+  const mapa = fs.readFileSync(path.join(dist, "mapa", "index.html"), "utf8");
   assert.match(mapa, /<style>body\{color:red\}/);
   assert.match(mapa, /<style>\.mapa-topo\{margin:0\}<\/style>/);
   assert.match(mapa, /<link rel="preload" as="style" href="\/_astro\/MapaVivo\.ccc\.css" onload=/);
@@ -76,7 +77,7 @@ test("otimizar-html: CSS da moldura no HTML, folha da ilha do mapa depois da pin
 test("otimizar-html: rodar duas vezes não muda nada", () => {
   const dist = montar();
   execFileSync("node", [script, dist]);
-  const um = fs.readFileSync(path.join(dist, "index.html"), "utf8");
+  const um = fs.readFileSync(path.join(dist, "mapa", "index.html"), "utf8");
   execFileSync("node", [script, dist]);
-  assert.equal(fs.readFileSync(path.join(dist, "index.html"), "utf8"), um);
+  assert.equal(fs.readFileSync(path.join(dist, "mapa", "index.html"), "utf8"), um);
 });

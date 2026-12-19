@@ -75,7 +75,7 @@
 
 /* ==================================================================================================
    2) Barra do topo unificada: logo do Gabinete primeiro, "Mapa de Transportes do Rio", links e botão de tema,
-   com a mesma altura (60 px), fios e botões da landing (/inicio/) e do painel (/painel/). Os links e o botão de tema
+   com a mesma altura (60 px), fios e botões da landing (/) e do painel (/painel/). Os links e o botão de tema
    têm o desenho único de global.css (.topo-nav e .barra-topo__tema).
    ================================================================================================== */
 .mapa-corpo {

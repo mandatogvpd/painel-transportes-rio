@@ -2,7 +2,7 @@
 // (3G) e em celular fraco, sem mudar nada do que a pessoa vê. Cinco ajustes, todos medidos em
 // docs/OPERACAO.md ("Desempenho em rede lenta"):
 //   1. CSS no próprio HTML: o navegador não precisa de uma viagem extra à rede para pintar a primeira tela.
-//      Nas páginas de conteúdo entram todas as folhas; nas do mapa ("/" e "/mapa/") só as da moldura
+//      Nas páginas de conteúdo entram todas as folhas; na do mapa ("/mapa/") só as da moldura
 //      (CabecaComum e Mapa), e as da ilha do mapa chegam logo depois, sem travar a pintura.
 //   2. modulepreload: o navegador baixa em paralelo o JavaScript que as ilhas e os scripts da página vão pedir
 //      em cadeia (cada nível da cadeia custa uma viagem à rede).
@@ -28,7 +28,7 @@ const LIMITE_CSS_INLINE = 240 * 1024;
  * reconhece pelo conteúdo: a global (CabecaComum) ou a que traz a barra do topo do mapa (.mapa-topo).
  */
 const ehMoldura = (nome, css) => /^CabecaComum\./.test(nome) || css.includes(".mapa-topo");
-const PAGINAS_DO_MAPA = new Set(["index.html", "mapa/index.html"]);
+const PAGINAS_DO_MAPA = new Set(["mapa/index.html"]);
 const MAX_PRELOADS = 70;
 /** Letras 0-255 do mapa (OpenFreeMap) usadas na primeira tela. */
 const LETRAS_DO_MAPA = ["Noto%20Sans%20Bold", "Noto%20Sans%20Regular"].map((f) => `https://tiles.openfreemap.org/fonts/${f}/0-255.pbf`);

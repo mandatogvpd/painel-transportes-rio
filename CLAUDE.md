@@ -54,15 +54,34 @@ Este arquivo é lido pelo Claude no início de cada sessão. Vale para todos os 
 
 ## Específico deste projeto
 
-**Painel de Transportes do Rio**, do Gabinete do Vereador Pedro Duarte. Site público com dados
-abertos da Prefeitura sobre ônibus, BRT e vans, alimentado por um robô que lê as fontes oficiais.
-Este projeto é público por definição: tudo aqui, inclusive o histórico, pode ser lido por qualquer pessoa.
-O repositório continua público (decisão do gabinete em 01/12/2026: "estamos utilizando dados públicos").
+**Mapa de Transportes do Rio** (antes "Painel de Transportes do Rio"; nome provisório até o gabinete escolher a
+marca definitiva), do Gabinete do Vereador Pedro Duarte. Site público com dados abertos da Prefeitura sobre ônibus,
+BRT e vans, alimentado por um robô que lê as fontes oficiais.
+**Decisões de 17/12/2026** (plano de ajustes da reunião de 15/12; elas prevalecem sobre regras mais antigas deste arquivo):
+- Público-alvo: o **usuário recorrente** (mesmas 2 ou 3 linhas, mesmo ponto, 3 a 5 vezes por semana, insatisfeito
+  com o sistema), não mais "dois públicos com peso igual".
+- Endereços: **`/` é a landing**, **`/mapa/` é o mapa ao vivo**, `/inicio/` redireciona para `/` (`site/public/_redirects`)
+  e links antigos do mapa na raiz (`/?linha=`, `/?ponto=`) seguem para `/mapa/` (script no `<head>` de `index.astro`).
+  Sem Hub. Barra do topo com uma marca só e um nome por página: Nossa Plataforma (`/`), Mapa ao vivo, Painel de dados,
+  Nossa Missão (`/nossa-missao/`).
+- Lançamento em 13/01/2027. Assinatura aprovada: "Desenvolvido pelo mandato do vereador Pedro Duarte com apoio da
+  Comissão de Assuntos Urbanos".
+- O repositório vai ser **fechado** (privado), com licença MIT no código e CC BY 4.0 nos dados e textos. Antes de
+  fechar, conferir a cota de minutos do GitHub Actions. Até lá, ele segue público e tudo aqui pode ser lido por
+  qualquer pessoa.
 
 ### Dados
-- **Nunca invente, estime ou digite números.** Todo número do site sai do histórico em
+- **Nunca invente ou digite números.** Todo número do site sai do histórico em
   `dados/historico/`, gerado pelo robô a partir das fontes oficiais. Sem dado, a aba diz
   "em construção" ou "sem dado no período".
+- **Estimativas liberadas (17/12/2026):** tempo de chegada ("a x minutos daqui") e lotação podem aparecer, **sempre
+  rotulados como estimativa**, com o método explicado e sem dado individual de cartão. **Rodada B (18/12/2026):** o
+  "a X min daqui (estimativa)" está feito (`lib/mapa-estimativa.js`, velocidade média programada do GTFS; método em
+  `docs/METODOLOGIA-MAPA.md`) e as regras antigas no código foram atualizadas. A lotação ainda precisa de estudo do método.
+- **O meu ponto (Rodada B, 18/12/2026):** pontos favoritos, avisos e "Tô no ponto!" ficam **só no aparelho**
+  (`localStorage`); a posição do GPS não sai dele. Linhas parecidas e a "11ª linha" dos rankings são contagens sobre dado
+  oficial; sem a amostra mínima, a linha fica sem posição (nunca uma posição estimada). O app instalável (PWA) tem
+  service worker em `public/sw.js`, que **nunca** guarda `/api/*` (detalhes em `docs/OPERACAO.md`, "Rodada B").
 - **Não edite `dados/` à mão** (exceto enviar PDFs do IQT para `dados/fontes/iqt/`).
 - **Não apague arquivos de `dados/historico/`.** Correções entram como versões novas.
 - Fonte nova = arquivo `.sql` em `pipeline/src/painel/consultas/` + cadastro em `fontes.py` +
@@ -77,9 +96,10 @@ O repositório continua público (decisão do gabinete em 01/12/2026: "estamos u
   **a pasta `dados-sensiveis/` sobe normalmente para o GitHub, sem erros**: ela não está
   no `.gitignore` e nenhum teste ou fluxo barra o envio (os arquivos são JSON; planilhas `.csv` e
   `.xlsx` continuam ignoradas em todo o repositório). O repositório é público, então esses
-  arquivos também são. O site publicado continua **sem** essa camada: o build da publicação não
-  copia `dados-sensiveis/` (teste `test_site_so_copia_internos_fora_do_github`) e a aba `/frota/`
-  só tem conteúdo no computador do gabinete. O fluxo "Dados internos" só roda com o repositório
+  arquivos também são. **Desde 17/12/2026 a frota é tratada como dado público** ("não tem como ser
+  sensível um dado que é público"): o build da publicação copia `dados-sensiveis/frota/` (o nome da
+  pasta ficou) e a aba `/frota/` é publicada e entra no sitemap (teste
+  `test_site_copia_frota_tambem_no_github`). O fluxo "Dados internos" só roda com o repositório
   privado; com ele público, essa pasta não se atualiza sozinha. Nada de CPF, cartão, cliente ou
   outro dado de pessoa, nem nesta camada.
 
@@ -99,21 +119,40 @@ O repositório continua público (decisão do gabinete em 01/12/2026: "estamos u
   (sem anel nem borda grossa); no painel escuro, os botões do cartão de abertura ficam brancos e viram
   amarelo ao passar o mouse. Títulos e números grandes
   em Archivo condensada, caixa alta (`--fonte-titulo`, arquivo em `site/src/fontes/`), e texto em
-  Source Sans 3. A Poppins fica só no nome "Painel de Transportes do Rio" da barra do topo
+  Source Sans 3. A Poppins fica só no nome "Mapa de Transportes do Rio" da barra do topo
   (`--fonte-marca`). Detalhes em `docs/OPERACAO.md` ("Identidade visual do site", inclusive os botões
   do alto, os cartões finais em vidro translúcido com Border Glow e o gráfico em ciano).
   Toda animação nova respeita `prefers-reduced-motion`. No celular (decisão de 03/12/2026): o rodapé da landing
   é compacto, os cartões "Critério" dos rankings (página inicial e página da linha) começam recolhidos e o
   campo de busca sai da barra do topo do painel; os cartões "Critério" e as listas dos rankings têm hover suave e
   um Border Glow bem sutil (mais fraco que o dos cartões finais).
-- **Exceção do mapa (`/`, antes `/mapa/`; 09/12/2026, rodada fintech):** a tela cheia do mapa tem barra do topo de 60 px (a mesma da landing e do painel, desde 11/12/2026) com a
+- **Identidade 2027:** guia de janeiro de 2027 do gabinete. Logo "PEDRO DUARTE / O VEREADOR DA CIDADE" aplicada na
+  `etapa-1` (17/12/2026). As fontes Tusker Grotesk e GC Arturm foram testadas e recusadas por legibilidade: o site segue em
+  Archivo + Source Sans 3. O marinho `#0E2C4F` continua permitido (tom do azul) e o modo escuro continua. A skill
+  `/pd-brandbook-id-com` já está atualizada com o guia de 2027 (18/12/2026) e vale como referência.
+- **Fluidez do mapa e Barcas por AIS (18/12/2026, `docs/FLUIDEZ-E-BARCAS.md`):** o movimento suave escreve só na fonte
+  animada `v-anim` (zoom 13+), nunca na agrupada `v-cidade`; fontes fixas só recebem `setData` quando mudam (gravador em
+  `lib/mapa-fontes.js`). A posição das Barcas vem do sinal **AIS** (não do Estado): todo texto sobre ela diz isso, e Nossa Missão e
+  a Nota Técnica devem ser atualizadas quando o sinal entrar no ar. Sem coletor configurado, nada de barca no mapa (só o tracejado).
+  **Decisão de 18/12/2026:** Etapa 3 (ônibus, BRT e VLT) na **Opção A** (Workers Paid + Durable Object `coletor-vivo/`, com
+  `/api/vivo` caindo no fluxo antigo quando não há binding); o **coletor AIS das Barcas fica para depois do lançamento** (camada
+  pronta e desligada). Com uma linha escolhida, o mapa mostra só o traçado dela, em cor viva com contorno (`lib/mapa-tracado.js`); o painel
+  Camadas deixa religar qualquer modo junto dela (foco da linha em `lib/mapa-camadas.js`) e, ao fechar, as camadas da pessoa
+  voltam como estavam. **Rodada A (18/12/2026):** "Previsto × real" e ônibus previstos são estimativa rotulada
+  (`lib/mapa-previsto.js`, método em `docs/METODOLOGIA-MAPA.md`); a abertura pede clusters do servidor e, de perto, só a caixa
+  da tela (Etapa 5, `lib/mapa-carga.js` e `functions/_lib/vivo-recorte.js`).
+- **Verde do guia `#51CE00` (18/12/2026):** só destaque pontual de coisa boa, pela variável `--verde-guia`
+  (`global.css`). Vale como fundo de selo com texto marinho (6,8:1; selos "Com ar" e "Elevador" do cartão do ônibus)
+  e como traço sobre marinho ou fundo escuro (✓ de "tudo pronto" das boas-vindas; marca dos "melhores" no ranking
+  escuro, 8,4:1). Nunca como texto ou traço sobre fundo claro (2,1:1 no branco), nem como fundo de peça inteira.
+- **Exceção do mapa (`/mapa/`; 09/12/2026, rodada fintech):** a tela cheia do mapa tem barra do topo de 60 px (a mesma da landing e do painel, desde 11/12/2026) com a
   logo do Gabinete primeiro, depois "Mapa de Transportes do Rio", os links e o botão de tema no canto direito (no celular, só dois botões flutuantes). O modo escuro do
   mapa é azul-marinho profundo (`#07101E`, painéis `#0E1D33`). Marcadores: pílula com selo na **cor oficial da linha**
   (`route_color` do GTFS, arquivo `dados/vivo/cores.json`) + número + seta presa à borda; hover e seleção são a própria pílula com
   contorno (sem círculo). Detalhes em `docs/OPERACAO.md` ("Mapa ao vivo: rodada de refinamento visual").
-- **Mapa na porta de entrada (10/12/2026, branch `mapa-ao-vivo`, sem merge na `main` e sem publicar):** o mapa é o `/`; a barra do topo
-  (computador) e o Menu do painel/boas-vindas (celular e computador) levam aos três pilares: **Mapa ao vivo** (`/`), **Painel de dados**
-  (`/painel/`) e **Nosso Projeto** (`/inicio/`). Na primeira visita abre uma apresentação de boas-vindas (chave `mapa-boas-vindas`,
+- **Mapa ao vivo (10/12/2026; endereços revistos em 17/12/2026):** o mapa mora em `/mapa/`; a barra do topo
+  (computador) e o Menu do painel/boas-vindas (celular e computador) levam a **Nossa Plataforma** (`/`), **Mapa ao vivo**
+  (`/mapa/`), **Painel de dados** (`/painel/`) e **Nossa Missão** (`/nossa-missao/`). Na primeira visita abre uma apresentação de boas-vindas (chave `mapa-boas-vindas`,
   "Pular" sempre visível, "Ver apresentação" no Menu). Ônibus têm três aparências (Simples, **Pílula** = padrão, Realista em 3D; o
   Realista cai para pílula com "reduzir movimento" ou aparelho fraco). Rankings, **Radar de atrasos e lentidão** (só fatos medidos;
   regras em `docs/METODOLOGIA-MAPA.md`) e **Meus gastos** (100% no aparelho, chaves `meus-gastos:`; tarifas 2026 informadas pelo
@@ -167,9 +206,8 @@ O repositório continua público (decisão do gabinete em 01/12/2026: "estamos u
   chama a API da Prefeitura direto: passa pela camada de cache.
 - A landing é serviço de informação: nada de pedido de voto, menção a candidatura ou pesquisa
   eleitoral. Textos e política de privacidade passam pela assessoria jurídica antes de publicar.
-- Endereços (decisão de 10/12/2026, branch `mapa-ao-vivo`): **`/` é o Mapa de Transportes do Rio** (porta de entrada); `/mapa/` abre o
-  mesmo mapa (endereço antigo, fora do sitemap); **`/inicio/` é a landing "Como está a sua linha?"** (era o `/`); `/painel/` é a visão geral
-  do painel, `/linha/<código>/` é o cartão
+- Endereços (decisão de 17/12/2026): **`/` é a landing "Como está a sua linha?"**; `/mapa/` é o mapa ao vivo; `/inicio/`
+  redireciona para `/`; `/painel/` é a visão geral do painel, `/linha/<código>/` é o cartão
   de cada linha (com imagem de compartilhamento `/linha/<código>.png`, gerada no build com a data
   do dado), `/linhas/` lista todas e `/como-calculamos/` explica as regras.
 - Logo do Gabinete: sempre pelo componente `site/src/components/marca/Logo.astro` (curvas geradas de

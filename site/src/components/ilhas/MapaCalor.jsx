@@ -53,7 +53,8 @@ function cortes(valores) {
 }
 const classe = (v, c) => (v <= 0 ? -1 : c.filter(x => v > x).length);
 
-export default function MapaCalor({ hexs, bairros, largura, altura, periodo, dias, urlLinhas }) {
+// `universo` e `universoLinhas`: universo dos cartões (src/lib/universo.ts), com os textos prontos.
+export default function MapaCalor({ hexs, bairros, largura, altura, periodo, dias, urlLinhas, universo, universoLinhas }) {
   const escuro = useTemaEscuro();
   const RAMPA = escuro ? RAMPA_ESCURA : RAMPA_CLARA;
   const VAZIO = escuro ? VAZIO_ESCURO : VAZIO_CLARO;
@@ -220,6 +221,7 @@ export default function MapaCalor({ hexs, bairros, largura, altura, periodo, dia
       </div>
 
       <CartaoR
+        universo={universo}
         titulo={`Embarques por dia, em média · ${rotuloMedida}${modo === 'embarques' && faixa !== 'embarques' ? ` (${HORARIO[faixa]})` : ''}`}
         descricao={`Validações no Jaé ${periodo} (${dias} dias): ${formatar(total, 'inteiro')} por dia neste recorte. ${visual === 'bairro' ? 'Cada bairro soma as áreas cujo centro fica dentro dele.' : 'Cada área do mapa cobre cerca de 0,1 km².'} Clique para ver o detalhe; arraste e use a roda do mouse para dar zoom.`}
       >
@@ -332,6 +334,7 @@ export default function MapaCalor({ hexs, bairros, largura, altura, periodo, dia
             </ul>
             <div className="grade-graficos">
               <CartaoR
+                universo={universo}
                 titulo="Por horário do dia"
                 descricao="Embarques por dia, em média, em cada faixa."
                 tabela={{ colunas: ['Faixa', 'Embarques por dia'], linhas: detalhe.faixas.map(f => [f.rotulo, formatar(f.valor, 'inteiro')]) }}
@@ -339,6 +342,7 @@ export default function MapaCalor({ hexs, bairros, largura, altura, periodo, dia
                 <Barras rotulos={detalhe.faixas.map(f => f.rotulo.split(' (')[0])} series={[{ nome: 'Embarques por dia', valores: detalhe.faixas.map(f => f.valor) }]} formato="inteiro" rotulosTopo altura={240} />
               </CartaoR>
               <CartaoR
+                universo={universo}
                 titulo="Por modo"
                 descricao="“Outros” reúne metrô, VLT e o que a fonte não identifica."
                 tabela={{ colunas: ['Modo', 'Embarques por dia'], linhas: detalhe.modos.map(m => [m.rotulo, formatar(m.valor, 'inteiro')]) }}
@@ -348,6 +352,7 @@ export default function MapaCalor({ hexs, bairros, largura, altura, periodo, dia
             </div>
             <CartaoR
               titulo="As linhas com mais embarques aqui"
+              universo={universoLinhas}
               descricao={`Média de embarques por dia de cada linha ${escolha.tipo === 'bairro' ? 'nas áreas do bairro' : 'nesta área'}. Combinações de área e linha com menos de 10 embarques no dia ficam de fora (privacidade).`}
               tabela={detalhe.top.length ? { colunas: ['Linha', 'Modo', 'Embarques por dia'], linhas: detalhe.top.map(t => [`${t.linha[0]}${t.linha[2] ? ` · ${t.linha[2]}` : ''}`, t.linha[1], formatar(t.v, 'inteiro')]) } : undefined}
             >
@@ -374,6 +379,7 @@ export default function MapaCalor({ hexs, bairros, largura, altura, periodo, dia
       </AnimatePresence>
 
       <CartaoR
+        universo={universo}
         titulo={`Os 15 bairros com mais embarques · ${rotuloMedida}`}
         descricao="Soma das áreas de cada bairro, em embarques por dia. Escolha o horário abaixo (é o mesmo filtro do mapa)."
         tabela={{ colunas: ['Bairro', 'Embarques por dia'], linhas: rankingBairros.map(b => [b.nome, formatar(b.v, 'inteiro')]) }}

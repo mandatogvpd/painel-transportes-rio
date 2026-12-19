@@ -26,7 +26,7 @@ function linkComPortao(href, soRedeRapida = false) {
   };
 }
 
-function ambiente({ guardado = {}, escuroNoAparelho = false, respostas = {}, agora = AGORA, comObservador = false, linksComPortao = [] } = {}) {
+function ambiente({ guardado = {}, escuroNoAparelho = false, respostas = {}, agora = AGORA, comObservador = false, linksComPortao = [], busca = "" } = {}) {
   const armazem = new Map(Object.entries(guardado));
   const localStorage = {
     getItem: (k) => (armazem.has(k) ? armazem.get(k) : null),
@@ -85,6 +85,8 @@ function ambiente({ guardado = {}, escuroNoAparelho = false, respostas = {}, ago
     },
     Promise,
     JSON,
+    URLSearchParams,
+    location: { search: busca },
   };
   if (comObservador) janela.PerformanceObserver = PerformanceObserver;
   janela.window = janela;
@@ -109,9 +111,10 @@ test("cabeçalho: tema salvo, senão o do aparelho; classe js; imagem de fundo d
   assert.match(aparelho.janela.__fundoMapa, /escuro\.webp/);
 });
 
-test("cabeçalho: 1ª visita pede /api/estilo, /api/vivo e cores.json já, e guarda o estilo no aparelho", async () => {
-  const a = ambiente({ respostas: { "/api/estilo": estiloFalso("claro"), "/api/vivo": { situacao: "ok" }, "/dados/vivo/cores.json": { cores: { 1: "ff0000" } } } });
-  assert.deepEqual(a.pedidos.map((p) => p.url), ["/api/estilo?tema=claro", "/api/vivo", "/dados/vivo/cores.json"]);
+test("cabeçalho: 1ª visita pede /api/estilo, os clusters do /api/vivo e cores.json já, e guarda o estilo no aparelho", async () => {
+  const a = ambiente({ respostas: { "/api/estilo": estiloFalso("claro"), "/api/vivo/clusters": { situacao: "ok" }, "/dados/vivo/cores.json": { cores: { 1: "ff0000" } } } });
+  assert.deepEqual(a.pedidos.map((p) => p.url), ["/api/estilo?tema=claro", "/api/vivo/clusters?z=11", "/dados/vivo/cores.json"]);
+  assert.equal(a.janela.__vivoInicial.url, "/api/vivo/clusters?z=11");
   assert.equal(a.janela.__estiloInicial.origem, "rede");
   const estilo = await a.janela.__estiloInicial.estilo;
   assert.equal(estilo.metadata["mapatransportes:tema"], "claro");
@@ -223,4 +226,12 @@ test("cabeçalho: rede lenta (MapLibre a menos de 1,5 Mbit/s) libera só a letra
   assert.deepEqual(caso({ transferSize: 300_000, requestStart: 150, responseEnd: 1050 }), { lenta: false, negrito: true, regular: true });
   // Do cache (transferSize 0): rápida.
   assert.deepEqual(caso({ transferSize: 0, requestStart: 100, responseEnd: 400 }), { lenta: false, negrito: true, regular: true });
+});
+
+test("cabeçalho: os clusters da abertura usam o mesmo zoom do mapa (Etapa 5) e levam a linha do endereço", async () => {
+  const { ZOOM_INICIAL } = await import("../src/lib/mapa-estilo-base.js");
+  const { zoomDosClusters } = await import("../src/lib/mapa-carga.js");
+  assert.match(codigo, new RegExp(`var Z_CLUSTERS_ABERTURA = ${zoomDosClusters(ZOOM_INICIAL)};`));
+  const a = ambiente({ busca: "?linha=232&sentido=1" });
+  assert.equal(a.janela.__vivoInicial.url, "/api/vivo/clusters?z=11&linha=232");
 });

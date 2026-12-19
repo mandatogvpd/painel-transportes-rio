@@ -1,4 +1,4 @@
-// Script do <head> das páginas do mapa ("/" e "/mapa/"), embutido no HTML por layouts/Mapa.astro (script clássico,
+// Script do <head> da página do mapa ("/mapa/"), embutido no HTML por layouts/Mapa.astro (script clássico,
 // roda antes de desenhar a página; por isso em JavaScript antigo, sem módulos). Testado em tests/mapa-cabecalho.test.mjs.
 //
 // Tudo o que o mapa vai precisar começa a baixar aqui, em paralelo ao JavaScript (antes, cada item só saía depois do
@@ -6,7 +6,9 @@
 //   1. Tema (claro/escuro) antes da primeira pintura (a tela não pisca).
 //   2. Estilo do mapa-base pronto (/api/estilo). A partir da 2ª visita, sai do localStorage (12 h) sem rede nenhuma e é
 //      revalidado em segundo plano depois que a página carrega.
-//   3. Retrato ao vivo (/api/vivo) e cores oficiais das linhas (cores.json): os ônibus já pintam na cor certa.
+//   3. Ônibus ao vivo e cores oficiais das linhas (cores.json): os ônibus já pintam na cor certa. Desde a Etapa 5 da fluidez
+//      (18/12/2026) a abertura pede só os clusters do zoom da cidade (/api/vivo/clusters, poucos KB) em vez do retrato inteiro;
+//      o mapa usa este pedido se for o mesmo que a tela precisa (MapaVivo.jsx, retratoDoCabecalho).
 //   4. Portão "depois do MapLibre" (window.__depoisDoMaplibre): as letras e o sprite do mapa só começam a baixar quando o
 //      arquivo do MapLibre termina de chegar (o worker o MapLibre pede sozinho nessa hora). Em rede lenta, baixar tudo junto
 //      atrasava o próprio MapLibre (~2 s em 3G); assim ele chega primeiro e o resto baixa enquanto ele é interpretado. Os <link>
@@ -165,10 +167,15 @@
     });
   }
 
+  // Mesmo zoom inteiro que o mapa pede na abertura: zoomDosClusters(ZOOM_INICIAL) de lib/mapa-carga.js (o teste confere).
+  var Z_CLUSTERS_ABERTURA = 11;
   try {
+    var linhaNaUrl = new URLSearchParams(location.search).get("linha");
+    var urlVivo = "/api/vivo/clusters?z=" + Z_CLUSTERS_ABERTURA + (linhaNaUrl ? "&linha=" + encodeURIComponent(linhaNaUrl) : "");
     window.__vivoInicial = {
       em: Date.now(),
-      retrato: fetch("/api/vivo", { headers: { Accept: "application/json" } }).then(comoJson).catch(nulo),
+      url: urlVivo,
+      retrato: fetch(urlVivo, { headers: { Accept: "application/json" } }).then(comoJson).catch(nulo),
     };
   } catch (e) {}
   try {

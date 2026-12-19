@@ -70,6 +70,51 @@
   font-size: 0.78rem;
 }
 
+/* assinatura no fim do Menu (o mapa não tem rodapé): logo do Pedro Duarte + fio + logo da Comissão de Assuntos
+   Urbanos, e a frase aprovada. Logo preta e Comissão em marinho no claro; as duas brancas no escuro. A margem em volta
+   das logos (14 px ou mais) passa a altura da linha "O VEREADOR DA CIDADE", que é a margem mínima do guia 2027. */
+.mv-menu__assinatura {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 18px 16px 6px;
+  border-top: 1px solid var(--borda);
+}
+.mv-menu__logos {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.mv-menu__logo-pd {
+  display: block;
+  width: auto;
+  height: 24px;
+}
+.mv-menu__logo-cau {
+  display: block;
+  width: auto;
+  height: 38px;
+}
+.mv-menu__fio {
+  align-self: stretch;
+  width: 1px;
+  min-height: 34px;
+  background: var(--borda);
+}
+.mv-menu__logo--escuro,
+:root[data-theme="dark"] .mv-menu__logo--claro {
+  display: none;
+}
+:root[data-theme="dark"] .mv-menu__logo--escuro {
+  display: block;
+}
+.mv-menu__assinatura p {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--cinza);
+}
+
 /* telas dentro da janela (Bairros, BRT, páginas) */
 .mv-tela,
 .mv-pagina {
@@ -241,4 +286,18 @@ button.mv-lista-tela__item:hover {
   padding: 4px 6px;
   border-bottom: 1px solid var(--borda);
   text-align: left;
+}
+
+/* Rodada B (18/12/2026): passo a passo do iPhone embaixo de "Instalar no celular". */
+.mv-menu__ajuda {
+  margin: 2px 8px 8px 44px;
+  padding: 8px 12px;
+  border-left: 3px solid #005a91;
+  border-radius: 8px;
+  background: rgba(0, 90, 145, 0.07);
+  font-size: 0.88rem;
+}
+:root[data-theme="dark"] .mv-menu__ajuda {
+  border-left-color: #ffda00;
+  background: rgba(255, 218, 0, 0.08);
 }

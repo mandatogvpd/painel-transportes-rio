@@ -1,4 +1,4 @@
-/* Painel de Transportes do Rio: padrão de painel (dashboard) no estilo "papel e linhas finas"
+/* Mapa de Transportes do Rio: padrão de painel (dashboard) no estilo "papel e linhas finas"
    (WEBSITE-REFERENCIAS.md) com a identidade do Gabinete do Vereador Pedro Duarte, alinhada às Notas
    Técnicas do gabinete (relatorio.css, decisão de 03/12/2026): marinho, o azul e o ciano da Nota Técnica
    (ciano só em detalhes, sem contraste para texto sobre branco), títulos em Archivo condensada e caixa
@@ -75,6 +75,11 @@
   --g6: #7a5cd6;
   --g7: #2f9a4b;
   --g-outros: #9aa5b1;
+  /* Verde do guia 2027 (#51CE00): destaque pontual de coisa boa, nunca fundo de peça inteira nem texto sobre
+     claro (2,1:1 no branco). Vale como fundo de selo com texto marinho (6,8:1) e como traço sobre marinho ou
+     sobre o fundo escuro (6,8:1 a 9:1). No claro, os traços continuam azuis; ver .ranking__marca--melhores. */
+  --verde-guia: #51ce00;
+  --verde-guia-tinta: #0e2c4f;
   --g-alerta: #b42318;
   --g-azul-escuro: #1b4f8a;
   --g-azul-medio: #7fa9d9;
@@ -91,7 +96,7 @@
      números grandes. */
   --fonte: "Source Sans 3", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
   --fonte-titulo: "Archivo Condensada", "Archivo Variable", "Arial Narrow", "Segoe UI", system-ui, sans-serif;
-  /* Só o nome "Painel de Transportes do Rio" na barra do topo (voltou ao visual anterior, 03/12/2026). */
+  /* Só o nome "Mapa de Transportes do Rio" na barra do topo (voltou ao visual anterior, 03/12/2026). */
   --fonte-marca: "Poppins", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   /* Source Sans 3 tem o "x" baixo (0,486 da letra): o navegador a aumenta até o "x" ter 0,53 da letra,
      e os tamanhos do site (pensados para letras largas) continuam legíveis. */
@@ -104,7 +109,7 @@
   --sombra-flutuante: 0 0 0 1px rgb(14 44 79 / 6%), 0 18px 40px -16px rgb(14 44 79 / 28%);
   --gradiente-marca: linear-gradient(90deg, var(--marinho), var(--azul) 45%, var(--ciano) 75%, var(--azul));
   --largura-lateral: 16.5rem; /* 264px na escala normal; acompanha o texto em telas grandes (ver "escala do painel") */
-  --altura-topo: 60px; /* mesma altura da barra do topo do mapa (/) e da landing (/inicio/) */
+  --altura-topo: 60px; /* mesma altura da barra do topo do mapa (/mapa/) e da landing (/) */
   --largura-texto: 72ch;
   /* Limite do conteúdo do painel (era 1640px; 130% = 2132px em 04/12/2026): com a lateral aberta em 1920px o conteúdo já ocupa tudo
      o que sobra; com ela recolhida, passa a usar a tela inteira. */
@@ -638,7 +643,7 @@ html:not(.js) .split-parent {
 }
 
 /* Botão do modo escuro: lua no claro, sol no escuro. Sem JavaScript ele não funciona e some.
-   Desenho ÚNICO nas três barras do topo (mapa "/", landing "/inicio/" e painel "/painel/"; decisão de 11/12/2026): círculo de
+   Desenho ÚNICO nas três barras do topo (mapa "/mapa/", landing "/" e painel "/painel/"; decisão de 11/12/2026): círculo de
    36 px, fio de 1 px, hover de 150 ms com fio ciano (e sol amarelo no escuro). */
 .barra-topo__tema,
 .lp-topo__tema {
@@ -668,7 +673,55 @@ html:not(.js) .split-parent {
   color: #ffda00;
 }
 
-/* Links de navegação das barras do topo (Nosso Projeto, Mapa ao vivo, Painel de dados): mesma pílula plana em "/" e "/inicio/". */
+/* Selo vermelho "ao vivo" ao lado de "Mapa ao vivo" (reunião de 15/12/2026): um ponto com um anel que pulsa (só
+   transform e opacity); parado para quem pede menos movimento. */
+.selo-vivo {
+  position: relative;
+  flex: none;
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: #e0262b;
+  vertical-align: 0.08em;
+}
+
+.selo-vivo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: inherit;
+  animation: selo-vivo-pulso 1.6s ease-out infinite;
+}
+
+@keyframes selo-vivo-pulso {
+  from {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  to {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .selo-vivo::after {
+    animation: none;
+    opacity: 0;
+  }
+}
+
+/* "Nossa Missão" sai da barra em telas médias (fica no rodapé e no Menu), para os outros caminhos caberem. */
+@media (max-width: 1080px) {
+  .topo-nav a.topo-nav__missao {
+    display: none;
+  }
+}
+
+/* Links de navegação das barras do topo (Nossa Plataforma, Mapa ao vivo, Painel de dados): mesma pílula plana em "/mapa/" e "/". */
 .topo-nav {
   display: flex;
   align-items: center;
@@ -690,7 +743,10 @@ html:not(.js) .split-parent {
   font-size: 0.88rem;
   text-decoration: none;
   white-space: nowrap;
-  transition: background-color 0.15s, box-shadow 0.15s, color 0.15s;
+  transition:
+    background-color 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .topo-nav a:hover {
@@ -717,6 +773,63 @@ html:not(.js) .split-parent {
   background-color: #ffda00;
   box-shadow: inset 0 0 0 1px #ffda00;
   color: #0e2c4f;
+}
+
+/* Realce deslizante (src/lib/topo-nav-realce.ts, só com mouse): uma pílula desliza até o link sob o cursor e
+   acompanha a largura dele; os links deixam de pintar o próprio fundo. Deslize de 380 ms com saída suave
+   (ease-out forte), sem atraso; ao sair da barra, a pílula some em 200 ms. */
+.topo-nav--com-realce {
+  position: relative;
+  isolation: isolate;
+}
+
+.topo-nav__realce {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  width: var(--realce-l, 0);
+  height: var(--realce-a, 0);
+  border-radius: var(--raio-pilula);
+  background-color: var(--hover-linha);
+  box-shadow: inset 0 0 0 1px var(--ciano);
+  opacity: 0;
+  transform: translate(var(--realce-x, 0), var(--realce-y, 0));
+  transition:
+    transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.2s ease-out;
+  pointer-events: none;
+}
+
+.topo-nav--realce-visivel .topo-nav__realce {
+  opacity: 1;
+}
+
+.topo-nav__realce--sem-deslizar {
+  transition: opacity 0.2s ease-out;
+}
+
+.topo-nav--com-realce a:hover {
+  background-color: transparent;
+  box-shadow: inset 0 0 0 1px transparent;
+}
+
+.topo-nav--com-realce a[aria-current="page"]:hover {
+  background-color: #0e2c4f;
+  box-shadow: inset 0 0 0 1px #0e2c4f;
+}
+
+:root[data-theme="dark"] .topo-nav--com-realce a[aria-current="page"]:hover {
+  background-color: #ffda00;
+  box-shadow: inset 0 0 0 1px #ffda00;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .topo-nav a,
+  .topo-nav__realce {
+    transition: opacity 0.2s ease-out;
+  }
 }
 
 .barra-topo__tema svg {
@@ -2223,6 +2336,66 @@ details.bloco > .corpo {
   color: var(--cinza);
 }
 
+/* Universo do cartão (components/graficos/Universo.jsx): período, "dados até", fonte e o que se conta, no
+   mesmo formato em todos os cartões do painel. Só variáveis do tema: --cinza sobre --realce-2 passa de 4,5:1
+   nos dois modos (claro #5a6673/#f1f6fb ≈ 5,4:1; escuro #aab9cc/#20344f ≈ 6,3:1); o rótulo vai em --tinta. */
+.universo {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0.55rem 0 0;
+}
+
+.universo__linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.15rem 0.5rem;
+  padding: 0.35rem 0.6rem;
+  font-size: 0.76rem;
+  line-height: 1.35;
+  color: var(--cinza);
+  background: var(--realce-2);
+  border-radius: var(--raio-pequeno);
+}
+
+.universo__linha dl {
+  display: contents;
+}
+
+.universo__sobre {
+  color: var(--tinta);
+  font-weight: 700;
+}
+
+.universo__item {
+  display: inline-flex;
+  gap: 0.25rem;
+}
+
+.universo__item + .universo__item::before {
+  content: "·";
+  margin-right: 0.25rem;
+  color: var(--cinza);
+}
+
+.universo__item dt {
+  font-weight: 600;
+  color: var(--tinta);
+}
+
+.universo__item dt::after {
+  content: ":";
+}
+
+.universo__item dd {
+  margin: 0;
+}
+
+/* Embaixo dos cartões de números (Cartoes.astro): colado na grade, antes do próximo bloco. */
+.universo-indicadores {
+  margin: -0.25rem 0 1rem;
+}
+
 .grafico-ilha {
   position: relative;
   margin-top: 0.75rem;
@@ -3458,6 +3631,9 @@ abbr.abbr-palavra {
 .ranking__marca--melhores {
   background: var(--azul);
 }
+:root[data-theme="dark"] .ranking__marca--melhores {
+  background: var(--verde-guia);
+}
 
 .ranking__itens {
   display: grid;
@@ -3750,7 +3926,7 @@ a.ranking__item {
   color: var(--cinza);
 }
 
-/* Tabelas largas de uso interno: uma linha por registro. */
+/* Tabelas largas (frota): uma linha por registro. */
 .tabela-compacta {
   font-size: 0.82rem;
 }
@@ -4816,4 +4992,110 @@ a.ranking__item {
     gap: 0 1rem;
   }
 
+}
+
+/* "Por que cada cartão está numa data" (DatasDasFontes.astro, /painel/): uma linha por fonte, com a data em
+   destaque. Só variáveis do tema (claro e escuro); no celular cada fonte vira um bloco. */
+.datas-fontes__lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  gap: 0.5rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.datas-fontes__lista li {
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.6rem 0.8rem;
+  background: var(--papel);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-interno);
+}
+
+.datas-fontes__fonte {
+  font-weight: 600;
+  color: var(--tinta);
+}
+
+.datas-fontes__ate {
+  color: var(--tinta);
+}
+
+.datas-fontes__ate strong {
+  color: var(--marinho);
+}
+
+.datas-fontes__freq {
+  font-size: 0.8rem;
+  color: var(--cinza);
+}
+
+/* ------------------------------------------------------------------ assinatura com as duas marcas (17/12/2026) */
+/* Logo do Pedro Duarte (preta no claro, branca no escuro, pelo guia 2027) + fio + logo da Comissão de Assuntos
+   Urbanos (cor do texto). A margem mínima do guia (altura de "O VEREADOR DA CIDADE") fica garantida pelo vão. */
+.assinatura-marcas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px 22px;
+  margin: 0 0 1rem;
+  color: var(--marinho);
+}
+.assinatura-marcas__pd {
+  display: block;
+  width: auto;
+  height: 30px;
+}
+.assinatura-marcas__pd--escuro,
+:root[data-theme="dark"] .assinatura-marcas__pd--claro {
+  display: none;
+}
+:root[data-theme="dark"] .assinatura-marcas__pd--escuro {
+  display: block;
+}
+:root[data-theme="dark"] .assinatura-marcas {
+  color: #fff;
+}
+.assinatura-marcas__fio {
+  align-self: stretch;
+  width: 1px;
+  min-height: 40px;
+  background: currentColor;
+  opacity: 0.28;
+}
+.assinatura-marcas__cau {
+  display: block;
+  width: auto;
+  height: 44px;
+}
+
+/* Rodada B (18/12/2026): "sua linha" nos rankings (/rankings/?linha=, página da linha). Destacada com contorno azul (amarelo no
+   escuro) e o texto "sua linha"; fora das listas, vem depois de "⋯" com a posição real. */
+.ranking__item[aria-current="true"] {
+  box-shadow: inset 0 0 0 1.5px var(--azul);
+}
+.ranking__sua {
+  margin-top: 2px;
+}
+.ranking__sua-sep {
+  margin: 0;
+  padding-left: 14px;
+  color: var(--cinza);
+  font-size: 1.2rem;
+  line-height: 1;
+}
+.ranking__sua .ranking__itens {
+  margin-top: 2px;
+}
+.ranking__sua-fora {
+  border-left: 3px solid var(--azul);
+  padding-left: 10px;
+}
+:root[data-theme="dark"] .ranking__item[aria-current="true"] {
+  box-shadow: inset 0 0 0 1.5px #ffda00;
+}
+:root[data-theme="dark"] .ranking__sua-fora {
+  border-left-color: #ffda00;
 }

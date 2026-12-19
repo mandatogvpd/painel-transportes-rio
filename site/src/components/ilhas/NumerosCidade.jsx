@@ -9,7 +9,8 @@
 //   - sem JavaScript ou com "reduzir movimento";
 //   - se a lista já está na tela (ou acima dela) quando a ilha carrega: nada de voltar a zero na
 //     frente da pessoa.
-// Fora disso, a ilha carrega cedo (client:idle, a lista ainda está bem abaixo do mapa) e zera os
+// Fora disso, a ilha carrega cedo (client:idle em ResumoCidade.astro; com client:visible ela nascia já na tela e
+// a contagem era pulada) e zera os
 // números longe da vista.
 import { useEffect, useRef, useState } from 'react';
 import NumeroAnimado from './NumeroAnimado';
@@ -17,7 +18,12 @@ import { lerNumero } from './Indicadores';
 import { numeroRuim } from '../../lib/landing-comum.js';
 
 /** Intervalo entre as linhas que chegam na tela juntas (segundos). */
-const ESCALONAR = 0.09;
+const ESCALONAR = 0.12;
+/** Espera antes de contar (s): cada linha sobe e aparece (entrada de 0,9 s em landing-entrada.ts); a contagem
+ *  só começa quando ela já está quase toda visível, senão a maior parte dela acontece no meio do esmaecido. */
+const ESPERA_ENTRADA = 0.35;
+/** Duração da contagem (s): longa o bastante para o olho acompanhar os números subindo. */
+const DURACAO = 2;
 
 /** "90,0%" → 0.9 (fração da barra); o que não é porcentagem → null. */
 function fracao(valor) {
@@ -50,7 +56,7 @@ export default function NumerosCidade({ itens }) {
             .map((l) => linhas.indexOf(l))
             .sort((a, b) => a - b)
             .forEach((k, ordem) => {
-              if (!(k in depois)) depois[k] = ordem * ESCALONAR;
+              if (!(k in depois)) depois[k] = ESPERA_ENTRADA + ordem * ESCALONAR;
             });
           return depois;
         });
@@ -73,7 +79,7 @@ export default function NumerosCidade({ itens }) {
         return (
           <li className={`numeros__item${ruim ? ' numeros__item--ruim' : ''}`} key={k}>
             <span className="numeros__valor">
-              <NumeroAnimado valor={i.valor} dica={i.dica} animar={animar} comecar={chegou} atraso={atrasos[k] ?? 0} />
+              <NumeroAnimado valor={i.valor} dica={i.dica} animar={animar} comecar={chegou} atraso={atrasos[k] ?? 0} duracao={DURACAO} />
               {f !== null && (
                 <span
                   className={`numeros__medida${medida}`}

@@ -1,6 +1,7 @@
 ---
 import Base from "../layouts/Base.astro";
 import SituacaoDados from "../components/SituacaoDados.astro";
+import DatasDasFontes from "../components/DatasDasFontes.astro";
 import { lerMeta } from "../lib/meta";
 
 const meta = lerMeta();
@@ -81,6 +82,8 @@ const fontes = meta?.fontes ?? [];
     relê os últimos dias de cada fonte a cada execução para incorporar essas correções.
   </p>
 
+  <DatasDasFontes />
+
   <SituacaoDados />
 
   <h2 id="guarda">Como os dados são guardados</h2>
@@ -93,8 +96,9 @@ const fontes = meta?.fontes ?? [];
 
   <h2 id="privacidade">Privacidade</h2>
   <p>
-    O painel usa apenas números agregados (por linha, por dia, por área do mapa). Nenhum dado de
-    passageiro, cartão ou placa é lido ou guardado. No mapa de calor, áreas com menos de 10
+    O painel usa números agregados (por linha, por dia, por área do mapa). Nenhum dado de
+    passageiro ou de cartão é lido ou guardado. A aba <a href="/frota/">Frota</a> mostra a placa e a
+    permissão de cada ônibus e van: são dados abertos da Prefeitura sobre veículos do transporte público. No mapa de calor, áreas com menos de 10
     embarques no dia não aparecem.
   </p>
   <p>

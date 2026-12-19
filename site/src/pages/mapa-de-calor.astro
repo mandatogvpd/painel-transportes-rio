@@ -7,6 +7,7 @@ import { cellToBoundary, cellToLatLng } from "h3-js";
 import fs from "node:fs";
 import path from "node:path";
 import { compacto, inteiro, lerResumo, percentual, periodoBR, registros } from "../lib/paineis";
+import { FONTES, universo } from "../lib/universo";
 
 const resumo = lerResumo("mapa/hexagonos.json");
 const MEDIDAS = ["embarques", "madrugada", "pico_manha", "entrepico", "pico_tarde", "noite", "onibus", "brt", "van", "outros_modos"];
@@ -89,6 +90,14 @@ const total = hexsBrutos.reduce((s, h) => s + Number(h.embarques ?? 0), 0);
 const pico = hexsBrutos.reduce((s, h) => s + Number(h.pico_manha ?? 0), 0);
 const foraDosBairros = hexs.filter((h) => h[3] === -1).length;
 const resumoMapa = lerResumo("mapa/hexagonos.json");
+// Universo dos cartões: embarques por área (hexágono) e, no detalhe, por área e linha.
+const uMapa = universo({ periodo: resumoMapa?.periodo, ate: "jae_hexagono_dia", fonte: FONTES.jae, conta: "validação na catraca, média por dia em cada área" });
+const uLinhas = universo({
+  periodo: lerResumo("mapa/linhas_hexagono.json")?.periodo,
+  ate: "jae_hexagono_linha_dia",
+  fonte: FONTES.jae,
+  conta: "validação na catraca, média por dia de cada linha na área",
+});
 ---
 
 <Base titulo="Mapa de calor">
@@ -131,6 +140,7 @@ const resumoMapa = lerResumo("mapa/hexagonos.json");
             },
             { valor: inteiro(bairros.length), rotulo: "bairros no mapa" },
           ]}
+          universo={uMapa}
         />
 
         <h2 id="mapa">Mapa</h2>
@@ -143,6 +153,8 @@ const resumoMapa = lerResumo("mapa/hexagonos.json");
           periodo={periodoBR(resumoMapa?.periodo)}
           dias={resumoMapa?.dias ?? 0}
           urlLinhas="/dados/mapa/linhas_hexagono.json"
+          universo={uMapa}
+          universoLinhas={uLinhas}
         />
       </>
     )

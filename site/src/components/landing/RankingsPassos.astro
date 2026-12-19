@@ -16,7 +16,7 @@ import { ArrowDown01Icon, InformationCircleIcon } from "@hugeicons/core-free-ico
 import ListaRanking from "./ListaRanking.astro";
 import { periodoBR } from "../../lib/landing";
 import type { ChaveRanking, Criterios, Rankings } from "../../lib/landing";
-import { numero, posicaoNoRanking, recortarRanking, valorDoRanking } from "../../lib/landing-comum.js";
+import { numero, posicaoNoRanking, recortarRanking, suaLinhaNoRecorte, valorDoRanking } from "../../lib/landing-comum.js";
 
 interface Props {
   rankings: Rankings;
@@ -61,12 +61,15 @@ const passos = PASSOS.map((p) => {
   const maior = Math.max(...mostradas.map((l) => l[4]), 1e-9);
   const largura = (v: number) => (p.chave === "intervalo" ? v / maior : Math.min(1, v));
   const sua = linhaAtual ? posicaoNoRanking(r.ordem, linhaAtual) : null;
+  // 11ª linha: a linha da página, fora das listas, depois de "⋯" com a posição real (Rodada B, 18/12/2026).
+  const fora = r.ordem.length > 0 ? suaLinhaNoRecorte(r.ordem, recorte, linhaAtual) : null;
   return {
     ...p,
     r,
     recorte,
     largura,
     sua,
+    fora,
   };
 });
 
@@ -202,11 +205,12 @@ const passos = PASSOS.map((p) => {
                       lista={g.lista}
                       largura={p.largura}
                       linhaAtual={linhaAtual}
+                      extra={p.fora && "lado" in p.fora && p.fora.lado === g.lado ? p.fora.linha : undefined}
                     >
                       {g.empate && (
                         <p class="nota-de-rodape">
                           {numero(g.empate.quantidade)} linhas empatam com {valorDoRanking(p.chave, g.empate.valor)}; nem
-                          todas cabem aqui. <a href={`/rankings/?ranking=${p.chave}#ranking-linhas`}>Ver o ranking completo</a>.
+                          todas cabem aqui. <a href={`/rankings/?ranking=${p.chave}${linhaAtual ? `&linha=${encodeURIComponent(linhaAtual)}` : ""}#ranking-linhas`}>Ver o ranking completo</a>.
                         </p>
                       )}
                     </ListaRanking>

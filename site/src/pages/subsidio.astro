@@ -8,6 +8,7 @@ import Linhas from "../components/graficos/Linhas.jsx";
 import Rosca from "../components/graficos/Rosca.jsx";
 import TabelaInterativa from "../components/ilhas/TabelaInterativa.jsx";
 import { compacto, decimal, inteiro, lerResumo, mesCurto, percentual, periodoBR, reais, registros } from "../lib/paineis";
+import { FONTES, periodoDeMeses, universo } from "../lib/universo";
 
 const mensalValor = lerResumo("subsidio/mensal_valor.json");
 const mensalOper = lerResumo("subsidio/mensal_operacao.json");
@@ -49,6 +50,19 @@ const tipoDia = registros<{ tipo_dia: string; consorcio: string; viagens: number
 const tiposDia = [...new Set(tipoDia.map((t) => t.tipo_dia))];
 const consorciosVel = [...new Set(tipoDia.map((t) => t.consorcio))].filter(Boolean).sort();
 const vel = (c: string, t: string) => tipoDia.find((x) => x.consorcio === c && x.tipo_dia === t)?.velocidade_media ?? null;
+
+// Universo de cada cartão: o subsídio, a operação por faixa, os pagamentos do Jaé e o monitoramento de
+// viagens chegam com atrasos diferentes, e cada cartão diz o seu.
+const mesRefTexto = mesRef ? periodoDeMeses([mesRef]) : undefined;
+const uSubsidioMes = universo({ periodo: mesRefTexto, ate: "subsidio_valor_servico_dia", fonte: FONTES.subsidio, conta: "viagem apurada e o valor de cada uma (R$)" });
+const uSubsidioMensal = universo({ periodo: mensalValor?.periodo, ate: "subsidio_valor_servico_dia", fonte: FONTES.subsidio, conta: "valor apurado por mês (R$), todas as linhas" });
+const uKm = universo({ periodo: mesRefTexto, ate: "subsidio_operacao_servico_dia", fonte: FONTES.operacao, conta: "quilômetro planejado e rodado, por consórcio" });
+const uFaixas = universo({ periodo: mesRefTexto, ate: "subsidio_operacao_servico_dia", fonte: FONTES.operacao, conta: "faixa horária de cada linha em cada dia" });
+const uKmMensal = universo({ periodo: mensalOper?.periodo, ate: "subsidio_operacao_servico_dia", fonte: FONTES.operacao, conta: "km rodada ÷ km planejada, por consórcio e mês" });
+const uReceitaMensal = universo({ periodo: lerResumo("receita/mensal.json")?.periodo, ate: "jae_receita_dia", fonte: FONTES.jaeReceita, conta: "valor das passagens (R$), pela data do pagamento" });
+const uReceita = universo({ periodo: resumoReceita?.periodo, ate: "jae_receita_dia", fonte: FONTES.jaeReceita, conta: "valor das passagens (R$), pela data do pagamento" });
+const uViagens = universo({ periodo: resumoViagens?.periodo, ate: "viagens_servico_dia", fonte: FONTES.viagens, conta: "viagem válida" });
+const uSubsidioLinha = universo({ periodo: mesRefTexto, ate: "subsidio_valor_servico_dia", fonte: FONTES.subsidio, conta: "linha (valor, viagens e km de cada uma no mês)" });
 ---
 
 <Base titulo="Subsídio">
@@ -82,6 +96,7 @@ const vel = (c: string, t: string) => tipoDia.find((x) => x.consorcio === c && x
               { valor: reais(ref.valor_glosado_tecnologia), rotulo: "glosado por tecnologia do ônibus no mês" },
               { valor: `R$ ${compacto(receitaTotal)}`, rotulo: `em passagens no Jaé ${periodoBR(resumoReceita?.periodo)}` },
             ]}
+            universo={[{ sobre: "Subsídio", ...uSubsidioMes }, { sobre: "Passagens no Jaé", ...uReceita }]}
           />
         )}
 
@@ -90,6 +105,7 @@ const vel = (c: string, t: string) => tipoDia.find((x) => x.consorcio === c && x
           titulo="Quanto a Prefeitura calculou pagar às empresas por mês (antes dos descontos)"
           descricao="O mês mais recente pode estar incompleto: a conta é feita a cada 15 dias e revista depois. A linha liga os meses e marca o mais alto (pico) e o mais baixo (vale)."
           tabela={{ colunas: ["Mês", "Subsídio apurado", "Viagens remuneradas", "Km remunerada", "Glosa por tecnologia"], linhas: valores.map((v) => [mesCurto(v.mes), reais(v.valor_apurado), inteiro(v.viagens_remuneradas), inteiro(v.km_remunerada), reais(v.valor_glosado_tecnologia)]) }}
+          universo={uSubsidioMensal}
         >
           <Barras client:visible rotulos={valores.map((v) => mesCurto(v.mes))} series={[{ nome: "Subsídio apurado", valores: valores.map((v) => v.valor_apurado) }]} formato="reais_compacto" rotulosTopo linhaGuia altura={300} />
         </CartaoGrafico>
@@ -102,6 +118,7 @@ const vel = (c: string, t: string) => tipoDia.find((x) => x.consorcio === c && x
                 titulo={`Quilômetros previstos e rodados em ${mesCurto(mesRef)}`}
                 descricao="Por consórcio: quanto a Prefeitura previu que os ônibus rodassem e quanto rodaram de fato, nas faixas de horário usadas na conta do subsídio."
                 tabela={{ colunas: ["Consórcio", "Km planejada", "Km rodada", "Rodada / planejada", "Faixas abaixo de 60%"], linhas: consorciosMes.map((c) => [c.consorcio, inteiro(c.km_planejada), inteiro(c.km_apurada), percentual(c.km_apurada, c.km_planejada), `${inteiro(c.faixas_pof_ate_60)} de ${inteiro(c.faixas)}`]) }}
+                universo={uKm}
               >
                 <Barras client:visible horizontal rotulos={consorciosMes.map((c) => c.consorcio)} series={[{ nome: "Km planejada", valores: consorciosMes.map((c) => c.km_planejada) }, { nome: "Km rodada", valores: consorciosMes.map((c) => c.km_apurada) }]} formato="compacto" rotuloValor={false} />
               </CartaoGrafico>
@@ -109,6 +126,7 @@ const vel = (c: string, t: string) => tipoDia.find((x) => x.consorcio === c && x
                 titulo={`Horários em que se rodou bem menos que o previsto, em ${mesCurto(mesRef)}`}
                 descricao="Faixas de horário em que o consórcio rodou menos de 60% do previsto: nessas horas, passou bem menos ônibus. A regra do subsídio prevê penalidade nesses casos."
                 tabela={{ colunas: ["Consórcio", "Faixas abaixo de 60%", "Faixas no mês"], linhas: consorciosMes.map((c) => [c.consorcio, inteiro(c.faixas_pof_ate_60), inteiro(c.faixas)]) }}
+                universo={uFaixas}
               >
                 <Rosca client:visible dados={consorciosMes.map((c) => ({ rotulo: c.consorcio, valor: c.faixas_pof_ate_60 }))} rotuloTotal="faixas abaixo de 60%" />
               </CartaoGrafico>
@@ -117,6 +135,7 @@ const vel = (c: string, t: string) => tipoDia.find((x) => x.consorcio === c && x
               titulo="Quanto do trajeto previsto foi rodado, mês a mês"
               descricao="Por consórcio. 100% quer dizer que rodou tudo o que a Prefeitura previu. O mês mais recente pode estar incompleto."
               tabela={{ colunas: ["Mês", ...consorciosOper], linhas: mesesOper.map((m) => [mesCurto(m), ...consorciosOper.map((c) => { const r = razao(c, m); return r === null ? "—" : `${decimal(r * 100)}%`; })]) }}
+              universo={uKmMensal}
             >
               <Linhas client:visible rotulos={mesesOper.map(mesCurto)} series={consorciosOper.slice(0, 7).map((c) => ({ nome: c, valores: mesesOper.map((m) => razao(c, m)) }))} formato="percentual" referencia={{ valor: 1, rotulo: "100%" }} ajustar />
             </CartaoGrafico>
@@ -131,6 +150,7 @@ const vel = (c: string, t: string) => tipoDia.find((x) => x.consorcio === c && x
                 titulo="Quanto se pagou em passagens por mês"
                 descricao="Soma das passagens pagas no Jaé, em todos os meios de transporte, antes de qualquer desconto. Conta pela data do pagamento; meses com dias que o robô ainda está conferindo ficam menores."
                 tabela={{ colunas: ["Mês", "Valor bruto", "Transações", "Gratuidades", "Integrações"], linhas: receitaMensal.map((r) => [mesCurto(r.mes), reais(r.valor_bruto), inteiro(r.transacoes), inteiro(r.gratuidades), inteiro(r.integracoes)]) }}
+                universo={uReceitaMensal}
               >
                 <Barras client:visible rotulos={receitaMensal.map((r) => mesCurto(r.mes))} series={[{ nome: "Valor bruto", valores: receitaMensal.map((r) => r.valor_bruto) }]} formato="reais_compacto" rotulosTopo linhaGuia />
               </CartaoGrafico>
@@ -138,6 +158,7 @@ const vel = (c: string, t: string) => tipoDia.find((x) => x.consorcio === c && x
                 titulo="Passagens pagas em cada consórcio"
                 descricao={`${periodoBR(resumoReceita?.periodo)}.`}
                 tabela={{ colunas: ["Consórcio", "Valor bruto", "Transações"], linhas: receitaConsorcio.sort((a, b) => b.valor_bruto - a.valor_bruto).map((r) => [r.consorcio, reais(r.valor_bruto), inteiro(r.transacoes)]) }}
+                universo={uReceita}
               >
                 <Rosca client:visible dados={receitaConsorcio.map((r) => ({ rotulo: r.consorcio, valor: r.valor_bruto }))} formato="reais_compacto" rotuloTotal="valor bruto" maxFatias={7} />
               </CartaoGrafico>
@@ -159,6 +180,7 @@ const vel = (c: string, t: string) => tipoDia.find((x) => x.consorcio === c && x
               filtros={[{ chave: "consorcio", rotulo: "Consórcio" }]}
               busca={{ chaves: ["servico_jae", "descricao_servico_jae", "consorcio"], exemplo: "Buscar linha", rotulo: "Buscar linha" }}
               ordemInicial={{ chave: "valor_bruto", dir: "desc" }}
+              universo={uReceita}
             />
           </>
         )}
@@ -170,6 +192,7 @@ const vel = (c: string, t: string) => tipoDia.find((x) => x.consorcio === c && x
               titulo="Velocidade média por consórcio e tipo de dia"
               descricao={`Média das viagens válidas ${periodoBR(resumoViagens?.periodo)}, ponderada pelo número de viagens de cada linha. Fonte: monitoramento da SMTR (não é a base do subsídio).`}
               tabela={{ colunas: ["Consórcio", ...tiposDia], linhas: consorciosVel.map((c) => [c, ...tiposDia.map((t) => { const v = vel(c, t); return v === null ? "—" : `${decimal(v)} km/h`; })]) }}
+              universo={uViagens}
             >
               <Barras client:visible horizontal rotulos={consorciosVel} series={tiposDia.slice(0, 3).map((t) => ({ nome: t, valores: consorciosVel.map((c) => vel(c, t)) }))} formato="km_h" rotuloValor={false} />
             </CartaoGrafico>
@@ -189,6 +212,7 @@ const vel = (c: string, t: string) => tipoDia.find((x) => x.consorcio === c && x
               filtros={[{ chave: "sistema", rotulo: "Sistema" }, { chave: "consorcio", rotulo: "Consórcio" }]}
               busca={{ chaves: ["servico", "consorcio"], exemplo: "Buscar linha", rotulo: "Buscar linha" }}
               ordemInicial={{ chave: "viagens_dia", dir: "desc" }}
+              universo={uViagens}
             />
           </>
         )}
@@ -211,6 +235,7 @@ const vel = (c: string, t: string) => tipoDia.find((x) => x.consorcio === c && x
           filtros={[{ chave: "consorcio", rotulo: "Consórcio" }]}
           busca={{ chaves: ["servico", "consorcio"], exemplo: "Buscar linha (ex.: 100)", rotulo: "Buscar linha" }}
           ordemInicial={{ chave: "valor_apurado", dir: "desc" }}
+          universo={uSubsidioLinha}
         />
         <p class="nota-de-rodape">
           Fontes: <code>rj-smtr.dashboard_subsidio_sppo.viagens_remuneradas</code>, <code>rj-smtr.subsidio.percentual_operacao_faixa_horaria</code>,

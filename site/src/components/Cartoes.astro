@@ -2,13 +2,18 @@
 // Números de destaque (Magic Bento + Count Up). Sem cor com significado: o rótulo diz o que é cada
 // número. O valor vem pronto (já formatado pelas páginas); a ilha só anima a contagem até ele.
 import Indicadores from "./ilhas/Indicadores.jsx";
+import Universo from "./graficos/Universo.jsx";
+import type { Universo as TipoUniverso } from "../lib/universo";
 
 interface Props {
   /** `dica`: valor completo, mostrado num balão ao passar o mouse sobre o número. */
   itens: { valor: string; rotulo: string; dica?: string }[];
   colunas?: number;
+  /** Universo dos números (src/lib/universo.ts), embaixo dos cartões. Uma linha por fonte quando misturam fontes. */
+  universo?: TipoUniverso | TipoUniverso[];
 }
-const { itens, colunas } = Astro.props;
+const { itens, colunas, universo } = Astro.props;
 ---
 
 <Indicadores client:visible itens={itens} colunas={colunas} />
+{universo && <div class="universo-indicadores"><Universo universo={universo} /></div>}

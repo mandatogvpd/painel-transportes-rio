@@ -3,8 +3,8 @@
 // abertura do /mapa/. A localização fica no aparelho: o navegador só baixa os arquivos de pontos das
 // células H3 em volta (public/dados/vivo/pontos/<célula>.json), que são iguais para todo mundo.
 //
-// Só fatos medidos, nunca minutos de espera do ônibus: pontos que faltam e distância pelo traçado oficial,
-// mais a idade do sinal. A distância até o ponto é a real a pé, pelas ruas (/api/caminho-pe); se o serviço
+// Fatos medidos: pontos que faltam e distância pelo traçado oficial, mais a idade do sinal. Ao lado, desde a Rodada B
+// (18/12/2026), "a X min daqui (estimativa)", sempre rotulado (lib/mapa-estimativa.js; método em docs/METODOLOGIA-MAPA.md). A distância até o ponto é a real a pé, pelas ruas (/api/caminho-pe); se o serviço
 // oscilar, cai para a linha reta e diz que é em linha reta.
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
@@ -15,8 +15,12 @@ import {
   Cancel01Icon,
   InformationCircleIcon,
   Location01Icon,
+  Notification01Icon,
+  StarIcon,
   WhatsappIcon,
 } from '@hugeicons/core-free-icons';
+import { minutosDaChegada, textoMinutos } from '../../lib/mapa-estimativa.js';
+import { alertaDoPonto, ehAlertaDoPonto } from '../../lib/mapa-sino.js';
 import '../../styles/mapa-rankings.css'; // só o bloco .mvr-info (Como funciona)
 import '../../styles/mapa-rodada3.css';
 import LetreiroLed from './LetreiroLed.jsx';
@@ -124,7 +128,7 @@ const distanciaLed = (m) => (m < 1000 ? `${Math.max(10, Math.round(m / 10) * 10)
 
 /**
  * Quadro de chegadas em LED (matriz de pontos, amarelo sobre #08111F): número da linha, destino e a distância REAL do ônibus mais perto, no
- * traçado oficial. Embaixo de cada linha, os pontos que faltam e a idade do sinal. Nunca mostra minutos de espera estimados.
+ * traçado oficial. Embaixo de cada linha, os pontos que faltam e a idade do sinal. O "a X min daqui" ao lado é estimativa, sempre rotulada (lib/mapa-estimativa.js).
  */
 function Letreiro({ linhas, aoAbrirLinha, grande = false }) {
   return (
@@ -138,7 +142,7 @@ function Letreiro({ linhas, aoAbrirLinha, grande = false }) {
               <LetreiroLed fixo={l.codigo} textos={[destino]} direita={c ? distanciaLed(c.metros) : '--'} colunas={132} rotulo={`Linha ${l.codigo}, rumo a ${destino}${c ? `, ônibus a ${textoDistancia(c.metros)}` : ', sem ônibus a caminho'}`} />
             </button>
             <small className="mvl-quadro__sub">
-              {c ? `${textoPontos(c.pontosAteAqui)} · sinal de há ${textoIdade(c.idade)}${c.ordem ? ` · veículo ${c.ordem}` : ''}${l.chegadas.length > 1 ? ` · mais ${l.chegadas.length - 1} atrás` : ''}` : l.semTracado ? 'Sem traçado para medir' : 'Nenhum ônibus a caminho no mapa agora'}
+              {c ? `${textoPontos(c.pontosAteAqui)}${c.min != null ? ` · ${textoMinutos(c.min)}` : ''} · sinal de há ${textoIdade(c.idade)}${c.ordem ? ` · veículo ${c.ordem}` : ''}${l.chegadas.length > 1 ? ` · mais ${l.chegadas.length - 1} atrás` : ''}` : l.semTracado ? 'Sem traçado para medir' : 'Nenhum ônibus a caminho no mapa agora'}
             </small>
           </li>
         );
@@ -175,7 +179,7 @@ function CartaoPonto({ ponto, rota, modoDe, corDe, onEscolher }) {
   );
 }
 
-function PertoDeMim({ vivo, deslocamentoS, ponto, aoPonto, aoMapa, voarPara, escolhaRef, cliquePontoRef, aoAbrirLinha, origemInicial, lugares, setLugares, onLimpar, onEsquecer, aoOrigemManual, coresLinhas, estacoes = [], alertas = [], onSino }) {
+function PertoDeMim({ vivo, deslocamentoS, ponto, aoPonto, aoMapa, voarPara, escolhaRef, cliquePontoRef, aoAbrirLinha, origemInicial, lugares, setLugares, onLimpar, onEsquecer, aoOrigemManual, coresLinhas, estacoes = [], alertas = [], onSino, pontosFavoritos = [], onFavoritarPonto, avisarTodasAoAbrir = null, aoAvisarTodas }) {
   const [origem, setOrigem] = useState(null); // { lat, lon, fonte }
   const [escolhendo, setEscolhendo] = useState(false);
   const [perto, setPerto] = useState(null); // lista de pontos em volta, ou null enquanto não busca
@@ -298,12 +302,12 @@ function PertoDeMim({ vivo, deslocamentoS, ponto, aoPonto, aoMapa, voarPara, esc
             : vivo.v
                 .filter((x) => x[0] === iLinha && x[1] === u.sentido)
                 .map((x) => ({ lat: x[2], lon: x[3], idade: x[5] + deslocamentoS, ordem: x[6] }));
-        return {
-          ...u,
-          destino: sentido.destino,
-          nome,
-          chegadas: chegadasAoPonto({ tracado: sentido.tracado, alongPontos: sentido.along, indiceAlvo, veiculos }),
-        };
+        const agoraMs = Date.now();
+        const lista = chegadasAoPonto({ tracado: sentido.tracado, alongPontos: sentido.along, indiceAlvo, veiculos }).map((c) => ({
+          ...c,
+          min: minutosDaChegada(c, { previsto: info.dados.previsto, sentido: u.sentido, tracado: sentido.tracado, agoraMs }),
+        }));
+        return { ...u, destino: sentido.destino, nome, chegadas: lista };
       });
       linhas.sort((a, b) => (a.chegadas[0]?.metros ?? Infinity) - (b.chegadas[0]?.metros ?? Infinity));
       setChegadas(linhas);
@@ -402,8 +406,20 @@ function PertoDeMim({ vivo, deslocamentoS, ponto, aoPonto, aoMapa, voarPara, esc
     }
     return melhorOpcao([...porCodigo.values()]);
   }, [chegadas, qualidade]);
+  // Aviso único para todas as linhas do ponto (conta como um alerta só).
+  const alertaTodas = alertas.find((a) => ehAlertaDoPonto(a) && a.alvoId === pontoSel?.id) ?? null;
+  const avisarTodas = useCallback(() => {
+    if (pontoSel && onSino) onSino(alertaTodas ?? alertaDoPonto(pontoSel, pontoSel.usos));
+  }, [pontoSel, onSino, alertaTodas]);
+  // "Tô no ponto!": o mapa pede para já ligar o aviso de todas as linhas assim que o ponto abrir.
+  useEffect(() => {
+    if (!pontoSel || !avisarTodasAoAbrir || avisarTodasAoAbrir !== pontoSel.id) return;
+    if (!alertaTodas && onSino) onSino(alertaDoPonto(pontoSel, pontoSel.usos));
+    aoAvisarTodas?.();
+  }, [pontoSel, avisarTodasAoAbrir, alertaTodas, onSino, aoAvisarTodas]);
+  const favorito = Boolean(pontoSel && pontosFavoritos.some((p) => p.id === pontoSel.id));
   const distanciaAoPonto = origem && pontoSel ? textoCaminho(caminhoSel, distanciaReta(origem.lat, origem.lon, pontoSel.lat, pontoSel.lon)) : null;
-  const rotuloOrigem = { gps: 'sua localização', mapa: 'o ponto que você escolheu no mapa', bairro: 'o centro do bairro escolhido', casa: 'Casa', trabalho: 'Trabalho', destino: origem?.nome ?? 'o destino' };
+  const rotuloOrigem = { gps: 'sua localização', mapa: origem?.nome ?? 'o ponto que você escolheu no mapa', bairro: 'o centro do bairro escolhido', casa: 'Casa', trabalho: 'Trabalho', destino: origem?.nome ?? 'o destino' };
 
   return (
     <section className="mv-perto" aria-labelledby="mv-perto-titulo">
@@ -428,9 +444,23 @@ function PertoDeMim({ vivo, deslocamentoS, ponto, aoPonto, aoMapa, voarPara, esc
                 <p className="mv-nota">{distanciaAoPonto} de {origem.fonte === 'casa' ? 'Casa' : origem.fonte === 'trabalho' ? 'Trabalho' : 'você'}</p>
               )}
             </div>
-            <button type="button" className="mv-fechar" onClick={() => aoPonto(null)} aria-label="Fechar o ponto">
-              <Icone icone={Cancel01Icon} />
-            </button>
+            <div className="mv-ponto__botoes">
+              {onFavoritarPonto && (
+                <button
+                  type="button"
+                  className="mv-fechar mv-ponto__fav"
+                  aria-pressed={favorito}
+                  aria-label={favorito ? `Tirar ${pontoSel.nome} dos seus pontos` : `Guardar ${pontoSel.nome} nos seus pontos`}
+                  title={favorito ? 'Tirar dos seus pontos' : 'Guardar nos seus pontos'}
+                  onClick={() => onFavoritarPonto({ id: pontoSel.id, cel: pontoSel.cel, nome: pontoSel.nome })}
+                >
+                  <Icone icone={StarIcon} />
+                </button>
+              )}
+              <button type="button" className="mv-fechar" onClick={() => aoPonto(null)} aria-label="Fechar o ponto">
+                <Icone icone={Cancel01Icon} />
+              </button>
+            </div>
           </div>
 
           {!chegadas && <p className="mv-nota">Calculando os ônibus a caminho…</p>}
@@ -454,7 +484,16 @@ ${location.origin}${location.pathname}?ponto=${encodeURIComponent(pontoSel.id)}&
                 </a>
               </div>
               <section className="mvl-passam" aria-label="Linhas que passam aqui">
-                <h4>Linhas que passam aqui</h4>
+                <div className="mvl-passam__cab">
+                  <h4>Linhas que passam aqui</h4>
+                  {onSino && (
+                    <button type="button" className="mvl-passam__todas" role="switch" aria-checked={Boolean(alertaTodas)} onClick={avisarTodas}>
+                      <Icone icone={Notification01Icon} tamanho={15} />
+                      <span>{alertaTodas ? 'Avisando todas as linhas' : 'Avisar todas as linhas'}</span>
+                    </button>
+                  )}
+                </div>
+                {alertaTodas && <small className="mvl-passam__nota">Qualquer ônibus destas linhas, no sentido que para aqui, avisa ao chegar a 500 m deste ponto (cada ônibus uma vez a cada 10 min). Toque de novo para desligar.</small>}
                 <ul>
                   {chegadas.map((l) => {
                     const q = qualidade?.get(l.codigo);
@@ -476,14 +515,15 @@ ${location.origin}${location.pathname}?ponto=${encodeURIComponent(pontoSel.id)}&
                     );
                   })}
                 </ul>
-                {melhor && <small className="mvl-passam__nota">Melhor opção agora: {melhor.motivos.join(', ')} (dados oficiais e ônibus ao vivo, sem estimar minutos).</small>}
+                {melhor && <small className="mvl-passam__nota">Melhor opção agora: {melhor.motivos.join(', ')} (dados oficiais e ônibus ao vivo).</small>}
               </section>
               <details className="mvr-info">
                 <summary>
                   <Icone icone={InformationCircleIcon} tamanho={15} /> Como funciona
                 </summary>
                 <div className="mvr-info__corpo">
-                  <p>“A 4 pontos daqui” conta as paradas da linha até este ponto, incluindo ele. A distância do ônibus é a do trajeto oficial da linha (GTFS). O painel não estima minutos de espera.</p>
+                  <p>“A 4 pontos daqui” conta as paradas da linha até este ponto, incluindo ele. A distância do ônibus é a do trajeto oficial da linha (GTFS).</p>
+                  <p>“A X min daqui” é uma estimativa: a distância que falta dividida pela velocidade média programada da linha neste horário (traçado e duração da viagem no GTFS da Prefeitura), descontando a idade do sinal. Não considera trânsito nem paradas. Sem dado para o horário, ou com sinal de mais de 3 minutos, não aparece.</p>
                   <p>A distância e o tempo a pé vêm do mapa aberto do OpenStreetMap, pelas ruas.</p>
                 </div>
               </details>

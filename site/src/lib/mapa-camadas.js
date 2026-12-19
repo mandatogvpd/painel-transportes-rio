@@ -49,6 +49,58 @@ export function trilhosLigados(camadas) {
   return CAMADAS.filter((c) => c.tipo.includes("trilho") && camadas[c.id]).map((c) => c.id);
 }
 
+/**
+ * Foco da linha (18/12/2026, Rodada A): ao abrir uma linha, os chips das Camadas aparecem desligados (ônibus, BRT e VLT das outras
+ * linhas, metrô, trem, Barcas e o traçado das minhas linhas) e só o traçado da linha fica. A pessoa pode religar qualquer um pelo
+ * painel das Camadas, e ele volta na hora junto com a linha. As escolhas de antes (`camadas` e `opcoes`) ficam guardadas intactas:
+ * elas são o retrato do que estava ligado e voltam inteiras ao fechar a linha. "Todos os pontos" não entra no foco (com a linha
+ * aberta ele mostra os pontos dela).
+ */
+export const FOCO_DA_LINHA = Object.freeze({ onibus: false, brt: false, vlt: false, metro: false, trem: false, barcas: false, tracadoMinhas: false });
+const CHAVES_DO_FOCO = Object.keys(FOCO_DA_LINHA);
+
+/** O foco vale só para a linha em que foi mexido: outra linha (ou a mesma reaberta) começa do foco padrão. */
+export function focoDaLinha(foco, linha) {
+  if (!linha) return null;
+  return foco?.linha === linha ? foco.valores : FOCO_DA_LINHA;
+}
+
+/** Liga ou desliga um item do foco da linha aberta (chip das Camadas, "Traçado das minhas linhas" ou "isolar"). */
+export function mudarFoco(foco, linha, mudancas) {
+  const valores = { ...focoDaLinha(foco, linha) };
+  for (const [id, ligada] of Object.entries(mudancas)) if (CHAVES_DO_FOCO.includes(id)) valores[id] = Boolean(ligada);
+  return { linha, valores };
+}
+
+/** O que o painel das Camadas mostra: com linha aberta, o foco por cima das escolhas guardadas. */
+export function camadasNaTela(camadas, opcoes, linha, foco) {
+  const f = focoDaLinha(foco, linha);
+  if (!f) return { camadas, opcoes };
+  const { tracadoMinhas, ...modos } = f;
+  return { camadas: { ...camadas, ...modos }, opcoes: { ...opcoes, tracadoMinhas } };
+}
+
+/** Os outros ônibus aparecem (esmaecidos) se algum modo de veículo foi religado no foco; senão a linha fica isolada. */
+export const linhaIsolada = (foco, linha) => {
+  const f = focoDaLinha(foco, linha);
+  return !f || !(f.onibus || f.brt || f.vlt);
+};
+
+/**
+ * O que fica no mapa. Sem linha: o que a pessoa ligou. Com linha: o foco (por padrão, só o traçado dela). `outrosVeiculos` são os
+ * modos dos veículos de OUTRAS linhas que aparecem esmaecidos (os da linha aberta aparecem sempre).
+ */
+export function camadasDaSelecao(camadas, linha, foco = null, opcoes = {}) {
+  if (!linha) return { trilhos: trilhosLigados(camadas), barcasAoVivo: Boolean(camadas.barcas), tracadosFavoritos: true, outrosVeiculos: null };
+  const tela = camadasNaTela(camadas, opcoes, linha, foco);
+  return {
+    trilhos: trilhosLigados(tela.camadas),
+    barcasAoVivo: Boolean(tela.camadas.barcas),
+    tracadosFavoritos: Boolean(tela.opcoes.tracadoMinhas),
+    outrosVeiculos: veiculosLigados(tela.camadas),
+  };
+}
+
 /** Conjunto de modos de veículo ao vivo (onibus, brt, vlt) que estão ligados. */
 export function veiculosLigados(camadas) {
   return new Set(CAMADAS.filter((c) => c.tipo.startsWith("veiculos") && camadas[c.id]).map((c) => c.id));

@@ -1,0 +1,4 @@
+# Redirecionamentos da Cloudflare Pages (https://developers.cloudflare.com/pages/configuration/redirects/).
+# A landing "Como está a sua linha?" saiu de /inicio/ e virou a página principal "/" (decisão de 17/12/2026).
+/inicio  /  301
+/inicio/  /  301

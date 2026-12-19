@@ -1,6 +1,6 @@
 // Peças puras do cartão da linha (sem DOM; testadas em tests/mapa-linha.test.mjs): linha do tempo do trajeto com os
 // ônibus entre os pontos, horários (do GTFS ou do quadro oficial) e "como costuma ser" por tipo de dia.
-// Regra do projeto: nunca inventar minutos de espera. Só distância real pelo traçado e números oficiais.
+// Aqui só fatos: distância real pelo traçado e números oficiais. A estimativa "a X min daqui" mora em mapa-estimativa.js, rotulada.
 import { decodificarPolilinha } from "./mapa-vivo.js";
 import { posicaoDoVeiculo, posicoesDosPontos, prepararTracado, textoDistancia } from "./mapa-pontos.js";
 import { horaCurta } from "./mapa-menu-telas.js";

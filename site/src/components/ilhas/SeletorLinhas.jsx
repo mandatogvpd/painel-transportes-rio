@@ -23,7 +23,8 @@ export default function SeletorLinhas({
   rotulo = 'Linhas',
   maximo = 8,
   exemplo = 'Buscar linha (ex.: 371, Madureira)',
-  vazio = 'Nenhuma linha com esse nome.'
+  vazio = 'Nenhuma linha com esse nome.',
+  aoDigitar
 }) {
   const [texto, setTexto] = useState('');
   const [aberto, setAberto] = useState(false);
@@ -90,6 +91,7 @@ export default function SeletorLinhas({
           onFocus={() => setAberto(true)}
           onChange={e => {
             setTexto(e.target.value);
+            aoDigitar?.(e.target.value);
             setAberto(true);
             setDestaque(0);
           }}

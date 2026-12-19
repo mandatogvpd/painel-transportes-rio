@@ -4,6 +4,7 @@ import Base from "../layouts/Base.astro";
 import Cartoes from "../components/Cartoes.astro";
 import PainelGratuidade from "../components/ilhas/PainelGratuidade.jsx";
 import { compacto, lerResumo, percentual, periodoBR, registros } from "../lib/paineis";
+import { FONTES, universo } from "../lib/universo";
 
 const porTransacao = lerResumo("gratuidade/mensal_transacao.json");
 const porPagamento = lerResumo("gratuidade/mensal_pagamento.json");
@@ -62,6 +63,12 @@ const grat = linhas.reduce((s, l) => s + l.gratuidade, 0);
 const integ = linhas.reduce((s, l) => s + l.integracao, 0);
 const estudantes = usuarioRecente["Estudante"] ?? 0;
 const idosos = usuarioRecente["Idoso"] ?? 0;
+// Universo dos cartões: mês a mês e período recente vêm de resumos diferentes da mesma fonte (Jaé).
+const contaJae = "validação na catraca (não é pessoa), pela categoria do Jaé";
+const universos = {
+  mensal: universo({ periodo: porTransacao?.periodo, ate: "jae_linha_tipo_dia", fonte: FONTES.jae, conta: contaJae }),
+  recente: universo({ periodo: porLinha?.periodo, ate: "jae_linha_tipo_dia", fonte: FONTES.jae, conta: contaJae }),
+};
 ---
 
 <Base titulo="Gratuidade e integração">
@@ -92,6 +99,7 @@ const idosos = usuarioRecente["Idoso"] ?? 0;
             { valor: compacto(estudantes), rotulo: "embarques de estudantes no período recente" },
             { valor: compacto(idosos), rotulo: "embarques de idosos no período recente" },
           ]}
+          universo={universos.recente}
         />
 
         <h2 id="graficos">Como se embarca</h2>
@@ -106,6 +114,7 @@ const idosos = usuarioRecente["Idoso"] ?? 0;
           produtos={produtos}
           periodo={periodoBR(porLinha?.periodo)}
           periodoMensal={periodoBR(porTransacao.periodo)}
+          universos={universos}
         />
       </>
     )

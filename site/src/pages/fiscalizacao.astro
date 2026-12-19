@@ -7,6 +7,7 @@ import Barras from "../components/graficos/Barras.jsx";
 import Rosca from "../components/graficos/Rosca.jsx";
 import TabelaInterativa from "../components/ilhas/TabelaInterativa.jsx";
 import { compacto, inteiro, lerResumo, mesCurto, percentual, periodoBR, reais, registros, somarPor } from "../lib/paineis";
+import { FONTES, periodoDeMeses, universo } from "../lib/universo";
 
 const mensal = lerResumo("fiscalizacao/autuacoes_mensal.json");
 const porServico = lerResumo("fiscalizacao/autuacoes_servico.json");
@@ -52,6 +53,24 @@ const rotuloInfracao = (i: Agregado) => `${i.infracao ?? "—"}${i.descricao ? `
 const semDescricao = infracoes.filter((i) => !i.descricao).length;
 const cortadas = infracoes.filter((i) => i.descricao?.endsWith("…")).length;
 const topLinhas = servicos.filter((s) => s.servico && s.servico !== "(não informado)").slice(0, 12);
+
+// Universo de cada cartão. Autuações: cada número é um auto de infração (na versão mais recente).
+// Lacres: cada linha da tabela veiculo_fiscalizacao_lacre é UMA lacração (veículo + data de início + auto,
+// pipeline/src/painel/paineis.py soma 1 por registro): um ônibus lacrado duas vezes conta duas. Não é o
+// número de ônibus diferentes.
+const uAutosTudo = universo({ periodo: mensal?.periodo, ate: "autuacoes_servico_dia", fonte: FONTES.autuacoes, conta: "auto de infração" });
+const uAutos12 = universo({ periodo: porServico?.periodo, ate: "autuacoes_servico_dia", fonte: FONTES.autuacoes, conta: "auto de infração" });
+const uAutosLinha = universo({ periodo: porServico?.periodo, ate: "autuacoes_servico_dia", fonte: FONTES.autuacoes, conta: "auto de infração, pela linha informada no auto" });
+const uInfracoes = universo({ periodo: porInfracao?.periodo, ate: "autuacoes_servico_dia", fonte: FONTES.autuacoes, conta: "auto de infração, pelo código da infração" });
+const uLacres = universo({
+  periodo: periodoDeMeses(lac.map((l) => l.mes)),
+  ate: "lacres",
+  fonte: FONTES.lacres,
+  conta: "lacração (um ônibus lacrado duas vezes conta duas)",
+});
+// Multa pelo ar-condicionado: o código da infração cuja descrição fala do ar (no cadastro de infrações).
+// É multa por ar quebrado ou sem funcionar, não viagem em ônibus sem ar (essa fica nos Rankings).
+const infracoesAr = infracoes.filter((i) => /ar[ -]condicionado/i.test(i.descricao ?? ""));
 ---
 
 <Base titulo="Fiscalização">
@@ -77,7 +96,8 @@ const topLinhas = servicos.filter((s) => s.servico && s.servico !== "(não infor
             diferente conforme o decreto: mostramos a mais frequente.
             {cortadas > 0 && `${cortadas} códigos seguem com o texto cortado (“…”) porque o decreto traz redação diferente do cadastro. `}
             {semDescricao > 0 && `${semDescricao} códigos recentes não têm descrição no cadastro e ficam com “—”. `}
-            <strong> Lacres</strong> são ônibus retirados de circulação pela fiscalização. Fontes:
+            <strong> Lacres</strong> são ônibus retirados de circulação pela fiscalização. Os gráficos de lacres contam
+            <strong>lacrações</strong>, não ônibus diferentes: um ônibus lacrado duas vezes conta duas. Fontes:
             <code>rj-smtr.monitoramento.autuacao_disciplinar_historico</code> e
             <code>rj-smtr.monitoramento.veiculo_fiscalizacao_lacre</code>.
           </p>
@@ -88,8 +108,9 @@ const topLinhas = servicos.filter((s) => s.servico && s.servico !== "(não infor
             { valor: compacto(total12), rotulo: `autuações ${periodoBR(porServico?.periodo)}` },
             { valor: `R$ ${compacto(valor12)}`, rotulo: `valor das autuações no mesmo período (${reais(valor12)})` },
             { valor: percentual(pagas12, total12), rotulo: "das autuações já foram pagas" },
-            ...(lacres ? [{ valor: inteiro(ativos), rotulo: "ônibus lacrados ainda sem data de liberação" }] : []),
+            ...(lacres ? [{ valor: inteiro(ativos), rotulo: "lacrações ainda sem data de fim (contadas por lacração, não por ônibus)" }] : []),
           ]}
+          universo={[{ sobre: "Autuações", ...uAutos12 }, ...(lacres ? [{ sobre: "Lacres", ...universo({ ate: "lacres", fonte: FONTES.lacres, conta: "lacração sem data de fim" }) }] : [])]}
         />
 
         <h2 id="autuacoes">Autuações</h2>
@@ -98,6 +119,7 @@ const topLinhas = servicos.filter((s) => s.servico && s.servico !== "(não infor
             titulo="Multas aplicadas por mês, pela situação de cada uma"
             descricao="As multas dos meses mais recentes ainda mudam de situação (recurso, pagamento). A linha liga os meses e marca o mais alto (pico) e o mais baixo (vale)."
             tabela={{ colunas: ["Mês", ...porSituacao.map((s) => s.nome)], linhas: codMeses.map((m, i) => [mesCurto(m), ...porSituacao.map((s) => inteiro(s.valores[i]))]) }}
+            universo={uAutosTudo}
           >
             <Barras client:visible rotulos={codMeses.map(mesCurto)} series={porSituacao} empilhado formato="inteiro" rotulosTopo linhaGuia altura={300} />
           </CartaoGrafico>
@@ -108,12 +130,14 @@ const topLinhas = servicos.filter((s) => s.servico && s.servico !== "(não infor
             titulo="Em que pé estão as multas"
             descricao={`Todo o período: ${periodoBR(mensal?.periodo)}.`}
             tabela={{ colunas: ["Situação", "Autuações"], linhas: situacoes.map((s) => [s.chave, inteiro(s.valor)]) }}
+            universo={uAutosTudo}
           >
             <Rosca client:visible dados={situacoes.map((s) => ({ rotulo: s.chave, valor: s.valor }))} rotuloTotal="autuações" />
           </CartaoGrafico>
           <CartaoGrafico
             titulo="As 12 infrações mais frequentes"
-            descricao={`Código da SMTR e o que ele significa, ${periodoBR(porInfracao?.periodo)}. Passe o mouse para ler a descrição inteira; todas estão em “Ver dados”.`}
+            descricao={`Código da SMTR e o que ele significa, ${periodoBR(porInfracao?.periodo)}. Passe o mouse para ler a descrição inteira; todas estão em “Ver dados”.${infracoesAr.length ? ` ${infracoesAr.map((i) => `${i.infracao} (${inteiro(i.autuacoes)} autuações)`).join(" e ")}: multa por ar-condicionado quebrado ou sem funcionar. Não é o mesmo que viagem em ônibus sem ar, que está nos Rankings.` : ""}`}
+            universo={uInfracoes}
             tabela={{
               colunas: ["Código", "Descrição", "Norma", "Autuações", "Valor"],
               alinhar: ["esq", "esq", "esq", "dir", "dir"],
@@ -128,6 +152,7 @@ const topLinhas = servicos.filter((s) => s.servico && s.servico !== "(não infor
         <CartaoGrafico
           titulo="As 12 linhas com mais multas"
           descricao={`${periodoBR(porServico?.periodo)}. Multas sem linha informada ficam fora deste gráfico (estão na tabela).`}
+          universo={uAutosLinha}
         >
           <Barras client:visible horizontal rotulos={topLinhas.map((s) => s.servico ?? "—")} series={[{ nome: "Autuações", valores: topLinhas.map((s) => s.autuacoes) }]} formato="inteiro" />
         </CartaoGrafico>
@@ -144,6 +169,7 @@ const topLinhas = servicos.filter((s) => s.servico && s.servico !== "(não infor
           ]}
           busca={{ chaves: ["servico"], exemplo: "Buscar linha (ex.: 485)", rotulo: "Buscar linha" }}
           ordemInicial={{ chave: "autuacoes", dir: "desc" }}
+          universo={uAutosLinha}
         />
 
         {lacMes.length > 0 && (
@@ -151,16 +177,20 @@ const topLinhas = servicos.filter((s) => s.servico && s.servico !== "(não infor
             <h2 id="lacres">Ônibus lacrados</h2>
             <div class="grade-graficos">
               <CartaoGrafico
-                titulo="Lacres por mês de início"
-                tabela={{ colunas: ["Mês", "Lacres"], linhas: lacMes.map((m) => [mesCurto(m.chave), inteiro(m.valor)]) }}
+                titulo="Lacrações por mês de início"
+                descricao="Cada lacração conta uma vez, no mês em que começou. Um ônibus lacrado duas vezes conta duas: não é o número de ônibus diferentes."
+                tabela={{ colunas: ["Mês", "Lacrações"], linhas: lacMes.map((m) => [mesCurto(m.chave), inteiro(m.valor)]) }}
+                universo={uLacres}
               >
-                <Barras client:visible rotulos={lacMes.map((m) => mesCurto(m.chave))} series={[{ nome: "Lacres", valores: lacMes.map((m) => m.valor) }]} formato="inteiro" rotulosTopo linhaGuia />
+                <Barras client:visible rotulos={lacMes.map((m) => mesCurto(m.chave))} series={[{ nome: "Lacrações", valores: lacMes.map((m) => m.valor) }]} formato="inteiro" rotulosTopo linhaGuia />
               </CartaoGrafico>
               <CartaoGrafico
-                titulo="Lacres por consórcio"
-                tabela={{ colunas: ["Consórcio", "Lacres"], linhas: lacConsorcio.map((c) => [c.chave, inteiro(c.valor)]) }}
+                titulo="Lacrações por consórcio (número de lacrações, não de ônibus)"
+                descricao="Soma das lacrações de cada consórcio no período. Um ônibus lacrado mais de uma vez entra uma vez para cada lacração."
+                tabela={{ colunas: ["Consórcio", "Lacrações"], linhas: lacConsorcio.map((c) => [c.chave, inteiro(c.valor)]) }}
+                universo={uLacres}
               >
-                <Rosca client:visible dados={lacConsorcio.map((c) => ({ rotulo: c.chave.replace(/^Consórcio /, ""), valor: c.valor }))} rotuloTotal="lacres" />
+                <Rosca client:visible dados={lacConsorcio.map((c) => ({ rotulo: c.chave.replace(/^Consórcio /, ""), valor: c.valor }))} rotuloTotal="lacrações" />
               </CartaoGrafico>
             </div>
           </>

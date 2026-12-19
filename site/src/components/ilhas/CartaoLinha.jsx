@@ -1,9 +1,10 @@
 // Cartão da linha selecionada (painel do mapa): visor LED com número e destino, abas de sentido, relato colaborativo, linha do tempo do
 // trajeto com os ônibus ao vivo, horários, "como costuma ser", bairros, cor no mapa e "Cobrar melhoria". Direto e sem rodapé burocrático:
-// as explicações de método ficam recolhidas no ⓘ. Só fatos medidos (nunca minutos de espera inventados).
+// as explicações de método ficam recolhidas no ⓘ. Fatos medidos; estimativas só com rótulo ("Previsto × real", "a X min daqui", decisão de 17/12/2026).
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { Alert02Icon, ArrowLeft01Icon, InformationCircleIcon, Link01Icon, StarIcon, WhatsappIcon } from '@hugeicons/core-free-icons';
+import { Alert02Icon, ArrowLeft01Icon, Bus01Icon, InformationCircleIcon, Link01Icon, StarIcon, WhatsappIcon } from '@hugeicons/core-free-icons';
+import { ROTULO_PREVISTO, textoIntervalo } from '../../lib/mapa-previsto.js';
 import { TIPOS_DIA, minutosRio, numero, partidasPlanejadasAgora, pct, periodoBR, tipoDeDiaRio, trimestreBR } from '../../lib/landing-comum.js';
 import { TARIFA_MUNICIPAL, reais } from '../../lib/mapa-tarifas.js';
 import { ehExecutivo, seloDeAr } from '../../lib/mapa-lista-linhas.js';
@@ -14,12 +15,57 @@ import { textoDeCobranca, LINK_1746 } from '../../lib/mapa-cobrar.js';
 import { rotuloDoVeiculo } from '../../lib/mapa-pilula.js';
 import { contarDaLinha, textoIdade } from '../../lib/mapa-vivo.js';
 import { trajetoComSeta } from '../../lib/mapa-menu-telas.js';
+import { motivoDaParecida } from '../../lib/linhas-parecidas.js';
 import LetreiroLed from './LetreiroLed.jsx';
 import RelatoLinha from './RelatoLinha.jsx';
 import LinhaDoTempo from './LinhaDoTempo.jsx';
 import BotaoSino from './BotaoSino.jsx';
 import SeloAr from './SeloAr.jsx';
 import '../../styles/mapa-rodada3.css';
+
+const semAcento = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+/**
+ * "Digito a linha, depois o ponto dela" (Rodada B, 18/12/2026): campo que filtra as paradas do sentido aberto pelo nome. Ao
+ * escolher, o mapa centraliza no ponto e mostra os ônibus desta linha que ainda vão passar ali (com a estimativa rotulada).
+ */
+function EscolherPontoDaLinha({ sentido, sentidoId, onEscolher }) {
+  const [texto, setTexto] = useState('');
+  const q = semAcento(texto.trim());
+  const achados = useMemo(() => {
+    if (!sentido || q.length < 2) return [];
+    const lista = sentido.pontos.map((p, i) => ({ p, ordem: i + 1 })).filter(({ p }) => semAcento(p.nome).includes(q));
+    return [...lista.filter(({ p }) => semAcento(p.nome).startsWith(q)), ...lista.filter(({ p }) => !semAcento(p.nome).startsWith(q))].slice(0, 6);
+  }, [sentido, q]);
+  if (!sentido?.pontos?.length) return null;
+  return (
+    <div className="mvl-ponto-busca">
+      <label className="mvl-ponto-busca__campo">
+        <span>Qual é o seu ponto nesta linha?</span>
+        <input type="search" value={texto} placeholder={`Nome do ponto (${sentido.pontos.length} paradas)`} autoComplete="off" onChange={(ev) => setTexto(ev.target.value)} />
+      </label>
+      {achados.length > 0 && (
+        <ul className="mvl-ponto-busca__lista" aria-label="Pontos desta linha">
+          {achados.map(({ p, ordem }) => (
+            <li key={`${p.id}-${ordem}`}>
+              <button
+                type="button"
+                onClick={() => {
+                  setTexto('');
+                  onEscolher({ nome: p.nome, ordem, sentido: sentidoId, id: p.id, lat: p.lat, lon: p.lon });
+                }}
+              >
+                <strong>{p.nome}</strong>
+                <span>parada {ordem}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {q.length >= 2 && achados.length === 0 && <small className="mvl-bloco__nota">Nenhuma parada com esse nome neste sentido. Troque o sentido acima ou tente outra parte do nome.</small>}
+    </div>
+  );
+}
 
 const AvisosDaLinha = lazy(() => import('./AvisosDaLinha.jsx'));
 
@@ -46,6 +92,48 @@ const carregarHorariosBrt = () => {
   promessaBrt ??= fetch('/dados/vivo/brt.json').then((r) => (r.ok ? r.json() : null)).then((d) => new Map((d?.linhas ?? []).map((l) => [l.codigo, l.horario]))).catch(() => new Map());
   return promessaBrt;
 };
+
+// Linhas parecidas (Rodada B, 18/12/2026): até 5 linhas que dividem pontos, trajeto ou terminal com esta, contadas no build
+// (scripts/gerar-linhas-parecidas.mjs). O arquivo (~50 KB, ~10 KB comprimido) só baixa quando um cartão de linha abre.
+let promessaParecidas = null;
+const carregarParecidas = () =>
+  (promessaParecidas ??= fetch('/dados/mapa/parecidas.json')
+    .then((r) => (r.ok ? r.json() : null))
+    .then((d) => d?.linhas ?? {})
+    .catch(() => {
+      promessaParecidas = null;
+      return {};
+    }));
+
+function Parecidas({ linha, nomeDe, onAbrir }) {
+  const [todas, setTodas] = useState(null);
+  useEffect(() => {
+    let vivo = true;
+    carregarParecidas().then((d) => vivo && setTodas(d));
+    return () => {
+      vivo = false;
+    };
+  }, []);
+  const lista = (todas?.[linha] ?? []).slice(0, 5);
+  if (!lista.length || !onAbrir) return null;
+  return (
+    <section className="mvl-bloco mvl-parecidas" aria-label="Linhas parecidas">
+      <h3>Linhas parecidas</h3>
+      <ul>
+        {lista.map((p) => (
+          <li key={p[0]}>
+            <button type="button" onClick={() => onAbrir(p[0])}>
+              <strong>{p[0]}</strong>
+              <span className="mvl-parecidas__nome">{nomeDe?.(p[0]) ?? ''}</span>
+              <small>{motivoDaParecida(p)}</small>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <small className="mvl-bloco__nota">Pontos, trajeto e terminais em comum, pelo cadastro oficial (GTFS).</small>
+    </section>
+  );
+}
 
 export default function CartaoLinha({
   linha,
@@ -78,7 +166,12 @@ export default function CartaoLinha({
   sinoAtivo,
   onSino,
   pontoSelecionado,
+  onAbrirLinha,
+  nomeDe,
   onPontoLinha,
+  previsto = null,
+  previstosLigados = false,
+  onPrevistos,
 }) {
   const cartao = dadosLinha?.cartao;
   const rotulo = rotuloDoVeiculo(linha, modo);
@@ -181,7 +274,7 @@ export default function CartaoLinha({
             {resumo && resumo.total > 0 && <p>{numero(resumo[0])} na ida, {numero(resumo[1])} na volta{resumo.sem ? `, ${numero(resumo.sem)} sem sentido` : ''}.</p>}
             {agoraApi?.situacao === 'ok' && <p>{numero(agoraApi.total)} {agoraApi.total === 1 ? 'ônibus mandou' : 'ônibus mandaram'} sinal de GPS nos últimos {agoraApi.janela_minutos} minutos (inclui ônibus que o mapa não consegue ligar a uma viagem).</p>}
             {resumo?.total === 0 && vivo && <p>Nenhum ônibus desta linha no mapa agora.</p>}
-            <p>GPS ligado não quer dizer que há passageiros. A posição dos ônibus vem do GPS da Prefeitura, com cerca de 1 minuto de atraso, e o painel não estima minutos de espera: a distância é medida pelo traçado oficial (GTFS).</p>
+            <p>GPS ligado não quer dizer que há passageiros. A posição dos ônibus vem do GPS da Prefeitura, com cerca de 1 minuto de atraso, e a distância é medida pelo traçado oficial (GTFS). Os "ônibus previstos" do bloco Previsto × real são estimativa pelo quadro oficial, sempre rotulada.</p>
             {saidasAgora != null && <p>Saídas previstas na faixa horária de agora: {numero(saidasAgora)}.</p>}
             {cartao?.nota && <p>Nota (IQT) do {trimestreBR(cartao.nota.trimestre)}.</p>}
             {cartao?.ar && periodos?.ar && <p>Ar-condicionado: viagens {periodoBR(periodos.ar)}.</p>}
@@ -225,8 +318,47 @@ export default function CartaoLinha({
         )}
       </p>
 
+      <section className="mvl-bloco mvl-previsto" aria-label="Previsto e real">
+        <h3>Previsto × real</h3>
+        {previsto ? (
+          <>
+            <p className="mvl-previsto__intervalo">
+              Agora o seu ônibus deveria passar <strong>{textoIntervalo(previsto.intervaloMin)}</strong>.
+            </p>
+            {previsto.previstos != null && vivo && (
+              <p className="mvl-previsto__comparacao">
+                <strong>{numero(noSentido ?? 0)}</strong> no GPS agora · <strong>{numero(previsto.previstos)}</strong> previstos na faixa
+              </p>
+            )}
+            <small className="mvl-bloco__nota">
+              {previsto.fonte === 'quadro'
+                ? `Quadro oficial de saídas, faixa das ${previsto.faixa.inicio} às ${previsto.faixa.fim} (${numero(previsto.partidas)} ${previsto.partidas === 1 ? 'saída' : 'saídas'} neste sentido).`
+                : `Intervalo do GTFS da Prefeitura, faixa das ${previsto.faixa.inicio} às ${previsto.faixa.fim}.`}
+              {previsto.duracaoMin ? ` Viagem de cerca de ${numero(previsto.duracaoMin)} min (GTFS). "Previstos" é estimativa: média de ônibus rodando ao mesmo tempo neste sentido.` : ' Sem duração de viagem no GTFS: não dá para estimar os ônibus previstos.'}
+            </small>
+          </>
+        ) : (
+          vivo && <p className="mv-nota">Sem quadro previsto para este horário.</p>
+        )}
+        <button type="button" role="switch" aria-checked={previstosLigados} className="mv-interruptor mvl-previsto__chave" disabled={!previsto?.previstos} onClick={() => onPrevistos?.(!previstosLigados)}>
+          <Icone icone={Bus01Icon} tamanho={20} />
+          <span className="mv-interruptor__texto">
+            <strong>Mostrar ônibus previstos (estimativa)</strong>
+            <small>{previsto?.previstos ? 'No traçado, onde o quadro oficial diz que deveriam estar' : 'Sem quadro previsto para este horário'}</small>
+          </span>
+          <span className="mv-interruptor__chave" aria-hidden="true" />
+        </button>
+        {previstosLigados && previsto?.previstos ? (
+          <p className="mvl-previsto__legenda">
+            <span className="mvl-previsto__icone" aria-hidden="true" />
+            <span>{ROTULO_PREVISTO}. Os ônibus cheios são os do GPS.</span>
+          </p>
+        ) : null}
+      </section>
+
       <RelatoLinha linha={linha} rotuloLinha={rotulo} onDados={setRelatos} />
 
+      <EscolherPontoDaLinha sentido={sentidoPronto} sentidoId={sentidoEf} onEscolher={onPontoLinha} />
       <LinhaDoTempo cor={corLinha} sentido={sentidoPronto} veiculos={veiculosDoSentido} selecionado={pontoSelecionado?.nome} onPonto={(p, ordem) => onPontoLinha({ nome: p.nome, ordem: ordem + 1, sentido: sentidoEf, id: p.id, lat: p.lat, lon: p.lon })} />
 
       {horarios.itens.length > 0 && (
@@ -334,6 +466,8 @@ export default function CartaoLinha({
           </p>
         </section>
       )}
+
+      <Parecidas linha={linha} nomeDe={nomeDe} onAbrir={onAbrirLinha} />
 
       <section className="mvl-bloco" aria-label="Cor no seu mapa">
         <h3>Cor no seu mapa</h3>

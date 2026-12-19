@@ -11,7 +11,7 @@ function Icone({ icone, tamanho = 20 }) {
   return <HugeiconsIcon icon={icone} size={tamanho} strokeWidth={1.8} aria-hidden="true" />;
 }
 
-export default function ControlesMapa({ mapaRef, mapaPronto, camadas, onMudarCamada, contagem, tema, onGps, gpsAtivo, gpsModo = gpsAtivo ? 'acompanhando' : 'desligado', pedindoGps, opcoes, onOpcao, temaEscolha, onTema, nFavoritas, radar, onRadar, onOnibus, realistaDisponivel }) {
+export default function ControlesMapa({ mapaRef, mapaPronto, camadas, onMudarCamada, contagem, tema, onGps, gpsAtivo, gpsModo = gpsAtivo ? 'acompanhando' : 'desligado', pedindoGps, opcoes, onOpcao, temaEscolha, onTema, nFavoritas, radar, onRadar, onOnibus, realistaDisponivel, linhaAberta = null }) {
   const [rumo, setRumo] = useState(0);
   useEffect(() => {
     const map = mapaRef.current;
@@ -37,7 +37,7 @@ export default function ControlesMapa({ mapaRef, mapaPronto, camadas, onMudarCam
       >
         <Icone icone={Gps01Icon} />
       </button>
-      <CamadasMapa camadas={camadas} onMudar={onMudarCamada} contagem={contagem} tema={tema} opcoes={opcoes} onOpcao={onOpcao} temaEscolha={temaEscolha} onTema={onTema} nFavoritas={nFavoritas} onOnibus={onOnibus} realistaDisponivel={realistaDisponivel} />
+      <CamadasMapa camadas={camadas} onMudar={onMudarCamada} contagem={contagem} tema={tema} opcoes={opcoes} onOpcao={onOpcao} temaEscolha={temaEscolha} onTema={onTema} nFavoritas={nFavoritas} onOnibus={onOnibus} realistaDisponivel={realistaDisponivel} linhaAberta={linhaAberta} />
       <button
         type="button"
         className={`mv-controle mv-controle--radar${radar ? ' mv-controle--ativo' : ''}`}

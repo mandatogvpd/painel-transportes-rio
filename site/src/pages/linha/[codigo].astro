@@ -14,6 +14,8 @@ import AcoesDaPagina from "../../components/landing/AcoesDaPagina.astro";
 import RelatorioLinha from "../../components/relatorio/RelatorioLinha.astro";
 import RankingsPassos from "../../components/landing/RankingsPassos.astro";
 import Convite from "../../components/landing/Convite.astro";
+import EsbocoLinha from "../../components/landing/EsbocoLinha.astro";
+import LinhasParecidas from "../../components/landing/LinhasParecidas.astro";
 import Fechamento from "../../components/landing/Fechamento.astro";
 import {
   dataDoDadoEmPartes,
@@ -37,6 +39,7 @@ const { linha } = Astro.props as { linha: LinhaLanding };
 const { dados, rankings } = lerLanding();
 const meta = metaDaLinha(linha, dados!.periodos);
 const sistema = nomeDoSistema(linha.sistema);
+const comPagina = new Set(linhasEmOrdem(dados).map((l) => l.codigo));
 
 // Números do compartilhamento e do relatório: os mesmos dos cartões da página.
 const url = new URL(Astro.url.pathname, Astro.site).href;
@@ -71,7 +74,7 @@ const whatsapp = urlWhatsApp(textoWhatsAppDaLinha({ ...base, codigo: linha.codig
 ---
 
 <Landing
-  titulo={`${meta.titulo} · Painel de Transportes do Rio`}
+  titulo={`${meta.titulo} · Mapa de Transportes do Rio`}
   descricao={meta.descricao}
   imagem={meta.imagem}
   imagemAlt={`${meta.titulo} ${linha.nome ?? ""}. ${textoDataDoDado(linha, dados!.periodos)}.`}
@@ -79,7 +82,7 @@ const whatsapp = urlWhatsApp(textoWhatsAppDaLinha({ ...base, codigo: linha.codig
 >
   <section class="lp-linha" aria-labelledby="linha-titulo">
     <nav class="lp-trilha" aria-label="Você está em">
-      <a href="/inicio/">Início</a>
+      <a href="/">Início</a>
       <span aria-hidden="true">›</span>
       <span aria-current="page">Linha {linha.codigo}</span>
     </nav>
@@ -123,6 +126,8 @@ const whatsapp = urlWhatsApp(textoWhatsAppDaLinha({ ...base, codigo: linha.codig
   </section>
 
   <CartaoLinha linha={linha} dados={dados!} rankings={rankings} />
+  <EsbocoLinha codigo={linha.codigo} />
+  <LinhasParecidas codigo={linha.codigo} existe={(c) => comPagina.has(c)} />
   {rankings && <RankingsPassos rankings={rankings} criterios={dados!.criterios} linhaAtual={linha.codigo} />}
   <Convite linha={linha.codigo} />
   <Fechamento semCalculo />

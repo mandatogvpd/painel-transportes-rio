@@ -3,6 +3,7 @@
 import Cartoes from "./Cartoes.astro";
 import { lerServicos, lerTabela } from "../lib/iqt";
 import { NOTA_DE_ALERTA, numeroBR, trimestreCurto } from "../lib/linhas";
+import { FONTES, universo } from "../lib/universo";
 
 const dados = lerServicos();
 const ultimo = dados?.trimestres[dados.trimestres.length - 1];
@@ -37,13 +38,17 @@ const itens = [
       ]
     : []),
 ];
+// Universo dos cartões: o trimestre mais recente do IQT.
+const uIqt = ultimo
+  ? universo({ periodo: trimestreCurto(ultimo), ate: { texto: trimestreCurto(ultimo) }, fonte: FONTES.iqt, conta: "serviço (linha ou variação de linha) e consórcio, notas publicadas" })
+  : undefined;
 ---
 
 {
   servicos.length > 0 && ultimo && (
     <section aria-labelledby="resumo-iqt">
       <h2 id="resumo-iqt">Nota das linhas no {trimestreCurto(ultimo)}</h2>
-      <Cartoes itens={itens} />
+      <Cartoes itens={itens} universo={uIqt} />
       <p class="nota-de-rodape">
         Veja a tabela completa em <a href="/qualidade/">Nota das linhas (IQT)</a>, os piores e melhores em
         <a href="/rankings/">Rankings</a> e os consórcios e empresas em

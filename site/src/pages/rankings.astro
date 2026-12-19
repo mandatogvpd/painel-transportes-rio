@@ -7,6 +7,8 @@ import { lerLanding } from "../lib/landing";
 import { lerServicos } from "../lib/iqt";
 import { INDICADORES, filtrar, trimestreCurto } from "../lib/linhas";
 import { resumoDoTrimestre } from "../lib/estatisticas";
+import Universo from "../components/graficos/Universo.jsx";
+import { FONTES, universo } from "../lib/universo";
 
 const dados = lerServicos();
 const ultimo = dados?.trimestres[dados.trimestres.length - 1];
@@ -28,6 +30,34 @@ const medias = dados && ultimo ? resumoDoTrimestre(dados.servicos, ultimo).indic
 // Os três rankings da página inicial ("Como está a sua linha?"), com todas as linhas.
 const rankingsLinhas = lerLanding().rankings;
 const temRankingsLinhas = !!rankingsLinhas && Object.values(rankingsLinhas).some((r) => r.ordem.length > 0);
+
+// Universo de cada ranking: o período vem do próprio ranking (gerado pelo robô) e o "dados até", da fonte
+// de onde ele sai (pipeline/src/painel/landing.py). Cada fonte chega com um atraso diferente.
+const uIqt = ultimo
+  ? universo({ periodo: trimestreCurto(ultimo), ate: { texto: trimestreCurto(ultimo) }, fonte: FONTES.iqt, conta: "serviço (linha ou variação de linha)" })
+  : undefined;
+const universosLinhas = rankingsLinhas
+  ? {
+      intervalo: universo({
+        periodo: rankingsLinhas.intervalo?.periodo,
+        ate: "regularidade_servico_dia",
+        fonte: FONTES.viagens,
+        conta: "linha (intervalo entre partidas registradas ÷ programado, de manhã)",
+      }),
+      cumprimento: universo({
+        periodo: rankingsLinhas.cumprimento?.periodo,
+        ate: "subsidio_operacao_servico_dia",
+        fonte: FONTES.operacao,
+        conta: "linha (km rodada ÷ km prevista)",
+      }),
+      ar: universo({
+        periodo: rankingsLinhas.ar?.periodo,
+        ate: "viagens_tipo_servico_dia",
+        fonte: FONTES.subsidio,
+        conta: "viagem apurada, pela classificação do subsídio (não é multa)",
+      }),
+    }
+  : {};
 ---
 
 <Base titulo="Rankings">
@@ -72,6 +102,7 @@ const temRankingsLinhas = !!rankingsLinhas && Object.values(rankingsLinhas).some
           indicadores={[...INDICADORES]}
           trimestre={trimestreCurto(ultimo)}
         />
+        {uIqt && <Universo universo={uIqt} />}
 
         <p class="nota-de-rodape">
           ⚠ = IQT abaixo de 0,80. A média é a simples de todos os serviços do trimestre, calculada pelo
@@ -90,7 +121,7 @@ const temRankingsLinhas = !!rankingsLinhas && Object.values(rankingsLinhas).some
           ranking, o consórcio e se quer ver as 10 ou 20 melhores e piores ou todas as linhas. Em “Ver dados”, a
           tabela com as linhas que estão na tela, e dá para baixar em CSV.
         </p>
-        <RankingsLinhas client:load rankings={rankingsLinhas} />
+        <RankingsLinhas client:load rankings={rankingsLinhas} universos={universosLinhas} />
       </>
     )
   }

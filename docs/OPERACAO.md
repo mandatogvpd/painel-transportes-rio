@@ -1790,3 +1790,199 @@ Leitura honesta:
 - Validação desta rodada: `astro check` 0 erros; 413 testes de unidade; `npm run links` (455 páginas, 46.775 links); e2e completo 104 de 107. As 3
   falhas, repetidas à parte: Barcas (resolvido acima); "layout 1920 px, claro" (espera um ônibus visível em 5 s; 3 de 3 à parte); "cores oficiais"
   (precisa de mais de 40 ônibus soltos em zoom 14 no Centro; de madrugada passou 2 de 3 à parte, e o build antigo passou só 1 de 3 na mesma hora).
+
+## Prévia do teste fechado (fora dos buscadores) e fechamento do repositório (18/12/2026, branch `etapa-1`)
+
+A prévia do teste fechado é o site da branch escolhida publicado num endereço à parte, fora dos buscadores. O
+endereço é `https://teste-fechado.painel-transportes-rio.pages.dev` e o grupo de WhatsApp testa por ele antes do
+lançamento de 13/01/2027. O site oficial (`mapatransportes.com`) não muda.
+
+**Como a trava funciona.** O build com `PUBLIC_BLOQUEAR_INDEXACAO=1` roda `site/scripts/trava-indexacao.mjs` no fim
+do `npm run build`. Esse script:
+- põe `<meta name="robots" content="noindex, nofollow">` em todas as páginas;
+- acrescenta `X-Robots-Tag: noindex, nofollow` a todas as respostas (`_headers`);
+- troca o `robots.txt` por `Disallow: /`;
+- apaga o `sitemap.xml`.
+
+Sem a variável, o script não mexe em nada e falha se achar alguma página com noindex. A publicação oficial
+(`publicar.yml`) também deixa a variável vazia e só publica depois do passo "Conferir que o site pode entrar nos
+buscadores", que barra um `robots.txt` fechado ou páginas com noindex. Assim, esquecer a trava ligada não chega a
+`mapatransportes.com`. A Cloudflare ainda acrescenta noindex por conta própria nos endereços de prévia. Teste:
+`site/tests/trava-indexacao.test.mjs`.
+
+**Subir a prévia (pelo GitHub, sem terminal):**
+1. Antes, traga a `main` para a branch (o robô grava os dados na `main`). Envie a branch para o GitHub só com o
+   repositório já fechado.
+2. No GitHub, abra **Actions → Publicar na Cloudflare Pages → Run workflow**.
+3. Em "Use workflow from", escolha a branch (ex.: `etapa-1`), marque **"Prévia do teste fechado"** e clique em
+   **Run workflow**.
+4. Em uns 3 minutos, o site está em `https://teste-fechado.painel-transportes-rio.pages.dev`. Confira que a
+   página traz `noindex`: no navegador, "Exibir código-fonte" e buscar "noindex".
+
+A prévia tem fila própria: não cancela nem é cancelada por uma publicação do site oficial. As funções `/api/`
+(mapa ao vivo, avisos) usam as variáveis e ligações do ambiente **Preview** da Cloudflare Pages. Se o mapa da
+prévia ficar sem ônibus ou o formulário falhar, quem administra a conta da Cloudflare precisa copiar para
+"Preview" as mesmas variáveis e ligações de "Production" (Settings do projeto).
+
+**Desligar a prévia.** Para trocar o conteúdo, basta rodar de novo os passos 2 e 3. Para tirar a prévia do ar,
+quem administra a Cloudflare apaga as implantações da branch `teste-fechado` no painel do projeto (Deployments).
+Enquanto ela existir, o link segue funcionando para quem o tiver, sempre fora dos buscadores. Um link de prévia
+não é privado: para restringir a pessoas, é preciso o Cloudflare Access.
+
+**Pela linha de comando (alternativa, para quem tem acesso à Cloudflare):**
+```bash
+PUBLIC_BLOQUEAR_INDEXACAO=1 bash scripts/construir-site.sh
+npx wrangler pages deploy site/dist --project-name=painel-transportes-rio --branch=teste-fechado
+```
+Depois, **não** publique o mesmo `site/dist` como oficial. Gere de novo sem a variável.
+
+**Licenças (Etapa 0).** Os arquivos estão na raiz: `LICENSE` (MIT, código) e `LICENSE-DADOS.md` (CC BY 4.0,
+dados tratados e textos do projeto, com as fontes oficiais citadas). Ambos estão citados no `README.md`.
+
+**Minutos do GitHub Actions com o repositório fechado.** O levantamento é de 18/12/2026, com todas as 283
+execuções de 25/11 a 18/12 (22,9 dias), projetadas para 30 dias.
+- A organização está no plano Free: 2.000 minutos por mês para repositórios privados. O único repositório
+  privado hoje é o `template-projeto`, sem fluxos.
+- O GitHub cobra cada job arredondado para cima ao minuto. Windows conta em dobro.
+
+| Fluxo | Quando roda | Máquina | Minutos cobrados por mês |
+| --- | --- | --- | --- |
+| Verificar | cada envio de código à `main` e cada PR (~120 por mês no ritmo atual) | 2 jobs Ubuntu + 1 job Windows | ~537 (Windows: ~246) |
+| Publicar na Cloudflare Pages | cada envio à `main`, inclusive os commits do robô | Ubuntu | ~210 |
+| Atualizar dados | todo dia, 6h23 | Ubuntu | ~157 |
+| Dependabot | atualizações de dependências | Ubuntu | ~45 |
+| IQT, Testar acesso, Explorar, Sondar, Arquivar | semanal, mensal ou manual | Ubuntu | ~40 |
+| Dados internos | todo dia, 7h41 (só roda com o repositório fechado) | Ubuntu | ~30 a mais |
+| **Total** | | | **~1.030 de 2.000** |
+
+O job em Windows ("Coletor do IQT no Windows") testa o coletor no Windows PowerShell 5.1, que não existe no
+Ubuntu, por isso não dá para trocar a máquina. Ele custava ~250 min/mês (um quarto do total) porque rodava em todo
+envio. **Desde 18/12/2026 ele só roda quando muda um arquivo de que o teste depende** ou na execução manual
+("Run workflow"). O primeiro passo do job "Robô de dados" ("O coletor do IQT mudou?") compara o envio com o commit
+anterior (ou o PR com a base). Arquivos vigiados: `infra/coletor-iqt/`, `scripts/coletar-iqt.py`,
+`pipeline/src/painel/iqt.py`, os dois testes do coletor e seus apoios, `pipeline/pyproject.toml`, `pipeline/uv.lock`
+e o próprio `verificar.yml`. Na dúvida (branch nova, commit anterior que não se acha), roda.
+- Quando o job é pulado, o check aparece como "Skipped". O GitHub conta "Skipped" como aprovado num check obrigatório,
+  então nada trava. Hoje a `main` não tem proteção de branch nem regras, então nenhum check é obrigatório.
+- Não troque isso por um filtro de caminhos no `on:` do fluxo: aí o check ficaria "pendente" para sempre num PR que
+  não mexe no coletor.
+- Teste: `site/tests/fluxos-actions.test.mjs`.
+
+Com isso, o total previsto cai para ~800 min/mês, cerca de 40% da cota.
+
+## Fluidez do mapa (Etapas 1 e 2) e Barcas ao vivo por AIS (18/12/2026, branch `etapa-1`)
+
+Detalhes, medição antes × depois, contrato de `/api/barcas` e a decisão de infraestrutura pendente em `docs/FLUIDEZ-E-BARCAS.md`.
+Resumo para quem mexe no mapa:
+- Ônibus de longe vêm da fonte agrupada `v-cidade` (até o zoom 13); de perto, da fonte animada `v-anim` (só a tela + 15%). O
+  movimento suave nunca escreve na `v-cidade`. Testes de navegador que leem a posição **desenhada** de um ônibus de perto devem ler
+  `v-anim` (a `v-cidade` guarda a posição lida).
+- A pílula de cada ônibus é escolhida em JS a cada ~400 ms (`pill: 1|0`, `lib/mapa-pilulas.js`); a camada `v-rotulo` não usa a
+  colisão do MapLibre.
+- Toda fonte nova no `usarEstadoNoMapa` passa pelo gravador (`gravador.gravar(map, id, dependências, montar)`), para o retrato
+  não regravar o que não mudou.
+- `/api/barcas` responde `ativo: false` enquanto as variáveis `UPSTASH_REDIS_REST_URL` e `UPSTASH_REDIS_REST_READ_ONLY_TOKEN` não
+  existirem no painel da Cloudflare; com elas, lê o resumo do coletor AIS (ainda a criar). Chaves só no painel, nunca no repositório.
+
+## Linha escolhida isolada e em cor viva; decisões do Bloco B (18/12/2026, branch `etapa-1`)
+
+- **Decisões:** a Etapa 3 da fluidez (ônibus, BRT e VLT) vai na **Opção A** (Workers Paid + Durable Object); o coletor AIS das
+  Barcas fica para **depois do lançamento**. Detalhes em `docs/FLUIDEZ-E-BARCAS.md`. A skill `/pd-brandbook-id-com` já está
+  atualizada com o guia de identidade de 2027.
+- **Linha escolhida (pelo filtro, pela busca ou tocando num ônibus):** o mapa fica só com o traçado dela. Trilhos e estações
+  (metrô, trem, VLT, Barcas), as Barcas ao vivo e os traçados das outras linhas favoritas somem enquanto a linha está aberta
+  (`camadasDaSelecao`, `lib/mapa-camadas.js`). As chaves de camada da pessoa não mudam: ao fechar a linha, o mapa volta
+  exatamente ao que estava ligado. Os outros ônibus seguem como antes (isolados ou esmaecidos, conforme "Isolar").
+- **Cor do traçado escolhido** (`lib/mapa-tracado.js`): três camadas, de baixo para cima: brilho ciano `#00BCE8` desfocado,
+  contorno espesso e núcleo. Claro: núcleo azul vivo `#005A91` (6,6:1 sobre o fundo do mapa) com contorno branco. Escuro: núcleo
+  ciano elétrico `#00BCE8` (8,5:1 sobre o fundo `#07101E`) com contorno marinho `#0E2C4F`. A cor escolhida pela pessoa para o
+  traçado só vale se for viva (saturação ≥ 35%) e tiver contraste ≥ 3:1 com o fundo do mapa no tema; senão, entra a cor do tema.
+  As setas de sentido (brancas com fio marinho) ficam por cima.
+- **Diagnóstico da abertura fria de `/mapa/` no wrangler (8788), 18/12/2026** (Chrome sem janela, 1280×800, 3 aberturas, a 1ª
+  com o cache da borda vazio):
+  1. HTML: TTFB 18 a 29 ms, 34 KB. Não é gargalo.
+  2. JS: 52 arquivos, 652 KB comprimidos (2,2 MB abertos); terminam em 1,3 s (borda morna) a 3,2 s (fria). O wrangler serve em
+     HTTP/1.1 (6 conexões por vez), então os arquivos fazem fila: limitação do `localhost`; na Cloudflare é HTTP/2 ou 3.
+  3. `/api/estilo`: 0,4 a 0,6 s, quase todo de fila atrás do JS (mesma limitação local).
+  4. `/api/vivo`: 1,8 s na abertura fria (MISS: esperou a Prefeitura) e 0,6 s com a borda morna (HIT, fila do HTTP/1.1); 131 KB
+     abertos. A Etapa 3 (Durable Object) acaba com o MISS; a Etapa 5 (só a área da tela) reduz o tamanho.
+  5. WebGL e ladrilhos: os ladrilhos começam em ~0,8 s e levam ~0,1 s; primeiros ônibus desenhados em 2,6 s (fria) e 1,4 a 1,5 s
+     (borda morna).
+
+## Coletor contínuo do mapa ao vivo: Etapa 3 em Durable Object (18/12/2026, branch `etapa-1`)
+
+O Worker `coletor-vivo/` tem um Durable Object (`ColetorVivo`) que busca ônibus e BRT (GTFS-RT) e VLT (API Centralizada) a cada
+9 s, com as mesmas regras do `/api/vivo` (sem placa nem viagem, retenção numa queda anormal do feed). Ele guarda o retrato
+pronto e a leitura anterior de cada veículo. Com o binding ligado, o `/api/vivo` lê dele (o leitor nunca espera a Prefeitura e o
+`ant` já vem preenchido). Sem o binding, o `/api/vivo` segue no fluxo antigo, sem erro. Detalhes em `docs/FLUIDEZ-E-BARCAS.md`.
+
+**Ativação (quem administra a conta da Cloudflare; nenhuma chave entra no repositório):**
+1. No painel da Cloudflare: **Workers & Pages > Plans**, assinar o **Workers Paid** (US$ 5/mês).
+2. No computador, na pasta do repositório: `cd coletor-vivo` e `npx wrangler deploy` (pede o login da Cloudflare no navegador).
+   Confira antes, em `coletor-vivo/wrangler.toml`, se `SITE_URL` é o endereço do site que serve `/dados/vivo/rotas.json`.
+3. No painel: **Workers & Pages > painel-transportes-rio > Settings > Bindings > Add > Durable Object namespace**. Nome da
+   variável `COLETOR_VIVO`; na lista, escolher o Worker `coletor-vivo` e a classe `ColetorVivo`. Salvar em
+   Production (e em Preview, se quiser a prévia igual).
+4. Publicar o site de novo (o próximo deploy do Pages já usa o binding). Conferir: `curl -sI https://<site>/api/vivo` deve
+   trazer `X-Vivo-Cache: DO` ou `DO-HIT`. Se aparecer `MISS`, `HIT` ou `STALE`, o site está no fluxo antigo (binding ausente ou
+   coletor ainda aquecendo, que leva ~10 s depois do primeiro pedido).
+
+**Para desligar:** remover o binding do Pages (o `/api/vivo` volta ao fluxo antigo no deploy seguinte) e, se quiser parar a
+cobrança, apagar o Worker `coletor-vivo` no painel.
+
+**Teste local** (duas janelas de terminal, na raiz do repositório):
+- `cd coletor-vivo && npx wrangler dev --port 8790 --var SITE_URL:http://127.0.0.1:8788`
+- `npx wrangler pages dev site/dist --port 8788 --do COLETOR_VIVO=ColetorVivo@coletor-vivo`
+Conferido em 18/12/2026: o 1º pedido cai no fluxo antigo (`MISS`) e liga o alarme; daí em diante `X-Vivo-Cache: DO`, TTFB de 10 a
+60 ms no `/api/vivo` local e `ant` com 2.497 de 3.053 veículos a partir do 2º ciclo. Sem a segunda janela (só o `pages dev`), o
+site funciona igual a antes.
+
+**Custo estimado:** um objeto sempre acordado usa ~324 mil dos 400 mil GB-s incluídos por mês. Alarmes: ~288 mil pedidos/mês
+(1 a cada 9 s). Leituras do Pages no objeto: no máximo 1 a cada 4 s por data center (cópia curta na borda). Tudo dentro do
+1 milhão de pedidos incluído, salvo muitos data centers ativos ao mesmo tempo (US$ 0,15 por milhão a mais).
+
+## Rodada A (18/12/2026, branch `etapa-1`): camadas religáveis, Previsto × real e Etapa 5
+
+- **Camadas com uma linha aberta** (`lib/mapa-camadas.js`: `focoDaLinha`, `mudarFoco`, `camadasNaTela`): ao abrir uma linha o
+  mapa guarda as camadas da pessoa e mostra as da linha com tudo desligado (outros ônibus, BRT, VLT, metrô, trem, Barcas e
+  traçado das minhas linhas). O painel Camadas avisa isso e deixa religar qualquer chip ou chave; o que for religado aparece
+  na hora junto da linha. Ao fechar a linha, volta exatamente o que estava antes (as camadas da pessoa nunca são alteradas).
+- **Previsto × real** no cartão da linha e chave "Mostrar ônibus previstos (estimativa)": método e limites em
+  `docs/METODOLOGIA-MAPA.md`. Os dados vêm no arquivo da linha (`/dados/vivo/linhas/<código>.json`, campo `previsto`, ~0,7 KB
+  por linha), gerado pelo `preparar-mapa`; a abertura do mapa não fica maior.
+- **Etapa 5 da fluidez**: `/api/vivo/clusters` e `/api/vivo?bbox=` (detalhes e medição em `docs/FLUIDEZ-E-BARCAS.md`).
+- **`SITE_URL` do coletor** (`coletor-vivo/wrangler.toml`) agora é `https://mapatransportes.com`: o coletor lê
+  `/dados/vivo/rotas.json` desse endereço. Até o domínio estar no ar, para testar, use `--var SITE_URL:...` no `wrangler dev`.
+
+## Rodada B (18/12/2026, branch `etapa-1`): "O meu ponto", página da linha e app instalável
+
+Três commits locais (sem `push`, sem merge na `main`). Métodos e limites em `docs/METODOLOGIA-MAPA.md`.
+
+**B1, mapa:**
+- Busca do mapa ("Linha, ponto ou endereço"): linha, bairro, estação, **ponto de ônibus** (índice `/dados/vivo/pontos-busca.json`,
+  gerado por `scripts/gerar-pontos-h3.mjs`, ~95 KB comprimido, baixado só quando a pessoa digita) e **endereço** (ruas dos pontos
+  no aparelho + `/api/enderecos` com pausa de 240 ms, um pedido por vez e cache da sessão).
+- Cartão da linha: "Qual é o seu ponto nesta linha?" centraliza no ponto e lista os ônibus da linha a caminho.
+- Abertura do painel: botão **"Tô no ponto!"** (GPS uma vez, ponto mais perto até 600 m, cartão do ponto e aviso de todas as
+  linhas ligado) e lista **"Seus pontos"** (favoritos, `localStorage` `painel-mapa-pontos-favoritos`).
+- Cartão do ponto: ★ para favoritar, "Avisar todas as linhas" (um alerta só, cada linha no seu sentido) e **"a X min daqui
+  (estimativa)"** (`lib/mapa-estimativa.js`). Novo círculo do ponto escolhido: halo, anel de alto contraste e aro, por cima das pílulas.
+- Ônibus previstos: duração da viagem também do BigQuery (`stop_times` com horários e `frequencies`), com o ZIP de reserva.
+
+**B2, landing e página da linha:**
+- Busca da landing: escolher a linha mostra **"Ver no mapa ao vivo"** e **"Ver como está a linha"**; com 3 letras, também pontos e
+  estações, que abrem o mapa naquele lugar (`/mapa/?ponto=&cel=` e o novo `/mapa/?estacao=`).
+- Página da linha: **esboço do traçado** (SVG do build, `components/landing/EsbocoLinha.astro`) e **linhas parecidas**
+  (`scripts/gerar-linhas-parecidas.mjs` no `construir-site.sh`, também no cartão da linha do mapa).
+- Rankings: a linha da página (ou a aberta no mapa, ou `/rankings/?linha=`) aparece destacada entre as 10 ou, fora delas, depois
+  de "⋯" com a posição real. Sem amostra, só o aviso.
+
+**B3, app instalável (PWA):**
+- Manifesto (`src/pages/site.webmanifest.ts`): `display: standalone`, abre em `/mapa/`, ícones 192/512 comuns e *maskable*
+  (`/icone-mascaravel-*.png`), atalhos Mapa e Painel.
+- Service worker `public/sw.js`, registrado só no build de produção, em HTTPS e fora de localhost (`CabecaComum.astro`; no
+  `wrangler pages dev` local ele não roda). **Nunca** toca em `/api/*`; páginas em rede primeiro (sem internet, a última cópia
+  guardada); só `/_astro/*` em "velho enquanto revalida"; dados seguem o `_headers`. Para forçar a troca dos caches, mudar `VERSAO`
+  no `sw.js`. `/sw.js` vai com `Cache-Control: no-cache`.
+- Menu do mapa: "Instalar no celular" (pedido do navegador no Android; no iPhone, o caminho "Compartilhar → Adicionar à Tela de
+  Início"). Já instalado, o botão some (`lib/instalar-app.js`).

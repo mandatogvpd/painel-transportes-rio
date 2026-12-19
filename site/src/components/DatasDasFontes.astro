@@ -1,0 +1,33 @@
+---
+// "Por que cada cartão está numa data?": cada fonte da Prefeitura chega com um atraso diferente (o subsídio é
+// apurado a cada 15 dias, o Jaé chega no dia seguinte, as multas mudam de situação depois). As datas saem do
+// meta.json do robô (o mesmo do quadro "Situação dos dados"), nunca digitadas: sem o arquivo, o bloco some.
+import { datasPorFonte } from "../lib/universo";
+
+const datas = datasPorFonte();
+---
+
+{
+  datas.length > 0 && (
+    <section class="datas-fontes" aria-labelledby="datas-fontes">
+      <h3 id="datas-fontes">Por que cada cartão está numa data</h3>
+      <p>
+        Cada fonte da Prefeitura chega com um atraso diferente: o subsídio é apurado a cada 15 dias e revisto depois,
+        os embarques do Jaé chegam quase todo dia e as multas mudam de situação com o tempo. Por isso cada cartão do
+        painel diz, embaixo do título, o período, até quando vão os dados, a fonte e o que está sendo contado. Hoje:
+      </p>
+      <ul class="datas-fontes__lista">
+        {datas.map((d) => (
+          <li>
+            <span class="datas-fontes__fonte">{d.fonte}</span>
+            <span class="datas-fontes__ate">dados até <strong>{d.ate}</strong></span>
+            <span class="datas-fontes__freq">atualização {d.frequencia}</span>
+          </li>
+        ))}
+      </ul>
+      <p class="nota-de-rodape">
+        O período completo de cada fonte está em <a href="#situacao-dados">Situação dos dados</a>, logo abaixo.
+      </p>
+    </section>
+  )
+}

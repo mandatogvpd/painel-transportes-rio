@@ -171,7 +171,7 @@ html:not(.js) .lp-topo__tema {
 
 @media (max-width: 760px) {
   .topo-nav a.lp-topo__nav-inicio {
-    display: none; /* "Nosso Projeto" é esta própria página: no celular ficam só o Mapa e o Painel */
+    display: none; /* "Nossa Plataforma" é esta própria página: no celular ficam só o Mapa e o Painel */
   }
 }
 
@@ -455,9 +455,20 @@ html:not(.js) .lp-topo__tema {
   margin: 0.75rem 0 0;
 }
 
+.lp-pergunta__escopo {
+  margin: 0.9rem 0 0 1rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--hm-texto, var(--marinho));
+}
+
 .lp-pergunta__lista {
   margin: 0.9rem 0 0 1rem;
   font-size: 0.9rem;
+}
+
+.lp-pergunta__escopo + .lp-pergunta__lista {
+  margin-top: 0.35rem;
 }
 
 .lp-pergunta__lista a {
@@ -2357,6 +2368,30 @@ a.posicao:focus-visible {
   height: 46px;
 }
 
+/* Logo do Pedro Duarte e da Comissão de Assuntos Urbanos lado a lado (brancas sobre o azul do rodapé). */
+.lp-rodape__logos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 24px;
+  color: #fff;
+}
+.lp-rodape__logos .lp-rodape__logo {
+  height: 34px;
+}
+.lp-rodape__fio {
+  align-self: stretch;
+  width: 1px;
+  min-height: 44px;
+  background: currentColor;
+  opacity: 0.35;
+}
+.lp-rodape__comissao {
+  display: block;
+  width: auto;
+  height: 50px;
+}
+
 .lp-rodape__marca p {
   max-width: 54ch;
   font-size: 0.98rem;
@@ -2976,7 +3011,7 @@ html:not(.js) .lp-rota .parada {
   }
 
   .numeros__medida--corre span {
-    transition: transform 1.4s cubic-bezier(0.33, 1, 0.68, 1) var(--atraso, 0s);
+    transition: transform 2s cubic-bezier(0.33, 1, 0.68, 1) var(--atraso, 0s);
   }
 }
 
@@ -3431,5 +3466,446 @@ html:not(.js) .lp-rota .parada {
   .lp-rodape__nota {
     margin-top: 14px !important;
     padding-top: 10px;
+  }
+}
+
+/* ------------------------------------------------------------------ Nossa Missão (/nossa-missao/, 17/12/2026) */
+/* Leitura longa: coluna estreita (até 64 caracteres por linha), um só ritmo vertical entre seções (fio fino em cima
+   e o mesmo respiro) e entre parágrafos. No computador, o título da seção fica à esquerda e o texto à direita. */
+.missao {
+  --missao-respiro: clamp(36px, 3vw + 20px, 56px);
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: clamp(32px, 5vw, 72px) 0 clamp(48px, 6vw, 88px);
+}
+
+.missao__abertura {
+  max-width: 46rem;
+  padding-bottom: var(--missao-respiro);
+}
+
+.missao__rotulo {
+  margin: 0 0 0.9rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--cinza);
+}
+
+.missao__titulo {
+  margin: 0 0 1.25rem;
+  font-family: var(--fonte-titulo);
+  font-weight: 900;
+  font-stretch: 78%;
+  font-size: clamp(2.2rem, 1.3rem + 3vw, 3.5rem);
+  line-height: 0.98;
+  letter-spacing: 0;
+  text-transform: uppercase;
+  /* Azul no claro; no escuro, ciano (pedido de 17/12/2026; 7,6:1 sobre o fundo escuro). */
+  color: var(--titulo-secao);
+  text-wrap: balance;
+}
+
+:root[data-theme="dark"] .missao__titulo {
+  color: var(--ciano);
+}
+
+.missao__lide {
+  max-width: 60ch;
+  margin: 0;
+  font-size: clamp(1.08rem, 1rem + 0.35vw, 1.25rem);
+  line-height: 1.6;
+  color: var(--marinho);
+  text-wrap: pretty;
+}
+
+.missao__secao {
+  display: grid;
+  gap: 0.9rem;
+  padding: var(--missao-respiro) 0;
+  border-top: 1px solid var(--borda);
+}
+
+.missao__h2 {
+  margin: 0;
+  font-family: var(--fonte-titulo);
+  font-weight: 900;
+  font-stretch: 78%;
+  font-size: clamp(1.45rem, 1.2rem + 0.9vw, 1.9rem);
+  line-height: 1;
+  letter-spacing: 0;
+  text-transform: uppercase;
+  color: var(--titulo-secao);
+}
+
+.missao__texto {
+  max-width: 64ch;
+}
+
+.missao__texto p {
+  margin: 0;
+  font-size: 1.05rem;
+  line-height: 1.65;
+  text-wrap: pretty;
+}
+
+.missao__texto p + p {
+  margin-top: 0.9rem;
+}
+
+.missao__texto .assinatura-marcas {
+  margin-top: 1.75rem;
+}
+
+/* Atalhos: três cartões com o mesmo peso. */
+.missao__atalhos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.missao__atalhos a {
+  display: grid;
+  gap: 0.35rem;
+  height: 100%;
+  padding: 18px 20px;
+  border: 1px solid var(--borda);
+  border-radius: 18px;
+  background: var(--papel);
+  color: var(--marinho);
+  text-decoration: none;
+  transition:
+    border-color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.missao__atalhos strong {
+  font-size: 1.05rem;
+  color: var(--azul);
+}
+
+.missao__atalhos span {
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: var(--cinza);
+}
+
+@media (hover: hover) {
+  .missao__atalhos a:hover {
+    border-color: var(--ciano);
+    transform: translateY(-2px);
+  }
+}
+
+.missao__atalhos a:focus-visible {
+  outline: 2px solid var(--azul);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .missao__atalhos a {
+    transition: none;
+  }
+  .missao__atalhos a:hover {
+    transform: none;
+  }
+}
+
+@media (min-width: 860px) {
+  .missao__secao {
+    grid-template-columns: 15rem minmax(0, 1fr);
+    column-gap: 3rem;
+    align-items: start;
+  }
+}
+
+/* Rodada B (18/12/2026): depois de escolher a linha na busca, duas ações. Claro: botão azul #005A91 com texto branco (7,1:1) e
+   botão de contorno marinho; escuro: amarelo #FFDA00 com texto marinho (11:1) e contorno claro. Alvos de 48 px. */
+.busca-linha__acoes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 12px;
+  border: 1px solid var(--borda, #d6dde6);
+  border-radius: 20px;
+  background: var(--papel, #ffffff);
+}
+.busca-linha__escolhida {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin: 0 0 2px;
+  color: var(--marinho);
+}
+.busca-linha__escolhida strong {
+  font-family: var(--fonte-titulo);
+  font-size: 1.3rem;
+}
+.busca-linha__escolhida span {
+  color: var(--cinza);
+  font-size: 0.9rem;
+}
+.busca-linha__acao {
+  display: grid;
+  place-items: center;
+  min-height: 48px;
+  padding: 8px 14px;
+  border: 1.5px solid var(--marinho);
+  border-radius: 18px;
+  color: var(--marinho);
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.busca-linha__acao--mapa {
+  border-color: #005a91;
+  background: #005a91;
+  color: #ffffff;
+}
+.busca-linha__acao:hover {
+  background: var(--hover-linha, #eef4fa);
+}
+.busca-linha__acao--mapa:hover {
+  background: #0e2c4f;
+  border-color: #0e2c4f;
+}
+.busca-linha__acao:focus-visible,
+.busca-linha__trocar:focus-visible {
+  outline: 3px solid #00bce8;
+  outline-offset: 2px;
+}
+.busca-linha__trocar {
+  grid-column: 1 / -1;
+  justify-self: start;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--azul, #005a91);
+  font: inherit;
+  font-size: 0.88rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+:root[data-theme="dark"] .busca-linha__acoes {
+  background: #0e1d33;
+  border-color: #27405f;
+}
+:root[data-theme="dark"] .busca-linha__escolhida,
+:root[data-theme="dark"] .busca-linha__acao {
+  color: #e8f1ff;
+  border-color: #8ec5ff;
+}
+:root[data-theme="dark"] .busca-linha__escolhida span {
+  color: #b9c8db;
+}
+:root[data-theme="dark"] .busca-linha__acao--mapa {
+  background: #ffda00;
+  border-color: #ffda00;
+  color: #0e2c4f;
+}
+:root[data-theme="dark"] .busca-linha__acao:hover {
+  background: #17304f;
+}
+:root[data-theme="dark"] .busca-linha__acao--mapa:hover {
+  background: #ffe55c;
+  color: #0e2c4f;
+}
+:root[data-theme="dark"] .busca-linha__trocar {
+  color: #8ec5ff;
+}
+@media (max-width: 400px) {
+  .busca-linha__acoes {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .busca-linha__acao {
+    transition: none;
+  }
+}
+
+/* Rodada B (18/12/2026): esboço do traçado e linhas parecidas na página da linha. O traçado é azul #005A91 no claro (7,1:1 sobre
+   branco) e amarelo #FFDA00 no escuro; a volta, tracejada (o sentido não depende só da cor). Saída cheia, chegada vazada. */
+.lp-esboco,
+.lp-parecidas {
+  margin-top: 16px;
+}
+.lp-esboco__cab {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.lp-esboco__cab .bloco__titulo {
+  margin: 0;
+}
+.lp-esboco__abrir {
+  display: inline-grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 18px;
+  background: #005a91;
+  color: #ffffff;
+  font-weight: 700;
+  text-decoration: none;
+}
+.lp-esboco__abrir:hover {
+  background: #0e2c4f;
+}
+.lp-esboco__abrir:focus-visible,
+.lp-parecidas__item:focus-visible {
+  outline: 3px solid #00bce8;
+  outline-offset: 2px;
+}
+.lp-esboco__figura {
+  margin: 12px 0 0;
+}
+.lp-esboco__svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 300px;
+  border-radius: 16px;
+  background: var(--fundo, #f3f5f8);
+}
+.lp-esboco__caminho {
+  fill: none;
+  stroke: #005a91;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.lp-esboco__caminho--volta {
+  stroke-width: 2.5;
+  stroke-dasharray: 2 7;
+  opacity: 0.75;
+}
+.lp-esboco__marca {
+  stroke: #0e2c4f;
+  stroke-width: 3;
+}
+.lp-esboco__marca--origem {
+  fill: #0e2c4f;
+}
+.lp-esboco__marca--destino {
+  fill: #ffffff;
+}
+.lp-esboco__legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin-top: 10px;
+  font-size: 0.9rem;
+  color: var(--tinta);
+}
+.lp-esboco__ponta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.lp-esboco__bolinha {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2.5px solid #0e2c4f;
+}
+.lp-esboco__bolinha--origem {
+  background: #0e2c4f;
+}
+.lp-esboco__bolinha--destino {
+  background: #ffffff;
+}
+.lp-esboco__fonte {
+  flex-basis: 100%;
+  color: var(--cinza);
+  font-size: 0.82rem;
+}
+.lp-parecidas__nota {
+  margin: -0.4rem 0 0.8rem;
+  color: var(--cinza);
+  font-size: 0.9rem;
+}
+.lp-parecidas__lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lp-parecidas__item {
+  display: grid;
+  gap: 2px;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1px solid var(--borda);
+  border-radius: 18px;
+  color: var(--tinta);
+  text-decoration: none;
+  transition: background-color 0.15s ease;
+}
+.lp-parecidas__item:hover {
+  background: var(--hover-linha, #eef4fa);
+}
+.lp-parecidas__item strong {
+  font-family: var(--fonte-titulo);
+  font-size: 1.15rem;
+  color: var(--marinho);
+}
+.lp-parecidas__nome {
+  font-size: 0.9rem;
+}
+.lp-parecidas__motivo {
+  color: var(--cinza);
+  font-size: 0.82rem;
+}
+:root[data-theme="dark"] .lp-esboco__svg {
+  background: #07101e;
+}
+:root[data-theme="dark"] .lp-esboco__caminho {
+  stroke: #ffda00;
+}
+:root[data-theme="dark"] .lp-esboco__marca,
+:root[data-theme="dark"] .lp-esboco__bolinha {
+  stroke: #ffffff;
+  border-color: #ffffff;
+}
+:root[data-theme="dark"] .lp-esboco__marca--origem,
+:root[data-theme="dark"] .lp-esboco__bolinha--origem {
+  fill: #ffffff;
+  background: #ffffff;
+}
+:root[data-theme="dark"] .lp-esboco__marca--destino,
+:root[data-theme="dark"] .lp-esboco__bolinha--destino {
+  fill: #07101e;
+  background: #07101e;
+}
+:root[data-theme="dark"] .lp-esboco__abrir {
+  background: #ffda00;
+  color: #0e2c4f;
+}
+:root[data-theme="dark"] .lp-esboco__abrir:hover {
+  background: #ffe55c;
+}
+:root[data-theme="dark"] .lp-parecidas__item strong {
+  color: #ffda00;
+}
+:root[data-theme="dark"] .lp-parecidas__item:hover {
+  background: #17304f;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-parecidas__item {
+    transition: none;
   }
 }

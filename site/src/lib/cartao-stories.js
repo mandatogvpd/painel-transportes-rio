@@ -25,6 +25,12 @@ const FONTE_TEXTO = '"Source Sans 3", "Segoe UI", system-ui, sans-serif';
 const MARGEM = 72;
 const RAIO = 22;
 const INSTITUCIONAL = "Gabinete do Vereador Pedro Duarte · Câmara Municipal do Rio de Janeiro";
+// Áreas seguras dos Stories do Instagram e do Status do WhatsApp (reunião de 15/12/2026): no alto ficam a foto, o nome e as
+// barras de progresso; embaixo, o campo de resposta e os botões. Nada de texto, logo ou QR Code fora da faixa do meio.
+export const TOPO_SEGURO = 250;
+export const BASE_SEGURA = ALTURA - 250;
+// Logo do Gabinete maior que antes (270 px, 25% da largura), a pedido do gabinete.
+const LARGURA_LOGO = 360;
 
 /** Texto corrido e rótulos: Source Sans 3. */
 function texto(ctx, peso, tamanho) {
@@ -151,8 +157,10 @@ function fundo(ctx) {
  */
 function capa(ctx, spec, logo, linhasDoNome) {
   const grande = spec.titulo.length <= 5;
-  const base = grande ? 452 : 410;
-  const fim = base + 70 + (linhasDoNome.length - 1) * 52 + 18;
+  const linhaDoRotulo = TOPO_SEGURO + 46;
+  const linhaDaChamada = linhaDoRotulo + 92;
+  const base = linhaDaChamada + (grande ? 214 : 172);
+  const fim = base + 64 + (linhasDoNome.length - 1) * 50 + 18;
 
   ctx.fillStyle = AZUL;
   ctx.fillRect(0, 0, LARGURA, fim);
@@ -161,13 +169,16 @@ function capa(ctx, spec, logo, linhasDoNome) {
 
   ctx.textBaseline = "alphabetic";
   ctx.fillStyle = AMARELO;
-  texto(ctx, 700, 24);
-  textoEspacado(ctx, "PAINEL DE TRANSPORTES DO RIO", MARGEM, 106, 6);
+  const rotulo = "MAPA DE TRANSPORTES DO RIO";
+  const espacoDoRotulo = LARGURA - 2 * MARGEM - (logo ? LARGURA_LOGO + 36 : 0);
+  let t = 24;
+  texto(ctx, 700, t);
+  while (t > 16 && ctx.measureText(rotulo).width + rotulo.length * 6 > espacoDoRotulo) texto(ctx, 700, (t -= 1));
+  textoEspacado(ctx, rotulo, MARGEM, linhaDoRotulo, 6);
 
   if (logo) {
-    const largura = 270;
-    const altura = (logo.naturalHeight / logo.naturalWidth) * largura;
-    ctx.drawImage(logo, LARGURA - MARGEM - largura, 106 - altura / 2 - 8, largura, altura);
+    const altura = (logo.naturalHeight / logo.naturalWidth) * LARGURA_LOGO;
+    ctx.drawImage(logo, LARGURA - MARGEM - LARGURA_LOGO, linhaDoRotulo - altura / 2 - 8, LARGURA_LOGO, altura);
   }
 
   ctx.fillStyle = BRANCO;
@@ -179,19 +190,19 @@ function capa(ctx, spec, logo, linhasDoNome) {
       if ("letterSpacing" in ctx) ctx.letterSpacing = "1.5px";
     },
     chamadaDaCapa,
-    64,
+    58,
     LARGURA - 2 * MARGEM,
   );
-  ctx.fillText(chamadaDaCapa, MARGEM, 208);
+  ctx.fillText(chamadaDaCapa, MARGEM, linhaDaChamada);
   if ("letterSpacing" in ctx) ctx.letterSpacing = "0px";
 
   const codigo = spec.titulo.toUpperCase();
-  caber(ctx, (t) => titulo(ctx, t), codigo, grande ? 320 : 220, LARGURA - 2 * MARGEM, 120);
+  caber(ctx, (t) => titulo(ctx, t), codigo, grande ? 260 : 190, LARGURA - 2 * MARGEM, 110);
   ctx.fillText(codigo, MARGEM - 6, base);
 
   ctx.fillStyle = AMARELO;
-  texto(ctx, 700, 44);
-  linhasDoNome.forEach((l, i) => ctx.fillText(l, MARGEM, base + 70 + i * 52));
+  texto(ctx, 700, 42);
+  linhasDoNome.forEach((l, i) => ctx.fillText(l, MARGEM, base + 64 + i * 50));
   return fim + 8;
 }
 
@@ -330,29 +341,31 @@ export async function desenharCartao(canvas, spec) {
 
   // Números: de cima para baixo, em blocos do mesmo tamanho.
   const topo = fimDaCapa + ((spec.meta ?? []).length ? alturaFaixa : 0) + 32;
-  const base = 1500;
+  // Embaixo dos números: a linha institucional e o QR Code, que precisam terminar antes de BASE_SEGURA.
+  const lado = 210;
+  const yQr = BASE_SEGURA - lado;
+  const yInstitucional = yQr - 26;
+  const base = yInstitucional - 46;
   const n = Math.max(1, spec.metricas.length);
   const folga = 18;
   const altura = Math.min(196, (base - topo - (n - 1) * folga) / n);
   spec.metricas.forEach((m, i) => blocoDeNumero(ctx, m, MARGEM, topo + i * (altura + folga), LARGURA - 2 * MARGEM, altura));
 
   // Rodapé: QR Code, chamada, endereço curto e, na mesma linha, "Em parceria com" + logo do Diário do Rio.
-  const lado = 270;
-  const yQr = 1540;
   await desenharQr(ctx, spec.url, MARGEM, yQr, lado);
   const xTexto = MARGEM + lado + 44;
   const limiteTexto = LARGURA - MARGEM - xTexto;
   ctx.textBaseline = "alphabetic";
   ctx.fillStyle = BRANCO;
   caber(ctx, (t) => texto(ctx, 700, t), spec.chamada, 48, limiteTexto, 28);
-  ctx.fillText(spec.chamada, xTexto, yQr + 56);
+  ctx.fillText(spec.chamada, xTexto, yQr + 50);
   ctx.fillStyle = CIANO;
   // O endereço sempre inteiro (é o que a pessoa digita se não ler o QR): a letra encolhe até caber.
   caber(ctx, (t) => texto(ctx, 700, t), spec.urlCurta, 32, limiteTexto, 18);
-  ctx.fillText(spec.urlCurta, xTexto, yQr + 108);
+  ctx.fillText(spec.urlCurta, xTexto, yQr + 94);
 
   if (parceiro) {
-    const alturaLogo = 98;
+    const alturaLogo = 72;
     const larguraLogo = (parceiro.naturalWidth / parceiro.naturalHeight) * alturaLogo;
     const placaW = larguraLogo + 2 * 22;
     const placaH = alturaLogo + 2 * 16;
@@ -371,10 +384,10 @@ export async function desenharCartao(canvas, spec) {
 
   // Linha institucional, como o rodapé do relatório.
   ctx.fillStyle = "rgba(255, 255, 255, 0.18)";
-  ctx.fillRect(MARGEM, 1838, LARGURA - 2 * MARGEM, 2);
+  ctx.fillRect(MARGEM, yInstitucional - 34, LARGURA - 2 * MARGEM, 2);
   ctx.fillStyle = SUAVE;
-  caber(ctx, (t) => texto(ctx, 400, t), INSTITUCIONAL, 26, LARGURA - 2 * MARGEM, 16);
-  ctx.fillText(INSTITUCIONAL, MARGEM, 1881);
+  caber(ctx, (t) => texto(ctx, 400, t), INSTITUCIONAL, 24, LARGURA - 2 * MARGEM, 16);
+  ctx.fillText(INSTITUCIONAL, MARGEM, yInstitucional);
 }
 
 export function canvasParaBlob(canvas) {

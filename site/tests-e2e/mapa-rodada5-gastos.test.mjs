@@ -136,7 +136,7 @@ test('"Outras tarifas das barcas": com "reduzir movimento" a seta troca de posiÃ
   const ctx = await navegador.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' });
   const pagina = await ctx.newPage();
   try {
-    await pagina.goto(`${BASE}/`, { waitUntil: 'domcontentloaded' });
+    await pagina.goto(`${BASE}/mapa/`, { waitUntil: 'domcontentloaded' });
     await abrirGastos(pagina);
     const resumo = pagina.locator('[data-barcas] > summary');
     const seta = resumo.locator('.mg-mais__seta svg');

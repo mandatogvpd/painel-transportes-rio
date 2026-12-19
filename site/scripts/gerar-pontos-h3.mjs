@@ -7,6 +7,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { latLngToCell } from "h3-js";
 import { RESOLUCAO_H3, agruparPontosPorCelula } from "../src/lib/mapa-pontos.js";
+import { montarIndiceDePontos } from "../src/lib/mapa-busca-pontos.js";
 
 const aqui = dirname(fileURLToPath(import.meta.url));
 const pasta = resolve(process.argv[2] ?? join(aqui, "../public/dados/vivo"));
@@ -35,3 +36,11 @@ for (const [id, cel] of celulas) {
 // daria 404 no console).
 writeFileSync(join(pasta, "pontos-celulas.json"), JSON.stringify({ resolucao: RESOLUCAO_H3, celulas: [...celulas.keys()].sort() }));
 console.log(`Pontos do mapa: ${pontos} pontos em ${celulas.size} células H3 (res. ${RESOLUCAO_H3}); maior arquivo ${(maior / 1024).toFixed(1)} KB.`);
+
+// Índice da busca de pontos pelo nome (Rodada B, 18/12/2026): baixado pelo mapa só quando a pessoa digita na busca.
+const arqBairros = join(pasta, "../mapa/bairros.json");
+const bairros = existsSync(arqBairros) ? JSON.parse(readFileSync(arqBairros, "utf-8")).bairros ?? [] : [];
+const indice = montarIndiceDePontos(celulas, bairros);
+const textoIndice = JSON.stringify(indice);
+writeFileSync(join(pasta, "pontos-busca.json"), textoIndice);
+console.log(`Busca de pontos: ${indice.pontos.length} pontos, ${indice.bairros.length} bairros; ${(textoIndice.length / 1024).toFixed(0)} KB.`);

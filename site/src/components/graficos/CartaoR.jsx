@@ -2,8 +2,9 @@
 // título, frase de leitura, o gráfico e o rodapé "Ver dados / Baixar CSV".
 import SpotlightCard from '../rb/SpotlightCard';
 import PainelDados from './PainelDados';
+import Universo from './Universo';
 
-export default function CartaoR({ titulo, descricao, tabela, children, className = '' }) {
+export default function CartaoR({ titulo, descricao, tabela, universo, children, className = '' }) {
   return (
     <SpotlightCard
       theme="light"
@@ -18,6 +19,7 @@ export default function CartaoR({ titulo, descricao, tabela, children, className
       <figure className="grafico">
         <figcaption>{titulo}</figcaption>
         {descricao && <p className="grafico__descricao">{descricao}</p>}
+        {universo && <Universo universo={universo} />}
         {children}
         {tabela && <PainelDados titulo={titulo} colunas={tabela.colunas} linhas={tabela.linhas} alinhar={tabela.alinhar} />}
       </figure>

@@ -298,6 +298,9 @@ def cmd_preparar_mapa(args: argparse.Namespace) -> int:
     cliente = None
     try:
         gtfs = Path(args.gtfs) if args.gtfs else mapa.baixar_gtfs()
+        # O ZIP público traz frequencies e horários: é a fonte do quadro previsto se o BigQuery não
+        # trouxer.
+        gtfs_publico = gtfs
         if not args.so_zip:
             if config.PROJETO_GCP:
                 try:
@@ -338,7 +341,9 @@ def cmd_preparar_mapa(args: argparse.Namespace) -> int:
             periodos = {**(periodos or {}), "frota": periodo_frota}
         else:
             print("AVISO: sem histórico gps_frota_5min: o mapa fica sem 'frota abaixo do normal'")
-        resumo = mapa.gerar(destino, gtfs, codigos, cartoes, periodos, habitual)
+        resumo = mapa.gerar(
+            destino, gtfs, codigos, cartoes, periodos, habitual, gtfs_previsto=gtfs_publico
+        )
     except Exception as erro:  # noqa: BLE001 - qualquer falha de rede ou de formato
         print(f"AVISO: mapa sem traçados ({type(erro).__name__}: {erro})")
         return 1 if args.obrigatorio else 0
@@ -350,7 +355,7 @@ def cmd_preparar_mapa(args: argparse.Namespace) -> int:
 
 
 def cmd_interno(args: argparse.Namespace) -> int:
-    """USO INTERNO: busca os dados por veículo. Nunca grava dentro de `dados/`."""
+    """Frota por veículo: busca os dados por veículo. Nunca grava dentro de `dados/`."""
     from painel import interno
     from painel.bigquery import ClienteBigQuery
 
@@ -432,7 +437,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--obrigatorio", action="store_true", help="falha se não gerar")
     p.set_defaults(func=cmd_preparar_mapa)
 
-    p = sub.add_parser("interno", help="USO INTERNO: busca dados por veículo (fora do Git)")
+    p = sub.add_parser(
+        "interno", help="frota por veículo: busca dados por veículo (dados-sensiveis/frota)"
+    )
     p.add_argument("--saida", help="pasta de saída (padrão: dados-sensiveis/frota)")
     p.add_argument("--resumo", help="arquivo onde anexar o relatório em Markdown")
     p.set_defaults(func=cmd_interno)

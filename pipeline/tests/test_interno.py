@@ -40,9 +40,9 @@ def test_coletar_grava_json_e_registra_falhas(tmp_path):
     assert (tmp_path / "coleta.json").exists()
 
 
-# Por decisão do gabinete (01/12/2026), `dados-sensiveis/frota/` fica no repositório público
-# (ver CLAUDE.md). O que continua obrigatório é o site publicado não levar essa camada:
-def test_site_so_copia_internos_fora_do_github(tmp_path, monkeypatch):
+# Decisão do gabinete (17/12/2026): a frota por veículo é dado público e entra no site publicado,
+# também no build do GitHub.
+def test_site_copia_frota_tambem_no_github(tmp_path, monkeypatch):
     pasta = tmp_path / "dados-sensiveis" / "frota"
     pasta.mkdir(parents=True)
     (pasta / "frota.json").write_text('{"colunas":[],"linhas":[]}', encoding="utf-8")
@@ -50,7 +50,7 @@ def test_site_so_copia_internos_fora_do_github(tmp_path, monkeypatch):
 
     monkeypatch.setenv("GITHUB_ACTIONS", "true")
     site.preparar(raiz=tmp_path, destino=destino)
-    assert not (destino / "interno").exists()
+    assert (destino / "interno" / "frota.json").exists()
 
     monkeypatch.delenv("GITHUB_ACTIONS")
     site.preparar(raiz=tmp_path, destino=destino)

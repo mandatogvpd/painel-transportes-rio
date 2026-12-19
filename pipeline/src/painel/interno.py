@@ -1,11 +1,11 @@
-"""Camada de USO INTERNO: dados por veículo (placa, permissão, autos de infração).
+"""Frota por veículo: dados por veículo (placa, permissão, autos de infração).
 
-São dados abertos da Prefeitura, mas identificam veículos e permissionários. Por isso:
+São dados abertos da Prefeitura sobre veículos do transporte público. Desde 17/12/2026 o gabinete
+trata essa camada como dado público, publicada no site como as outras abas:
 
 - por decisão do gabinete (01/12/2026), a pasta `dados-sensiveis/` sobe normalmente para o
   repositório, que é público (ela não está no `.gitignore`; ver CLAUDE.md);
-- nunca vão para o site publicado: o build da publicação, no GitHub, não copia a pasta, e a aba
-  "Frota (uso interno)" mostra só um aviso;
+- o build da publicação copia a pasta e a aba "Frota" é publicada;
 - no GitHub Actions, o fluxo "Dados internos" (só roda com o repositório privado) entrega o
   resultado como artefato temporário, e `python -m painel baixar-interno` traz para o computador.
 """

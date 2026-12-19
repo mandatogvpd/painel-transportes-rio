@@ -36,7 +36,7 @@ const destaques: Record<string, { valor: string; legenda: string }> =
 ---
 
 <Base
-  titulo="Painel de Transportes do Rio"
+  titulo="Painel de dados"
   descricao="Painel de dados do transporte público do Rio: a nota das linhas de ônibus, BRT, vans, frota, gratuidade e subsídio, com dados abertos da Prefeitura explicados para qualquer pessoa."
 >
   <div class="destaque-pixel">
@@ -94,7 +94,9 @@ const destaques: Record<string, { valor: string; legenda: string }> =
   <Chamada rotulo="Como funciona">
     <p slot="resumo">Números das fontes oficiais da Prefeitura, atualizados automaticamente todo dia.</p>
     <p>
-      Cada aba diz de quando a quando são os dados. Nada é digitado à mão: um programa (o “robô”) busca,
+      Cada cartão diz de quando a quando são os dados, até que dia a fonte tem dado, de onde vêm e o que está sendo
+      contado: as fontes chegam com atrasos diferentes, então os cartões nem sempre estão na mesma data
+      (veja <a href="/sobre-os-dados/#datas-fontes">por que cada cartão está numa data</a>). Nada é digitado à mão: um programa (o “robô”) busca,
       confere e guarda os dados. As siglas estão explicadas no <a href="/glossario/">Glossário</a> e as
       fontes em <a href="/sobre-os-dados/">Sobre os dados</a>.
     </p>

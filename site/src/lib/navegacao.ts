@@ -62,7 +62,7 @@ export const grupos: Grupo[] = [
     abas: [
       {
         rotulo: "Mapa ao vivo",
-        href: "/",
+        href: "/mapa/",
         resumo: "Onde estão os ônibus e os BRTs agora, com a nota e o ar-condicionado de cada linha.",
         pronta: true,
       },
@@ -146,15 +146,15 @@ export const grupos: Grupo[] = [
   },
 ];
 
-// USO INTERNO: a aba da frota só entra no menu quando os dados internos existem neste computador
-// (nunca no build da publicação, que roda no GitHub sem eles).
+// Frota por veículo (dado público; decisão de 17/12/2026): a aba entra no menu quando os dados existem.
+// Eles vêm de `dados-sensiveis/frota/` (nome antigo da pasta), copiados por `preparar-site`.
 if (fs.existsSync(path.resolve(process.cwd(), "public", "dados", "interno", "frota.json"))) {
   grupos
     .find((g) => g.titulo === "Dinheiro e fiscalização")
     ?.abas.push({
-      rotulo: "Frota (uso interno)",
+      rotulo: "Frota",
       href: "/frota/",
-      resumo: "Cada ônibus pela placa: cadastro, autuações, lacres e viagens. Só no computador do gabinete.",
+      resumo: "Cada ônibus pela placa: cadastro, autuações, lacres e viagens.",
       pronta: true,
     });
 }

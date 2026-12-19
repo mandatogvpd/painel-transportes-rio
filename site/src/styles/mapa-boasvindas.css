@@ -176,6 +176,7 @@
 }
 .bv__selo--ok {
   background: #0e2c4f;
+  color: var(--verde-guia, #51ce00); /* tudo pronto: verde do guia sobre marinho, 6,8:1 */
 }
 .bv__acoes {
   display: grid;

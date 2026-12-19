@@ -1,7 +1,8 @@
 # Metodologia do mapa ao vivo (`/`; o endereço antigo `/mapa/` abre o mesmo mapa)
 
-Regras de cada número e alerta do mapa. Texto do site é rascunho até o gabinete revisar. Nada aqui é estimado:
-tudo é fato medido em dado oficial, e o mapa diz de quando é.
+Regras de cada número e alerta do mapa. Texto do site é rascunho até o gabinete revisar. Tudo é fato medido em dado
+oficial, e o mapa diz de quando é. A única exceção são as **estimativas**, liberadas em 17/12/2026 e sempre rotuladas
+como tal: o "Previsto × real" da linha, os ônibus previstos e o "a X min daqui" (seções no fim deste arquivo).
 
 ## Fontes
 
@@ -268,3 +269,91 @@ Nada mudou nos critérios (GPS vivo em até 120 s, 90 s com a mesma hora do GPS 
 - **Minha localização.** Dados do GPS do aparelho ficam só no aparelho: nada é enviado a servidor nem guardado. O rastreio liga só com o toque do botão, pausa com a aba escondida e desliga
   ao limpar. Distâncias a pé e pontos em volta são recalculados apenas depois de andar mais de 45 m.
 - **Volta à aba.** Sem novo pedido se a leitura na tela tem menos de 12 s ou se a ausência foi menor que 15 s; o aviso "Atualizando..." só aparece com sinal realmente atrasado (> 60 s) ou pedido lento (> 4 s).
+
+## Previsto × real e ônibus previstos (18/12/2026, branch `etapa-1`, Rodada A)
+
+É **estimativa**, rotulada assim no cartão da linha e no mapa. Código: `site/src/lib/mapa-previsto.js` (testes em
+`site/tests/mapa-previsto.test.mjs`); dados gerados no build por `pipeline/src/painel/mapa.py` (`quadro_previsto`).
+
+**De onde vem cada número**
+1. **"Agora o seu ônibus deveria passar a cada X minutos"**: o quadro oficial de saídas da SMTR que o cartão já mostra
+   (`planejado`: partidas por faixa horária de 3 h, sentido e tipo de dia). Intervalo = duração da faixa ÷ partidas
+   (ex.: 20 saídas entre 18:00 e 20:59 = a cada 9 min). Só quando a linha **não tem** quadro oficial no painel é que vale o
+   intervalo do GTFS (`frequencies.txt`), e o cartão diz qual fonte usou.
+2. **Duração da viagem**: a viagem-modelo do GTFS da SMTR (`stop_times` da viagem de cada janela de `frequencies`),
+   por sentido, tipo de dia (útil, sábado, domingo) e faixa horária. Com variantes, média pesada pela frequência de cada uma.
+   Viagens acima de 300 min são descartadas (erro de cadastro). **Desde a Rodada B (18/12/2026)** a cópia do BigQuery
+   (`rj-smtr.gtfs.stop_times` com `arrival_time`/`departure_time`, `rj-smtr.gtfs.frequencies` e `trips.service_id`, sempre
+   filtrados por `feed_start_date = @feed`) traz esses horários: o build da `main` (`PAINEL_EXIGIR_BIGQUERY=1`) usa a versão
+   mais nova do feed. O ZIP público fica de reserva só quando a versão escolhida não tem horários (build local sem acesso ao
+   BigQuery, por exemplo), e aí vale o feed do ZIP (hoje 01/01/2024 a 31/12/2026). `rotas.json` diz qual versão foi usada
+   (`previsto_gtfs`).
+3. **"X no GPS agora · Y previstos na faixa"**: X é a contagem real do GPS no sentido; Y = duração ÷ intervalo, isto é, a
+   média de ônibus rodando ao mesmo tempo num sentido se o quadro for cumprido (lei de Little), arredondada.
+4. **Ônibus previstos no mapa** (chave "Mostrar ônibus previstos (estimativa)", desligada por padrão): saídas espaçadas pelo
+   intervalo de agora, ancoradas no início da faixa horária; cada uma é posta no traçado oficial na fração
+   (agora − saída) ÷ duração. A posição depende só do relógio, então avança sozinha (de 1 em 1 s; de 30 em 30 s com "reduzir
+   movimento"; parada com a aba oculta). Desenho: anel tracejado e oco, com miolo translúcido e rótulo "previsto" de perto,
+   bem diferente da pílula cheia do GPS; legenda "Posição prevista · estimativa pelo quadro oficial da Prefeitura". Teto de
+   60 marcadores.
+
+**Quando não aparece:** sem faixa do quadro para o horário de agora (madrugada, dia sem quadro), o cartão diz "Sem quadro
+previsto para este horário" e a chave fica desligada; sem duração do GTFS, aparece o intervalo, mas nenhum previsto é
+desenhado. Nada é preenchido por suposição.
+
+**Limites (dizer sempre que alguém perguntar):**
+- O quadro é o **planejado**, não o que a operadora prometeu cumprir no dia; não considera trânsito, garagem nem quebra.
+- A duração vem do GTFS da Prefeitura (a versão mais nova do BigQuery no build da `main`; o ZIP de 2024 só como reserva); é a
+  programada, não o tempo real medido.
+- Os previstos supõem que o intervalo de agora valeu durante toda a viagem e partem do ponto inicial do sentido; na troca de
+  faixa (ex.: 20:59 → 21:00) os marcadores se reorganizam.
+- O número de marcadores no mapa oscila ±1 em relação ao "Y previstos", que é uma média.
+- Não é previsão de chegada no ponto. "X a menos que o previsto" não é afirmado em lugar nenhum: o cartão só põe os dois
+  números lado a lado.
+
+## "A X min daqui" (18/12/2026, branch `etapa-1`, Rodada B)
+
+É **estimativa**, sempre escrita "a X min daqui (estimativa)" ou "chegando (estimativa)", ao lado dos fatos medidos ("a N
+pontos daqui", distância pelo traçado e idade do sinal). Aparece no cartão do ponto (quadro de chegadas) e no ponto escolhido
+dentro de uma linha. Código: `site/src/lib/mapa-estimativa.js` (testes em `site/tests/mapa-rodada-b.test.mjs`).
+
+**Conta:**
+1. Distância que falta: do ônibus até o ponto, **ao longo do traçado oficial** do sentido (a mesma de "a 1,2 km").
+2. Velocidade: a **média programada** da linha agora = comprimento do traçado do sentido ÷ duração da viagem-modelo do GTFS na
+   faixa horária de agora (a mesma duração do "Previsto × real").
+3. Minutos = (distância − velocidade × idade do sinal) ÷ velocidade, arredondado para cima. Abaixo de 150 m: "chegando".
+
+**Quando não aparece (só a distância e os pontos que faltam):** sem duração do GTFS para o horário; velocidade programada fora
+de 8 a 45 km/h (cadastro errado); sinal com mais de 3 min; espera maior que 45 min.
+
+**Limites:** é a velocidade média programada, não a real do ônibus; não considera trânsito, semáforo, parada longa nem
+desvio. Pode errar para mais ou para menos, sobretudo no horário de pico. Não usamos nenhum dado individual de passageiro.
+
+## Busca, pontos favoritos, "Tô no ponto!" e aviso de todas as linhas (18/12/2026, Rodada B)
+
+- **Busca do mapa:** além de linha, bairro e estação, acha **ponto de ônibus** pelo nome (índice
+  `/dados/vivo/pontos-busca.json`, gerado no build com o bairro de cada ponto, baixado só quando a pessoa digita) e **endereço**
+  (ruas dos pontos no aparelho; com número ou "Rua…", também `/api/enderecos`, a base oficial do IPP, com pausa de 240 ms, um
+  pedido por vez, cache da sessão e o limite por IP do servidor). Escolher um endereço mostra os pontos e ônibus em volta dele.
+- **"Digito a linha, depois o ponto dela":** no cartão da linha, "Qual é o seu ponto nesta linha?" filtra as paradas do sentido
+  aberto; ao escolher, o mapa centraliza no ponto e lista os ônibus da linha que ainda vão passar ali.
+- **Pontos favoritos:** ★ no cartão do ponto; a lista "Seus pontos" fica na abertura do mapa. Ficam só no aparelho
+  (`localStorage`, chave `painel-mapa-pontos-favoritos`: id, célula e nome; no máximo 12).
+- **"Tô no ponto!":** um toque pede a localização uma vez, acha o ponto de ônibus mais perto (até 600 m, cadastro GTFS), abre o
+  cartão e liga o aviso de todas as linhas. A posição não sai do aparelho: só as células H3 em volta são baixadas.
+- **Aviso de todas as linhas do ponto:** um alerta só (ocupa uma das 8 vagas), que vale para cada linha no sentido em que ela
+  para ali. Avisa quando um ônibus chega a 500 m em linha reta do ponto, cada ônibus uma vez a cada 10 min.
+
+## Linhas parecidas, "sua linha" no ranking e esboço do traçado (18/12/2026, Rodada B)
+
+- **Linhas parecidas** (cartão da linha no mapa e página `/linha/<código>/`): contagem sobre o GTFS oficial dos arquivos de linha,
+  feita no build (`site/scripts/gerar-linhas-parecidas.mjs` → `/dados/mapa/parecidas.json`; regra em `site/src/lib/linhas-parecidas.js`).
+  Para a linha A, entra a linha B que divide **pelo menos 3 pontos de ônibus** e, além disso, **20% dos pontos de A ou 20% do
+  trajeto de A** (células de ~170 m cobertas pelos traçados dos dois sentidos). Ordem: % dos pontos + % do trajeto + um bônus
+  pequeno quando um terminal de B fica a até 300 m de um terminal de A. Até 5 por linha, cada uma com o motivo ("Divide 41 pontos
+  (47%) · 50% do trajeto em comum · mesmo terminal"). Não diz que uma substitui a outra: horário, sentido e tarifa podem mudar.
+- **"Sua linha" no ranking** (Rankings do mapa com uma linha aberta, página da linha e `/rankings/?linha=`): se a linha está
+  entre as mostradas, ela é destacada (contorno e o texto "sua linha"); fora delas, aparece depois de "⋯" com a **posição real**
+  no mesmo ranking. Sem a amostra mínima para entrar no ranking, só o aviso de que ela não entra: nunca uma posição estimada.
+- **Esboço do traçado** (página da linha): SVG estático feito no build a partir do traçado oficial, sem mapa por trás, sem escala.
+  Mostra os dois sentidos (a volta tracejada), a saída e a chegada do sentido de ida e o botão "Abrir no mapa ao vivo".

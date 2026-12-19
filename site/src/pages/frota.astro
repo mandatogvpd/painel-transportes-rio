@@ -1,12 +1,13 @@
 ---
 import Chamada from "../components/Chamada.astro";
-// USO INTERNO. Esta página só tem conteúdo no computador do gabinete, com os dados baixados por
-// `python -m painel baixar-interno` (pasta dados-sensiveis/, fora do Git). No build da publicação
-// ela mostra só o aviso abaixo e nenhuma placa.
+// Frota por veículo. Dado público da Prefeitura (decisão do gabinete em 17/12/2026): a aba é publicada
+// como as outras. Os dados vêm de `dados-sensiveis/frota/` (nome antigo da pasta), atualizados por
+// `python -m painel interno` ou `baixar-interno`, e entram no site por `preparar-site`.
 import Base from "../layouts/Base.astro";
 import Cartoes from "../components/Cartoes.astro";
 import BuscaTabela from "../components/BuscaTabela.astro";
 import { compacto, decimal, inteiro, lerResumo, percentual, periodoBR, reais, registros } from "../lib/paineis";
+import { FONTES, universo } from "../lib/universo";
 
 const rFrota = lerResumo("interno/frota.json");
 const rAutos = lerResumo("interno/autuacoes_veiculo.json");
@@ -100,21 +101,33 @@ for (const a of autos) {
 const permissoes = [...porPermissao.entries()].sort((a, b) => b[1].autos - a[1].autos);
 const sim = (b: boolean | null) => (b === true ? "Sim" : b === false ? "Não" : "—");
 const data = (d: string | null | undefined) => (d ? d.slice(0, 10).split("-").reverse().join("/") : "—");
+// Universo dos cartões: o cadastro conta veículos (no dia do retrato) e os autos contam autos de infração.
+// "Com ar-condicionado no cadastro" é o que o licenciamento diz do veículo: não é multa pelo ar nem viagem sem ar.
+const uCadastro = universo({
+  sobre: "Veículos",
+  periodo: frota[0]?.data ? data(frota[0].data) : undefined,
+  ate: { texto: rFrota?.periodo?.fim ? data(rFrota.periodo.fim) : undefined },
+  fonte: FONTES.cadastroVeiculos,
+  conta: "veículo licenciado (ar-condicionado e lacre como estão no cadastro)",
+});
+const uAutosFrota = universo({
+  sobre: "Autos",
+  periodo: rAutos?.periodo,
+  ate: { texto: rAutos?.periodo?.fim ? data(rAutos.periodo.fim) : undefined },
+  fonte: FONTES.autuacoes,
+  conta: "auto de infração",
+});
 ---
 
-<Base titulo="Frota (uso interno)">
-  <Chamada rotulo="⚠ Uso interno do gabinete" tipo="aviso">
-    <p>
-      Esta aba mostra cada veículo pela placa e permissão. São dados abertos da Prefeitura, mas
-      identificam veículos e permissionários: <strong>não publique nem compartilhe esta tela</strong>.
-      Os dados ficam só neste computador (pasta <code>dados-sensiveis/</code>, fora do Git) e nunca
-      vão para o site publicado.
-    </p>
-  </Chamada>
+<Base titulo="Frota">
+  <p>
+    Cada ônibus e van pela placa e pela permissão, com cadastro, autuações, lacres e viagens. São dados
+    abertos da Prefeitura do Rio sobre veículos do transporte público.
+  </p>
 
   {
     !rFrota && !rAutos ? (
-      <Chamada rotulo="Sem dados neste computador">
+      <Chamada rotulo="Sem dados da frota neste build">
         <p>
           Para preencher: no GitHub, rode o fluxo <strong>Dados internos</strong> (Actions); depois,
           no terminal, <code>uv run --project pipeline python -m painel baixar-interno</code> e
@@ -132,6 +145,7 @@ const data = (d: string | null | undefined) => (d ? d.slice(0, 10).split("-").re
             { valor: compacto(autos.length), rotulo: `autos de infração ${periodoBR(rAutos?.periodo)}` },
             { valor: `R$ ${compacto(valorAutos)}`, rotulo: `valor desses autos (${reais(valorAutos)})` },
           ]}
+          universo={[uCadastro, uAutosFrota]}
         />
 
         <h2 id="veiculos">Cada veículo</h2>

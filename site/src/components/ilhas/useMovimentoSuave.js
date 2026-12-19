@@ -13,18 +13,20 @@
 //    (ver retratoAnterior): o ônibus já desliza entre duas posições oficiais, sem esperar mais dois retratos;
 //  - arrastar, dar zoom ou clicar NÃO congela os ônibus: o movimento segue contínuo e, só se um quadro realmente custar caro durante
 //    o gesto, a cadência cai de leve (nunca para); esconder a aba só pausa o relógio, e o plano segue de onde estava ao voltar.
+//  - fluidez, Etapa 1 (18/12/2026): sem linha escolhida, cada quadro escreve SÓ na fonte animada `v-anim` (sem agrupamento, só a
+//    tela + 15%; ver mapa-fonte-animada.js), nunca na agrupada `v-cidade`. A cadência segue o zoom (o tempo que um ônibus a 12 m/s
+//    leva para andar 1 px, entre 33 e 200 ms; 80 ms com mais de 150 na tela; acima de 1.500 não anima): lib/mapa-pilulas.js.
 import { useEffect, useRef } from 'react';
 import { veiculosGeoJson } from '../../lib/mapa-vivo.js';
 import { veiculosLigados } from '../../lib/mapa-camadas.js';
 import { animacaoDosOnibus } from '../../lib/mapa-animacao.js';
-import { marcarRadar } from '../../lib/mapa-radar.js';
+import { DEMAIS_NA_TELA, intervaloDoQuadro } from '../../lib/mapa-pilulas.js';
+import { FONTE_ANIMADA, ZOOM_ANIMADA, escreverAnimada, fonteAnimada } from './mapa-fonte-animada.js';
 import { guardarTracados, marcarPedida, temTracado, tracadoPreparado } from '../../lib/mapa-tracados.js';
 import {
-  ZOOM_MINIMO,
   retratoAnterior,
   chaveDoVeiculo,
   criarControleDeFluidez,
-  intervaloMinimoPorCarga,
   planejarMovimento,
   posicaoNoTrecho,
   suavizar,
@@ -59,6 +61,7 @@ export function useMovimentoSuave({ mapaRef, estado, vivo, mapaPronto, redesenha
     cancelAnimationFrame(quadro.current);
     quadro.current = 0;
     animacaoDosOnibus.ativa = false;
+    fonteAnimada.posicao = null;
   };
 
   const ativo = () => {
@@ -69,7 +72,8 @@ export function useMovimentoSuave({ mapaRef, estado, vivo, mapaPronto, redesenha
         !document.hidden &&
         !semMovimento() &&
         !fluidez.current.desligado &&
-        map.getZoom() >= ZOOM_MINIMO &&
+        map.getZoom() >= ZOOM_ANIMADA &&
+        carga.current <= DEMAIS_NA_TELA &&
         plano.current.size > 0,
     );
   };
@@ -80,10 +84,26 @@ export function useMovimentoSuave({ mapaRef, estado, vivo, mapaPronto, redesenha
     return maior;
   };
 
+  // Posição de um veículo no instante `agora` (pelo plano de movimento), ou null se ele não está andando.
+  const posicaoEm = (agora) => (feat) => {
+    const p = feat.properties;
+    const andamento = plano.current.get(chaveDoVeiculo(p.linha, p.ordem));
+    if (!andamento) return null;
+    return posicaoNoTrecho(andamento.t, andamento.trecho, suavizar((agora - andamento.inicio) / andamento.duracaoMs));
+  };
+
   const desenhar = (agora) => {
     const map = mapaRef.current;
     const e = estado.current;
-    const fonte = map.getSource(e.linha ? 'v-linha' : 'v-cidade');
+    // Sem linha escolhida: só a fonte animada (as feições base vêm do redesenho do mapa, já filtradas e com o Radar).
+    if (!e.linha) {
+      fonteAnimada.posicao = posicaoEm(agora);
+      const finais = escreverAnimada(map);
+      carga.current = finais.length;
+      destacar?.(finais, true); // `true` = quadro da animação (a câmera do "Seguir este ônibus" acompanha por aqui)
+      return;
+    }
+    const fonte = map.getSource('v-linha');
     if (!fonte) return;
     const b = map.getBounds();
     const folga = 0.01;
@@ -96,24 +116,19 @@ export function useMovimentoSuave({ mapaRef, estado, vivo, mapaPronto, redesenha
     const chave = [e.linha, e.sentido, Math.round(e.deslocamentoS ?? 0), [...modos].join(), e.favoritas?.join(',')].join('|');
     if (base.current.vivo !== e.vivo || base.current.chave !== chave || base.current.cores !== e.cores) {
       const filtro = { linha: e.linha, sentido: e.sentido, deslocamentoS: e.deslocamentoS, modos, cores: e.cores, favoritas: e.favoritas };
-      base.current = { vivo: e.vivo, chave, cores: e.cores, features: veiculosGeoJson(e.vivo, e.linha ? filtro : { ...filtro, linha: null, sentido: null }).features };
+      base.current = { vivo: e.vivo, chave, cores: e.cores, features: veiculosGeoJson(e.vivo, filtro).features };
     }
+    const naPosicao = posicaoEm(agora);
     const features = [];
     for (const feat of base.current.features) {
       const [lon, lat] = feat.geometry.coordinates;
       if (lon <= oeste || lon >= leste || lat <= sul || lat >= norte) continue;
-      const p = feat.properties;
-      const andamento = plano.current.get(chaveDoVeiculo(p.linha, p.ordem));
-      if (andamento) {
-        const f = suavizar((agora - andamento.inicio) / andamento.duracaoMs);
-        features.push({ ...feat, geometry: { type: 'Point', coordinates: posicaoNoTrecho(andamento.t, andamento.trecho, f) } });
-      } else features.push(feat);
+      const nova = naPosicao(feat);
+      features.push(nova ? { ...feat, geometry: { type: 'Point', coordinates: nova } } : feat);
     }
-    // Radar ligado: as linhas críticas ganham aro e as outras esmaecem, também durante a animação.
-    const finais = !e.linha && e.radar?.ligado && e.radar.aba === 'linhas' ? marcarRadar(features, e.radar) : features;
-    carga.current = finais.length;
-    fonte.setData({ type: 'FeatureCollection', features: finais });
-    destacar?.(finais, true); // `true` = quadro da animação (a câmera do "Seguir este ônibus" acompanha por aqui)
+    carga.current = features.length;
+    fonte.setData({ type: 'FeatureCollection', features });
+    destacar?.(features, true);
   };
 
   const ciclo = (relogio) => {
@@ -123,7 +138,9 @@ export function useMovimentoSuave({ mapaRef, estado, vivo, mapaPronto, redesenha
       redesenhar(); // volta ao desenho completo (cada ônibus na posição lida)
       return;
     }
-    let espera = Math.max(fluidez.current.intervaloMs, intervaloMinimoPorCarga(carga.current));
+    const map = mapaRef.current;
+    const porZoom = intervaloDoQuadro({ lat: map.getCenter().lat, zoom: map.getZoom(), visiveis: carga.current });
+    let espera = Math.max(fluidez.current.intervaloMs, porZoom ?? 200);
     // Em gesto (arrastar, zoom, pinça) o MapLibre também precisa da thread: só se o quadro estiver caro a cadência cai (10 fps), nunca para.
     if (gesto.current && custoUltimo.current > ORCAMENTO_QUADRO_MS) espera = Math.max(espera, ESPERA_EM_GESTO_MS);
     if (relogio - ultimo.current >= espera) {
@@ -178,19 +195,20 @@ export function useMovimentoSuave({ mapaRef, estado, vivo, mapaPronto, redesenha
     // O efeito do mapa (pai) roda depois deste e redesenha cada ônibus já na posição nova; refaz o
     // quadro inicial da animação logo em seguida para não piscar no destino antes de deslizar.
     queueMicrotask(() => {
-      if (ativo() && mapaRef.current?.getSource(estado.current.linha ? 'v-linha' : 'v-cidade')) desenhar(Date.now());
+      if (ativo() && mapaRef.current?.getSource(estado.current.linha ? 'v-linha' : FONTE_ANIMADA)) desenhar(Date.now());
     });
     return parar;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [vivo]);
 
-  // Zoom e deslocamento: com zoom 13 ou mais, baixa os traçados das linhas que estão na tela.
+  // Zoom e deslocamento: com zoom 13 ou mais (ZOOM_ANIMADA), baixa os traçados das linhas que estão na tela.
   useEffect(() => {
     const map = mapaRef.current;
     if (!map || !mapaPronto) return;
     let vivoAinda = true;
     const aoMover = async () => {
-      if (map.getZoom() < ZOOM_MINIMO) {
+      carga.current = 0; // a área mudou: o próximo quadro reconta quantos estão na tela
+      if (map.getZoom() < ZOOM_ANIMADA) {
         parar();
         plano.current = new Map();
         return;

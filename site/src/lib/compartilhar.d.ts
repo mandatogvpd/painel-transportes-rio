@@ -12,10 +12,10 @@ export declare function imagemLinha(dados: {
   faixa: ItemDaFaixa[];
 }): Uint8Array<ArrayBuffer>;
 export declare function imagemGeral(dados: {
-  /** Rótulo amarelo da capa (padrão: "Painel de Transportes do Rio"). */
+  /** Rótulo amarelo da capa (padrão: "Mapa de Transportes do Rio"). */
   rotulo?: string;
   titulo: string;
   subtitulo: string;
   faixa: ItemDaFaixa[];
 }): Uint8Array<ArrayBuffer>;
-export declare function iconePng(lado?: number): Uint8Array<ArrayBuffer>;
+export declare function iconePng(lado?: number, opcoes?: { mascaravel?: boolean }): Uint8Array<ArrayBuffer>;

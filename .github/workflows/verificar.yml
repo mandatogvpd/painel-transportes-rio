@@ -24,11 +24,42 @@ jobs:
     name: Robô de dados
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      # "true" quando o coletor do IQT mudou (ou na execução manual): só então o job em Windows roda.
+      coletor: ${{ steps.coletor.outputs.rodar }}
     defaults:
       run:
         working-directory: pipeline
     steps:
       - uses: actions/checkout@v4
+      - name: O coletor do IQT mudou?
+        id: coletor
+        shell: bash
+        working-directory: .
+        env:
+          EVENTO: ${{ github.event_name }}
+          BASE_PR: ${{ github.event.pull_request.base.sha }}
+          ANTES: ${{ github.event.before }}
+        run: |
+          # Arquivos de que o teste do coletor no Windows depende. Na dúvida (execução manual, branch nova,
+          # commit anterior que não se acha), roda: pular por engano é pior que gastar 2 minutos.
+          VIGIADOS='^(infra/coletor-iqt/|scripts/coletar-iqt\.py$|scripts/anotar-falhas-testes\.py$|pipeline/src/painel/iqt\.py$|pipeline/tests/(test_coletor_powershell|test_coletar_iqt_py|servidor_falso|conftest)\.py$|pipeline/(pyproject\.toml|uv\.lock)$|\.github/workflows/verificar\.yml$)'
+          BASE=""
+          case "$EVENTO" in
+            pull_request) BASE="$BASE_PR" ;;
+            push) BASE="$ANTES" ;;
+          esac
+          RODAR=true
+          if [ -n "$BASE" ] && [ "$BASE" != "0000000000000000000000000000000000000000" ] \
+             && git fetch --quiet --depth=1 origin "$BASE" 2>/dev/null; then
+            if git diff --name-only "$BASE" HEAD | grep -Eq "$VIGIADOS"; then RODAR=true; else RODAR=false; fi
+          fi
+          echo "rodar=$RODAR" >> "$GITHUB_OUTPUT"
+          if [ "$RODAR" = true ]; then
+            echo "Coletor do IQT no Windows: vai rodar ($EVENTO)." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Coletor do IQT no Windows: pulado, nenhum arquivo do coletor mudou." >> "$GITHUB_STEP_SUMMARY"
+          fi
       - uses: astral-sh/setup-uv@v6
         with:
           enable-cache: true
@@ -47,6 +78,12 @@ jobs:
 
   coletor-windows:
     name: Coletor do IQT no Windows
+    # Windows conta em dobro nos minutos do GitHub (docs/OPERACAO.md): só roda quando o coletor mudou ou na
+    # execução manual. Pulado por "if", o check aparece como "Skipped", que o GitHub aceita como aprovado se um
+    # dia ele virar obrigatório (um filtro de caminhos no "on:" deixaria o check pendente para sempre).
+    # Se o passo que decide falhar sem resposta, roda (!= 'false').
+    needs: robo
+    if: ${{ !cancelled() && needs.robo.outputs.coletor != 'false' }}
     runs-on: windows-latest
     timeout-minutes: 20
     defaults:

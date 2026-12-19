@@ -1,4 +1,4 @@
--- USO INTERNO (nunca vai para o Git nem para o site publicado).
+-- Frota por veículo: dado público, publicado no site desde 17/12/2026 (aba /frota/).
 -- Cada auto de infração disciplinar, com placa e permissão. A tabela guarda versões;
 -- fica só a mais recente de cada auto.
 SELECT

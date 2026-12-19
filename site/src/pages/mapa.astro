@@ -1,6 +1,6 @@
 ---
-// Endereço antigo do mapa (/mapa/): continua servindo o mesmo mapa, para links, favoritos e compartilhamentos
-// antigos (com ?linha=… e ?ponto=…) não quebrarem. O endereço principal agora é a raiz "/" (index.astro).
+// Mapa ao vivo (/mapa/). Desde 17/12/2026 a raiz "/" é a landing (index.astro); os links antigos do mapa na raiz
+// (com ?linha=… e ?ponto=…) são mandados para cá por um script no <head> da landing.
 import Mapa from "../layouts/Mapa.astro";
 import MapaVivo from "../components/ilhas/MapaVivo.jsx";
 import MapaResumoSeo from "../components/MapaResumoSeo.astro";
@@ -10,9 +10,9 @@ const descricao =
 ---
 
 <Mapa
-  titulo="Mapa ao vivo (endereço antigo)"
+  titulo="Mapa ao vivo"
   descricao={descricao}
-  canonico="/"
+  canonico="/mapa/"
 >
   <MapaResumoSeo descricao={descricao} />
   <MapaVivo client:only="react" />
@@ -20,7 +20,7 @@ const descricao =
     <div class="mapa-sem-js">
       <p><strong>Mapa ao vivo</strong></p>
       <p>O mapa precisa de JavaScript. Sem ele, veja a lista de todas as linhas e a nota de cada uma.</p>
-      <p><a href="/linhas/">Ver todas as linhas</a> · <a href="/inicio/">Nosso Projeto</a> · <a href="/painel/">Painel de dados</a></p>
+      <p><a href="/linhas/">Ver todas as linhas</a> · <a href="/">Nossa Plataforma</a> · <a href="/painel/">Painel de dados</a></p>
       <p><a href="/privacidade/">Privacidade</a> · <a href="/termos/">Termos de Uso</a></p>
     </div>
   </noscript>

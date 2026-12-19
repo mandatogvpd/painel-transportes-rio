@@ -17,23 +17,22 @@ const painel = (pagina) => pagina.getByRole('region', { name: 'Painel do mapa' }
 const mapaPronto = (pagina) => pagina.waitForFunction(() => document.querySelector('.mv__mapa')?.__mapa?.getSource?.('v-cidade'), null, { timeout: 60_000 });
 
 // --- 1. endereços e os três pilares -----------------------------------------------------------------------
-test('o mapa é a página inicial ("/"), "/mapa/" continua abrindo o mesmo mapa e a landing mora em "/inicio/"', async () => {
-  const { ctx, pagina } = await abrirMapa(navegador, { largura: 1280, altura: 800, caminho: '/' });
+test('a landing é a página inicial ("/"), o mapa mora em "/mapa/" e links antigos do mapa na raiz seguem para lá', async () => {
+  const { ctx, pagina } = await abrirMapa(navegador, { largura: 1280, altura: 800 });
   try {
     assert.match(await pagina.title(), /Mapa de Transportes do Rio/);
-    assert.equal(await pagina.locator('link[rel="canonical"]').getAttribute('href').then((h) => new URL(h).pathname), '/');
+    assert.equal(await pagina.locator('link[rel="canonical"]').getAttribute('href').then((h) => new URL(h).pathname), '/mapa/');
     const nav = pagina.getByRole('navigation', { name: 'Seções do site' });
     const itens = await nav.getByRole('link').evaluateAll((els) => els.map((a) => [a.textContent.trim(), new URL(a.href).pathname, a.getAttribute('aria-current')]));
-    assert.deepEqual(itens, [['Nosso Projeto', '/inicio/', null], ['Mapa ao vivo', '/', 'page'], ['Painel de dados', '/painel/', null]]);
-    // o endereço antigo do mapa segue funcionando (e aponta o canônico para "/")
-    await pagina.goto(BASE + '/mapa/', { waitUntil: 'domcontentloaded' });
-    await mapaPronto(pagina);
-    assert.equal(await pagina.locator('link[rel="canonical"]').getAttribute('href').then((h) => new URL(h).pathname), '/');
-    // a landing continua inteira em /inicio/ (busca e rankings)
-    const r = await pagina.goto(BASE + '/inicio/', { waitUntil: 'domcontentloaded' });
+    assert.deepEqual(itens, [['Nossa Plataforma', '/', null], ['Mapa ao vivo', '/mapa/', 'page'], ['Painel de dados', '/painel/', null], ['Nossa Missão', '/nossa-missao/', null]]);
+    // um link antigo do mapa na raiz (/?linha=…) abre o mapa em /mapa/ com os mesmos parâmetros
+    await pagina.goto(BASE + '/?linha=249', { waitUntil: 'domcontentloaded' });
+    await pagina.waitForURL((u) => u.pathname === '/mapa/' && u.searchParams.get('linha') === '249');
+    // a landing inteira na raiz (busca e rankings)
+    const r = await pagina.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
     assert.equal(r.status(), 200);
     assert.ok((await pagina.locator('main').textContent()).length > 2000, 'a landing tem o conteúdo de antes');
-    assert.ok(await pagina.getByRole('link', { name: /Mapa ao vivo/ }).first().getAttribute('href').then((h) => new URL(h, BASE).pathname === '/'), 'a landing leva ao mapa em "/"');
+    assert.ok(await pagina.getByRole('link', { name: /Mapa ao vivo/ }).first().getAttribute('href').then((h) => new URL(h, BASE).pathname === '/mapa/'), 'a landing leva ao mapa em "/mapa/"');
   } finally {
     await ctx.close();
   }
@@ -47,7 +46,7 @@ test('no celular os três pilares ficam no Menu do painel (e "Mapa ao vivo" só 
     const secoes = menu.getByRole('group', { name: 'Seções do site' });
     await secoes.waitFor();
     const hrefs = await secoes.getByRole('link').evaluateAll((els) => els.map((a) => new URL(a.href).pathname));
-    assert.deepEqual(hrefs, ['/painel/', '/inicio/']);
+    assert.deepEqual(hrefs, ['/painel/', '/', '/nossa-missao/']);
     await secoes.getByRole('button', { name: /Mapa ao vivo/ }).click();
     await menu.waitFor({ state: 'detached' });
   } finally {
@@ -63,7 +62,7 @@ test('boas-vindas: abrem só na primeira visita, têm "Pular", guiam capa → 2 
     await bv.waitFor({ state: 'visible', timeout: 10_000 });
     assert.equal(await bv.getAttribute('data-boas-vindas'), 'capa');
     assert.ok(await pagina.getByRole('button', { name: /Pular/ }).isVisible(), '"Pular" sempre à vista');
-    for (const t of ['Mapa de Transportes do Rio', 'Gabinete do Vereador Pedro Duarte', 'Ônibus, BRT e VLT ao vivo, com metrô, trem e barcas no mesmo mapa', 'Painel de Dados', 'Nosso Projeto', 'Ir direto para o mapa']) {
+    for (const t of ['Mapa de Transportes do Rio', 'Gabinete do Vereador Pedro Duarte', 'Ônibus, BRT e VLT ao vivo, com metrô, trem e barcas no mesmo mapa', 'Painel de Dados', 'Nossa Plataforma', 'Ir direto para o mapa']) {
       assert.ok((await bv.textContent()).replace(/\s+/g, ' ').includes(t), `a capa mostra "${t}"`);
     }
     await bv.getByPlaceholder('Linha, bairro ou estação').waitFor();
@@ -153,7 +152,7 @@ test('"Suas linhas": a linha guardada (★) aparece com a pílula colorida e o n
   const pagina = await ctx.newPage();
   await redirecionarApi(pagina);
   try {
-    await pagina.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
+    await pagina.goto(BASE + '/mapa/', { waitUntil: 'domcontentloaded' });
     await mapaPronto(pagina);
     const linha = pagina.locator('.mv-favorita').first();
     await linha.waitFor({ timeout: 20_000 });
@@ -173,7 +172,7 @@ test('Rankings dentro do painel: abas Qualidade (IQT) e Ranking de espera, clica
     await painel(pagina).getByRole('button', { name: /^Menu$/ }).click();
     await pagina.getByRole('navigation', { name: 'Menu rápido' }).getByText('Rankings', { exact: true }).click();
     await pagina.getByRole('tab', { name: /Qualidade \(IQT\)/ }).waitFor();
-    assert.equal(new URL(pagina.url()).pathname, '/', 'não saiu do mapa');
+    assert.equal(new URL(pagina.url()).pathname, '/mapa/', 'não saiu do mapa');
     await pagina.locator('.mvr-lista li, .mvr-lista > *').first().waitFor({ timeout: 20_000 });
     const tabs = await pagina.getByRole('tab').allTextContents();
     assert.ok(tabs.some((t) => /Ranking de espera/.test(t)));
@@ -201,7 +200,7 @@ test('Radar: botão na régua (aria-pressed), painel com linhas críticas, reten
   const pagina = await ctx.newPage();
   const controle = await controlarVivo(pagina);
   try {
-    await pagina.goto(BASE + '/');
+    await pagina.goto(BASE + '/mapa/');
     await mapaPronto(pagina);
     const botao = pagina.locator('button.mv-controle--radar'); // o painel do Radar também tem um botão com esse nome (desligar)
     assert.equal(await botao.getAttribute('data-dica'), 'Radar de trânsito');
@@ -211,6 +210,10 @@ test('Radar: botão na régua (aria-pressed), painel com linhas críticas, reten
     const T0 = Date.parse(real.gerado_em);
     const retrato = (deslocamento, extra) => ({
       ...real,
+      ant: [], // o 'ant' do retrato real aponta para outros veículos: estes são fictícios
+      oscilou: undefined, // nem a marca de leitura retida (a Prefeitura pode ter oscilado na hora do teste)
+      retrato_de: undefined,
+      leitura_recusada: undefined,
       gerado_em: new Date(T0 + extra).toISOString(),
       v: [0, 1, 2, 3, 4, 5].map((k) => [k % 3, k % 2, -22.9 + (k * 8) / 110540 + deslocamento / 110540, -43.2, 0, 5, `RADAR${k}`]),
     });
@@ -292,7 +295,7 @@ test('Realista: Pílula é o padrão; "Realista" inclina a câmera e desenha blo
     const semBloco = await pagina.evaluate(() => {
       const m = document.querySelector('.mv__mapa').__mapa;
       const b = m.getBounds();
-      const unicos = new Map(m.querySourceFeatures('v-cidade').filter((f) => !f.properties.point_count && b.contains(f.geometry.coordinates)).map((f) => [f.properties.linha + '|' + f.properties.ordem, f]));
+      const unicos = new Map(m.querySourceFeatures('v-anim').filter((f) => !f.properties.point_count && b.contains(f.geometry.coordinates)).map((f) => [f.properties.linha + '|' + f.properties.ordem, f]));
       const corpos = m.querySourceFeatures('bus3d').filter((f) => f.properties.parte === 'corpo').map((f) => f.geometry.coordinates[0][0]);
       const perto = (a, c) => Math.hypot((a[0] - c[0]) * 102600, (a[1] - c[1]) * 110540);
       const faltam = [...unicos.values()].filter((v) => !corpos.some((c) => perto(v.geometry.coordinates, c) < 40));
@@ -315,7 +318,7 @@ test('Realista não liga com "reduzir movimento": o botão fica desligado e expl
   const pagina = await ctx.newPage();
   await redirecionarApi(pagina);
   try {
-    await pagina.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
+    await pagina.goto(BASE + '/mapa/', { waitUntil: 'domcontentloaded' });
     await mapaPronto(pagina);
     await pagina.getByRole('button', { name: /Camadas do mapa/ }).click();
     const realista = pagina.getByRole('button', { name: 'Realista', exact: true });

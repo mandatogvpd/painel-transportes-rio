@@ -9,6 +9,7 @@ import SeletorLista from './SeletorLista';
 import { formatar } from '../graficos/comum';
 import { baixarCsv, nomeDeArquivo } from '../graficos/csv';
 import { ligarTabela } from '../../lib/realce';
+import Universo from '../graficos/Universo';
 
 const semAcento = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const comparaTexto = new Intl.Collator('pt-BR', { numeric: true, sensitivity: 'base' });
@@ -31,7 +32,8 @@ export default function TabelaInterativa({
   porPagina = 15,
   aoEscolher,
   escolhidas = [],
-  chaveLinha
+  chaveLinha,
+  universo
 }) {
   const [texto, setTexto] = useState('');
   const [valoresFiltro, setValoresFiltro] = useState(() => Object.fromEntries(filtros.map(f => [f.chave, ''])));
@@ -149,6 +151,7 @@ export default function TabelaInterativa({
           Baixar CSV
         </button>
       </div>
+      {universo && <Universo universo={universo} />}
       <p className="tabela-interativa__contagem" aria-live="polite">
         {filtradas.length === 0
           ? 'Nenhuma linha com esses filtros.'

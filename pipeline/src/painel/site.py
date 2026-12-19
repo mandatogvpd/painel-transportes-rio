@@ -7,7 +7,6 @@ Git: é sempre refeita a partir do histórico, que é a fonte da verdade.
 from __future__ import annotations
 
 import json
-import os
 import re
 import shutil
 from datetime import date, datetime, timedelta
@@ -265,11 +264,12 @@ def preparar(raiz: Path | None = None, destino: Path | None = None) -> list[str]
     elif arquivo_completo.exists():
         arquivo_completo.unlink()
 
-    # USO INTERNO: só no computador do gabinete, nunca no build da publicação (GitHub).
+    # Frota por veículo: dado público da Prefeitura (decisão do gabinete em 17/12/2026), entra no
+    # site publicado como qualquer outra aba. A pasta mantém o nome antigo `dados-sensiveis/`.
     pasta_interna = raiz / "dados-sensiveis" / "frota"
-    if pasta_interna.is_dir() and os.environ.get("GITHUB_ACTIONS") != "true":
+    if pasta_interna.is_dir():
         for arquivo in sorted(pasta_interna.glob("*.json")):
             (destino / "interno").mkdir(exist_ok=True)
             shutil.copy2(arquivo, (destino / "interno").joinpath(arquivo.name))
-            feitos.append(f"interno/{arquivo.name} (uso interno, fora do Git)")
+            feitos.append(f"interno/{arquivo.name} (frota por veículo)")
     return feitos

@@ -3,6 +3,7 @@
 // Com BASE_URL do `astro dev`, /api/* é redirecionado para API_URL (padrão: 8788).
 import { existsSync } from 'node:fs';
 import { chromium } from 'playwright-core';
+import { agruparVivo, lerBbox, lerLinha, lerZoom, recortarVivo } from '../../functions/_lib/vivo-recorte.js';
 
 export const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:8788';
 const API = process.env.API_URL ?? 'http://127.0.0.1:8788';
@@ -52,7 +53,7 @@ export async function redirecionarApi(pagina) {
 }
 
 /** Abre o mapa (a página inicial, "/") e espera o mapa e os ônibus. `tema`: 'claro' | 'escuro'. */
-export async function abrirMapa(navegador, { largura = 1280, altura = 800, tema = 'claro', caminho = '/', toque = false, primeiraVisita = false } = {}) {
+export async function abrirMapa(navegador, { largura = 1280, altura = 800, tema = 'claro', caminho = '/mapa/', toque = false, primeiraVisita = false, antes = null } = {}) {
   const ctx = await navegador.newContext({
     primeiraVisita,
     viewport: { width: largura, height: altura },
@@ -65,6 +66,7 @@ export async function abrirMapa(navegador, { largura = 1280, altura = 800, tema 
   const pagina = await ctx.newPage();
   await redirecionarApi(pagina);
   pagina.on('pageerror', (e) => console.log('[pageerror]', e.message));
+  antes?.(pagina);
   await pagina.goto(BASE + caminho, { waitUntil: 'domcontentloaded' });
   await pagina.waitForFunction(() => document.querySelector('.mv__mapa')?.__mapa?.getSource?.('v-cidade'), null, { timeout: 60_000 });
   await pagina.waitForFunction(() => document.querySelector('.mv__mapa').__mapa.querySourceFeatures('v-cidade').length > 20, null, { timeout: 60_000 });
@@ -85,7 +87,8 @@ export async function irParaVeiculo(pagina, { zoom = 15, modo = null, centro = [
       let achados = [];
       for (let i = 0; i < 40 && !achados.length; i++) {
         await esperar(250);
-        achados = m.querySourceFeatures('v-cidade').filter((f) => !f.properties.point_count && f.properties.ordem && (!modo || f.properties.modo === modo));
+        // De perto os ônibus vêm da fonte animada (v-anim): é ali que está a posição DESENHADA agora (a v-cidade guarda a lida).
+        achados = m.querySourceFeatures('v-anim').filter((f) => !f.properties.point_count && f.properties.ordem && (!modo || f.properties.modo === modo));
       }
       if (!achados.length) return null;
       const dist = (f) => Math.hypot(f.geometry.coordinates[0] - centro[0], f.geometry.coordinates[1] - centro[1]);
@@ -94,8 +97,10 @@ export async function irParaVeiculo(pagina, { zoom = 15, modo = null, centro = [
       m.jumpTo({ center: alvo.geometry.coordinates, zoom, padding: { bottom: rodape, top: 0, left: 0, right: 0 } });
       await Promise.race([new Promise((r) => m.once('idle', r)), new Promise((r) => setTimeout(r, 1500))]); // com os ônibus em movimento o mapa quase nunca fica ocioso: espera limitada
       await esperar(1200);
-      const p = m.project(alvo.geometry.coordinates);
-      return { propriedades: alvo.properties, x: p.x, y: p.y };
+      // Com o 'ant' preenchido os ônibus deslizam desde a abertura: relê a posição DESENHADA agora do mesmo veículo antes do clique.
+      const agora = m.querySourceFeatures('v-anim').find((f) => f.properties.ordem === alvo.properties.ordem && f.properties.linha === alvo.properties.linha);
+      const p = m.project((agora ?? alvo).geometry.coordinates);
+      return { propriedades: (agora ?? alvo).properties, x: p.x, y: p.y };
     },
     { zoom, modo, centro, rodape },
   );
@@ -106,14 +111,23 @@ export async function irParaVeiculo(pagina, { zoom = 15, modo = null, centro = [
 
 /**
  * Assume o /api/vivo da página: `definir(objeto)` passa a servir esse retrato; `definir(null)` volta
- * ao real. `buscar()` força uma consulta agora (o mapa consulta de 30 em 30 s sozinho).
+ * ao real. `buscar()` força uma consulta agora (o mapa consulta de 12 em 12 s sozinho).
+ * Etapa 5: o mapa pede clusters (/api/vivo/clusters?z=) ou a caixa da tela (?bbox=); com um retrato fixo, o recorte é feito aqui
+ * com as mesmas funções do servidor (functions/_lib/vivo-recorte.js).
  */
 export async function controlarVivo(pagina) {
   let fixo = null;
-  await pagina.route('**/api/vivo', async (rota) => {
-    if (fixo) return rota.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(fixo) });
-    const r = await fetch(`${API}/api/vivo`);
-    return rota.fulfill({ status: 200, contentType: 'application/json', body: await r.text() });
+  await pagina.route(/\/api\/vivo(\/clusters)?(\?.*)?$/, async (rota) => {
+    const url = new URL(rota.request().url());
+    if (fixo) {
+      const linha = url.searchParams.has('linha') ? lerLinha(url.searchParams.get('linha')) : null;
+      let corpo = fixo;
+      if (url.pathname.endsWith('/clusters')) corpo = agruparVivo(fixo, { z: lerZoom(url.searchParams.get('z')) ?? 11, linha });
+      else if (url.searchParams.has('bbox') || linha) corpo = recortarVivo(fixo, { bbox: lerBbox(url.searchParams.get('bbox') ?? ''), linha });
+      return rota.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(corpo) });
+    }
+    const r = await fetch(`${API}${url.pathname}${url.search}`);
+    return rota.fulfill({ status: r.status, contentType: 'application/json', body: await r.text() });
   });
   return {
     definir: (obj) => {

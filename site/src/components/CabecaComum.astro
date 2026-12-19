@@ -11,7 +11,7 @@ interface Props {
   imagem: string;
   /** Endereço canônico da página (some o JSON-LD se faltar: a 404 não tem). */
   url?: string;
-  /** Página do mapa ("/"): descreve também o aplicativo web. */
+  /** Página do mapa ("/mapa/"): descreve também o aplicativo web. */
   aplicacao?: boolean;
 }
 const { titulo, descricao, imagem, url, aplicacao = false } = Astro.props;
@@ -47,7 +47,7 @@ const grafo = url
               "@type": "WebApplication",
               "@id": `${origem}#aplicativo`,
               name: "Mapa de Transportes do Rio",
-              url: origem,
+              url: new URL("/mapa/", Astro.site).href,
               description: descricao,
               applicationCategory: "TravelApplication",
               operatingSystem: "Qualquer navegador",
@@ -67,6 +67,32 @@ const tokenMedicao = import.meta.env.PUBLIC_CF_ANALYTICS_TOKEN;
 <link rel="icon" href="/favicon.ico" sizes="48x48" />
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 <link rel="manifest" href="/site.webmanifest" />
+{
+  /* App instalável (PWA, Rodada B): o service worker (public/sw.js) só entra no build de produção e em HTTPS, fora de
+     localhost. O pedido de instalação do Android (beforeinstallprompt) fica guardado para o botão "Instalar no celular" do
+     Menu do mapa, em vez da faixa automática do navegador. */
+  import.meta.env.PROD && (
+    <script is:inline>
+      (() => {
+        addEventListener("beforeinstallprompt", (e) => {
+          e.preventDefault();
+          window.__pedidoInstalar = e;
+          dispatchEvent(new Event("pedido-instalar"));
+        });
+        addEventListener("appinstalled", () => {
+          window.__pedidoInstalar = null;
+          dispatchEvent(new Event("pedido-instalar"));
+        });
+        const local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+        if (!("serviceWorker" in navigator) || location.protocol !== "https:" || local) return;
+        addEventListener("load", () => {
+          const registrar = () => navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {});
+          "requestIdleCallback" in window ? requestIdleCallback(registrar, { timeout: 4000 }) : setTimeout(registrar, 2000);
+        });
+      })();
+    </script>
+  )
+}
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)" />
 <meta name="theme-color" content="#07101E" media="(prefers-color-scheme: dark)" />
 <meta name="twitter:title" content={titulo} />

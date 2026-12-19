@@ -30,4 +30,6 @@ node scripts/gerar-indice-bairros.mjs
 # Lista leve de todas as linhas (tela "Todas as linhas", selos de ar-condicionado e "melhor opção agora").
 node scripts/gerar-lista-linhas.mjs
 node scripts/gerar-fichas-veiculos.mjs
+# Linhas parecidas (pontos, traçado e terminais em comum), para o cartão da linha do mapa e a página /linha/<código>/.
+node scripts/gerar-linhas-parecidas.mjs
 npm run build

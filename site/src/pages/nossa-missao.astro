@@ -1,0 +1,113 @@
+---
+// Nossa Missão (/nossa-missao/): por que o site existe, para quem ele é feito e o que fica de fora. Público-alvo
+// decidido pelo gabinete em 17/12/2026: o usuário recorrente. Usa a moldura da landing (mesma barra do topo de
+// "Nossa Plataforma") com uma coluna de leitura estreita: título da seção à esquerda e texto à direita no
+// computador, um embaixo do outro no celular. Só fatos sobre o que o site já faz; nenhum número.
+// Texto em rascunho até a revisão do gabinete.
+import Landing from "../layouts/Landing.astro";
+import MarcasAssinatura from "../components/marca/MarcasAssinatura.astro";
+---
+
+<Landing
+  titulo="Nossa Missão · Mapa de Transportes do Rio"
+  descricao="Por que existe o Mapa de Transportes do Rio, para quem ele é feito e o que fica de fora. Dados abertos da Prefeitura para quem pega ônibus todo dia."
+  imagem="/compartilhar.png"
+  imagemAlt="Mapa de Transportes do Rio, do Gabinete do Vereador Pedro Duarte."
+>
+  <article class="missao">
+    <header class="missao__abertura">
+      <p class="missao__rotulo">Nossa Missão</p>
+      <h1 class="missao__titulo">Dado aberto para quem pega ônibus todo dia</h1>
+      <p class="missao__lide">
+        O Mapa de Transportes do Rio junta num lugar só os dados que a Prefeitura publica sobre ônibus, BRT, VLT e
+        vans. Quem depende do transporte deve conseguir ver, com esses números, se ele funciona como a Prefeitura diz.
+      </p>
+    </header>
+
+    <section class="missao__secao" aria-labelledby="para-quem">
+      <h2 id="para-quem" class="missao__h2">Para quem fazemos</h2>
+      <div class="missao__texto">
+        <p>
+          Pensamos primeiro em quem pega as mesmas linhas, no mesmo ponto, várias vezes por semana. Essa pessoa já conhece
+          o caminho. Quer saber se o ônibus vai passar, se a linha fez as viagens planejadas e se o carro tem
+          ar-condicionado.
+        </p>
+        <p>
+          Jornalistas, pesquisadores e a equipe do mandato usam o mesmo painel para acompanhar o serviço e cobrar a
+          Prefeitura.
+        </p>
+      </div>
+    </section>
+
+    <section class="missao__secao" aria-labelledby="o-que-tem">
+      <h2 id="o-que-tem" class="missao__h2">O que você encontra</h2>
+      <ul class="missao__atalhos" role="list">
+        <li>
+          <a href="/mapa/">
+            <strong>Mapa ao vivo</strong>
+            <span>Onde estão os ônibus, o BRT e o VLT agora, com a nota oficial de cada linha.</span>
+          </a>
+        </li>
+        <li>
+          <a href="/">
+            <strong>Como está a sua linha?</strong>
+            <span>Quantos ônibus rodam, se a linha cumpre o planejado e a que horas mais gente embarca.</span>
+          </a>
+        </li>
+        <li>
+          <a href="/painel/">
+            <strong>Painel de dados</strong>
+            <span>Nota de qualidade, subsídio, multas e lacres, por linha e por consórcio.</span>
+          </a>
+        </li>
+      </ul>
+    </section>
+
+    <section class="missao__secao" aria-labelledby="fiscalizar">
+      <h2 id="fiscalizar" class="missao__h2">Por que fiscalizar</h2>
+      <div class="missao__texto">
+        <p>
+          Aplicativos como Moovit e Google Maps ajudam a chegar ao destino. Este site olha para o contrato: a nota de
+          qualidade das linhas, o subsídio pago às empresas, as multas e os ônibus lacrados, cada número com a data e a
+          fonte.
+        </p>
+      </div>
+    </section>
+
+    <section class="missao__secao" aria-labelledby="de-fora">
+      <h2 id="de-fora" class="missao__h2">O que fica de fora</h2>
+      <div class="missao__texto">
+        <p>
+          <strong>Rotas de um ponto a outro.</strong> Para isso, os aplicativos de rota já funcionam bem.
+        </p>
+        <p>
+          <strong>Número sem fonte.</strong> Tudo vem dos dados abertos da Prefeitura. Quando um número for estimativa, a
+          página avisa.
+        </p>
+      </div>
+    </section>
+
+    <section class="missao__secao" aria-labelledby="so-o-rio">
+      <h2 id="so-o-rio" class="missao__h2">Só a cidade do Rio</h2>
+      <div class="missao__texto">
+        <p>
+          Ônibus municipais, BRT, VLT e vans são da Prefeitura, que publica os dados usados aqui. Metrô, trem, barcas e
+          ônibus intermunicipais são do Governo do Estado. No mapa, eles aparecem como referência, sem a posição dos
+          veículos.
+        </p>
+      </div>
+    </section>
+
+    <section class="missao__secao" aria-labelledby="quem-faz">
+      <h2 id="quem-faz" class="missao__h2">Quem faz</h2>
+      <div class="missao__texto">
+        <p>
+          Desenvolvido pelo mandato do vereador Pedro Duarte com apoio da Comissão de Assuntos Urbanos. Os dados são da
+          Secretaria Municipal de Transportes (SMTR) e do Escritório de Dados da Prefeitura do Rio.
+        </p>
+        <p><a href="/sobre-os-dados/">De onde vem cada número</a></p>
+        <MarcasAssinatura />
+      </div>
+    </section>
+  </article>
+</Landing>

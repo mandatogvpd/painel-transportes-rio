@@ -1,0 +1,32 @@
+---
+// Linhas parecidas (Rodada B, 18/12/2026): até 5 linhas que dividem pontos, trajeto ou terminal com esta, contadas no build sobre
+// o GTFS oficial (scripts/gerar-linhas-parecidas.mjs). Cada uma diz o porquê ("Divide 23 pontos (41%) · …").
+import { parecidasDaLinha } from "../../lib/linha-extras";
+
+interface Props {
+  codigo: string;
+  existe: (c: string) => boolean;
+}
+const { codigo, existe } = Astro.props;
+const lista = parecidasDaLinha(codigo, existe);
+---
+
+{
+  lista.length > 0 && (
+    <section class="bloco lp-parecidas" aria-labelledby="parecidas-titulo">
+      <h2 id="parecidas-titulo" class="bloco__titulo lp-parecidas__titulo">Linhas parecidas</h2>
+      <p class="lp-parecidas__nota">Dividem pontos de ônibus, trajeto ou terminal com a {codigo}, pelo cadastro oficial (GTFS).</p>
+      <ul class="lp-parecidas__lista">
+        {lista.map((p) => (
+          <li>
+            <a class="lp-parecidas__item" href={`/linha/${encodeURIComponent(p.codigo)}/`}>
+              <strong>{p.codigo}</strong>
+              <span class="lp-parecidas__nome">{p.nome}</span>
+              <span class="lp-parecidas__motivo">{p.motivo}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}

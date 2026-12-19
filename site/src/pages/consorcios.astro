@@ -8,6 +8,7 @@ import Radar from "../components/graficos/Radar.jsx";
 import { lerTabela, lerServicos, trimestreCurto, NOTA_DE_ALERTA, numeroBR } from "../lib/iqt";
 import { INDICADORES } from "../lib/linhas";
 import { indicadoresPorConsorcio, resumoDoTrimestre } from "../lib/estatisticas";
+import { FONTES, periodoDeTrimestres, universo } from "../lib/universo";
 
 const consorcios = lerTabela("consorcio");
 const empresas = lerTabela("sociedade");
@@ -28,6 +29,14 @@ const siglas = INDICADORES.map((c) => c.toUpperCase());
 const nomesInd = INDICADORES.map((c) => servicos?.nomes[c] ?? c);
 
 const empresasUlt = (empresas?.linhas ?? []).filter((l) => l.porTrimestre[ultimo]);
+
+// Universo dos cartões: o IQT por consórcio e por empresa é trimestral e sai dos relatórios da SMTR.
+const ateIqt = { texto: ultimo ? trimestreCurto(ultimo) : undefined };
+const periodoUltimo = ultimo ? trimestreCurto(ultimo) : undefined;
+const uConsorcios = universo({ periodo: periodoDeTrimestres(trimestres), ate: ateIqt, fonte: FONTES.iqt, conta: "consórcio (nota publicada pela SMTR)" });
+const uTamanho = universo({ periodo: periodoUltimo, ate: ateIqt, fonte: FONTES.iqt, conta: "serviços e km planejada de cada consórcio" });
+const uPerfil = universo({ periodo: periodoUltimo, ate: ateIqt, fonte: FONTES.iqt, conta: "média simples das notas dos serviços do consórcio" });
+const uEmpresas = universo({ periodo: periodoUltimo, ate: ateIqt, fonte: FONTES.iqt, conta: "empresa (sociedade consorciada), nota publicada pela SMTR" });
 ---
 
 <Base titulo="IQT por consórcio e empresa">
@@ -62,6 +71,7 @@ const empresasUlt = (empresas?.linhas ?? []).filter((l) => l.porTrimestre[ultimo
               colunas: ["Consórcio", ...trimestres.map(trimestreCurto)],
               linhas: consorcios.linhas.map((l) => [l.nome, ...trimestres.map((t) => (l.porTrimestre[t] ? numeroBR(l.porTrimestre[t].iqt) : "—"))]),
             }}
+            universo={uConsorcios}
           >
             <Barras
               client:visible
@@ -80,6 +90,7 @@ const empresasUlt = (empresas?.linhas ?? []).filter((l) => l.porTrimestre[ultimo
               colunas: ["Consórcio", "Serviços", "Km planejada (milhões)"],
               linhas: consorcios.linhas.map((l) => [l.nome, l.porTrimestre[ultimo]?.servicos ?? "—", l.porTrimestre[ultimo] ? numeroBR(l.porTrimestre[ultimo].km) : "—"]),
             }}
+            universo={uTamanho}
           >
             <Barras
               client:visible
@@ -109,6 +120,7 @@ const empresasUlt = (empresas?.linhas ?? []).filter((l) => l.porTrimestre[ultimo
                       colunas: ["Nota", p.nome, "Todos os serviços"],
                       linhas: INDICADORES.map((c, i) => [`${siglas[i]} · ${nomesInd[i]}`, p.valores[i] === null ? "—" : numeroBR(p.valores[i] as number), numeroBR(geral.indicadores[c] ?? 0)]),
                     }}
+                    universo={uPerfil}
                   >
                     <Radar
                       client:visible
@@ -136,6 +148,7 @@ const empresasUlt = (empresas?.linhas ?? []).filter((l) => l.porTrimestre[ultimo
         <CartaoGrafico
           titulo={`Nota de qualidade de cada empresa no ${trimestreCurto(ultimo)}`}
           descricao={`Da maior para a menor nota, como publicada pela SMTR. Em vermelho, abaixo de ${numeroBR(NOTA_DE_ALERTA)}. O trimestre anterior está na tabela abaixo.`}
+          universo={uEmpresas}
         >
           <Barras
             client:visible

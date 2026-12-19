@@ -4,6 +4,8 @@
 // Sem JavaScript, a tabela aparece aberta (o painel vem do servidor já com os números).
 import SpotlightCard from "./rb/SpotlightCard.jsx";
 import PainelDados from "./graficos/PainelDados.jsx";
+import Universo from "./graficos/Universo.jsx";
+import type { Universo as TipoUniverso } from "../lib/universo";
 
 interface Props {
   titulo: string;
@@ -11,8 +13,10 @@ interface Props {
   /** Mesmos números do gráfico, já formatados. */
   tabela?: { colunas: string[]; linhas: (string | number)[][]; alinhar?: ("esq" | "dir")[] };
   class?: string;
+  /** Período, "dados até", fonte e o que se conta (src/lib/universo.ts). Uma lista quando o cartão mistura fontes. */
+  universo?: TipoUniverso | TipoUniverso[];
 }
-const { titulo, descricao, tabela, class: classe } = Astro.props;
+const { titulo, descricao, tabela, class: classe, universo } = Astro.props;
 const id = `g-${Math.random().toString(36).slice(2, 8)}`;
 ---
 
@@ -30,6 +34,7 @@ const id = `g-${Math.random().toString(36).slice(2, 8)}`;
   <figure class="grafico" aria-labelledby={id}>
     <figcaption id={id}>{titulo}</figcaption>
     {descricao && <p class="grafico__descricao">{descricao}</p>}
+    {universo && <Universo universo={universo} />}
     <slot />
     {
       tabela && tabela.linhas.length > 0 && (

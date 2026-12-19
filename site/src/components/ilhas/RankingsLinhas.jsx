@@ -8,7 +8,10 @@ import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
 import { useEffect, useMemo, useState } from 'react';
 import PainelDados from '../graficos/PainelDados';
 import Segmentos from './Segmentos';
-import { numero, periodoBR, recortarRanking, valorDoRanking } from '../../lib/landing-comum.js';
+import Universo from '../graficos/Universo';
+import { esperaPorExtenso, numero, periodoBR, recortarRanking, suaLinhaNoRecorte, valorDoRanking } from '../../lib/landing-comum.js';
+
+const FORMATO_LINHA = /^[A-Za-z0-9_-]{1,20}$/;
 
 const MOLA = { type: 'spring', stiffness: 380, damping: 34 };
 const ORDEM = ['intervalo', 'cumprimento', 'ar'];
@@ -16,7 +19,29 @@ const ROTULOS = { intervalo: 'Tempo entre ônibus', cumprimento: 'Quilometragem 
 const MELHOR = { intervalo: 'Quanto menor, melhor', cumprimento: 'Quanto maior, melhor', ar: 'Quanto maior, melhor' };
 const nomeDaLinha = l => [l[2], l[3]].filter(Boolean).join(' · ');
 
-function Lista({ titulo, lado, itens, chave, largura, empate, aoVerTodas, cascata }) {
+/** Um item da lista (também a "11ª linha", fora das listas). */
+function Item({ l, chave, lado, largura, atual }) {
+  return (
+    <a className="ranking__item" href={`/linha/${l[1]}/`} title={nomeDaLinha(l) ? `Linha ${l[1]} · ${nomeDaLinha(l)}` : undefined} aria-current={atual ? 'true' : undefined}>
+      <span className="ranking__pos">{l[0]}º</span>
+      <span className="ranking__nome">
+        <strong>{l[1]}</strong>
+        <span>{atual ? 'sua linha' : nomeDaLinha(l)}</span>
+      </span>
+      <span className="ranking__trilho" aria-hidden="true">
+        <motion.span
+          className={`ranking__barra${lado === 'piores' ? ' ranking__barra--alerta' : ''}`}
+          initial={false}
+          animate={{ width: `${Math.max(2, Math.min(1, largura(l[4])) * 100)}%` }}
+          transition={MOLA}
+        />
+      </span>
+      <span className="ranking__valor">{valorDoRanking(chave, l[4])}</span>
+    </a>
+  );
+}
+
+function Lista({ titulo, lado, itens, chave, largura, empate, aoVerTodas, cascata, linhaAtual = null, extra = null }) {
   const atraso = i => (cascata ? 0.08 + i * 0.04 : i * 0.01);
   return (
     <section className="ranking__lista" suppressHydrationWarning>
@@ -38,30 +63,21 @@ function Lista({ titulo, lado, itens, chave, largura, empate, aoVerTodas, cascat
                 exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.12, delay: 0 } }}
                 transition={{ ...MOLA, delay: atraso(i), filter: { duration: 0.4, delay: atraso(i) } }}
               >
-                <a
-                  className="ranking__item"
-                  href={`/linha/${l[1]}/`}
-                  title={nomeDaLinha(l) ? `Linha ${l[1]} · ${nomeDaLinha(l)}` : undefined}
-                >
-                  <span className="ranking__pos">{l[0]}º</span>
-                  <span className="ranking__nome">
-                    <strong>{l[1]}</strong>
-                    <span>{nomeDaLinha(l)}</span>
-                  </span>
-                  <span className="ranking__trilho" aria-hidden="true">
-                    <motion.span
-                      className={`ranking__barra${lado === 'piores' ? ' ranking__barra--alerta' : ''}`}
-                      initial={false}
-                      animate={{ width: `${Math.max(2, largura(l[4]) * 100)}%` }}
-                      transition={MOLA}
-                    />
-                  </span>
-                  <span className="ranking__valor">{valorDoRanking(chave, l[4])}</span>
-                </a>
+                <Item l={l} chave={chave} lado={lado} largura={largura} atual={l[1] === linhaAtual} />
               </motion.li>
             ))}
           </AnimatePresence>
         </ol>
+      )}
+      {extra && (
+        <div className="ranking__sua">
+          <p className="ranking__sua-sep" aria-hidden="true">⋯</p>
+          <ol className="ranking__itens">
+            <li value={extra[0]}>
+              <Item l={extra} chave={chave} lado={lado} largura={largura} atual />
+            </li>
+          </ol>
+        </div>
       )}
       {empate && (
         <p className="nota-de-rodape">
@@ -76,15 +92,20 @@ function Lista({ titulo, lado, itens, chave, largura, empate, aoVerTodas, cascat
   );
 }
 
-export default function RankingsLinhas({ rankings, inicial = 'intervalo' }) {
+// `universos`: universo de cada ranking ({ intervalo, cumprimento, ar }), montado na página (src/lib/universo.ts).
+export default function RankingsLinhas({ rankings, inicial = 'intervalo', universos = {} }) {
   const chaves = ORDEM.filter(c => rankings[c]);
   const [chave, setChave] = useState(chaves.includes(inicial) ? inicial : chaves[0]);
   const [consorcio, setConsorcio] = useState('');
   const [quantos, setQuantos] = useState(10);
+  // ?linha=<código> (vindo da página da linha ou do mapa): destaca a linha e, fora das listas, mostra a posição real dela.
+  const [linhaAtual, setLinhaAtual] = useState(null);
   // Vindo da página inicial (/rankings/?ranking=ar#ranking-linhas): abre já no ranking que a pessoa estava vendo.
   useEffect(() => {
     const pedido = new URLSearchParams(window.location.search).get('ranking');
     if (pedido && chaves.includes(pedido)) setChave(pedido);
+    const linha = new URLSearchParams(window.location.search).get('linha');
+    if (linha && FORMATO_LINHA.test(linha)) setLinhaAtual(linha);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const r = rankings[chave];
@@ -97,12 +118,18 @@ export default function RankingsLinhas({ rankings, inicial = 'intervalo' }) {
   const maior = useMemo(() => Math.max(...r.ordem.map(l => l[4]), 1e-9), [r]);
   const largura = v => (chave === 'intervalo' ? v / maior : Math.min(1, v));
   const periodo = r.periodo ? periodoBR(r.periodo) : 'em construção';
+  const fora = useMemo(() => {
+    const f = recorte ? suaLinhaNoRecorte(ordem, recorte, linhaAtual) : null;
+    // Fora do consórcio filtrado não é "sem amostra": a linha está no ranking da cidade, só não neste recorte.
+    return f?.semPosicao && r.ordem.some(l => l[1] === linhaAtual) ? null : f;
+  }, [ordem, recorte, linhaAtual, r]);
+  const extraDe = lado => (fora && fora.lado === lado ? fora.linha : null);
 
   const tabela = useMemo(
     () => ({
-      colunas: ['Posição', 'Linha', 'Nome', 'Consórcio', 'Valor'],
-      linhas: ordem.map(l => [`${l[0]}º`, l[1], l[2] ?? '—', l[3] ?? '—', valorDoRanking(chave, l[4])]),
-      alinhar: ['esq', 'esq', 'esq', 'esq', 'dir'],
+      colunas: ['Posição', 'Linha', 'Nome', 'Consórcio', 'Valor', ...(chave === 'intervalo' ? ['O que quer dizer'] : [])],
+      linhas: ordem.map(l => [`${l[0]}º`, l[1], l[2] ?? '—', l[3] ?? '—', valorDoRanking(chave, l[4]), ...(chave === 'intervalo' ? [esperaPorExtenso(l[4])] : [])]),
+      alinhar: ['esq', 'esq', 'esq', 'esq', 'dir', ...(chave === 'intervalo' ? ['esq'] : [])],
     }),
     [ordem, chave]
   );
@@ -147,6 +174,33 @@ export default function RankingsLinhas({ rankings, inicial = 'intervalo' }) {
           <strong>{r.titulo}</strong> · {MELHOR[chave]} · {r.criterio} Período: {periodo}. Para entrar: {r.amostra_minima}.{' '}
           {numero(r.linhas_ranqueadas)} linhas no ranking{filtro ? `, ${numero(ordem.length)} do consórcio ${filtro}` : ''}.
         </p>
+        {chave === 'intervalo' && ordem.length > 0 && (
+          // O sinal confundia (reunião de 15/12/2026): por extenso, com a primeira e a última linha da lista na tela.
+          <p className="ranking__indice">
+            <strong>Como ler o sinal:</strong> “−” quer dizer menos tempo entre um ônibus e outro do que o programado (ônibus mais
+            frequentes); “+”, mais tempo (ônibus demorando mais). Ex.: linha {ordem[0][1]}, {valorDoRanking(chave, ordem[0][4])} ={' '}
+            {esperaPorExtenso(ordem[0][4])}
+            {ordem.length > 1 && (
+              <>
+                ; linha {ordem[ordem.length - 1][1]}, {valorDoRanking(chave, ordem[ordem.length - 1][4])} = {esperaPorExtenso(ordem[ordem.length - 1][4])}
+              </>
+            )}
+            . É o tempo entre saídas registradas pelo GPS, não a espera no ponto.
+          </p>
+        )}
+        {chave === 'ar' && (
+          <p className="ranking__indice">
+            <strong>Este ranking conta viagens, não multas.</strong> Entram como “com ar funcionando” só as viagens em ônibus com ar no
+            cadastro e sem multa pelo ar; viagem em ônibus sem ar, ou com o ar multado ou inoperante, conta contra. As multas pelo
+            ar-condicionado quebrado estão em <a href="/fiscalizacao/">Fiscalização</a>.
+          </p>
+        )}
+        {linhaAtual && fora?.semPosicao && (
+          <p className="ranking__indice ranking__sua-fora">
+            A linha {linhaAtual} não entra neste ranking{filtro ? ` (consórcio ${filtro})` : ''}: não tem a amostra mínima ({r.amostra_minima}).
+          </p>
+        )}
+        {universos[chave] && <Universo universo={universos[chave]} />}
       </div>
 
       <div className="ranking__corpo ranking__corpo--duas">
@@ -158,6 +212,7 @@ export default function RankingsLinhas({ rankings, inicial = 'intervalo' }) {
               chave={chave}
               largura={largura}
               cascata={false}
+              linhaAtual={linhaAtual}
             />
           ) : (
             <>
@@ -170,6 +225,8 @@ export default function RankingsLinhas({ rankings, inicial = 'intervalo' }) {
                 empate={recorte.empateMelhores}
                 aoVerTodas={() => setQuantos(0)}
                 cascata={false}
+                linhaAtual={linhaAtual}
+                extra={extraDe('melhores')}
               />
               {recorte.piores.length > 0 && (
                 <Lista
@@ -181,6 +238,8 @@ export default function RankingsLinhas({ rankings, inicial = 'intervalo' }) {
                   empate={recorte.empatePiores}
                   aoVerTodas={() => setQuantos(0)}
                   cascata={false}
+                  linhaAtual={linhaAtual}
+                  extra={extraDe('piores')}
                 />
               )}
             </>

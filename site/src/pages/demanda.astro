@@ -5,6 +5,7 @@ import Cartoes from "../components/Cartoes.astro";
 import PainelEmbarques from "../components/ilhas/PainelEmbarques.jsx";
 import { compacto, lerResumo, periodoBR, variacao } from "../lib/paineis";
 import { dadosEmbarques } from "../lib/embarques";
+import { universosEmbarques } from "../lib/universo";
 
 const resumoLinhas = lerResumo("demanda/linhas.json");
 const d = dadosEmbarques();
@@ -12,6 +13,7 @@ const totalRecente = d.linhas.reduce((s, l) => s + l.embarques, 0);
 const totalAntes = d.linhas.reduce((s, l) => s + (l.anterior ?? 0), 0);
 const dias = resumoLinhas?.dias ?? 0;
 const pico = d.horasTotal.indexOf(Math.max(...d.horasTotal));
+const universos = universosEmbarques((a) => lerResumo(a)?.periodo, "validação na catraca (não é pessoa)");
 ---
 
 <Base titulo="Demanda e horários de pico">
@@ -42,6 +44,7 @@ const pico = d.horasTotal.indexOf(Math.max(...d.horasTotal));
             { valor: variacao(totalRecente, totalAntes), rotulo: `em relação aos ${dias} dias anteriores` },
             { valor: `${pico}h`, rotulo: "hora com mais embarques (média do período)" },
           ]}
+          universo={universos.recente}
         />
 
         <h2 id="graficos">Embarques no tempo</h2>
@@ -56,6 +59,7 @@ const pico = d.horasTotal.indexOf(Math.max(...d.horasTotal));
           dias={dias}
           periodo={periodoBR(resumoLinhas.periodo)}
           periodoMensal={d.periodoMensal}
+          universos={universos}
         />
       </>
     )

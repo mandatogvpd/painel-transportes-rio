@@ -10,7 +10,7 @@ import { CHIPS } from './camadas-chips.js';
 const carregarPainel = () => import('./CamadasPainel.jsx');
 const CamadasPainel = lazy(carregarPainel);
 
-export default function CamadasMapa({ camadas, onMudar, contagem, tema, opcoes, onOpcao, temaEscolha, onTema, nFavoritas, onOnibus, realistaDisponivel = true }) {
+export default function CamadasMapa({ camadas, onMudar, contagem, tema, opcoes, onOpcao, temaEscolha, onTema, nFavoritas, onOnibus, realistaDisponivel = true, linhaAberta = null }) {
   const [aberto, setAberto] = useState(false);
   const raiz = useRef(null);
   const desligadas = CHIPS.filter((c) => !camadas[c.id]).length;
@@ -36,7 +36,7 @@ export default function CamadasMapa({ camadas, onMudar, contagem, tema, opcoes, 
       </button>
       {aberto && (
         <Suspense fallback={null}>
-          <CamadasPainel camadas={camadas} onMudar={onMudar} contagem={contagem} tema={tema} opcoes={opcoes} onOpcao={onOpcao} temaEscolha={temaEscolha} onTema={onTema} nFavoritas={nFavoritas} onOnibus={onOnibus} realistaDisponivel={realistaDisponivel} />
+          <CamadasPainel camadas={camadas} onMudar={onMudar} contagem={contagem} tema={tema} opcoes={opcoes} onOpcao={onOpcao} temaEscolha={temaEscolha} onTema={onTema} nFavoritas={nFavoritas} onOnibus={onOnibus} realistaDisponivel={realistaDisponivel} linhaAberta={linhaAberta} />
         </Suspense>
       )}
     </div>

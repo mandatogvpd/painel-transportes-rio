@@ -96,6 +96,14 @@ Para buscar dados no computador é preciso estar logado no Google Cloud
 - [Operação do dia a dia](docs/OPERACAO.md)
 - [Configurar o Google Cloud](docs/CONFIGURAR-GOOGLE-CLOUD.md)
 
+## Licença
+
+- **Código:** MIT. Ver [`LICENSE`](LICENSE).
+- **Dados tratados e textos do projeto:** CC BY 4.0, com crédito às fontes oficiais da Prefeitura do Rio. Ver
+  [`LICENSE-DADOS.md`](LICENSE-DADOS.md).
+- As logos (Pedro Duarte, Comissão de Assuntos Urbanos, Diário do Rio) e as fontes tipográficas não entram nessas
+  licenças.
+
 ## Histórico de decisões
 
 - **2026-11-25:** painel próprio, lendo direto das fontes oficiais (e não dos arquivos de outro

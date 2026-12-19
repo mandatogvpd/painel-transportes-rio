@@ -2751,6 +2751,17 @@ p.mv-status--aviso {
 :root[data-theme="dark"] .mv-eu-popup .maplibregl-popup-content { background: #0e1d33; }
 :root[data-theme="dark"] .mv-eu-menu button { background: #15365f; color: #fff; border-color: #35507a; }
 
+/* Cartão da barca ao vivo (sinal AIS): nome, rota (se confiável), idade do sinal e a fonte, sempre explícita. AA nos dois temas:
+   marinho sobre branco 14,1:1; cinza #4b5563 sobre branco 7,6:1; no escuro, branco e #c3cfdf sobre #0e1d33 (16,9:1 e 10,7:1). */
+.mv-barca-popup .maplibregl-popup-content { padding: 12px 14px; border-radius: 18px; color: #0e2c4f; font-size: 0.88rem; line-height: 1.35; }
+.mv-barca { display: grid; gap: 4px; }
+.mv-barca p { margin: 0; }
+.mv-barca__nome { font-size: 0.95rem; }
+.mv-barca__fonte { margin-top: 4px !important; font-size: 0.78rem; color: #4b5563; }
+:root[data-theme="dark"] .mv-barca-popup .maplibregl-popup-content { background: #0e1d33; color: #fff; }
+:root[data-theme="dark"] .mv-barca-popup .maplibregl-popup-tip { border-top-color: #0e1d33; border-bottom-color: #0e1d33; }
+:root[data-theme="dark"] .mv-barca__fonte { color: #c3cfdf; }
+
 /* GPS solto (a pessoa arrastou o mapa; o ponto azul continua andando): contorno azul, sem preenchimento. Toque centraliza de novo. */
 .mv-controle--livre,
 .mv-controle--livre:hover:not(:disabled) {
@@ -2762,4 +2773,117 @@ p.mv-status--aviso {
 :root[data-theme="dark"] .mapa-corpo .mv-controle--livre:hover:not(:disabled) {
   color: #8fb8ff;
   border-color: #8fb8ff;
+}
+
+/* Rodada B (18/12/2026): "Tô no ponto!", pontos favoritos e aviso de todas as linhas do ponto.
+   Contraste: claro, branco sobre marinho #0E2C4F (14:1) e ícone amarelo #FFDA00 sobre marinho (11:1); escuro, marinho sobre
+   amarelo (11:1). Alvo de toque de 56 px. */
+.mv-tonoponto {
+  display: grid;
+  gap: 8px;
+}
+.mv-tonoponto__botao {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 16px 8px 10px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--marinho);
+  color: #ffffff;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.15s ease;
+}
+.mv-tonoponto__botao > svg {
+  justify-self: center;
+  color: #ffda00;
+}
+.mv-tonoponto__botao span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.mv-tonoponto__botao strong {
+  font-size: 1.05rem;
+  letter-spacing: 0.01em;
+}
+.mv-tonoponto__botao small {
+  font-size: 0.8rem;
+  color: #dbe6f3;
+  overflow-wrap: anywhere;
+}
+.mv-tonoponto__botao:hover:not(:disabled) {
+  background: #005a91;
+}
+.mv-tonoponto__botao:active:not(:disabled) {
+  transform: scale(0.98);
+}
+.mv-tonoponto__botao:disabled {
+  cursor: progress;
+  opacity: 0.85;
+}
+.mv-tonoponto__botao:focus-visible {
+  outline: 3px solid #00bce8;
+  outline-offset: 2px;
+}
+:root[data-theme="dark"] .mv-tonoponto__botao {
+  background: #ffda00;
+  color: #0e2c4f;
+}
+:root[data-theme="dark"] .mv-tonoponto__botao > svg {
+  color: #0e2c4f;
+}
+:root[data-theme="dark"] .mv-tonoponto__botao small {
+  color: #0e2c4f;
+}
+:root[data-theme="dark"] .mv-tonoponto__botao:hover:not(:disabled) {
+  background: #ffe55c;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mv-tonoponto__botao {
+    transition: none;
+  }
+  .mv-tonoponto__botao:active:not(:disabled) {
+    transform: none;
+  }
+}
+.mv-favoritas--pontos .mv-favorita__icone {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  background: var(--marinho);
+  color: #ffffff;
+}
+:root[data-theme="dark"] .mv-favoritas--pontos .mv-favorita__icone {
+  background: #8ec5ff;
+  color: #08182b;
+}
+.mv-favorita--ativa {
+  border-color: var(--azul);
+}
+.mv-ponto__botoes {
+  display: flex;
+  gap: 6px;
+}
+.mv-ponto__fav[aria-pressed="true"] {
+  color: #0e2c4f;
+  border-color: #f5b800;
+}
+.mv-ponto__fav[aria-pressed="true"] svg path {
+  fill: #f5b800;
+}
+:root[data-theme="dark"] .mv-ponto__fav[aria-pressed="true"] {
+  color: #ffda00;
+  border-color: #ffda00;
+}
+:root[data-theme="dark"] .mv-ponto__fav[aria-pressed="true"] svg path {
+  fill: #ffda00;
 }

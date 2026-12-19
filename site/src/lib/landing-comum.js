@@ -132,6 +132,22 @@ export function recortarRanking(ordem, tamanho) {
 }
 
 /** Posição de uma linha no ranking, ou null se ela não entrou (sem dado ou sem amostra). */
+/**
+ * "11ª linha" das listas de ranking (Rodada B, 18/12/2026), com a linha da página ou a pedida em ?linha=:
+ * - null: sem linha, ou ela já aparece numa das listas mostradas (lá ela fica destacada);
+ * - { lado: "melhores" | "piores", linha }: fora das listas, com a posição real dela no ranking, mostrada depois de "⋯" na lista
+ *   da metade em que ela está;
+ * - { semPosicao: true }: a linha não entrou no ranking (sem a amostra mínima): nunca uma posição inventada.
+ */
+export function suaLinhaNoRecorte(ordem, recorte, codigo) {
+  if (!codigo) return null;
+  const i = ordem.findIndex((l) => l[1] === codigo);
+  if (i < 0) return { semPosicao: true };
+  const mostradas = recorte ? [...recorte.melhores, ...recorte.piores] : ordem;
+  if (mostradas.some((l) => l[1] === codigo)) return null;
+  return { lado: i < ordem.length / 2 || !recorte?.piores.length ? "melhores" : "piores", linha: ordem[i] };
+}
+
 export function posicaoNoRanking(ordem, codigo) {
   const linha = ordem.find((l) => l[1] === codigo);
   return linha ? { posicao: linha[0], total: ordem.length, valor: linha[4] } : null;
@@ -150,6 +166,19 @@ export function esperaComparada(razao) {
   const dif = Math.round((razao - 1) * 100);
   if (dif === 0) return "0%";
   return `${dif > 0 ? "+" : "−"}${Math.abs(dif)}%`;
+}
+
+/** O mesmo número de `esperaComparada`, por extenso, para quem não lê o sinal: 0,48 → "52% menos tempo entre
+ *  um ônibus e outro que o programado (ônibus passando mais seguido)". O sinal segue a mesma conta
+ *  (registrado ÷ programado − 1): "−" é intervalo menor que o programado; "+", maior. É o intervalo entre
+ *  saídas registradas, não o tempo de espera no ponto (ver /como-calculamos/#intervalo). */
+export function esperaPorExtenso(razao) {
+  if (typeof razao !== "number") return "sem dado";
+  const dif = Math.round((razao - 1) * 100);
+  if (dif === 0) return "o mesmo tempo entre um ônibus e outro que o programado";
+  return dif < 0
+    ? `${Math.abs(dif)}% menos tempo entre um ônibus e outro que o programado (ônibus passando mais seguido)`
+    : `${dif}% mais tempo entre um ônibus e outro que o programado (ônibus demorando mais)`;
 }
 
 /**

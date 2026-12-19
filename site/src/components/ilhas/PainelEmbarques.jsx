@@ -54,6 +54,8 @@ export default function PainelEmbarques({
   dias,
   periodo,
   periodoMensal,
+  // Universo de cada cartão (src/lib/universo.ts): { mensal, recente, semana }, já com os textos prontos.
+  universos = {},
   modoFixo,
   termo = 'linha'
 }) {
@@ -154,6 +156,7 @@ export default function PainelEmbarques({
         titulo={`Embarques por mês · ${recorte}`}
         descricao={`Validações no Jaé ${periodoMensal}. O primeiro e o último mês podem estar incompletos. A linha marca os picos e os vales.`}
         tabela={mensal.rotulos ? tabelaSerie(mensal.rotulos, mensal.series) : undefined}
+        universo={universos.mensal}
       >
         {mensal.tipo === 'carregando' && <p className="carregando">Carregando os meses de cada {termo}…</p>}
         {mensal.tipo === 'barras' && (
@@ -167,6 +170,7 @@ export default function PainelEmbarques({
           titulo={`Embarques por hora do dia · ${recorte}`}
           descricao={`Média por dia ${periodo} (${dias} dias). Pico às ${HORAS[horaPico(horas.series)]}.`}
           tabela={tabelaSerie(HORAS, horas.series)}
+          universo={universos.recente}
         >
           {horas.tipo === 'barras' ? (
             <Barras key={`h${recorte}`} rotulos={HORAS} series={horas.series} empilhado={horas.empilhado} formato="compacto" rotulosTopo linhaGuia />
@@ -179,6 +183,7 @@ export default function PainelEmbarques({
           titulo={sel.length ? `Divisão entre ${plural} escolhidas` : modo || modoFixo ? `As ${termo === 'estação' ? 'estações' : 'linhas'} com mais embarques` : 'Embarques por modo'}
           descricao={`Total de validações ${periodo}.`}
           tabela={{ colunas: ['', 'Embarques'], linhas: divisao.map(d => [d.rotulo, formatar(d.valor, 'inteiro')]) }}
+          universo={universos.recente}
         >
           <Rosca key={`r${recorte}`} dados={divisao} formato="compacto" rotuloTotal="embarques" cores={coresDivisao} />
         </CartaoR>
@@ -190,6 +195,7 @@ export default function PainelEmbarques({
             titulo={`Média por dia da semana · ${modo || modoFixo || 'todos os modos'}`}
             descricao="Últimas 12 semanas. Só para o total do modo (não há este recorte por linha)."
             tabela={tabelaSerie(SEMANA, semana)}
+            universo={universos.semana}
           >
             <Barras key={`s${modo}`} rotulos={SEMANA} series={semana} empilhado={semana.length > 1} formato="compacto" rotulosTopo linhaGuia />
           </CartaoR>
@@ -198,6 +204,7 @@ export default function PainelEmbarques({
           titulo={`As 10 ${termo === 'estação' ? 'estações' : 'linhas'} com mais embarques · ${modo || modoFixo || 'todos os modos'}`}
           descricao={`Média por dia ${periodo}. Clique numa ${termo} da tabela abaixo para vê-la nos gráficos.`}
           tabela={{ colunas: [termo, 'Média por dia'], linhas: top.map(l => [`${l.servico} · ${l.descricao}`, formatar(l.media, 'inteiro')]) }}
+          universo={universos.recente}
         >
           <Barras
             key={`t${modo}`}
@@ -227,6 +234,7 @@ export default function PainelEmbarques({
         busca={{ chaves: ['servico', 'descricao', 'consorcio'], exemplo: termo === 'estação' ? 'Buscar estação' : 'Buscar linha ou descrição', rotulo: `Buscar ${termo}` }}
         ordemInicial={{ chave: 'media', dir: 'desc' }}
         aoEscolher={alternar}
+        universo={universos.recente}
         escolhidas={escolhidas}
         chaveLinha="id"
       />

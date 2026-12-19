@@ -139,7 +139,7 @@ function ligarRelatorio(dados: Dados) {
     document.body.append(copia);
     document.body.classList.add("imprimindo-relatorio");
     const titulo = document.title;
-    document.title = `Relatório executivo - ${dados.titulo} - Painel de Transportes do Rio`;
+    document.title = `Relatório executivo - ${dados.titulo} - Mapa de Transportes do Rio`;
     desfazerImpressao = () => {
       document.title = titulo;
       document.body.classList.remove("imprimindo-relatorio");

@@ -1,4 +1,4 @@
--- USO INTERNO (nunca vai para o Git nem para o site publicado).
+-- Frota por veículo: dado público, publicado no site desde 17/12/2026 (aba /frota/).
 -- Cadastro de cada veículo licenciado no dia mais recente disponível: placa, permissão,
 -- idade, tipo, última vistoria, ar-condicionado e se está lacrado.
 SELECT

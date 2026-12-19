@@ -8,7 +8,7 @@ export const GET: APIRoute = () => {
   const { dados } = lerLanding();
   const png = imagemGeral({
     rotulo: "Gabinete do Vereador Pedro Duarte",
-    titulo: "Painel de Transportes do Rio",
+    titulo: "Painel de dados",
     subtitulo: "Dados abertos da Prefeitura do Rio sobre ônibus, BRT e vans, explicados para qualquer pessoa.",
     faixa: [dataDoDadoEmPartes(null, dados?.periodos ?? null), { rotulo: "Fonte", valor: "Prefeitura do Rio" }],
   });

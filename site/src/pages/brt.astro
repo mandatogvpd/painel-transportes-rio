@@ -8,11 +8,13 @@ import PainelEmbarques from "../components/ilhas/PainelEmbarques.jsx";
 import MapaEstacoes from "../components/ilhas/MapaEstacoes.jsx";
 import { compacto, inteiro, lerResumo, percentual, periodoBR } from "../lib/paineis";
 import { dadosEmbarques } from "../lib/embarques";
+import { FONTES, universo, universosEmbarques } from "../lib/universo";
 
 const resumo = lerResumo("brt/estacoes.json");
 const d = dadosEmbarques("BRT");
 const dias = resumo?.dias ?? 0;
 const total = d.linhas.reduce((s, e) => s + e.embarques, 0);
+const universos = universosEmbarques((a) => lerResumo(a)?.periodo, "validação na catraca do BRT (não é pessoa)");
 const somaHoras = (p: number[], de: number, ate: number) => p.slice(de, ate + 1).reduce((a, b) => a + b, 0);
 
 // Coordenadas do cadastro oficial (estações sem coordenada ficam fora do mapa, e o texto diz quantas).
@@ -67,6 +69,7 @@ const variacaoTotal = (() => {
             { valor: inteiro(d.linhas.length), rotulo: "estações e serviços com embarque" },
             { valor: percentual(manhaTotal, manhaTotal + tardeTotal, 0), rotulo: "dos embarques de pico são de manhã (o resto, à tarde)" },
           ]}
+          universo={universos.recente}
         />
 
         <h2 id="mapa">Onde se embarca no BRT</h2>
@@ -77,6 +80,7 @@ const variacaoTotal = (() => {
             colunas: ["Estação", "Embarques por dia", "Pico da manhã (média/dia)", "Pico da tarde (média/dia)"],
             linhas: [...noMapa].sort((a, b) => b.media - a.media).map((e) => [e.descricao, inteiro(e.media), inteiro(e.manha), inteiro(e.tarde)]),
           }}
+          universo={[universos.recente, { sobre: "Posição das estações", ...universo({ ate: "cadastro_servicos", fonte: FONTES.cadastroEstacoes, conta: "estação com coordenada no cadastro" }) }]}
         >
           <MapaEstacoes client:visible estacoes={noMapa} />
         </CartaoGrafico>
@@ -88,6 +92,7 @@ const variacaoTotal = (() => {
             colunas: ["Estação", "Manhã (5h–8h)", "Tarde (16h–19h)"],
             linhas: top.map((e) => [e.descricao, inteiro(somaHoras(e.perfil, 5, 8)), inteiro(somaHoras(e.perfil, 16, 19))]),
           }}
+          universo={universos.recente}
         >
           <Barras
             client:visible
@@ -114,6 +119,7 @@ const variacaoTotal = (() => {
           dias={dias}
           periodo={periodoBR(resumo?.periodo)}
           periodoMensal={d.periodoMensal}
+          universos={universos}
           modoFixo="BRT"
           termo="estação"
         />

@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Cancel01Icon, Notification01Icon, Volume02Icon } from '@hugeicons/core-free-icons';
-import { chaveDoAlerta } from '../../lib/mapa-sino.js';
+import { chaveDoAlerta, ehAlertaDoPonto, nomeDoAlerta } from '../../lib/mapa-sino.js';
 import '../../styles/mapa-rodada3.css';
 
 export default function AvisosSino({ alertas, avisos, somLigado, permissao, onCancelar, onSom, onTestar, onDispensar }) {
@@ -21,8 +21,8 @@ export default function AvisosSino({ alertas, avisos, somLigado, permissao, onCa
               <ul>
                 {alertas.map((a) => (
                   <li key={chaveDoAlerta(a)}>
-                    <span><strong>Linha {a.linha}</strong><small>{a.alvoNome ?? 'perto de você'}</small></span>
-                    <button type="button" onClick={() => onCancelar(a)} aria-label={`Cancelar o alerta da linha ${a.linha}`}>
+                    <span><strong>{nomeDoAlerta(a)}</strong><small>{a.alvoNome ?? 'perto de você'}</small></span>
+                    <button type="button" onClick={() => onCancelar(a)} aria-label={ehAlertaDoPonto(a) ? `Cancelar o alerta de todas as linhas de ${a.alvoNome ?? 'este ponto'}` : `Cancelar o alerta da linha ${a.linha}`}>
                       <HugeiconsIcon icon={Cancel01Icon} size={16} strokeWidth={2} aria-hidden="true" />
                     </button>
                   </li>

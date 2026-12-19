@@ -36,7 +36,9 @@ export default function PainelGratuidade({
   transacaoPorModo,
   produtos,
   periodo,
-  periodoMensal
+  periodoMensal,
+  // Universo de cada cartão (src/lib/universo.ts): { mensal, recente }, já com os textos prontos.
+  universos = {}
 }) {
   const [escolhidas, setEscolhidas] = useState([]);
   const mensalLinhas = useJson('/dados/gratuidade/linhas_mensal.json', escolhidas.length > 0);
@@ -143,6 +145,7 @@ export default function PainelGratuidade({
         titulo={sel.length > 1 ? `Parte de gratuidades por mês · ${recorte}` : `Embarques por tipo de transação, por mês · ${recorte}`}
         descricao={`${periodoMensal}. Nos primeiros meses a parte de gratuidades sobe mês a mês, o que parece acompanhar a implantação gradual do Jaé: compare esse trecho com cuidado.`}
         tabela={mensal.rotulos ? tabelaSerie(mensal.rotulos, mensal.series, mensal.formato ?? 'inteiro') : undefined}
+        universo={universos.mensal}
       >
         {mensal.tipo === 'carregando' && <p className="carregando">Carregando os meses de cada linha…</p>}
         {mensal.tipo === 'barras' && <Barras key={recorte} rotulos={mensal.rotulos} series={mensal.series} empilhado formato="compacto" rotulosTopo linhaGuia altura={300} />}
@@ -154,6 +157,7 @@ export default function PainelGratuidade({
           titulo={`Quem embarca: tipo de usuário · ${recorte}`}
           descricao={`Como o Jaé classifica quem passou na catraca, ${periodo}.`}
           tabela={{ colunas: ['Tipo de usuário', 'Embarques'], linhas: dadosUsuarios.map(d => [d.rotulo, formatar(d.valor, 'inteiro')]) }}
+          universo={universos.recente}
         >
           {sel.length && !usuarioLinhas ? <p className="carregando">Carregando…</p> : <Rosca key={`u${recorte}`} dados={dadosUsuarios} formato="compacto" rotuloTotal="embarques" maxFatias={7} />}
         </CartaoR>
@@ -161,6 +165,7 @@ export default function PainelGratuidade({
           titulo="Como se paga: meio de pagamento"
           descricao={`Todas as linhas, ${periodo}.`}
           tabela={{ colunas: ['Meio de pagamento', 'Embarques'], linhas: meioRecente.map(d => [d.rotulo, formatar(d.valor, 'inteiro')]) }}
+          universo={universos.recente}
         >
           <Rosca dados={meioRecente} formato="compacto" rotuloTotal="embarques" maxFatias={6} />
         </CartaoR>
@@ -170,6 +175,7 @@ export default function PainelGratuidade({
         titulo="Meio de pagamento mês a mês (parte de cada um)"
         descricao={`${periodoMensal}. Cada barra soma 100%: mostra o avanço de cada forma de pagar ao longo do tempo.`}
         tabela={tabelaSerie(rotMeses, meios.map(m => ({ nome: m, valores: pagamentoPorMes[m] })))}
+        universo={universos.mensal}
       >
         <Barras rotulos={rotMeses} series={meios.map((m, k) => ({ nome: m, valores: pagamentoPorMes[m], cor: cor(k) }))} empilhado percentual altura={280} />
       </CartaoR>
@@ -179,6 +185,7 @@ export default function PainelGratuidade({
           titulo="Tipo de transação em cada modo (parte de cada um)"
           descricao={`Todas as linhas de cada modo, ${periodo}. Cada barra soma 100%.`}
           tabela={{ colunas: ['Modo', ...tiposTransacao], linhas: modos.map(m => [m, ...tiposTransacao.map(t => formatar(transacaoPorModo[m][t] ?? 0, 'inteiro'))]) }}
+          universo={universos.recente}
         >
           <Barras horizontal rotulos={modos} series={tiposTransacao.map((t, k) => ({ nome: t, valores: modos.map(m => transacaoPorModo[m][t] ?? 0), cor: cor(k) }))} empilhado percentual rotuloValor={false} />
         </CartaoR>
@@ -186,6 +193,7 @@ export default function PainelGratuidade({
           titulo="Os 10 produtos mais usados"
           descricao={`Produto do Jaé usado no embarque (vale-transporte, carteira, gratuidade etc.), ${periodo}.`}
           tabela={{ colunas: ['Produto', 'Meio', 'Embarques'], linhas: topProdutos.map(p => [p.produto, p.meio, formatar(p.embarques, 'inteiro')]) }}
+          universo={universos.recente}
         >
           <Barras horizontal rotulos={topProdutos.map(p => `${p.produto} (${p.meio})`)} series={[{ nome: 'Embarques', valores: topProdutos.map(p => p.embarques) }]} formato="compacto" />
         </CartaoR>
@@ -212,6 +220,7 @@ export default function PainelGratuidade({
         aoEscolher={alternar}
         escolhidas={escolhidas}
         chaveLinha="id"
+        universo={universos.recente}
       />
     </div>
   );

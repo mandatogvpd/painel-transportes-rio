@@ -36,8 +36,14 @@ export declare function posicaoNoRanking(
   ordem: LinhaRanking[],
   codigo: string,
 ): { posicao: number; total: number; valor: number } | null;
+export declare function suaLinhaNoRecorte(
+  ordem: LinhaRanking[],
+  recorte: { melhores: LinhaRanking[]; piores: LinhaRanking[] } | null,
+  codigo: string | null | undefined,
+): { lado: "melhores" | "piores"; linha: LinhaRanking } | { semPosicao: true } | null;
 export declare function valorDoRanking(chave: string, valor: unknown): string;
 export declare function esperaComparada(razao: unknown): string;
+export declare function esperaPorExtenso(razao: unknown): string;
 export declare function horarioDoPico(par: unknown): string;
 export declare const LIMITE_RUIM: { maior: number; menor: number };
 export declare function numeroRuim(fracao: unknown, sentido: "maior" | "menor"): boolean;

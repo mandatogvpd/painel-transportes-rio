@@ -55,6 +55,20 @@ export function temDadosSuficientes(linha, criterios) {
 const kmPlanejada = (linha) => (ehNumero(linha?.km?.km_planejada) ? linha.km.km_planejada : 0);
 
 /**
+ * "11ª linha" do ranking (Rodada B, 18/12/2026): com uma linha aberta, ela aparece marcada se estiver entre as `tamanho`
+ * mostradas (`atual` no item, e aqui null); fora delas, volta { ...item, foraDoTopo: true } com a posição real dela na mesma
+ * ordem; sem amostra mínima para entrar no ranking, { codigo, semPosicao: true } (nunca uma posição inventada). Sem linha
+ * aberta, ou linha que não está nos dados do painel, null.
+ */
+export function suaLinhaNoRanking(ordenadas, codigo, tamanho, item, codigoDe, existe = true) {
+  if (!codigo || !existe) return null;
+  const i = ordenadas.findIndex((x) => codigoDe(x) === codigo);
+  if (i < 0) return { codigo, semPosicao: true };
+  if (i < tamanho) return null;
+  return { ...item(ordenadas[i], i), foraDoTopo: true };
+}
+
+/**
  * Ranking de qualidade (nota oficial IQT): os `tamanho` piores ou melhores.
  * Empate de nota (a nota tem duas casas, então empata muito): ficam primeiro as linhas de maior quilometragem
  * planejada, como na aba Rankings do painel, e `empate` avisa quantas linhas têm a nota da borda.
@@ -62,7 +76,7 @@ const kmPlanejada = (linha) => (ehNumero(linha?.km?.km_planejada) ? linha.km.km_
  * @param {object} dados  conteúdo de landing/linhas.json
  * @param {{ lado?: "piores"|"melhores", soComDadosSuficientes?: boolean, tamanho?: number }} [opcoes]
  */
-export function montarRankingQualidade(dados, { lado = "piores", soComDadosSuficientes = true, tamanho = TAMANHO } = {}) {
+export function montarRankingQualidade(dados, { lado = "piores", soComDadosSuficientes = true, tamanho = TAMANHO, linhaAtual = null } = {}) {
   const criterios = criteriosDe(dados);
   const comNota = listaDeLinhas(dados).filter((l) => notaDaLinha(l) !== null);
   const elegiveis = soComDadosSuficientes ? comNota.filter((l) => temDadosSuficientes(l, criterios)) : comNota;
@@ -71,7 +85,7 @@ export function montarRankingQualidade(dados, { lado = "piores", soComDadosSufic
     (a, b) => sinal * (notaDaLinha(a) - notaDaLinha(b)) || kmPlanejada(b) - kmPlanejada(a) || comparaCodigo(a.codigo, b.codigo),
   );
   const mostradas = ordenadas.slice(0, tamanho);
-  const itens = mostradas.map((l, i) => ({
+  const item = (l, i) => ({
     posicao: i + 1,
     codigo: l.codigo,
     nome: l.nome ?? null,
@@ -79,7 +93,9 @@ export function montarRankingQualidade(dados, { lado = "piores", soComDadosSufic
     nota: notaDaLinha(l),
     notaTexto: numero(notaDaLinha(l), 2),
     abaixoDoAlerta: notaDaLinha(l) < NOTA_DE_ALERTA,
-  }));
+    atual: l.codigo === linhaAtual,
+  });
+  const itens = mostradas.map(item);
 
   // Empate na borda da lista: só avisa se ele deixa linhas de fora.
   let empate = null;
@@ -107,6 +123,7 @@ export function montarRankingQualidade(dados, { lado = "piores", soComDadosSufic
     /** Linhas com nota que o filtro de dados suficientes deixou de fora. */
     deixadasDeFora: comNota.length - elegiveis.length,
     diasMinimos: criterios.diasMinimos,
+    suaLinha: suaLinhaNoRanking(ordenadas, linhaAtual, tamanho, item, (l) => l.codigo, listaDeLinhas(dados).some((l) => l.codigo === linhaAtual)),
   };
 }
 
@@ -173,7 +190,7 @@ export const ORDENS_ESPERA = {
  * @param {object} dados  conteúdo de landing/linhas.json
  * @param {{ ordem?: "mais-espera"|"mais-regulares", tamanho?: number }} [opcoes]
  */
-export function montarRankingEspera(dados, { ordem = "mais-espera", tamanho = TAMANHO } = {}) {
+export function montarRankingEspera(dados, { ordem = "mais-espera", tamanho = TAMANHO, linhaAtual = null } = {}) {
   const criterios = criteriosDe(dados);
   const chaveOrdem = ORDENS_ESPERA[ordem] ? ordem : "mais-espera";
   const regra = ORDENS_ESPERA[chaveOrdem];
@@ -184,7 +201,7 @@ export function montarRankingEspera(dados, { ordem = "mais-espera", tamanho = TA
     })
     .filter((x) => ehNumero(x.razao) && x.razao > 0 && x.sentidos.length > 0);
   comDado.sort((a, b) => regra.valor(a) - regra.valor(b) || comparaCodigo(a.linha.codigo, b.linha.codigo));
-  const itens = comDado.slice(0, tamanho).map((x, i) => {
+  const item = (x, i) => {
     const regular = chaveOrdem === "mais-regulares";
     const pct = Math.round(x.desvio * 100);
     return {
@@ -201,8 +218,10 @@ export function montarRankingEspera(dados, { ordem = "mais-espera", tamanho = TA
       // 0 (verde, melhor) a 1 (vermelho, pior): desvio de 40% ou mais, ou espera 100% acima do previsto, já é o vermelho cheio.
       gradiente: entre01(regular ? x.desvio / 0.4 : (x.razao - 1) / 1),
       sentidos: x.sentidos,
+      atual: x.linha.codigo === linhaAtual,
     };
-  });
+  };
+  const itens = comDado.slice(0, tamanho).map(item);
   const todas = listaDeLinhas(dados).length;
   return {
     ordem: chaveOrdem,
@@ -210,6 +229,7 @@ export function montarRankingEspera(dados, { ordem = "mais-espera", tamanho = TA
     total: comDado.length,
     /** Linhas do painel sem dado de espera (amostra mínima não atingida ou linha pouco frequente). */
     semDado: todas - comDado.length,
+    suaLinha: suaLinhaNoRanking(comDado, linhaAtual, tamanho, item, (x) => x.linha.codigo, listaDeLinhas(dados).some((l) => l.codigo === linhaAtual)),
     periodo: dados?.periodos?.intervalo ?? null,
     periodoTexto: dados?.periodos?.intervalo ? periodoBR(dados.periodos.intervalo) : null,
     horario: horarioDoPico(criterios.picoManha),

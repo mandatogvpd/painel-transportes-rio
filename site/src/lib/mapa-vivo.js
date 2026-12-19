@@ -163,6 +163,15 @@ export function lerEstadoDoEndereco(busca) {
   };
 }
 
+/**
+ * ?estacao=<nome> (Rodada B, 18/12/2026): a busca da landing leva direto à estação no mapa. Nome com até 80 letras, números,
+ * espaços e pontuação simples; o resto vira null.
+ */
+export function lerEstacaoDoEndereco(busca) {
+  const nome = (new URLSearchParams(busca).get("estacao") ?? "").trim();
+  return nome && nome.length <= 80 && /^[\p{L}\p{N} .,'()/–-]+$/u.test(nome) ? nome : null;
+}
+
 /** Monta o endereço do estado (vazio se não há linha nem ponto). A linha tem prioridade. */
 export function montarBusca({ linha, sentido, ponto = null }) {
   if (!linha && !ponto) return "";

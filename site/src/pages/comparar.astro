@@ -5,6 +5,7 @@ import CompararIQT from "../components/ilhas/CompararIQT.jsx";
 import { lerTabela, lerServicos, trimestreCurto, numeroBR, NOTA_DE_ALERTA } from "../lib/iqt";
 import { INDICADORES } from "../lib/linhas";
 import { perfilPorConsorcio } from "../lib/estatisticas";
+import { FONTES } from "../lib/universo";
 
 const consorcios = lerTabela("consorcio");
 const empresas = lerTabela("sociedade");
@@ -73,6 +74,7 @@ desvioMaximo = Math.round(desvioMaximo * 1000) / 1000;
           nomes={servicos.nomes}
           desvioMaximo={desvioMaximo}
           alerta={NOTA_DE_ALERTA}
+          fonte={FONTES.iqt}
         />
 
         <p class="nota-de-rodape">

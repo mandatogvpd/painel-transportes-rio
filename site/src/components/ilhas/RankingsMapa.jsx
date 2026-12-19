@@ -75,12 +75,13 @@ function Alternancia({ rotulo, opcoes, valor, aoMudar }) {
 }
 
 /** Uma linha do ranking: posição, pílula na cor oficial, nome, apoio, valor e (na espera) os minutos por sentido. */
-function Item({ posicao, codigo, nome, apoio, cores, aoAbrir, valor, detalhes }) {
+function Item({ posicao, codigo, nome, apoio, cores, aoAbrir, valor, detalhes, atual = false }) {
   const cor = corDaLinha(codigo, 'onibus', cores);
   return (
-    <li>
-      <button type="button" className="mvr-item" onClick={() => aoAbrir?.(codigo)}>
+    <li value={posicao}>
+      <button type="button" className={atual ? 'mvr-item mvr-item--atual' : 'mvr-item'} aria-current={atual ? 'true' : undefined} onClick={() => aoAbrir?.(codigo)}>
         <span className="mvr-item__pos" aria-hidden="true">{posicao}</span>
+        {atual && <span className="mvr-item__sua">Sua linha</span>}
         <span className="mvr-pilula" style={estiloDoDistintivo(cor)}>
           <span className="mvr-oculto">Linha </span>
           {rotuloDoVeiculo(codigo, 'onibus')}
@@ -169,11 +170,43 @@ function Lista({ itens, vazio, renderizar }) {
   return <ol className="mvr-lista">{itens.map(renderizar)}</ol>;
 }
 
+/**
+ * "11ª linha" (Rodada B, 18/12/2026): a linha aberta no mapa, quando não está entre as 10, aparece numa linha à parte com a posição
+ * real ("⋯ 87º"); sem a amostra mínima, só o aviso (nunca uma posição inventada).
+ */
+function SuaLinha({ sua, total, renderizar, semPosicao }) {
+  if (!sua) return null;
+  if (sua.semPosicao) return <p className="mvr-sua mvr-sua--fora">{semPosicao(sua.codigo)}</p>;
+  return (
+    <div className="mvr-sua">
+      <p className="mvr-sua__sep" aria-hidden="true">⋯</p>
+      <p className="mvr-oculto">Sua linha, fora das 10 primeiras: {sua.posicao}ª de {total}.</p>
+      <ol className="mvr-lista">{renderizar({ ...sua, posicao: `${sua.posicao}º` })}</ol>
+    </div>
+  );
+}
+
 // --- abas ------------------------------------------------------------------------------------------------
 
 function PainelQualidade({ dados, lado, aoMudarLado, incluirPoucos, aoMudarPoucos, ...resto }) {
-  const r = useMemo(() => montarRankingQualidade(dados, { lado, soComDadosSuficientes: !incluirPoucos }), [dados, lado, incluirPoucos]);
+  const r = useMemo(
+    () => montarRankingQualidade(dados, { lado, soComDadosSuficientes: !incluirPoucos, linhaAtual: resto.linhaAtual }),
+    [dados, lado, incluirPoucos, resto.linhaAtual],
+  );
   const { empate } = r;
+  const renderizar = i => (
+    <Item
+      key={i.codigo}
+      posicao={i.posicao}
+      codigo={i.codigo}
+      nome={i.nome}
+      apoio={apoioDoItem(i.consorcio, resto.porLinha.get(i.codigo))}
+      cores={resto.cores}
+      aoAbrir={resto.aoAbrir}
+      valor={<ValorNota item={i} />}
+      atual={i.atual}
+    />
+  );
   return (
     <>
       <Alternancia rotulo="Quais notas mostrar" opcoes={LADOS} valor={lado} aoMudar={aoMudarLado} />
@@ -182,18 +215,13 @@ function PainelQualidade({ dados, lado, aoMudarLado, incluirPoucos, aoMudarPouco
         <Lista
           itens={r.itens}
           vazio="Sem dado no período: nenhuma linha com nota oficial."
-          renderizar={i => (
-            <Item
-              key={i.codigo}
-              posicao={i.posicao}
-              codigo={i.codigo}
-              nome={i.nome}
-              apoio={apoioDoItem(i.consorcio, resto.porLinha.get(i.codigo))}
-              cores={resto.cores}
-              aoAbrir={resto.aoAbrir}
-              valor={<ValorNota item={i} />}
-            />
-          )}
+          renderizar={renderizar}
+        />
+        <SuaLinha
+          sua={r.suaLinha}
+          total={r.total}
+          renderizar={i => renderizar({ ...i, atual: true })}
+          semPosicao={c => `A linha ${c} não entra neste ranking: sem nota oficial ou com menos de ${r.diasMinimos} dias de dado nas últimas 4 semanas.`}
         />
       </div>
       <label className="mvr-filtro">
@@ -221,8 +249,22 @@ function PainelQualidade({ dados, lado, aoMudarLado, incluirPoucos, aoMudarPouco
 }
 
 function PainelEspera({ dados, ordem, aoMudarOrdem, ...resto }) {
-  const r = useMemo(() => montarRankingEspera(dados, { ordem }), [dados, ordem]);
+  const r = useMemo(() => montarRankingEspera(dados, { ordem, linhaAtual: resto.linhaAtual }), [dados, ordem, resto.linhaAtual]);
   const quantas = r.itens.length;
+  const renderizar = i => (
+    <Item
+      key={i.codigo}
+      posicao={i.posicao}
+      codigo={i.codigo}
+      nome={i.nome}
+      apoio={apoioDoItem(i.consorcio, resto.porLinha.get(i.codigo))}
+      cores={resto.cores}
+      aoAbrir={resto.aoAbrir}
+      valor={<ValorEspera item={i} />}
+      detalhes={<Sentidos sentidos={i.sentidos} />}
+      atual={i.atual}
+    />
+  );
   return (
     <>
       <Alternancia rotulo="Como ordenar" opcoes={ORDENS} valor={ordem} aoMudar={aoMudarOrdem} />
@@ -238,19 +280,13 @@ function PainelEspera({ dados, ordem, aoMudarOrdem, ...resto }) {
         <Lista
           itens={r.itens}
           vazio="Sem dado no período: nenhuma linha tem a amostra mínima de intervalos."
-          renderizar={i => (
-            <Item
-              key={i.codigo}
-              posicao={i.posicao}
-              codigo={i.codigo}
-              nome={i.nome}
-              apoio={apoioDoItem(i.consorcio, resto.porLinha.get(i.codigo))}
-              cores={resto.cores}
-              aoAbrir={resto.aoAbrir}
-              valor={<ValorEspera item={i} />}
-              detalhes={<Sentidos sentidos={i.sentidos} />}
-            />
-          )}
+          renderizar={renderizar}
+        />
+        <SuaLinha
+          sua={r.suaLinha}
+          total={r.total}
+          renderizar={i => renderizar({ ...i, atual: true })}
+          semPosicao={c => `A linha ${c} não entra neste ranking: não tem a amostra mínima de intervalos no período.`}
         />
       </div>
       <ComoFunciona>
@@ -275,7 +311,7 @@ function PainelEspera({ dados, ordem, aoMudarOrdem, ...resto }) {
 
 // --- componente ------------------------------------------------------------------------------------------
 
-export default function RankingsMapa({ onVoltar, onAbrirLinha, coresLinhas = null, vivo = null }) {
+export default function RankingsMapa({ onVoltar, onAbrirLinha, coresLinhas = null, vivo = null, linhaAtual = null }) {
   const [situacao, setSituacao] = useState('carregando'); // carregando | erro | pronto
   const [dados, setDados] = useState(null);
   const [aba, setAba] = useState('qualidade');
@@ -312,7 +348,7 @@ export default function RankingsMapa({ onVoltar, onAbrirLinha, coresLinhas = nul
     botoes.current[novo]?.focus();
   };
 
-  const comum = { dados, porLinha, cores: coresLinhas, aoAbrir: onAbrirLinha };
+  const comum = { dados, porLinha, cores: coresLinhas, aoAbrir: onAbrirLinha, linhaAtual };
 
   return (
     <section className="mvr" aria-labelledby={`${id}-titulo`}>

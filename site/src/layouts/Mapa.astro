@@ -1,6 +1,6 @@
 ---
-// Moldura do mapa ao vivo (página principal, "/"): tela cheia, com uma barra do topo de 60 px, no mesmo padrão da landing
-// (/inicio/): a logo do Gabinete primeiro, "Mapa de Transportes do Rio", os três caminhos do site (Nosso Projeto, Mapa ao vivo e Painel de dados)
+// Moldura do mapa ao vivo ("/mapa/"): tela cheia, com uma barra do topo de 60 px, no mesmo padrão da landing
+// (a página principal, "/"): a logo do Gabinete primeiro, "Mapa de Transportes do Rio", os caminhos do site
 // e, no canto direito, o botão de tema (claro/escuro).
 // (exceção de layout só desta página, registrada em docs/OPERACAO.md). No celular a barra vira só os dois
 // botões flutuantes (Painel e tema); os três caminhos ficam no Menu e na apresentação de boas-vindas.
@@ -26,7 +26,7 @@ const ALTURA_FUNDO = 1300;
 interface Props {
   titulo: string;
   descricao: string;
-  // Endereço "oficial" da página (a raiz "/"); /mapa/ continua servindo o mesmo mapa e aponta para ele.
+  // Endereço "oficial" da página ("/mapa/").
   canonico?: string;
 }
 
@@ -35,7 +35,7 @@ const nomeSite = "Mapa de Transportes do Rio";
 const assinatura = "Gabinete do Vereador Pedro Duarte";
 const tituloCompleto = `${titulo} · ${nomeSite}`;
 const canonico = new URL(canonicoDaPagina ?? Astro.url.pathname, Astro.site);
-const imagemDoLink = new URL("/painel.png", Astro.site);
+const imagemDoLink = new URL("/mapa.png", Astro.site);
 ---
 
 <!doctype html>
@@ -46,7 +46,7 @@ const imagemDoLink = new URL("/painel.png", Astro.site);
     <title>{tituloCompleto}</title>
     <meta name="description" content={descricao} />
     <link rel="canonical" href={canonico} />
-    <CabecaComum titulo={tituloCompleto} descricao={descricao} imagem={imagemDoLink.href} url={canonico.href} aplicacao={canonico.pathname === "/"} />
+    <CabecaComum titulo={tituloCompleto} descricao={descricao} imagem={imagemDoLink.href} url={canonico.href} aplicacao={canonico.pathname === "/mapa/"} />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="pt_BR" />
     <meta property="og:site_name" content={nomeSite} />
@@ -57,7 +57,7 @@ const imagemDoLink = new URL("/painel.png", Astro.site);
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Mapa de Transportes do Rio, do Gabinete do Vereador Pedro Duarte." />
+    <meta property="og:image:alt" content="Mapa ao vivo do Mapa de Transportes do Rio, do Gabinete do Vereador Pedro Duarte." />
     <meta name="twitter:card" content="summary_large_image" />
     {/* Tema antes de desenhar e, em paralelo ao JavaScript, estilo do mapa-base, retrato ao vivo e cores das linhas
         (src/scripts/mapa-cabecalho.js). */}
@@ -79,9 +79,10 @@ const imagemDoLink = new URL("/painel.png", Astro.site);
         </span>
       </a>
       <nav class="topo-nav mapa-topo__nav" aria-label="Seções do site">
-        <a href="/inicio/" data-caminho="inicio">Nosso Projeto</a>
-        <a href="/" aria-current="page" data-caminho="mapa">Mapa ao vivo</a>
+        <a href="/" data-caminho="inicio">Nossa Plataforma</a>
+        <a href="/mapa/" aria-current="page" data-caminho="mapa"><span class="selo-vivo" aria-hidden="true"></span>Mapa ao vivo</a>
         <a href="/painel/" data-caminho="painel">Painel de dados</a>
+        <a class="topo-nav__missao" href="/nossa-missao/" data-caminho="missao">Nossa Missão</a>
       </nav>
       <button type="button" class="barra-topo__tema mapa-topo__tema" data-alternar-tema data-mapa-tema aria-pressed="false">
         <HugeiconsIcon icon={Moon02Icon} size={18} strokeWidth={1.8} aria-hidden="true" className="barra-topo__lua" />
@@ -113,7 +114,9 @@ const imagemDoLink = new URL("/painel.png", Astro.site);
     </script>
     <script>
       import { ligarTema } from "../lib/landing-moldura";
+      import { ligarRealceDaBarra } from "../lib/topo-nav-realce";
       ligarTema();
+      ligarRealceDaBarra();
     </script>
   </body>
 </html>

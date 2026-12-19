@@ -9,13 +9,13 @@ import "@fontsource/source-sans-3/400.css";
 import "@fontsource/source-sans-3/500.css";
 import "@fontsource/source-sans-3/600.css";
 import "@fontsource/source-sans-3/700.css";
-// Poppins (só os caracteres latinos, 700): é só o nome "Painel de Transportes do Rio" na barra do topo, que
+// Poppins (só os caracteres latinos, 700): é só o nome "Mapa de Transportes do Rio" na barra do topo, que
 // voltou ao visual de antes da rodada de identidade (pedido do gabinete, 03/12/2026).
 import "@fontsource/poppins/latin-700.css";
 import "../styles/global.css";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Bus01Icon, Search01Icon, DatabaseIcon, SidebarLeftIcon, Moon02Icon, Sun03Icon } from "@hugeicons/core-free-icons";
-import Logo from "../components/marca/Logo.astro";
+import MarcasAssinatura from "../components/marca/MarcasAssinatura.astro";
 import CabecaComum from "../components/CabecaComum.astro";
 import { grupos, abaAtual, todasAsAbas } from "../lib/navegacao";
 import { ICONE_ABA } from "../lib/icones";
@@ -35,9 +35,11 @@ interface Props {
 const { titulo, descricao, semCanonico = false } = Astro.props;
 const atual = abaAtual(Astro.url.pathname);
 const grupoAtual = grupos.find((g) => g.abas.some((a) => a.href === atual?.href));
-const nomeSite = "Painel de Transportes do Rio";
+// Uma marca só em todas as páginas (decisão de 17/12/2026); o painel se chama "Painel de dados".
+const nomeSite = "Mapa de Transportes do Rio";
+const nomePainel = "Painel de dados";
 const ehInicio = atual?.href === "/painel/";
-const tituloCompleto = titulo === nomeSite ? nomeSite : `${titulo} · ${nomeSite}`;
+const tituloCompleto = `${titulo} · ${nomeSite}`;
 const resumo =
   descricao ??
   atual?.resumo ??
@@ -77,7 +79,7 @@ const irmas = ehInicio
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Painel de Transportes do Rio, do Gabinete do Vereador Pedro Duarte." />
+    <meta property="og:image:alt" content="Painel de dados do Mapa de Transportes do Rio, do Gabinete do Vereador Pedro Duarte." />
     <meta name="twitter:card" content="summary_large_image" />
     <script is:inline>
       // Antes de desenhar: marca que há JavaScript e repõe a lateral recolhida, se foi a escolha
@@ -116,7 +118,7 @@ const irmas = ehInicio
         <HugeiconsIcon icon={SidebarLeftIcon} size={20} strokeWidth={1.8} />
       </button>
 
-      <a class="marca" href="/painel/">
+      <a class="marca" href="/">
         <span class="marca__gabinete">Gabinete do Vereador Pedro Duarte</span>
         <span class="marca__titulo">
           <GradientText client:idle colors={CORES_MARCA} animationSpeed={10} variant="flow" scale={2}>
@@ -147,7 +149,7 @@ const irmas = ehInicio
              abas do mesmo grupo. Todas as abas ficam no menu do topo e na busca (Ctrl K). -->
         <div class="guia">
           <p class="guia__grupo">{grupoAtual?.titulo ?? "Painel"}</p>
-          <p class="guia__titulo">{titulo === nomeSite ? "Visão geral" : titulo}</p>
+          <p class="guia__titulo">{titulo === nomePainel ? "Visão geral" : titulo}</p>
           <nav class="indice" aria-labelledby="indice-titulo" hidden>
             <p class="visualmente-oculto" id="indice-titulo">Nesta página</p>
             <ol class="indice__lista"></ol>
@@ -175,7 +177,7 @@ const irmas = ehInicio
         }
 
         <div class="lateral__rodape">
-          <a class="lateral__link" href="/inicio/">
+          <a class="lateral__link" href="/">
             <HugeiconsIcon icon={Bus01Icon} size={16} strokeWidth={1.8} />
             Como está a sua linha?
           </a>
@@ -235,11 +237,10 @@ const irmas = ehInicio
         <slot />
 
         <footer class="rodape">
-          <Logo variante="azul" class="rodape__logo rodape__logo--claro" />
-          <Logo variante="branca" class="rodape__logo rodape__logo--escuro" />
+          <MarcasAssinatura />
           <p>
-            <strong>Painel de Transportes do Rio</strong> · Gabinete do Vereador Pedro Duarte (Câmara
-            Municipal do Rio de Janeiro)
+            <strong>Mapa de Transportes do Rio</strong> · Desenvolvido pelo mandato do vereador Pedro Duarte com apoio
+            da Comissão de Assuntos Urbanos (Câmara Municipal do Rio de Janeiro)
           </p>
           <p>
             Dados abertos da Prefeitura do Rio (SMTR e Escritório de Dados). Veja de onde vem cada

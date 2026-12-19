@@ -1,5 +1,5 @@
-// Mapa ao vivo dos ônibus e do BRT do Rio. Ilha React carregada só na página do mapa ("/", e "/mapa/" como
-// endereço antigo; client:only), para a biblioteca de mapa não pesar nas outras páginas.
+// Mapa ao vivo dos ônibus e do BRT do Rio. Ilha React carregada só na página do mapa ("/mapa/";
+// client:only), para a biblioteca de mapa não pesar nas outras páginas.
 //
 // Posições: /api/vivo (camada de cache sobre o GTFS-RT da Prefeitura; o navegador nunca chama a
 // Prefeitura direto). Traçados, pontos e cartão de qualidade: /dados/vivo/linhas/<código>.json,
@@ -20,6 +20,7 @@ import {
   Cancel01Icon,
   Link01Icon,
   Location01Icon,
+  MapsLocation01Icon,
   Menu01Icon,
   Navigation03Icon,
   ArrowRight01Icon as SetaDireitaIcon,
@@ -41,6 +42,7 @@ import {
   avisoDoFeed,
   contarDaLinha,
   decodificarPolilinha,
+  lerEstacaoDoEndereco,
   lerEstadoDoEndereco,
   limitesDe,
   montarBusca,
@@ -49,15 +51,28 @@ import {
   tracadosGeoJson,
   veiculosGeoJson,
 } from '../../lib/mapa-vivo.js';
-import { alternarFavorita, ehNavegadorInterno, lerFavoritas, lerLugares, salvarLugar, textoErroLocalizacao } from '../../lib/mapa-pontos.js';
-import { NOMES_DO_MODO, NOMES_DO_VEICULO, avisoDoModo, buscarNoMapa, camadasPadrao, contarPorModo, indexarBairros, indexarEstacoes, trilhosLigados, veiculosLigados } from '../../lib/mapa-camadas.js';
-import { estabilizarRetrato, prepararMemoria } from '../../lib/mapa-movimento.js';
+import { LIMITE_PONTO_PERTO_M, alternarFavorita, alternarPontoFavorito, ehNavegadorInterno, lerFavoritas, lerLugares, lerPontosFavoritos, pontoMaisPerto, salvarLugar, textoDistancia, textoErroLocalizacao, textoPontos } from '../../lib/mapa-pontos.js';
+import { buscarPontos } from '../../lib/mapa-busca-pontos.js';
+import { chegadasNoPontoDaLinha, textoMinutos } from '../../lib/mapa-estimativa.js';
+import { criarBuscadorEnderecos, deveBuscarRemoto, normalizarTermo } from '../../lib/mapa-endereco.js';
+import { carregarLogradouros, sugerirLogradouros } from '../../lib/mapa-endereco-local.js';
+import { NOMES_DO_MODO, NOMES_DO_VEICULO, avisoDoModo, buscarNoMapa, camadasDaSelecao, camadasNaTela, camadasPadrao, linhaIsolada, mudarFoco, indexarBairros, indexarEstacoes, trilhosLigados, veiculosLigados } from '../../lib/mapa-camadas.js';
+import { estabilizarRetrato, pontoNoTracado, prepararMemoria } from '../../lib/mapa-movimento.js';
+import { prepararSentido } from '../../lib/mapa-linha.js';
+import { previstoAgora, previstosGeoJson } from '../../lib/mapa-previsto.js';
+import { clustersGeoJson, pedidoDaTela, pedidoServe, totaisDoRetrato } from '../../lib/mapa-carga.js';
+import { ZOOM_INICIAL } from '../../lib/mapa-estilo-base.js';
 import { DURACAO_CAMERA_MS, criarRastreioGps, passoDoRastreio, proximoModoGps } from '../../lib/mapa-gps.js';
 import { PEDIDO_LENTO_MS, PEDIDO_MUITO_LENTO_MS, decidirVoltaDaAba } from '../../lib/mapa-aba.js';
 import { tracadoPreparado } from '../../lib/mapa-tracados.js';
 import { FOLGA_TOQUE_PX, caixaEmVolta, chaveDeFeicao, destaqueGeoJson, escolherAlvo, folgaDoEvento } from '../../lib/mapa-toque.js';
 import { estiloDoDistintivo, corDaLinha, numeroDaLinhaVlt, rotuloDoVeiculo } from '../../lib/mapa-pilula.js';
-import { MAX_CELULAS, ZOOM_PONTOS_MIN, celulasDaCaixa, chaveDeCelulas, pontosDasCelulas } from '../../lib/mapa-pontos-vista.js';
+import { MAX_CELULAS, ZOOM_PONTOS_MIN, carregarCelula, celulasDaCaixa, chaveDeCelulas, pontosDasCelulas } from '../../lib/mapa-pontos-vista.js';
+import { corDoTracadoEscolhido } from '../../lib/mapa-tracado.js';
+import { criarGravadorDeFontes } from '../../lib/mapa-fontes.js';
+import { escreverAnimada, fonteAnimada, instalarFonteAnimada } from './mapa-fonte-animada.js';
+import { abrirCartaoDaBarca } from './mapa-barcas.js';
+import { INTERVALO_BARCAS_MS, barcasGeoJson } from '../../lib/mapa-barcas.js';
 import { CORES, ZOOM_MAXIMO, aplicarEstiloOnibus, aplicarMapa3d, aplicarOnibusRealista, atualizarOnibus3d, instalarCamadas } from './mapa-estilo.js';
 import { aplicarRadarNoMapa, realcarRadar } from './radar-nativo.js';
 import { marcarRadar } from '../../lib/mapa-radar.js';
@@ -70,7 +85,7 @@ import { aparelhoFraco, definirTemaDaPagina, guardarOpcoes, lerOpcoes, temaDaBar
 import { acharVeiculo } from '../../lib/mapa-seguir.js';
 
 import { criarImagem } from './mapa-imagens.js';
-import { alternarAlerta, chaveDoAlerta, conferirProximidade, guardarAlertas, guardarSom, lerAlertas, lerSom, liberarAudio, notificar, pedirNotificacao, textoDoAviso, tocarAviso } from '../../lib/mapa-sino.js';
+import { alternarAlerta, chaveDoAlerta, conferirProximidade, ehAlertaDoPonto, guardarAlertas, linhasDoAlerta, guardarSom, lerAlertas, lerSom, liberarAudio, notificar, pedirNotificacao, textoDoAviso, tocarAviso } from '../../lib/mapa-sino.js';
 // A folha do sino e dos cartões fica com o mapa (prioridade da abertura), mesmo com o componente do sino carregado sob demanda.
 import '../../styles/mapa-rodada3.css';
 import { criarMarcadorLocalizacao } from './MarcadorLocalizacao.js';
@@ -92,12 +107,16 @@ const AvisosTransito = lazy(() => import('./AvisosTransito.jsx'));
 const AvisosSino = lazy(() => import('./AvisosSino.jsx'));
 
 
-/** Pedido de /api/vivo disparado no <head> (layouts/Mapa.astro): usado uma vez só, e só se saiu há menos de 20 s. */
+/**
+ * Pedido de /api/vivo disparado no <head> (scripts/mapa-cabecalho.js): usado uma vez só, só se saiu há menos de 20 s e só se é o
+ * mesmo pedido que a tela precisa agora (Etapa 5: na abertura, os clusters do zoom da cidade).
+ */
 const RETRATO_DO_CABECALHO_MAX_MS = 20_000;
-function retratoDoCabecalho() {
+function retratoDoCabecalho(url) {
   const inicial = typeof window !== 'undefined' ? window.__vivoInicial : null;
   if (!inicial) return null;
   window.__vivoInicial = undefined;
+  if ((inicial.url ?? '/api/vivo') !== url) return null;
   return Date.now() - inicial.em <= RETRATO_DO_CABECALHO_MAX_MS ? inicial.retrato : null;
 }
 const INTERVALO_MS = 12_000; // a borda guarda a leitura por 10 s: um leitor nunca fica mais de ~22 s atrás do GPS
@@ -107,65 +126,148 @@ const telaPequena = () => matchMedia('(max-width: 760px)').matches;
 const normalizar = (t) =>
   t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
-function usarEstadoNoMapa(map, e) {
-  const fonte = (id) => map.getSource(id);
+// Fluidez (Etapa 2, 18/12/2026): cada fonte só recebe setData quando o dado DELA mudou (lib/mapa-fontes.js). Um retrato novo
+// com o mapa parado toca só os veículos: v-cidade (agrupada), v-anim (tela + 15%) e v-dest (destaque).
+const gravador = criarGravadorDeFontes();
+const VAZIO = { type: 'FeatureCollection', features: [] };
+let veiculosDesenhados = [];
+let veiculosDaLinha = VAZIO;
+const fontesComLinhaVazia = new WeakSet(); // fonte v-linha que já está vazia (a troca de tema cria outra)
+const opacidadeDoCluster = new WeakMap(); // camada v-cluster -> esmaecida? (a camada nasce de novo na troca de tema)
+
+/**
+ * `fimDaAnimacao`: o movimento suave acabou (ou parou) e devolve os veículos às posições lidas. Só as fontes que ele animava
+ * são regravadas (v-anim ou v-linha); a agrupada não muda, porque ela nunca é animada.
+ */
+function usarEstadoNoMapa(map, e, { fimDaAnimacao = false } = {}) {
   const modos = veiculosLigados(e.camadas);
-  const filtro = e.linha ? { linha: e.linha, sentido: e.sentido, deslocamentoS: e.deslocamentoS, modos, cores: e.cores, favoritas: e.favoritas } : { deslocamentoS: e.deslocamentoS, modos, cores: e.cores, favoritas: e.favoritas };
-  const vazio = { type: 'FeatureCollection', features: [] };
-  const trilhos = trilhosLigados(e.camadas);
-  fonte('tril')?.setData(e.trilhos ? { type: 'FeatureCollection', features: [...e.trilhos.linhas.features, ...e.trilhos.estacoes.features].filter((f) => trilhos.includes(f.properties.modo)) } : vazio);
-  // Com uma linha escolhida e "isolar" ligado, só os ônibus dela aparecem; desligado, os outros ficam esmaecidos.
+  const chaveModos = [...modos].join();
+  const chaveFavs = e.favoritas?.join(',') ?? '';
+  // Linha escolhida: o foco dela (por padrão só o traçado; a pessoa religa o que quiser nas Camadas). As escolhas guardadas em
+  // `camadas` e `opcoes` não mudam e voltam inteiras ao fechar (camadasDaSelecao, lib/mapa-camadas.js).
+  const selecao = camadasDaSelecao(e.camadas, e.linha, e.foco, e.opcoes);
+  const trilhos = selecao.trilhos;
+  gravador.gravar(map, 'tril', [e.trilhos, trilhos.join()], () => (e.trilhos ? { type: 'FeatureCollection', features: [...e.trilhos.linhas.features, ...e.trilhos.estacoes.features].filter((f) => trilhos.includes(f.properties.modo)) } : VAZIO));
+  // Com uma linha escolhida, os veículos das outras linhas aparecem esmaecidos só nos modos religados no foco (Ônibus, BRT, VLT).
   // Sem linha escolhida, "Só as minhas linhas" deixa só os ônibus das linhas com ★.
-  let veiculos = veiculosGeoJson(e.vivo, filtro);
-  if (e.opcoes.soMinhas && !e.linha) veiculos = { ...veiculos, features: veiculos.features.filter((f) => e.favoritas.includes(f.properties.linha)) };
-  let outros = vazio;
-  const esmaecer = Boolean(e.linha) && !e.isolar;
-  if (esmaecer) {
-    const todos = veiculosGeoJson(e.vivo, { deslocamentoS: e.deslocamentoS, modos, cores: e.cores, favoritas: e.favoritas });
-    outros = { type: 'FeatureCollection', features: todos.features.filter((f) => f.properties.linha !== e.linha).map((f) => ({ ...f, properties: { ...f.properties, esm: 1 } })) };
+  const outrosModos = selecao.outrosVeiculos;
+  const esmaecer = Boolean(e.linha) && outrosModos.size > 0;
+  const radarNosVeiculos = Boolean(e.radar?.ligado && e.radar.aba === 'linhas' && !e.linha);
+  const depsVeiculos = [e.vivo, e.linha, e.sentido, Math.round(e.deslocamentoS ?? 0), chaveModos, outrosModos ? [...outrosModos].join() : '', e.cores, chaveFavs, Boolean(e.opcoes.soMinhas), esmaecer, radarNosVeiculos ? e.radar : null];
+  // As três fontes de veículos mudam juntas: monta as feições uma vez só (e só se algo delas mudou).
+  const mudaram = ['v-cidade', 'v-linha', 'v-anim'].map((id) => gravador.mudou(map, id, depsVeiculos)).some(Boolean);
+  if (mudaram) {
+    const filtro = e.linha ? { linha: e.linha, sentido: e.sentido, deslocamentoS: e.deslocamentoS, cores: e.cores, favoritas: e.favoritas } : { deslocamentoS: e.deslocamentoS, modos, cores: e.cores, favoritas: e.favoritas };
+    // Etapa 5: no zoom de cidade o retrato traz clusters do servidor (bolhas com o total da célula) e só os veículos da linha.
+    const clusters = Boolean(e.vivo?.clusters);
+    let veiculos = clusters && !e.linha ? clustersGeoJson(e.vivo, modos) : veiculosGeoJson(e.vivo, filtro);
+    if (e.opcoes.soMinhas && !e.linha) veiculos = { ...veiculos, features: veiculos.features.filter((f) => e.favoritas.includes(f.properties.linha)) };
+    let outros = VAZIO;
+    if (esmaecer) {
+      const todos = clusters ? clustersGeoJson(e.vivo, outrosModos) : veiculosGeoJson(e.vivo, { deslocamentoS: e.deslocamentoS, modos: outrosModos, cores: e.cores, favoritas: e.favoritas });
+      outros = { type: 'FeatureCollection', features: todos.features.filter((f) => f.properties.linha !== e.linha).map((f) => ({ ...f, properties: { ...f.properties, esm: 1 } })) };
+    }
+    // Radar ligado (sem linha escolhida): as demais linhas esmaecem e as críticas ganham ponto pulsante (radar-nativo.js, no canvas).
+    if (radarNosVeiculos) veiculos = { ...veiculos, features: marcarRadar(veiculos.features, e.radar) };
+    const agrupada = e.linha ? outros : veiculos;
+    map.getSource('v-cidade')?.setData(agrupada);
+    // A fonte animada leva as mesmas feições (só as da tela + 15%); enquanto o movimento suave anima, quem escreve é ele.
+    fonteAnimada.base = clusters ? agrupada.features.filter((f) => !f.properties.srv) : agrupada.features;
+    if (!(animacaoDosOnibus.ativa && !e.linha)) escreverAnimada(map, { forcarPilulas: true });
+    // Com uma linha escolhida, a fonte dela é do movimento suave enquanto ele anima (ver lib/mapa-animacao.js).
+    // Sem linha escolhida a fonte da linha fica vazia: só grava o vazio uma vez (não a cada retrato).
+    const linhaAntes = veiculosDaLinha;
+    veiculosDaLinha = e.linha ? veiculos : VAZIO;
+    if (!(animacaoDosOnibus.ativa && e.linha) && (e.linha || linhaAntes !== VAZIO || !fontesComLinhaVazia.has(map.getSource('v-linha')))) {
+      map.getSource('v-linha')?.setData(veiculosDaLinha);
+      if (!e.linha && map.getSource('v-linha')) fontesComLinhaVazia.add(map.getSource('v-linha'));
+    }
+    if (e.linha && map.getSource('v-linha')) fontesComLinhaVazia.delete(map.getSource('v-linha'));
+    veiculosDesenhados = e.linha ? [...veiculos.features, ...outros.features] : veiculos.features;
+  } else if (fimDaAnimacao) {
+    fonteAnimada.posicao = null;
+    if (e.linha) map.getSource('v-linha')?.setData(veiculosDaLinha);
+    else escreverAnimada(map, { forcarPilulas: true });
   }
-  if (map.getLayer('v-cluster')) {
+  const camadaCluster = map.getLayer('v-cluster');
+  if (camadaCluster && opacidadeDoCluster.get(camadaCluster) !== esmaecer) {
+    opacidadeDoCluster.set(camadaCluster, esmaecer);
     const f = esmaecer ? 0.35 : 1;
     map.setPaintProperty('v-cluster', 'circle-opacity', f);
     map.setPaintProperty('v-cluster', 'circle-stroke-opacity', f);
     map.setPaintProperty('v-cluster-n', 'text-opacity', f);
   }
-  // Radar ligado (sem linha escolhida): as demais linhas esmaecem e as críticas ganham ponto pulsante (radar-nativo.js, no canvas).
-  if (e.radar?.ligado && e.radar.aba === 'linhas' && !e.linha) veiculos = { ...veiculos, features: marcarRadar(veiculos.features, e.radar) };
-  fonte('cong')?.setData(vazio);
-  aplicarRadarNoMapa(map, !e.linha ? e.radarItens : [], { semMovimento: semMovimento() });
-  // A fonte dos ônibus que a animação está desenhando é dela (ver lib/mapa-animacao.js); a outra segue o estado normalmente.
-  const animada = animacaoDosOnibus.ativa ? (e.linha ? 'v-linha' : 'v-cidade') : null;
-  if (animada !== 'v-cidade') fonte('v-cidade')?.setData(e.linha ? outros : veiculos);
-  if (animada !== 'v-linha') fonte('v-linha')?.setData(e.linha ? veiculos : vazio);
-  fonte('trac')?.setData(e.dadosLinha ? tracadosGeoJson(e.dadosLinha, e.sentido, e.corTracado) : { type: 'FeatureCollection', features: [] });
-  fonte('trac-fav')?.setData(e.opcoes.tracadoMinhas ? e.favTracados : vazio);
-  fonte('pts')?.setData(e.dadosLinha && e.camadas.pontos ? pontosGeoJson(e.dadosLinha, e.sentido, e.corTracado ?? (e.cores?.[e.linha] ? `#${e.cores[e.linha]}` : '')) : { type: 'FeatureCollection', features: [] });
-  fonte('frente')?.setData(e.frente ?? vazio);
-  fonte('pts-todos')?.setData(!e.linha && e.camadas.pontos && e.pontosVista ? e.pontosVista : vazio);
-  fonte('perto')?.setData(e.perto ?? { type: 'FeatureCollection', features: [] });
-  fonte('bairro')?.setData(e.bairro ? { type: 'Feature', properties: {}, geometry: { type: 'MultiPolygon', coordinates: e.bairro.poligonos.map((anel) => [anel]) } } : vazio);
-  return (e.linha ? [...veiculos.features, ...outros.features] : veiculos.features); // as posições desenhadas (para o anel de destaque)
+  gravador.gravar(map, 'cong', [], () => VAZIO);
+  const itensRadar = !e.linha ? e.radarItens : [];
+  if (gravador.mudou(map, 'radar', [itensRadar?.length ? itensRadar : null, semMovimento()])) aplicarRadarNoMapa(map, itensRadar, { semMovimento: semMovimento() });
+  gravador.gravar(map, 'trac', [e.dadosLinha, e.sentido, e.corTracado], () => (e.dadosLinha ? tracadosGeoJson(e.dadosLinha, e.sentido, e.corTracado) : VAZIO));
+  // O objeto favTracados é refeito a cada retrato (as cores vêm do retrato): compara pelo conteúdo (linha, cor e tamanho do traçado).
+  const chaveFavTracados = e.opcoes.tracadoMinhas ? (e.favTracados?.features ?? []).map((f) => `${f.properties.linha}|${f.properties.cor}|${f.geometry.coordinates.length}`).join() : '';
+  const favNoMapa = e.linha ? selecao.tracadosFavoritos : Boolean(e.opcoes.tracadoMinhas);
+  gravador.gravar(map, 'trac-fav', [favNoMapa, favNoMapa ? chaveFavTracados : ''], () => (favNoMapa ? e.favTracados : VAZIO));
+  const corPontos = e.corTracado ?? (e.cores?.[e.linha] ? `#${e.cores[e.linha]}` : '');
+  gravador.gravar(map, 'pts', [e.dadosLinha, Boolean(e.camadas.pontos), e.sentido, corPontos], () => (e.dadosLinha && e.camadas.pontos ? pontosGeoJson(e.dadosLinha, e.sentido, corPontos) : VAZIO));
+  gravador.gravar(map, 'frente', [e.frente], () => e.frente ?? VAZIO);
+  gravador.gravar(map, 'pts-todos', [Boolean(e.linha), Boolean(e.camadas.pontos), e.pontosVista], () => (!e.linha && e.camadas.pontos && e.pontosVista ? e.pontosVista : VAZIO));
+  gravador.gravar(map, 'perto', [e.perto], () => e.perto ?? VAZIO);
+  // Barcas ao vivo (AIS): só com a camada das Barcas ligada; sem sinal, a fonte fica vazia e o tracejado segue sozinho.
+  const barcasNoMapa = selecao.barcasAoVivo ? e.barcas : null;
+  gravador.gravar(map, 'barcas-vivo', [barcasNoMapa], () => barcasGeoJson(barcasNoMapa));
+  gravador.gravar(map, 'bairro', [e.bairro], () => (e.bairro ? { type: 'Feature', properties: {}, geometry: { type: 'MultiPolygon', coordinates: e.bairro.poligonos.map((anel) => [anel]) } } : VAZIO));
+  return veiculosDesenhados; // as posições desenhadas (para o anel de destaque)
 }
 
 function Icone({ icone, tamanho = 18 }) {
   return <HugeiconsIcon icon={icone} size={tamanho} strokeWidth={1.8} aria-hidden="true" />;
 }
 
-function Busca({ indice, bairros, estacoes, onEscolher, onBairro, onEstacao, aoDigitar }) {
+// Busca do mapa: linha, bairro, estação e, desde a Rodada B (18/12/2026), ponto de ônibus (índice baixado na 1ª digitação) e
+// endereço (ruas dos pontos, no aparelho; com número ou "Rua…", também /api/enderecos, com pausa de 240 ms, um pedido por vez e
+// cache da sessão; o 429 do limite por IP só esvazia a lista, sem erro).
+const semAcentoBusca = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+
+function Busca({ indice, bairros, estacoes, pontosBusca, logradouros, onEscolher, onBairro, onEstacao, onPonto, onEndereco, aoDigitar }) {
   const [texto, setTexto] = useState('');
+  const [remotos, setRemotos] = useState([]);
+  const buscador = useMemo(() => criarBuscadorEnderecos(), []);
+  useEffect(() => {
+    const t = texto.trim();
+    if (!deveBuscarRemoto(t)) {
+      buscador.cancelar();
+      setRemotos([]);
+      return undefined;
+    }
+    buscador.pedir(t, { aoResultado: (lista) => setRemotos(lista.slice(0, 4)), aoErro: () => setRemotos([]) });
+    return () => buscador.cancelar();
+  }, [texto, buscador]);
   const r = useMemo(() => buscarNoMapa(texto, { linhas: indice ?? [], bairros: bairros ?? [], estacoes: estacoes ?? [] }), [texto, indice, bairros, estacoes]);
-  const total = r.linhas.length + r.bairros.length + r.estacoes.length;
-  const limpar = () => setTexto('');
+  const pontos = useMemo(() => buscarPontos(pontosBusca, texto, 5), [pontosBusca, texto]);
+  // Endereços sem repetir: nem o mesmo nome duas vezes, nem o nome de um ponto que já está na lista de pontos.
+  const enderecos = useMemo(() => {
+    const vistos = new Set(pontos.map((p) => normalizarTermo(p.nome)));
+    const saida = [];
+    for (const x of [...remotos, ...sugerirLogradouros(texto, logradouros ?? [], 4)]) {
+      const k = normalizarTermo(x.nome);
+      if (vistos.has(k)) continue;
+      vistos.add(k);
+      saida.push(x);
+    }
+    return saida.slice(0, 4);
+  }, [remotos, logradouros, texto, pontos]);
+  const total = r.linhas.length + r.bairros.length + r.estacoes.length + pontos.length + enderecos.length;
+  const limpar = () => {
+    setTexto('');
+    setRemotos([]);
+  };
   return (
     <div className="mv-busca">
       <label className="mv-busca__campo">
         <Icone icone={Search01Icon} />
-        <span className="visualmente-oculto">Buscar linha, bairro ou estação</span>
+        <span className="visualmente-oculto">Buscar linha, bairro, estação, ponto de ônibus ou endereço</span>
         <input
           type="search"
           value={texto}
-          placeholder="Linha, bairro ou estação"
+          placeholder="Linha, ponto ou endereço"
           autoComplete="off"
           onChange={(ev) => {
             setTexto(ev.target.value);
@@ -199,9 +301,25 @@ function Busca({ indice, bairros, estacoes, onEscolher, onBairro, onEstacao, aoD
               </button>
             </li>
           ))}
+          {pontos.map((p) => (
+            <li key={`p${p.id}`}>
+              <button type="button" onClick={() => { limpar(); onPonto(p); }}>
+                <strong>{p.nome}</strong>
+                <span>Ponto de ônibus{p.bairro ? ` · ${p.bairro}` : ''}</span>
+              </button>
+            </li>
+          ))}
+          {enderecos.map((x, k) => (
+            <li key={`x${k}${x.nome}`}>
+              <button type="button" onClick={() => { limpar(); onEndereco(x); }}>
+                <strong>{x.nome}</strong>
+                <span>Endereço{x.detalhe ? ` · ${x.detalhe}` : ''}</span>
+              </button>
+            </li>
+          ))}
         </ul>
       )}
-      {texto.trim() && indice && total === 0 && <p className="mv-nota">Nenhuma linha, bairro ou estação encontrada.</p>}
+      {texto.trim() && indice && total === 0 && <p className="mv-nota">Nada encontrado. Tente o número da linha, o nome do ponto, o bairro ou a rua com número.</p>}
     </div>
   );
 }
@@ -280,7 +398,7 @@ function EstadoDoSinal({ vivo, aviso, erro, aoTentar, soAviso, contagem, retorno
           <li><strong>{numero(contagem?.onibus ?? 0)}</strong> ônibus</li>
           <li><strong>{numero(contagem?.brt ?? 0)}</strong> BRT</li>
           <li><strong>{numero(contagem?.vlt ?? 0)}</strong> VLT</li>
-          <li><strong>{numero(vivo.linhas.length)}</strong> linhas</li>
+          <li><strong>{numero(vivo.n_linhas ?? vivo.linhas.length)}</strong> linhas</li>
         </ul>
         <p className="mv-status__fonte">GPS da Prefeitura · sinal dos últimos {Math.round(vivo.janela_segundos / 60)} min</p>
         <details className="mv-status__sobre">
@@ -315,6 +433,9 @@ export default function MapaVivo() {
   const escolhaRef = useRef(null); // quem quer o próximo toque no mapa (escolher lugar) registra aqui
   const cliquePontoRef = useRef(null);
   const abrirPontoRef = useRef(null);
+  const [linhaDoRanking, setLinhaDoRanking] = useState(null);
+  const estacaoPendente = useRef(null); // ?estacao= da landing, até as estações carregarem
+  const escolherEstacaoRef = useRef(null);
   const abrirLinhaRef = useRef(null);
   const pedidoLinha = useRef(0);
   const memoriaVeiculos = useRef(new Map()); // última leitura aceita de cada veículo (nunca volta no tempo)
@@ -348,11 +469,17 @@ export default function MapaVivo() {
   const [pertoAberto, setPertoAberto] = useState(false);
   const [pertoGeo, setPertoGeo] = useState(null);
   const [favoritas, setFavoritas] = useState([]);
+  const [pontosFavoritos, setPontosFavoritos] = useState([]); // [{ id, cel, nome }], só no aparelho
+  const [toNoPonto, setToNoPonto] = useState({ estado: 'livre', texto: '' }); // botão "Tô no ponto!"
+  const [avisarTodasAoAbrir, setAvisarTodasAoAbrir] = useState(null); // id do ponto que abre já com o aviso de todas as linhas
   const [agora, setAgora] = useState(() => Date.now());
   const [camadas, setCamadas] = useState(camadasPadrao);
+  const [barcas, setBarcas] = useState(null); // resposta de /api/barcas (sinal AIS); null = desligada ou sem sinal
   const [trilhos, setTrilhos] = useState(null);
   const [trilhoSel, setTrilhoSel] = useState(null);
   const [bairros, setBairros] = useState(null); // índice local dos bairros, baixado quando a pessoa digita
+  const [pontosBusca, setPontosBusca] = useState(null); // índice de pontos pelo nome (Rodada B), idem
+  const [logradouros, setLogradouros] = useState(null); // ruas dos pontos de ônibus, idem
   const [bairroSel, setBairroSel] = useState(null);
   const [origemInicial, setOrigemInicial] = useState(null);
   const aoLugarRef = useRef(null);
@@ -364,7 +491,10 @@ export default function MapaVivo() {
   const [temaEscolha, setTemaEscolha] = useState(() => temaDaBarra());
   const [seguindo, setSeguindo] = useState(false);
   const [frente, setFrente] = useState(null); // trecho à frente do ônibus selecionado + próximos pontos (GeoJSON)
-  const [isolar, setIsolar] = useState(true);
+  // Foco da linha aberta: o que a pessoa religou nas Camadas com a linha aberta ({ linha, valores }); some ao fechar (lib/mapa-camadas.js).
+  const [foco, setFoco] = useState(null);
+  // "Mostrar ônibus previstos (estimativa)" do cartão da linha: desligado por padrão e a cada linha aberta.
+  const [previstosLigados, setPrevistosLigados] = useState(false);
   const [tracosFav, setTracosFav] = useState({});
   const tracosPedidos = useRef(new Set());
   const ultimaPosSeguida = useRef(null);
@@ -457,25 +587,36 @@ export default function MapaVivo() {
   }, [radarLigado, radarAba, radar.retencoes, radarSelIdx]);
   const realistaEfetivo = opcoes.realista && !aparelhoFraco() && !semMovimento();
   realistaRef.current = realistaEfetivo;
-  estado.current = { vivo, linha, sentido, dadosLinha, deslocamentoS, perto: pertoGeo, camadas, trilhos, bairro: bairroSel, cores: coresLinhas, pontosVista: pontosVistaRef.current, opcoes, favoritas, isolar, favTracados, radar: radarEstado, radarItens, corTracado: linha ? coresPessoais[linha] ?? null : null, frente };
+  estado.current = { barcas, vivo, linha, sentido, dadosLinha, deslocamentoS, perto: pertoGeo, camadas, trilhos, bairro: bairroSel, cores: coresLinhas, pontosVista: pontosVistaRef.current, opcoes, favoritas, foco, favTracados, radar: radarEstado, radarItens, corTracado: linha ? corDoTracadoEscolhido(coresPessoais[linha], escuro ? 'escuro' : 'claro') : null, frente };
 
   // --- anéis de destaque (veículo selecionado e veículo sob o mouse) -------------------------------
   // `animado` = quadro do movimento suave (posições intermediárias): é nele que a câmera acompanha o ônibus seguido.
   const destacar = useCallback((features, animado = false) => {
     const map = mapaRef.current;
+    const novas = Boolean(features) && features !== ultimasFeicoes.current;
     if (features) ultimasFeicoes.current = features;
-    map?.getSource('v-dest')?.setData(destaqueGeoJson(ultimasFeicoes.current, destaqueRef.current));
-    if (map && realistaRef.current && features) atualizarOnibus3d(map, features, temaAplicado.current);
+    // Só regrava o destaque se ele mudou de verdade (um retrato sem novidade para o selecionado não toca a fonte).
+    const fonteDestaque = map?.getSource('v-dest');
+    if (fonteDestaque) {
+      const dados = destaqueGeoJson(ultimasFeicoes.current, destaqueRef.current);
+      const texto = JSON.stringify(dados);
+      if (ultimoDestaque.current.fonte !== fonteDestaque || ultimoDestaque.current.texto !== texto) {
+        ultimoDestaque.current = { fonte: fonteDestaque, texto };
+        fonteDestaque.setData(dados);
+      }
+    }
+    if (map && realistaRef.current && novas) atualizarOnibus3d(map, features, temaAplicado.current);
     const alvo = seguirRef.current;
     if (map && alvo && animado && features && !entrandoNoSeguir.current) {
       const f = features.find((x) => x.properties.linha === alvo.linha && x.properties.ordem === alvo.ordem);
       if (f) map.jumpTo({ center: f.geometry.coordinates });
     }
   }, []);
-  const aplicarNoMapa = useCallback(() => {
+  const ultimoDestaque = useRef({ fonte: null, texto: '' });
+  const aplicarNoMapa = useCallback((opcoesDoDesenho) => {
     const map = mapaRef.current;
     if (!map) return;
-    todasFeicoes.current = usarEstadoNoMapa(map, estado.current);
+    todasFeicoes.current = usarEstadoNoMapa(map, estado.current, opcoesDoDesenho?.fimDaAnimacao ? { fimDaAnimacao: true } : undefined);
     destacar(todasFeicoes.current);
   }, [destacar]);
 
@@ -484,16 +625,37 @@ export default function MapaVivo() {
   // que já foi superado por uma resposta aplicada nunca sobrescreve a mais nova.
   const pedidoVivo = useRef({ ultimo: 0, aplicado: 0 });
   const ultimoRetratoEm = useRef(0); // quando o último retrato foi aplicado (hora do aparelho)
+  // Etapa 5 (lib/mapa-carga.js): o pedido segue a tela (clusters no zoom de cidade, caixa no de rua) e vira o retrato inteiro quando
+  // alguma parte do mapa precisa da cidade toda. `necessidade` é atualizada a cada renderização; `ultimoPedido` é o que está na tela.
+  const necessidade = useRef({ linha: null, tudo: false });
+  const ultimoPedido = useRef(null);
+  const pedidoAgora = useCallback(() => {
+    const map = mapaRef.current;
+    let tela = { zoom: ZOOM_INICIAL, limites: null };
+    if (map) {
+      const b = map.getBounds();
+      tela = { zoom: map.getZoom(), limites: [[b.getWest(), b.getSouth()], [b.getEast(), b.getNorth()]] };
+    }
+    const { linha: l, tudo } = necessidade.current;
+    return { ...pedidoDaTela({ tela, linha: l, tudo }), linha: l, tela };
+  }, []);
+  necessidade.current = {
+    linha: linha ?? veiculo?.linha ?? null,
+    tudo: Boolean(radarLigado || alertas.length > 0 || rankingsAberto || menuAberto || pertoAberto || opcoes.soMinhas),
+  };
+  const emVoo = useRef(null); // url do pedido que está saindo agora (não repete o mesmo enquanto ele não volta)
   const buscarVivo = useCallback(async () => {
     const numero = ++pedidoVivo.current.ultimo;
+    const pedido = pedidoAgora();
+    emVoo.current = pedido.url;
     try {
-      // Abertura: o retrato que o <head> já pediu (layouts/Mapa.astro), em paralelo ao JavaScript do mapa. Se ele falhou,
-      // ou se é velho demais, segue o pedido normal. O ciclo de 12 s pede com no-store: o navegador guarda a resposta por
-      // 4 s + 10 s "velha enquanto revalida", e um ciclo de 12 s cairia nessa janela e leria o retrato anterior.
-      const inicial = retratoDoCabecalho();
+      // Abertura: o retrato que o <head> já pediu (scripts/mapa-cabecalho.js), em paralelo ao JavaScript do mapa. Se ele falhou,
+      // é velho demais ou não é o pedido desta tela, segue o pedido normal. O ciclo de 12 s pede com no-store: o navegador guarda a
+      // resposta por alguns segundos e um ciclo de 12 s cairia nessa janela e leria o retrato anterior.
+      const inicial = retratoDoCabecalho(pedido.url);
       let corpo = inicial ? await inicial : null;
       if (!corpo) {
-        const r = await fetch('/api/vivo', { cache: 'no-store', headers: { Accept: 'application/json' } });
+        const r = await fetch(pedido.url, { cache: 'no-store', headers: { Accept: 'application/json' } });
         const tipo = r.headers.get('Content-Type') ?? '';
         if (!tipo.includes('json')) throw new Error(`HTTP ${r.status}`);
         corpo = await r.json();
@@ -501,6 +663,7 @@ export default function MapaVivo() {
       if (corpo.situacao !== 'ok') throw new Error(corpo.mensagem || corpo.situacao);
       if (numero < pedidoVivo.current.aplicado) return true; // chegou depois de um pedido mais novo: descarta
       pedidoVivo.current.aplicado = numero;
+      ultimoPedido.current = pedido;
       // Na abertura e depois de uma pausa longa a memória recomeça das leituras anteriores REAIS que o próprio retrato traz (ant):
       // os ônibus já deslizam entre duas posições oficiais, sem esperar o segundo retrato e sem apagar nada da tela.
       const agoraMs = Date.now();
@@ -513,8 +676,58 @@ export default function MapaVivo() {
     } catch (e) {
       setErroVivo(e.message || 'erro');
       return false;
+    } finally {
+      if (emVoo.current === pedido.url) emVoo.current = null;
     }
-  }, []);
+  }, [pedidoAgora]);
+
+  // A tela mudou (arrastou, deu zoom) ou mudou o que o mapa precisa (abriu linha, Radar, sino...): pede na hora se o retrato da
+  // tela não serve mais; senão espera o ciclo de 12 s.
+  const chaveNecessidade = `${necessidade.current.linha}|${necessidade.current.tudo}`;
+  useEffect(() => {
+    const map = mapaRef.current;
+    if (!mapaPronto || !map) return undefined;
+    let adiar = 0;
+    const conferir = () => {
+      window.clearTimeout(adiar);
+      adiar = window.setTimeout(() => {
+        const novo = pedidoAgora();
+        if (emVoo.current === novo.url || pedidoServe(ultimoPedido.current, novo, novo.tela)) return;
+        buscarVivo();
+      }, 250);
+    };
+    conferir();
+    map.on('moveend', conferir);
+    return () => {
+      window.clearTimeout(adiar);
+      map.off('moveend', conferir);
+    };
+  }, [mapaPronto, chaveNecessidade, pedidoAgora, buscarVivo]);
+
+  // Barcas ao vivo (sinal AIS): consulta /api/barcas a cada 30 s, só com a camada ligada e a aba visível. Resposta desligada
+  // (sem coletor ou sem chave) ou erro = nenhuma barca no mapa, só o tracejado (fallback silencioso).
+  useEffect(() => {
+    if (!mapaPronto || !secundariasLiberadas || !camadas.barcas) return undefined;
+    let vivoAinda = true;
+    const buscar = async () => {
+      if (document.hidden) return;
+      try {
+        const r = await fetch('/api/barcas', { headers: { Accept: 'application/json' } });
+        const corpo = r.ok ? await r.json() : null;
+        if (vivoAinda) setBarcas(corpo?.ativo ? corpo : null);
+      } catch {
+        if (vivoAinda) setBarcas(null);
+      }
+    };
+    buscar();
+    const relogio = window.setInterval(buscar, INTERVALO_BARCAS_MS);
+    document.addEventListener('visibilitychange', buscar);
+    return () => {
+      vivoAinda = false;
+      window.clearInterval(relogio);
+      document.removeEventListener('visibilitychange', buscar);
+    };
+  }, [mapaPronto, secundariasLiberadas, camadas.barcas]);
 
   // Tracejado das Barcas em movimento calmo (só com a camada ligada, aba visível e sem "reduzir movimento").
   // O módulo da animação só baixa quando ela vai rodar (depois que os ônibus aparecem).
@@ -605,6 +818,7 @@ export default function MapaVivo() {
 
   useEffect(() => {
     setFavoritas(lerFavoritas());
+    setPontosFavoritos(lerPontosFavoritos());
     setLugares(lerLugares());
   }, []);
   useEffect(() => {
@@ -688,7 +902,11 @@ export default function MapaVivo() {
       });
       if (ligando) {
         pedirNotificacao().then(setPermissaoNotif); // sem travar: se negar, o aviso na tela e o som continuam
-        mostrarAviso(`Aviso ligado: a linha ${novo.linha} vai avisar quando chegar perto${novo.alvoNome ? ` de ${novo.alvoNome}` : ''}.`);
+        mostrarAviso(
+          ehAlertaDoPonto(novo)
+            ? `Aviso ligado: ${linhasDoAlerta(novo) === 1 ? 'a linha' : `as ${linhasDoAlerta(novo)} linhas`} de ${novo.alvoNome ?? 'este ponto'} ${linhasDoAlerta(novo) === 1 ? 'vai' : 'vão'} avisar quando chegar perto. Cada ônibus avisa uma vez.`
+            : `Aviso ligado: a linha ${novo.linha} vai avisar quando chegar perto${novo.alvoNome ? ` de ${novo.alvoNome}` : ''}.`,
+        );
       }
     },
     [mostrarAviso],
@@ -706,9 +924,9 @@ export default function MapaVivo() {
     const achados = conferirProximidade(vivo, lista, memoriaSino.current);
     if (!achados.length) return;
     for (const a of achados) {
-      const texto = textoDoAviso(a.alerta, a.metros);
+      const texto = textoDoAviso(a.alerta, a.metros, a.linha);
       mostrarAviso(texto);
-      notificar('Ônibus chegando perto', texto, `sino-${a.alerta.linha}-${a.ordem}`);
+      notificar('Ônibus chegando perto', texto, `sino-${a.linha}-${a.ordem}`);
     }
     if (som) tocarAviso();
   }, [vivo, mostrarAviso]);
@@ -825,7 +1043,8 @@ export default function MapaVivo() {
     setAgoraApi(null);
     setVeiculo(null);
     setEstadoLinha('nenhuma');
-    setIsolar(true);
+    setFoco(null);
+    setPrevistosLigados(false);
   }, []);
 
   // --- "perto de mim": origem (Casa, Trabalho, localização) escolhida no alto do painel ----------
@@ -955,6 +1174,43 @@ export default function MapaVivo() {
     setNivel((n) => (n === 'baixa' ? 'meia' : n));
   }, []);
   abrirPontoRef.current = abrirPonto;
+  const favoritarPonto = useCallback((p) => setPontosFavoritos(alternarPontoFavorito(p)), []);
+  const avisouTodas = useCallback(() => setAvisarTodasAoAbrir(null), []);
+
+  // "Tô no ponto!" (Rodada B): um toque usa o GPS uma vez, acha o ponto de ônibus mais perto (até 600 m), abre o cartão dele e
+  // já liga o aviso de todas as linhas que passam ali. A posição fica no aparelho: só as células H3 em volta são baixadas.
+  const irAoPonto = useCallback(() => {
+    liberarAudio(); // dentro do toque: o som do aviso fica liberado
+    const interno = ehNavegadorInterno(navigator.userAgent);
+    if (!navigator.geolocation) {
+      setToNoPonto({ estado: 'erro', texto: textoErroLocalizacao(0, interno) });
+      return;
+    }
+    setToNoPonto({ estado: 'pedindo', texto: 'Procurando o ponto mais perto de você…' });
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        try {
+          const { latitude: lat, longitude: lon } = pos.coords;
+          const { gridDisk, latLngToCell } = await import('h3-js');
+          const celulas = await Promise.all(gridDisk(latLngToCell(lat, lon, 8), 1).map((c) => carregarCelula(c)));
+          const pontos = [];
+          for (const c of celulas) if (c) for (const [id, nome, plat, plon] of c.pontos) pontos.push({ id, nome, lat: plat, lon: plon, cel: c.celula });
+          const achado = pontoMaisPerto(pontos, lat, lon, LIMITE_PONTO_PERTO_M);
+          if (!achado) {
+            setToNoPonto({ estado: 'erro', texto: `Nenhum ponto de ônibus a menos de ${textoDistancia(LIMITE_PONTO_PERTO_M)} de você, no cadastro da Prefeitura (GTFS). Escolha um ponto no mapa.` });
+            return;
+          }
+          setToNoPonto({ estado: 'livre', texto: '' });
+          setAvisarTodasAoAbrir(achado.id);
+          abrirPonto(achado);
+        } catch {
+          setToNoPonto({ estado: 'erro', texto: 'Não foi possível carregar os pontos em volta agora. Tente de novo em instantes.' });
+        }
+      },
+      (erro) => setToNoPonto({ estado: 'erro', texto: textoErroLocalizacao(erro?.code ?? 0, interno) }),
+      { enableHighAccuracy: true, timeout: 15_000, maximumAge: 30_000 },
+    );
+  }, [abrirPonto]);
   const usarLugar = useCallback(
     (nome) => {
       // Segundo toque no mesmo botão: desseleciona e fecha o campo de busca.
@@ -1009,6 +1265,7 @@ export default function MapaVivo() {
   useEffect(() => {
     const dar = () => {
       const { linha: l, sentido: s, ponto: p } = lerEstadoDoEndereco(location.search);
+      estacaoPendente.current = l || p ? null : lerEstacaoDoEndereco(location.search);
       if (l) abrirLinha(l, s);
       else {
         fechar();
@@ -1077,6 +1334,7 @@ export default function MapaVivo() {
       atribuicao?.classList.remove('maplibregl-compact-show');
       const aoCarregarEstilo = () => {
         instalarCamadas(map, CORES[temaAplicado.current], { detalhado: estado.current.opcoes.detalhado });
+        instalarFonteAnimada(map);
         // Prédios em 3D: na abertura só depois que os ônibus aparecem (efeito do "mapa3d", com secundariasLiberadas);
         // numa troca de tema, já.
         if (estado.current.opcoes.mapa3d && secundariasRef.current) aplicarMapa3d(map, CORES[temaAplicado.current], true, { semMovimento: semMovimento(), aparelhoFraco: aparelhoFraco() });
@@ -1090,7 +1348,7 @@ export default function MapaVivo() {
       // --- clique e passar o mouse: UMA escolha de alvo para tudo -------------------------------
       // Caixa de folga em volta do ponteiro (14 a 18 px) e prioridade Veículo > Agrupamento >
       // Ponto/Estação > Trilho > Mapa (mapa-toque.js). Funciona com ônibus pequenos e em movimento.
-      const CAMADAS_ALVO = ['radar-nucleo', 'v-linha', 'v-linha-rotulo', 'v-cidade', 'v-rotulo', 'v-cluster', 'perto-pts', 'pts-todos', 'pts', 'cong-l', 'tril-e', 'term-miolo', 'term-aro', 'term-halo', 'tril-l', 'tril-l-trem'];
+      const CAMADAS_ALVO = ['radar-nucleo', 'v-linha', 'v-linha-rotulo', 'v-cidade', 'v-anim', 'v-rotulo', 'barcas-vivo', 'v-cluster', 'perto-pts', 'pts-todos', 'pts', 'cong-l', 'tril-e', 'term-miolo', 'term-aro', 'term-halo', 'tril-l', 'tril-l-trem'];
       const dedoGrosso = () => matchMedia('(pointer: coarse)').matches;
       const acharAlvo = (pontoNaTela, original) => {
         const camadasAlvo = CAMADAS_ALVO.filter((id) => map.getLayer(id));
@@ -1152,9 +1410,12 @@ export default function MapaVivo() {
         } else if (alvo.tipo === 'veiculo') {
           setVeiculo({ linha: p.linha, modo: p.modo, sentido: Number(p.sentido), idade: Number(p.idade), ordem: p.ordem || '', em: Date.now(), coordenadas: f.geometry.coordinates, props: p });
           setNivel((n) => (n === 'baixa' ? 'meia' : n));
+        } else if (alvo.tipo === 'barca') {
+          abrirCartaoDaBarca(maplibregl, map, f, estado.current.barcas?.aviso ?? 'Sinal aberto de rádio marítimo (AIS) · não fornecido pelo Estado');
         } else if (alvo.tipo === 'cluster') {
-          const zoom = await map.getSource('v-cidade').getClusterExpansionZoom(p.cluster_id);
-          map.easeTo({ center: f.geometry.coordinates, zoom: zoom + 0.5, animate: !semMovimento() });
+          // Célula dos clusters do servidor que ficou sozinha (sem cluster_id): aproxima dois níveis.
+          const zoom = p.cluster_id != null ? (await map.getSource('v-cidade').getClusterExpansionZoom(p.cluster_id)) + 0.5 : map.getZoom() + 2;
+          map.easeTo({ center: f.geometry.coordinates, zoom, animate: !semMovimento() });
         } else if (alvo.tipo === 'ponto') {
           if (f.layer.id === 'perto-pts' || f.layer.id === 'pts-todos') abrirPontoRef.current?.(p);
           else if (f.layer.id === 'tril-e' || f.layer.id.startsWith('term-')) setTrilhoSel({ modo: p.modo, nome: p.nome, estacao: true });
@@ -1184,7 +1445,7 @@ export default function MapaVivo() {
 
   // Movimento suave entre duas leituras, pelo traçado (zoom 13+, só o que está na tela): módulo
   // carregado depois da primeira pintura do mapa (ver <Movimento> na saída).
-  const redesenharEstado = aplicarNoMapa;
+  const redesenharEstado = useCallback(() => aplicarNoMapa({ fimDaAnimacao: true }), [aplicarNoMapa]);
 
   // Troca de tema: o estilo inteiro é trocado e as camadas voltam no "style.load".
   useEffect(() => {
@@ -1212,6 +1473,16 @@ export default function MapaVivo() {
       return novo;
     });
   }, []);
+  // Camadas com uma linha aberta: os chips e o "Traçado das minhas linhas" mexem no foco dela (as escolhas guardadas não mudam e
+  // voltam ao fechar). Sem linha, e no "Todos os pontos", mexem nas escolhas.
+  const mudarCamada = useCallback((id, ligada) => {
+    if (linha && id !== 'pontos') setFoco((f) => mudarFoco(f, linha, { [id]: ligada }));
+    else setCamadas((c) => ({ ...c, [id]: ligada }));
+  }, [linha]);
+  const mudarOpcaoNaTela = useCallback((chave, valor) => {
+    if (linha && chave === 'tracadoMinhas') setFoco((f) => mudarFoco(f, linha, { tracadoMinhas: valor }));
+    else mudarOpcao(chave, valor);
+  }, [linha, mudarOpcao]);
   // Ônibus: Simples | Pílula | Realista. O Realista liga também o mapa 3D (câmera inclinada e prédios em volume).
   const mudarOnibus = useCallback((modo) => {
     setOpcoes((o) => {
@@ -1234,9 +1505,38 @@ export default function MapaVivo() {
     if (map && mapaPronto && secundariasLiberadas) aplicarMapa3d(map, CORES[temaAplicado.current], opcoes.mapa3d, { semMovimento: semMovimento(), aparelhoFraco: aparelhoFraco() });
   }, [opcoes.mapa3d, mapaPronto, secundariasLiberadas]);
 
-  // Traçado das linhas com ★: baixa cada arquivo uma vez, só se a opção estiver ligada.
+  // Ônibus previstos (estimativa, lib/mapa-previsto.js): só com a linha aberta e o interruptor ligado. A posição depende só do
+  // relógio: é recalculada a cada 1 s (avança suave pelo traçado) ou a cada 30 s com "reduzir movimento", e para com a aba oculta.
+  const sentidoDoCartao = sentido ?? dadosLinha?.sentidos?.[0]?.id ?? null;
+  const previstoDaLinha = useMemo(() => (linha && dadosLinha ? previstoAgora(dadosLinha, sentidoDoCartao, agora) : null), [linha, dadosLinha, sentidoDoCartao, agora]);
   useEffect(() => {
-    if (!opcoes.tracadoMinhas) return;
+    const fonte = () => mapaRef.current?.getSource('v-prev');
+    if (!mapaPronto) return undefined;
+    const pronto = previstosLigados && linha && dadosLinha && sentidoDoCartao != null ? prepararSentido(dadosLinha, sentidoDoCartao) : null;
+    if (!pronto) {
+      fonte()?.setData(VAZIO);
+      return undefined;
+    }
+    const desenhar = () => {
+      if (document.hidden) return;
+      const t = Date.now();
+      fonte()?.setData(previstosGeoJson(previstoAgora(dadosLinha, sentidoDoCartao, t), pronto.tracado, t, pontoNoTracado));
+    };
+    desenhar();
+    const relogio = setInterval(desenhar, semMovimento() ? 30_000 : 1000);
+    document.addEventListener('visibilitychange', desenhar);
+    return () => {
+      clearInterval(relogio);
+      document.removeEventListener('visibilitychange', desenhar);
+      fonte()?.setData(VAZIO);
+    };
+  }, [mapaPronto, previstosLigados, linha, dadosLinha, sentidoDoCartao, escuro]);
+
+  // Traçado das linhas com ★: baixa cada arquivo uma vez, só se a opção estiver ligada (nas escolhas ou no foco da linha aberta).
+  const tela = camadasNaTela(camadas, opcoes, linha, foco);
+  const tracadoMinhasNaTela = tela.opcoes.tracadoMinhas;
+  useEffect(() => {
+    if (!tracadoMinhasNaTela) return;
     for (const c of favoritas) {
       if (/^VLT/i.test(c) || tracosPedidos.current.has(c)) continue;
       tracosPedidos.current.add(c);
@@ -1245,7 +1545,7 @@ export default function MapaVivo() {
         .then((d) => d && setTracosFav((t) => ({ ...t, [c]: d })))
         .catch(() => {});
     }
-  }, [opcoes.tracadoMinhas, favoritas]);
+  }, [tracadoMinhasNaTela, favoritas]);
 
   // "Seguir este ônibus": a câmera acompanha o veículo a cada retrato novo e solta se a pessoa arrastar o mapa.
   useEffect(() => {
@@ -1306,7 +1606,7 @@ export default function MapaVivo() {
     // Sem `isStyleLoaded()`: ele fica falso enquanto os tiles carregam e os dados se perderiam.
     // usarEstadoNoMapa ignora fontes que ainda não existem (troca de tema em andamento).
     if (mapaRef.current && mapaPronto) aplicarNoMapa();
-  }, [vivo, linha, sentido, dadosLinha, pertoGeo, mapaPronto, camadas, trilhos, bairroSel, coresLinhas, opcoes, favoritas, isolar, favTracados, radarEstado, radarItens, coresPessoais, frente, aplicarNoMapa]);
+  }, [vivo, barcas, linha, sentido, dadosLinha, pertoGeo, mapaPronto, camadas, trilhos, bairroSel, coresLinhas, opcoes, favoritas, foco, favTracados, radarEstado, radarItens, coresPessoais, frente, aplicarNoMapa]);
 
   // Todos os pontos de ônibus da tela, em zoom próximo (>= 15): baixa só as células H3 que cobrem a tela, depois de
   // o mapa parar de mexer. A camada "Pontos de ônibus" liga e desliga. Com uma linha escolhida valem só os pontos dela.
@@ -1420,15 +1720,33 @@ export default function MapaVivo() {
   }, [dadosLinha, estadoLinha, mapaPronto, linha]);
 
   const estacoesBusca = useMemo(() => (trilhos ? indexarEstacoes(trilhos) : []), [trilhos]);
+  // ?estacao=<nome> (vindo da busca da landing): assim que as estações chegam, centraliza nela, uma vez.
+  useEffect(() => {
+    const nome = estacaoPendente.current;
+    if (!nome || !estacoesBusca.length || !mapaPronto) return;
+    const chave = semAcentoBusca(nome);
+    const e = estacoesBusca.find((x) => semAcentoBusca(x.nome) === chave);
+    estacaoPendente.current = null;
+    if (e) escolherEstacaoRef.current?.(e);
+  }, [estacoesBusca, mapaPronto]);
   const carregarBairros = useCallback(() => {
     setQuerIndice(true);
+    if (!pontosBusca) {
+      setPontosBusca({ pontos: [] }); // marca "carregando"
+      fetch('/dados/vivo/pontos-busca.json')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => setPontosBusca(d?.pontos ? d : null))
+        .catch(() => setPontosBusca(null));
+      carregarLogradouros().then(setLogradouros);
+    }
     if (bairros) return;
     setBairros([]); // marca "carregando" para não pedir de novo
     fetch('/dados/mapa/bairros.json')
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => d && setBairros(indexarBairros(d)))
       .catch(() => setBairros(null));
-  }, [bairros]);
+  }, [bairros, pontosBusca]);
+  const escolherEndereco = (x) => usarOrigem({ lat: x.lat, lon: x.lon, fonte: 'mapa', nome: x.nome });
   const escolherBairro = (b) => {
     setRankingsAberto(false);
     setBairroSel(b);
@@ -1444,12 +1762,22 @@ export default function MapaVivo() {
     if (!map) return;
     map.easeTo({ center: [lon, lat], zoom, padding: margemDoMapa(), animate: !semMovimento() });
   }, []);
+  // Ponto escolhido na linha (pela linha do tempo ou pelo campo "Qual é o seu ponto"): centraliza nele e lista os ônibus da
+  // linha que ainda vão passar ali (Rodada B).
+  useEffect(() => {
+    if (pontoLinha?.lat != null) voarPara(pontoLinha.lat, pontoLinha.lon, 16);
+  }, [pontoLinha, voarPara]);
+  const chegadasPontoLinha = useMemo(
+    () => (pontoLinha && linha && dadosLinha && Number.isInteger(pontoLinha.sentido) ? chegadasNoPontoDaLinha({ dadosLinha, sentidoId: pontoLinha.sentido, ordemPonto: pontoLinha.ordem, linha, vivo, deslocamentoS }) : null),
+    [pontoLinha, linha, dadosLinha, vivo, deslocamentoS],
+  );
   const escolherEstacao = (e) => {
     setRankingsAberto(false);
     setBairroSel(null);
     setTrilhoSel({ modo: e.modo, nome: e.nome, estacao: true });
     voarPara(e.centro[1], e.centro[0], 15);
   };
+  escolherEstacaoRef.current = escolherEstacao;
 
   // --- textos do cartão -------------------------------------------------------------------------
   const resumoLinha = linha && vivo ? contarDaLinha(vivo, linha) : null;
@@ -1517,7 +1845,7 @@ export default function MapaVivo() {
   const avisoFeed = avisoDoFeed(vivo, agora);
   const ehFavorita = linha ? favoritas.includes(linha) : false;
   const idadeVeiculo = veiculo ? veiculo.idade + (Date.now() - veiculo.em) / 1000 : 0;
-  const contagem = useMemo(() => (vivo ? { ...contarPorModo(vivo) } : undefined), [vivo]);
+  const contagem = useMemo(() => (vivo ? totaisDoRetrato(vivo) : undefined), [vivo]);
 
   // Tela pequena: acompanha a largura (a gaveta e o cartão do ônibus mudam de lugar).
   useEffect(() => {
@@ -1713,16 +2041,16 @@ export default function MapaVivo() {
       <ControlesMapa
         mapaRef={mapaRef}
         mapaPronto={mapaPronto}
-        camadas={camadas}
-        onMudarCamada={(id, ligada) => setCamadas((c) => ({ ...c, [id]: ligada }))}
+        camadas={tela.camadas}
+        onMudarCamada={mudarCamada}
         contagem={contagem}
         tema={escuro ? 'escuro' : 'claro'}
         onGps={aoBotaoGps}
         gpsAtivo={gpsAtivo && modoGps === 'acompanhando'}
         gpsModo={gpsAtivo ? modoGps : 'desligado'}
         pedindoGps={geo.estado === 'pedindo'}
-        opcoes={opcoes}
-        onOpcao={mudarOpcao}
+        opcoes={tela.opcoes}
+        onOpcao={mudarOpcaoNaTela}
         temaEscolha={temaEscolha}
         onTema={escolherTema}
         nFavoritas={favoritas.length}
@@ -1730,6 +2058,7 @@ export default function MapaVivo() {
         onRadar={alternarRadar}
         onOnibus={mudarOnibus}
         realistaDisponivel={!aparelhoFraco() && !semMovimento()}
+        linhaAberta={linha}
       />
       {(alertas.length > 0 || avisosSino.length > 0) && (
         <Suspense fallback={null}>
@@ -1795,7 +2124,7 @@ export default function MapaVivo() {
           <p className="visualmente-oculto" role="status" aria-live="polite">{anuncio}</p>
           <header className="mv-cabeca">
             <div className="mv-cabeca__linha">
-              <Busca indice={indice} bairros={bairros} estacoes={estacoesBusca} onEscolher={abrirLinha} onBairro={escolherBairro} onEstacao={escolherEstacao} aoDigitar={carregarBairros} />
+              <Busca indice={indice} bairros={bairros} estacoes={estacoesBusca} pontosBusca={pontosBusca} logradouros={logradouros} onEscolher={abrirLinha} onBairro={escolherBairro} onEstacao={escolherEstacao} onPonto={abrirPonto} onEndereco={escolherEndereco} aoDigitar={carregarBairros} />
               <button type="button" className="mv-menu-botao" aria-expanded={menuAberto} aria-controls="mv-menu-rapido" onClick={() => setMenuAberto((m) => !m)}>
                 <Icone icone={Menu01Icon} tamanho={20} />
                 <span>Menu</span>
@@ -1843,6 +2172,7 @@ export default function MapaVivo() {
                   }}
                   onRankings={() => {
                     setMenuAberto(false);
+                    setLinhaDoRanking(linha); // a linha aberta vira a "sua linha" do ranking (11ª linha)
                     fechar();
                     setRankingsAberto(true);
                   }}
@@ -1853,7 +2183,7 @@ export default function MapaVivo() {
 
           {rankingsAberto && !menuAberto && (
             <Suspense fallback={<p className="mv-nota">Carregando os rankings…</p>}>
-              <RankingsMapa onVoltar={() => { setRankingsAberto(false); setMenuAberto(true); }} onAbrirLinha={abrirLinha} coresLinhas={coresLinhas} vivo={vivo} />
+              <RankingsMapa onVoltar={() => { setRankingsAberto(false); setMenuAberto(true); }} onAbrirLinha={abrirLinha} coresLinhas={coresLinhas} vivo={vivo} linhaAtual={linhaDoRanking} />
             </Suspense>
           )}
 
@@ -1910,6 +2240,24 @@ export default function MapaVivo() {
                 <Distintivo codigo={linha} modo={veiculosDaLinhaModo} cores={coresLinhas} /> <span className="mv-trilho__modo">Ponto de ônibus</span>
                 {Number.isFinite(pontoLinha.ordem) ? ` · parada ${numero(pontoLinha.ordem)} da ${pontoLinha.sentido === 0 ? 'ida' : 'volta'}` : ''}
               </p>
+              {chegadasPontoLinha && (
+                <div className="mvl-chegadas">
+                  <h3>Chegando a este ponto</h3>
+                  {chegadasPontoLinha.length > 0 ? (
+                    <ul>
+                      {chegadasPontoLinha.slice(0, 3).map((c, k) => (
+                        <li key={`${c.ordem || k}`}>
+                          <strong>{textoDistancia(c.metros)}</strong> · {textoPontos(c.pontosAteAqui)}
+                          {c.min != null && <span className="mvl-chegadas__min"> · {textoMinutos(c.min)}</span>}
+                          <small>sinal de há {textoIdade(c.idade)}{c.ordem ? ` · veículo ${c.ordem}` : ''}</small>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="mv-nota">Nenhum ônibus da linha {linha} a caminho deste ponto no mapa agora.</p>
+                  )}
+                </div>
+              )}
               {pontoLinha.lat != null && (
                 <button type="button" className="mv-botao mv-botao--claro" aria-pressed={alertas.some((a) => a.alvoId === `${linha}:${pontoLinha.ordem}:${pontoLinha.sentido}`)} onClick={() => alternarSino({ linha, sentido: Number.isInteger(pontoLinha.sentido) ? pontoLinha.sentido : null, alvoId: `${linha}:${pontoLinha.ordem}:${pontoLinha.sentido}`, alvoNome: pontoLinha.nome, lat: pontoLinha.lat, lon: pontoLinha.lon })}>
                   Avisar quando a linha {linha} chegar perto deste ponto
@@ -1948,6 +2296,23 @@ export default function MapaVivo() {
           {!linha && (
             <>
               <h2 className="visualmente-oculto">Ônibus ao vivo no Rio</h2>
+              {!ponto && (
+                <div className="mv-tonoponto">
+                  <button type="button" className="mv-tonoponto__botao" onClick={irAoPonto} disabled={toNoPonto.estado === 'pedindo'} aria-describedby="mv-tonoponto-nota">
+                    <Icone icone={MapsLocation01Icon} tamanho={22} />
+                    <span>
+                      <strong>Tô no ponto!</strong>
+                      <small id="mv-tonoponto-nota">{toNoPonto.estado === 'pedindo' ? toNoPonto.texto : 'Acha o ponto mais perto e avisa quando os ônibus chegarem'}</small>
+                    </span>
+                  </button>
+                  {toNoPonto.estado === 'erro' && (
+                    <p className="mv-aviso" role="status">
+                      <Icone icone={Alert02Icon} />
+                      <span>{toNoPonto.texto}</span>
+                    </p>
+                  )}
+                </div>
+              )}
               {pertoAberto ? (
                 <Suspense fallback={<p className="mv-nota">Carregando os pontos…</p>}>
                   <PertoDeMim
@@ -1970,6 +2335,10 @@ export default function MapaVivo() {
                     estacoes={estacoesBusca}
                     alertas={alertas}
                     onSino={alternarSino}
+                    pontosFavoritos={pontosFavoritos}
+                    onFavoritarPonto={favoritarPonto}
+                    avisarTodasAoAbrir={avisarTodasAoAbrir}
+                    aoAvisarTodas={avisouTodas}
                   />
                 </Suspense>
               ) : (
@@ -2007,6 +2376,23 @@ export default function MapaVivo() {
                   )}
                 </div>
               )}
+              {!radarLigado && (
+                <div className={`mv-favoritas mv-favoritas--pontos${pontosFavoritos.length > 0 ? ' mv-favoritas--lista' : ''}`} aria-label="Seus pontos">
+                  {pontosFavoritos.length > 0 ? (
+                    <>
+                      <p className="mv-favoritas__titulo"><Icone icone={StarIcon} tamanho={14} /> Seus pontos</p>
+                      {pontosFavoritos.map((p) => (
+                        <button key={p.id} type="button" className={`mv-favorita mv-favorita--ponto${ponto?.id === p.id ? ' mv-favorita--ativa' : ''}`} onClick={() => abrirPonto(p)} aria-label={`Ponto ${p.nome}: ver os ônibus a caminho`}>
+                          <span className="mv-favorita__icone" aria-hidden="true"><Icone icone={Bus01Icon} tamanho={15} /></span>
+                          <span className="mv-favorita__nome">{p.nome}</span>
+                        </button>
+                      ))}
+                    </>
+                  ) : (
+                    <span className="mv-dica">Toque na ★ de um ponto de ônibus para guardá-lo aqui.</span>
+                  )}
+                </div>
+              )}
             </>
           )}
 
@@ -2030,8 +2416,11 @@ export default function MapaVivo() {
                 favorita={ehFavorita}
                 onFavorita={() => setFavoritas(alternarFavorita(linha))}
                 onVoltar={fechar}
-                isolar={isolar}
-                onIsolar={() => setIsolar((v) => !v)}
+                isolar={linhaIsolada(foco, linha)}
+                onIsolar={() => {
+                  const religar = linhaIsolada(foco, linha);
+                  setFoco((f) => mudarFoco(f, linha, { onibus: religar, brt: religar, vlt: religar }));
+                }}
                 linkLinha={linkDaLinha}
                 onCompartilhar={compartilhar}
                 copiado={copiado}
@@ -2047,6 +2436,11 @@ export default function MapaVivo() {
                 onSino={sinoDaLinha}
                 pontoSelecionado={pontoLinha}
                 onPontoLinha={setPontoLinha}
+                onAbrirLinha={(c) => abrirLinha(c, null)}
+                nomeDe={(c) => indice?.find(([x]) => x === c)?.[1] ?? ''}
+                previsto={previstoDaLinha}
+                previstosLigados={previstosLigados}
+                onPrevistos={setPrevistosLigados}
               />
             </Suspense>
           )}

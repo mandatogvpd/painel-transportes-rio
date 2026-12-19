@@ -14,6 +14,7 @@ import Base from "../layouts/Base.astro";
 import { lerServicos } from "../lib/iqt";
 import { histograma, resumoDoTrimestre } from "../lib/estatisticas";
 import { lerResumo, registros, inteiro, periodoBR } from "../lib/paineis";
+import { FONTES, periodoDeTrimestres, universo } from "../lib/universo";
 import {
   FAIXAS,
   INDICADORES,
@@ -98,6 +99,18 @@ const cartoes = atualR
     ]
   : [];
 const siglas = INDICADORES.map((c) => c.toUpperCase());
+// Universo dos cartões: o IQT é trimestral; "dados até" é o último trimestre lido do relatório da SMTR.
+const ateIqt = { texto: ultimo ? trimestreCurto(ultimo) : undefined };
+const contaIqt = "serviço (linha ou variação de linha) avaliado pela SMTR";
+const uIqtUltimo = universo({ periodo: ultimo ? trimestreCurto(ultimo) : undefined, ate: ateIqt, fonte: FONTES.iqt, conta: contaIqt });
+const uIqtTodos = universo({ periodo: periodoDeTrimestres(trimestres), ate: ateIqt, fonte: FONTES.iqt, conta: contaIqt });
+const uIqtBaseUltimo = universo({
+  periodo: trimestres.length > 1 ? `${trimestreCurto(trimestres[0])} e ${trimestreCurto(ultimo)}` : periodoDeTrimestres(trimestres),
+  ate: ateIqt,
+  fonte: FONTES.iqt,
+  conta: "média simples de cada nota entre os serviços",
+});
+const uDemanda = universo({ sobre: "Passageiros", periodo: periodoDemanda, ate: "jae_linha_hora_dia", fonte: FONTES.jae, conta: "validação na catraca, média por dia" });
 ---
 
 <Base titulo="Nota das linhas (IQT)">
@@ -127,7 +140,7 @@ const siglas = INDICADORES.map((c) => c.toUpperCase());
         </Chamada>
 
         <h2 id="panorama">Panorama no {trimestreCurto(ultimo)}</h2>
-        <Cartoes itens={cartoes} />
+        <Cartoes itens={cartoes} universo={uIqtUltimo} />
 
         <div class="grade-graficos">
           <CartaoGrafico
@@ -137,6 +150,7 @@ const siglas = INDICADORES.map((c) => c.toUpperCase());
               colunas: ["Trimestre", "Média simples", "Ponderada pela km", "Abaixo de 0,80", "Serviços"],
               linhas: resumos.map((r) => [trimestreCurto(r.trimestre), numeroBR(r.mediaSimples ?? 0), numeroBR(r.mediaPonderada ?? 0), r.abaixo, r.servicos]),
             }}
+            universo={uIqtTodos}
           >
             <Linhas
               client:visible
@@ -159,6 +173,7 @@ const siglas = INDICADORES.map((c) => c.toUpperCase());
               colunas: ["Indicador", trimestreCurto(ultimo), trimestreCurto(trimestres[0])],
               linhas: INDICADORES.map((c) => [`${c.toUpperCase()} · ${nomes[c] ?? ""}`, numeroBR(atualR?.indicadores[c] ?? 0), numeroBR(baseR?.indicadores[c] ?? 0)]),
             }}
+            universo={uIqtBaseUltimo}
           >
             <Radar
               client:visible
@@ -177,6 +192,7 @@ const siglas = INDICADORES.map((c) => c.toUpperCase());
             titulo="Quantas linhas tiraram cada nota"
             descricao={`Nota de cada linha no ${trimestreCurto(ultimo)}, em faixas de 0,05. Em vermelho, as faixas abaixo de 0,80.`}
             tabela={{ colunas: ["Faixa de IQT", "Serviços"], linhas: faixasHist.map((f) => [`${numeroBR(f.inicio)} a ${f.fim >= 1 ? "1,00" : numeroBR(f.fim - 0.01)}`, f.quantidade]) }}
+            universo={uIqtUltimo}
           >
             <Barras
               client:visible
@@ -190,6 +206,7 @@ const siglas = INDICADORES.map((c) => c.toUpperCase());
             titulo="Linhas em cada faixa de nota"
             descricao={`Parte das ${inteiro(doUltimo.length)} linhas (e variações de linha) avaliadas no ${trimestreCurto(ultimo)}.`}
             tabela={{ colunas: ["Faixa", "Serviços"], linhas: faixasNota.map((f) => [f.rotulo, f.valor]) }}
+            universo={uIqtUltimo}
           >
             <Rosca
               client:visible
@@ -209,6 +226,7 @@ const siglas = INDICADORES.map((c) => c.toUpperCase());
                 colunas: ["Linha", "IQT", "Embarques por dia"],
                 linhas: [...pontosDispersao].sort((a, b) => b.y - a.y).map((p) => [`${p.rotulo} · ${p.detalhe}`, numeroBR(p.x), inteiro(p.y)]),
               }}
+              universo={[{ sobre: "Nota", ...uIqtUltimo }, uDemanda]}
             >
               <Dispersao
                 client:visible

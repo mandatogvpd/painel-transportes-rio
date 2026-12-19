@@ -109,7 +109,7 @@ const retratoCom = (v, geradoMs, ponto, idadeS) => {
 const posicaoDe = async (pagina, ordem) => {
   let ultima = null;
   for (let k = 0; k < 8; k++) {
-    const copias = await pagina.evaluate((o) => document.querySelector('.mv__mapa').__mapa.querySourceFeatures('v-cidade').filter((x) => x.properties.ordem === o).map((x) => x.geometry.coordinates), ordem);
+    const copias = await pagina.evaluate((o) => document.querySelector('.mv__mapa').__mapa.querySourceFeatures('v-anim').filter((x) => x.properties.ordem === o).map((x) => x.geometry.coordinates), ordem);
     if (!copias.length) return null;
     ultima = copias[0];
     if (copias.every((c) => c[0] === copias[0][0] && c[1] === copias[0][1])) return ultima;
@@ -205,7 +205,7 @@ test('seguir este ônibus: o centro do mapa anda junto com o veículo, mostra "S
   const pagina = await ctx.newPage();
   const controle = await controlarVivo(pagina);
   try {
-    await pagina.goto(BASE + '/');
+    await pagina.goto(BASE + '/mapa/');
     await pagina.waitForFunction(() => document.querySelector('.mv__mapa')?.__mapa?.getSource?.('v-cidade'), null, { timeout: 60_000 });
     const v = await prepararVeiculoEmLinha(pagina, controle);
     const G = v.T0 + 120_000;
@@ -290,7 +290,7 @@ test('a atualização de 30 s não reseta o scroll da barra lateral nem remonta 
     assert.equal(await rolagem(), 120);
     const real = await controle.real();
     for (let n = 1; n <= 3; n++) {
-      controle.definir({ ...real, gerado_em: new Date(Date.parse(real.gerado_em) + n * 60_000).toISOString(), total: real.total - n, v: real.v.filter((_, i) => i % (7 + n) !== 0) });
+      controle.definir({ ...real, ant: [], oscilou: undefined, retrato_de: undefined, gerado_em: new Date(Date.parse(real.gerado_em) + n * 60_000).toISOString(), total: real.total - n, v: real.v.filter((_, i) => i % (7 + n) !== 0) });
       await controle.buscar();
       await pagina.waitForTimeout(600);
       assert.equal(await rolagem(), 120, `retrato ${n}: a rolagem ficou onde estava`);
@@ -774,7 +774,7 @@ test('pontos: em zoom 16 todos os pontos da tela aparecem e clicar num abre o ca
       const m = document.querySelector('.mv__mapa').__mapa;
       const dpr = 1;
       // Ônibus ao vivo andam por cima dos pontos (e têm prioridade no clique): escolhe um ponto sem veículo nem estação por perto.
-      const sobrepostos = ['v-linha', 'v-linha-rotulo', 'v-cidade', 'v-rotulo', 'v-cluster', 'tril-e', 'term-miolo', 'term-aro', 'term-halo'].filter((id) => m.getLayer(id));
+      const sobrepostos = ['v-linha', 'v-linha-rotulo', 'v-cidade', 'v-anim', 'v-rotulo', 'v-cluster', 'tril-e', 'term-miolo', 'term-aro', 'term-halo'].filter((id) => m.getLayer(id));
       const livre = (p) => !m.queryRenderedFeatures([[p.x - 32, p.y - 32], [p.x + 32, p.y + 32]], { layers: sobrepostos }).length;
       const candidatos = m.queryRenderedFeatures({ layers: ['pts-todos'] }).map((f) => ({ f, p: m.project(f.geometry.coordinates) })).filter(({ p }) => p.x > 520 && p.x < 1180 && p.y > 140 && p.y < 700 && livre(p));
       if (!candidatos.length) return null;

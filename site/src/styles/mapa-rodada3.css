@@ -1149,6 +1149,10 @@
   background: color-mix(in srgb, var(--azul) 10%, var(--papel)); color: var(--tinta); font-size: 0.8rem; font-weight: 600;
 }
 .mvo-carro__selos { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0 0; }
+.mvo-selos span, .mvo-carro__selos span {
+  /* "Com ar" e "Elevador": selo no verde do guia com texto marinho (6,8:1), nos dois temas */
+  background: var(--verde-guia, #51ce00); color: var(--verde-guia-tinta, #0e2c4f);
+}
 .mvo-carro__selos .mvo-carro__sem { background: transparent; border: 1px solid var(--borda-forte); color: var(--cinza); font-weight: 500; }
 .mvo-status { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .mvo-status p { margin: 0; font-size: 0.92rem; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
@@ -1191,3 +1195,224 @@
 .mvo-carro__grade dt { font-size: 0.74rem; color: var(--cinza); }
 .mvo-carro__grade dd { margin: 0; font-weight: 700; }
 .mvl-subtitulo.mvo-sub { display: grid; gap: 4px; }
+
+/* Previsto × real (Rodada A, 18/12/2026): intervalo do quadro oficial, GPS × previstos e o interruptor dos ônibus previstos.
+   O ícone da legenda repete o do mapa (anel tracejado e oco, lib/mapa-previsto.js: COR_DO_PREVISTO). */
+.mvl-previsto p {
+  margin: 0;
+}
+.mvl-previsto__intervalo strong,
+.mvl-previsto__comparacao strong {
+  font-variant-numeric: tabular-nums;
+}
+.mvl-previsto__chave {
+  margin-top: 2px;
+}
+.mvl-previsto__chave:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+.mvl-previsto__legenda {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+}
+.mvl-previsto__icone {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px dashed #0e2c4f;
+  background: rgba(255, 255, 255, 0.55);
+  box-shadow: 0 0 0 2px #ffffff;
+}
+:root[data-theme="dark"] .mvl-previsto__icone {
+  border-color: #e8f1ff;
+  background: rgba(7, 16, 30, 0.55);
+  box-shadow: 0 0 0 2px #07101e;
+}
+
+/* Rodada B (18/12/2026): cabeçalho de "Linhas que passam aqui" com o aviso de todas as linhas. */
+.mvl-passam__cab {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.mvl-passam__todas {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 6px 14px;
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--raio-pilula);
+  background: var(--papel);
+  color: var(--marinho);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.mvl-passam__todas[aria-checked="true"] {
+  background: var(--marinho);
+  border-color: var(--marinho);
+  color: #ffffff;
+}
+:root[data-theme="dark"] .mvl-passam__todas {
+  color: #e8f1ff;
+}
+:root[data-theme="dark"] .mvl-passam__todas[aria-checked="true"] {
+  background: #ffda00;
+  border-color: #ffda00;
+  color: #0e2c4f;
+}
+.mvl-passam__todas:focus-visible {
+  outline: 3px solid #00bce8;
+  outline-offset: 2px;
+}
+
+/* Rodada B: "Qual é o seu ponto nesta linha?" e os ônibus chegando ao ponto escolhido. */
+.mvl-ponto-busca {
+  display: grid;
+  gap: 6px;
+}
+.mvl-ponto-busca__campo {
+  display: grid;
+  gap: 4px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--marinho);
+}
+:root[data-theme="dark"] .mvl-ponto-busca__campo {
+  color: #e8f1ff;
+}
+.mvl-ponto-busca__campo input {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--raio-pilula);
+  background: var(--papel);
+  color: var(--tinta);
+  font: inherit;
+  font-weight: 400;
+}
+.mvl-ponto-busca__campo input:focus-visible {
+  outline: 3px solid #00bce8;
+  outline-offset: 1px;
+}
+.mvl-ponto-busca__lista {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mvl-ponto-busca__lista button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 14px;
+  border: 1px solid var(--borda);
+  border-radius: 14px;
+  background: var(--papel);
+  color: var(--tinta);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.mvl-ponto-busca__lista button:hover {
+  border-color: var(--azul);
+  background: var(--hover-linha);
+}
+.mvl-ponto-busca__lista span {
+  flex: none;
+  font-size: 0.78rem;
+  color: var(--cinza);
+}
+.mvl-chegadas {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+}
+.mvl-chegadas h3 {
+  margin: 0;
+  font-size: 0.92rem;
+  color: var(--marinho);
+}
+:root[data-theme="dark"] .mvl-chegadas h3 {
+  color: #ffda00;
+}
+.mvl-chegadas ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mvl-chegadas li {
+  display: block;
+  font-size: 0.9rem;
+  color: var(--tinta);
+}
+.mvl-chegadas li small {
+  display: block;
+  color: var(--cinza);
+  font-size: 0.78rem;
+}
+
+/* Rodada B (18/12/2026): linhas parecidas no cartão da linha. */
+.mvl-parecidas ul {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.mvl-parecidas button {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--borda);
+  border-radius: 14px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.mvl-parecidas button:hover {
+  background: var(--hover-linha);
+}
+.mvl-parecidas button:focus-visible {
+  outline: 3px solid #00bce8;
+  outline-offset: 2px;
+}
+.mvl-parecidas strong {
+  grid-row: span 2;
+  align-self: center;
+  min-width: 3.2em;
+  font-family: var(--fonte-titulo);
+  font-size: 1.05rem;
+}
+.mvl-parecidas__nome {
+  overflow: hidden;
+  font-size: 0.88rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mvl-parecidas small {
+  color: var(--cinza);
+  font-size: 0.78rem;
+}
+:root[data-theme="dark"] .mvl-parecidas small {
+  color: #b9c8db;
+}

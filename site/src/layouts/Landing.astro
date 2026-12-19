@@ -17,7 +17,7 @@ import "@fontsource/source-sans-3/400.css";
 import "@fontsource/source-sans-3/500.css";
 import "@fontsource/source-sans-3/600.css";
 import "@fontsource/source-sans-3/700.css";
-// Poppins (só os caracteres latinos, 600): é só o nome "Painel de Transportes do Rio" na barra do topo, que
+// Poppins (só os caracteres latinos, 600): é só o nome "Mapa de Transportes do Rio" na barra do topo, que
 // voltou ao visual de antes da rodada de identidade (pedido do gabinete, 03/12/2026).
 import "@fontsource/poppins/latin-600.css";
 // Archivo variável: só o relatório executivo e o cartão de compartilhar usam (baixa quando abrem).
@@ -63,7 +63,7 @@ const imagemAbsoluta = new URL(imagem, Astro.site);
     <CabecaComum titulo={titulo} descricao={descricao} imagem={imagemAbsoluta.href} url={canonico.href} />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="pt_BR" />
-    <meta property="og:site_name" content="Painel de Transportes do Rio" />
+    <meta property="og:site_name" content="Mapa de Transportes do Rio" />
     <meta property="og:title" content={titulo} />
     <meta property="og:description" content={descricao} />
     <meta property="og:url" content={canonico} />
@@ -95,17 +95,18 @@ const imagemAbsoluta = new URL(imagem, Astro.site);
 
     <header class="lp-topo">
       <div class="lp-topo__dentro">
-        <a class="lp-topo__inicio" href="/inicio/">
+        <a class="lp-topo__inicio" href="/">
           <Logo variante="azul" class="lp-topo__logo lp-topo__logo--claro" />
           <Logo variante="branca" class="lp-topo__logo lp-topo__logo--escuro" />
           <span class="lp-topo__divisor" aria-hidden="true"></span>
-          <span class="lp-topo__nome">Painel de Transportes do Rio</span>
+          <span class="lp-topo__nome">Mapa de Transportes do Rio</span>
         </a>
         <div class="lp-topo__acoes">
           <nav class="topo-nav lp-topo__nav" aria-label="Seções do site">
-            <a class="lp-topo__nav-inicio" href="/inicio/" aria-current={Astro.url.pathname === "/inicio/" ? "page" : undefined}>Nosso Projeto</a>
-            <a href="/">Mapa<span class="lp-topo__painel-mais">&nbsp;ao vivo</span></a>
+            <a class="lp-topo__nav-inicio" href="/" aria-current={Astro.url.pathname === "/" ? "page" : undefined}>Nossa Plataforma</a>
+            <a href="/mapa/"><span class="selo-vivo" aria-hidden="true"></span>Mapa<span class="lp-topo__painel-mais">&nbsp;ao vivo</span></a>
             <a href="/painel/">Painel<span class="lp-topo__painel-mais">&nbsp;de dados</span></a>
+            <a class="topo-nav__missao" href="/nossa-missao/" aria-current={Astro.url.pathname.startsWith("/nossa-missao") ? "page" : undefined}>Nossa Missão</a>
           </nav>
           <button type="button" class="lp-topo__tema" data-alternar-tema aria-pressed="false">
             <HugeiconsIcon icon={Moon02Icon} size={18} strokeWidth={1.8} aria-hidden="true" className="lp-topo__lua" />
@@ -137,7 +138,9 @@ const imagemAbsoluta = new URL(imagem, Astro.site);
       import { ligarEntradaDosTitulos } from "../lib/h2-entrada";
       import { ligarCartoes } from "../lib/cartoes";
       import { ligarBordaLuz } from "../lib/borda-luz";
+      import { ligarRealceDaBarra } from "../lib/topo-nav-realce";
       ligarDicas();
+      ligarRealceDaBarra();
       ligarTema();
       ligarTopoRecolhivel();
       ligarFundoDasSecoes();

@@ -1,21 +1,45 @@
-// Manifesto do site: nome, cores e ícones para quem salva o endereço como atalho no celular.
+// Manifesto do app (PWA, Rodada B, 18/12/2026): quem instala no celular abre direto no mapa ao vivo (o uso recorrente: as mesmas
+// linhas e o mesmo ponto), em tela cheia sem a barra do navegador. Atalhos (toque longo no ícone): Mapa ao vivo e Painel de dados.
+// Ícones comuns (com canto) e "maskable" (quadrado cheio, marca na zona segura). O service worker é public/sw.js.
 import type { APIRoute } from "astro";
 
+export const MANIFESTO = {
+  id: "/",
+  name: "Mapa de Transportes do Rio",
+  short_name: "Transportes Rio",
+  description: "Ônibus, BRT, VLT e vans do Rio ao vivo, com dados abertos da Prefeitura explicados para qualquer pessoa.",
+  lang: "pt-BR",
+  dir: "ltr",
+  start_url: "/mapa/",
+  scope: "/",
+  display: "standalone",
+  orientation: "any",
+  background_color: "#07101E",
+  theme_color: "#0E2C4F",
+  categories: ["navigation", "travel", "utilities"],
+  icons: [
+    { src: "/icone-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+    { src: "/icone-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+    { src: "/icone-mascaravel-192.png", sizes: "192x192", type: "image/png", purpose: "maskable" },
+    { src: "/icone-mascaravel-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+  ],
+  shortcuts: [
+    {
+      name: "Mapa ao vivo",
+      short_name: "Mapa",
+      description: "Ônibus, BRT e VLT agora, perto de você",
+      url: "/mapa/",
+      icons: [{ src: "/icone-192.png", sizes: "192x192", type: "image/png" }],
+    },
+    {
+      name: "Painel de dados",
+      short_name: "Painel",
+      description: "Como andam as linhas, com os números oficiais",
+      url: "/painel/",
+      icons: [{ src: "/icone-192.png", sizes: "192x192", type: "image/png" }],
+    },
+  ],
+};
+
 export const GET: APIRoute = () =>
-  new Response(
-    JSON.stringify({
-      name: "Painel de Transportes do Rio",
-      short_name: "Transportes Rio",
-      description: "Dados abertos da Prefeitura do Rio sobre ônibus, BRT e vans, explicados para qualquer pessoa.",
-      lang: "pt-BR",
-      start_url: "/",
-      display: "browser",
-      background_color: "#FFFFFF",
-      theme_color: "#0E2C4F",
-      icons: [
-        { src: "/icone-192.png", sizes: "192x192", type: "image/png" },
-        { src: "/icone-512.png", sizes: "512x512", type: "image/png" },
-      ],
-    }),
-    { headers: { "Content-Type": "application/manifest+json; charset=utf-8" } },
-  );
+  new Response(JSON.stringify(MANIFESTO), { headers: { "Content-Type": "application/manifest+json; charset=utf-8" } });

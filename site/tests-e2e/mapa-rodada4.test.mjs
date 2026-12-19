@@ -213,10 +213,10 @@ test('VLT: o cartão lista as 4 linhas com cor e sentidos oficiais', async () =>
   }
 });
 
-test('rodapé de /inicio/ no computador: 4 colunas (marca, parceria, Mais do painel, Sobre os dados) e logo do Diário do Rio legível', async () => {
+test('rodapé da landing ("/") no computador: 4 colunas (marca, parceria, Mais do painel, Sobre os dados) e logo do Diário do Rio legível', async () => {
   const { ctx, pagina } = await abrirMapa(navegador, { largura: 1280, altura: 800 });
   try {
-    await pagina.goto(pagina.url().replace(/\/(\?.*)?$/, '/inicio/'), { waitUntil: 'domcontentloaded' });
+    await pagina.goto(new URL('/', pagina.url()).href, { waitUntil: 'domcontentloaded' });
     const rodape = pagina.locator('footer.lp-rodape');
     await rodape.scrollIntoViewIfNeeded();
     assert.ok((await rodape.boundingBox()).height < 300, 'sem o espaço vazio de antes');
@@ -224,7 +224,7 @@ test('rodapé de /inicio/ no computador: 4 colunas (marca, parceria, Mais do pai
     assert.equal(colunas, 4);
     const logo = await rodape.locator('.lp-rodape__parceiro img').boundingBox();
     assert.ok(logo.height >= 56, `logo do parceiro com altura digna (${logo.height})`);
-    assert.deepEqual(await rodape.locator('.lp-rodape__links--dados a').allTextContents(), ['Como calculamos', 'De onde vêm os dados', 'Privacidade', 'Termos de Uso']);
+    assert.deepEqual(await rodape.locator('.lp-rodape__links--dados a').allTextContents(), ['Como calculamos', 'Nossa Missão', 'De onde vêm os dados', 'Privacidade', 'Termos de Uso']);
   } finally {
     await ctx.close();
   }

@@ -30,7 +30,9 @@ const inicial = (tabela, preferidos) => {
 const semAcento = t => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const sinal = v => (v > 0 ? '▲ +' : v < 0 ? '▼ −' : '＝ ');
 
-export default function CompararIQT({ consorcios, empresas, perfis, indicadores, nomes, desvioMaximo, alerta = 0.8 }) {
+// `fonte`: nome da fonte para o universo dos cartões (src/lib/universo.ts). O período e o "dados até" saem dos
+// trimestres da própria tabela.
+export default function CompararIQT({ consorcios, empresas, perfis, indicadores, nomes, desvioMaximo, alerta = 0.8, fonte }) {
   const tabelas = { consorcio: consorcios, empresa: empresas };
   const [tipo, setTipo] = useState('consorcio');
   const [escolhas, setEscolhas] = useState({
@@ -205,6 +207,12 @@ export default function CompararIQT({ consorcios, empresas, perfis, indicadores,
               colunas: [um === 'empresa' ? 'Empresa' : 'Consórcio', ...trimestres.map(trimestreCurto)],
               linhas: dados.map(l => [l.nome, ...trimestres.map(t => (l.porTrimestre[t] ? formatar(l.porTrimestre[t].iqt, 'nota') : '—'))])
             }}
+            universo={{
+              periodo: trimestres.length > 1 ? `${trimestreCurto(trimestres[0])} a ${trimestreCurto(trimestres[trimestres.length - 1])}` : trimestres.length ? trimestreCurto(trimestres[0]) : undefined,
+              dadosAte: trimestres.length ? trimestreCurto(trimestres[trimestres.length - 1]) : undefined,
+              fonte,
+              conta: um === 'empresa' ? 'empresa (nota publicada pela SMTR)' : 'consórcio (nota publicada pela SMTR)'
+            }}
           >
             <Barras
               key={`${tipo}-${selecionados.join('|')}`}
@@ -261,6 +269,12 @@ export default function CompararIQT({ consorcios, empresas, perfis, indicadores,
                       formatar(perfilDoTri.geral.notas[i], 'nota')
                     ])
                   }}
+                  universo={{
+                    periodo: trimestreCurto(triPerfil),
+                    dadosAte: trimestres.length ? trimestreCurto(trimestres[trimestres.length - 1]) : undefined,
+                    fonte,
+                    conta: 'média das notas dos serviços do consórcio, ponderada pela km'
+                  }}
                 >
                   <Radar
                     key={`${triPerfil}-${selecionados.join('|')}`}
@@ -278,6 +292,12 @@ export default function CompararIQT({ consorcios, empresas, perfis, indicadores,
                   tabela={{
                     colunas: ['Indicador', ...perfisEscolhidos.map(p => p.nome)],
                     linhas: indicadores.map(i => [`${i.toUpperCase()} · ${nomes[i]}`, ...perfisEscolhidos.map(p => formatar(p.notas[i], 'nota'))])
+                  }}
+                  universo={{
+                    periodo: trimestreCurto(triPerfil),
+                    dadosAte: trimestres.length ? trimestreCurto(trimestres[trimestres.length - 1]) : undefined,
+                    fonte,
+                    conta: 'média das notas dos serviços do consórcio, ponderada pela km'
                   }}
                 >
                   <Barras

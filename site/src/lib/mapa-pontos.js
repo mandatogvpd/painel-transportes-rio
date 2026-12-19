@@ -3,7 +3,7 @@
 // coordenada em célula entra de fora), para testar em tests/mapa-pontos.test.mjs.
 //
 // Só fatos medidos: distância pelo traçado oficial (GTFS), quantos pontos da linha faltam e a idade do
-// sinal. Nada de minutos de espera: o painel não estima tempo.
+// sinal. Os minutos ("a X min daqui") são estimativa rotulada, em mapa-estimativa.js.
 
 export const RESOLUCAO_H3 = 8; // célula de ~0,46 km de lado: arquivos pequenos
 export const ANEL_H3 = 1; // a célula da pessoa e as 6 vizinhas (cobre ao menos ~0,8 km em volta)
@@ -256,4 +256,36 @@ export function alternarFavorita(codigo) {
   const novo = atual.includes(codigo) ? atual.filter((c) => c !== codigo) : [codigo, ...atual].slice(0, 12);
   gravarJson(CHAVE_FAVORITAS, novo);
   return novo;
+}
+
+
+// --- pontos favoritos e o ponto mais perto (Rodada B, 18/12/2026) ---------------------------------
+const CHAVE_PONTOS_FAVORITOS = "painel-mapa-pontos-favoritos";
+export const MAX_PONTOS_FAVORITOS = 12;
+const PONTO_FAVORITO_VALIDO = (p) => p && typeof p.id === "string" && typeof p.cel === "string" && typeof p.nome === "string";
+
+/** Pontos favoritos guardados só neste aparelho: [{ id, cel, nome }], o mais recente primeiro (no máximo 12). */
+export function lerPontosFavoritos() {
+  const x = lerJson(CHAVE_PONTOS_FAVORITOS, []);
+  return Array.isArray(x) ? x.filter(PONTO_FAVORITO_VALIDO).slice(0, MAX_PONTOS_FAVORITOS) : [];
+}
+export const ehPontoFavorito = (lista, id) => lista.some((p) => p.id === id);
+/** Guarda ou tira um ponto dos favoritos; devolve a lista nova. Só o necessário para reabrir: id, célula e nome. */
+export function alternarPontoFavorito(ponto) {
+  const atual = lerPontosFavoritos();
+  const novo = ehPontoFavorito(atual, ponto.id)
+    ? atual.filter((p) => p.id !== ponto.id)
+    : [{ id: String(ponto.id), cel: String(ponto.cel), nome: String(ponto.nome) }, ...atual].slice(0, MAX_PONTOS_FAVORITOS);
+  gravarJson(CHAVE_PONTOS_FAVORITOS, novo);
+  return novo;
+}
+
+/** O ponto mais perto de (lat, lon) dentro do limite, ou null. `pontos`: [{ lat, lon, ... }]. */
+export function pontoMaisPerto(pontos, lat, lon, limiteM = LIMITE_PONTO_PERTO_M) {
+  let melhor = null;
+  for (const p of pontos ?? []) {
+    const dist = distanciaReta(lat, lon, p.lat, p.lon);
+    if (dist <= limiteM && (!melhor || dist < melhor.dist)) melhor = { ...p, dist };
+  }
+  return melhor;
 }

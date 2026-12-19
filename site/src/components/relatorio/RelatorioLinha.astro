@@ -98,7 +98,7 @@ const proxima = () => String(++secao).padStart(2, "0");
 const temDetalhe = picos.length > 0 || partesAr.length > 0;
 
 const subtitulo = [linha.nome, linha.consorcio ? `Consórcio ${linha.consorcio}` : null, sistema].filter(Boolean).join(" · ");
-const referencia = [`Linha ${linha.codigo}`, linha.consorcio ? `Consórcio ${linha.consorcio}` : sistema ?? "Painel de Transportes do Rio"];
+const referencia = [`Linha ${linha.codigo}`, linha.consorcio ? `Consórcio ${linha.consorcio}` : sistema ?? "Mapa de Transportes do Rio"];
 ---
 
 <article class="nt" data-nt data-cabecalho={`Relatório executivo · Linha ${linha.codigo}`}>

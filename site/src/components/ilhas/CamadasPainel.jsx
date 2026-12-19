@@ -46,17 +46,22 @@ function Segmentos({ rotulo, valor, opcoes, onMudar }) {
   );
 }
 
-export default function CamadasPainel({ camadas, onMudar, contagem, tema, opcoes, onOpcao, temaEscolha, onTema, nFavoritas, onOnibus, realistaDisponivel = true }) {
+export default function CamadasPainel({ camadas, onMudar, contagem, tema, opcoes, onOpcao, temaEscolha, onTema, nFavoritas, onOnibus, realistaDisponivel = true, linhaAberta = null }) {
   const semFavoritas = nFavoritas === 0 ? 'Marque linhas com ★ para usar' : null;
   return (
     <div className="mv-camadas__popover mv-camadas__popover--novo" id="mv-camadas-lista" role="group" aria-label="Camadas do mapa">
       <p className="mv-camadas__titulo">Mostrar no mapa</p>
+      {linhaAberta && (
+        <p className="mv-nota mv-camadas__foco" role="status">
+          Linha {linhaAberta} aberta: o resto foi desligado para ela aparecer sozinha. Religue o que quiser; ao fechar a linha, volta tudo como estava.
+        </p>
+      )}
       <div className="mv-chips">
         {CHIPS.map((c) => {
           const ligada = camadas[c.id];
           const n = contagem?.[c.id];
           return (
-            <button key={c.id} type="button" role="switch" aria-checked={ligada} className="mv-chip" onClick={() => onMudar(c.id, !ligada)} title={n !== undefined ? `${n.toLocaleString('pt-BR')} com sinal agora` : c.id === 'barcas' ? 'Sem posição ao vivo: só o trajeto aproximado' : 'Sem posição ao vivo: só traçado e estações'}>
+            <button key={c.id} type="button" role="switch" aria-checked={ligada} className="mv-chip" onClick={() => onMudar(c.id, !ligada)} aria-label={linhaAberta && (c.id === 'onibus' || c.id === 'brt' || c.id === 'vlt') ? `${c.rotulo} das outras linhas` : undefined} title={n !== undefined ? `${n.toLocaleString('pt-BR')} com sinal agora` : c.id === 'barcas' ? 'Sem posição ao vivo: só o trajeto aproximado' : 'Sem posição ao vivo: só traçado e estações'}>
               <Simbolo id={c.id} tema={tema} />
               <span>{c.rotulo}</span>
             </button>

@@ -12,14 +12,14 @@ web
 
 ## Users
 
-Dois públicos, com peso igual (decisão do gabinete em 02/12/2026); nenhum cede ao outro:
+Público-alvo: o **usuário recorrente** (decisão do gabinete em 17/12/2026, no lugar dos "dois públicos
+com peso igual" de 02/12/2026). É quem pega as mesmas 2 ou 3 linhas, no mesmo ponto, de 3 a 5 vezes
+por semana, quer entender o transporte do dia a dia e está insatisfeito com o sistema. Já sabe o
+caminho; quer saber se o ônibus vem, se a linha cumpre o planejado e se tem ar-condicionado. Entra pela
+landing (`/`), pelo mapa ao vivo (`/mapa/`) e pelo cartão da linha (`/linha/<código>/`).
 
-- **Passageiro de ônibus do Rio**, muitas vezes chegando pela matéria do Diário do Rio, no celular.
-  Quer saber como está a sua linha: quantos ônibus rodam agora, se cumpre o planejado, se tem
-  ar-condicionado, a que horas mais gente embarca. Entra pela landing (`/`) e pelo cartão da
-  linha (`/linha/<código>/`).
-- **Quem fiscaliza**: equipe do gabinete, imprensa e pesquisadores. Usa o painel completo
-  (`/painel/` e as abas) para acompanhar e cobrar a Prefeitura com dados oficiais.
+Equipe do gabinete, imprensa e pesquisadores continuam usando o painel completo (`/painel/` e as abas)
+para fiscalizar, mas o desenho das telas parte do usuário recorrente.
 
 ## Product Purpose
 
@@ -39,12 +39,14 @@ Deixar contato (formulário da Fase 3) não foi marcado como critério de sucess
 
 Todo número vem das fontes oficiais da Prefeitura (data lake da SMTR no BigQuery, relatórios do
 IQT, API de GPS), é conferido por um robô diário e fica guardado com histórico completo num
-repositório público. Nada é estimado: cada indicador traz critério, período e amostra mínima, e
-sem dado o site diz "em construção" ou "sem dado".
+repositório. Cada indicador traz critério, período e amostra mínima, e sem dado o site diz "em
+construção" ou "sem dado". Estimativas (tempo de chegada, lotação) são permitidas desde 17/12/2026,
+sempre rotuladas como estimativa e com o método explicado.
 
 ## Operating Context
 
-- Endereços: `/` (landing "Como está a sua linha?"), `/linha/<código>/` (cartão de cada linha, com
+- Endereços (17/12/2026): `/` (landing "Como está a sua linha?"; `/inicio/` redireciona para cá), `/mapa/`
+  (mapa ao vivo), `/nossa-missao/`, `/linha/<código>/` (cartão de cada linha, com
   imagem de compartilhamento `/linha/<código>.png` gerada no build com a data do dado), `/linhas/`
   (lista), `/como-calculamos/` (regras) e `/painel/` com as abas do painel completo.
 - Parceria com o Diário do Rio na landing (logo do jornal no rodapé do site e no cartão de compartilhar,
@@ -59,21 +61,24 @@ sem dado o site diz "em construção" ou "sem dado".
 
 - Stack: Astro 7 com ilhas React; CSS próprio (`site/src/styles/global.css` e `landing.css`);
   robô em Python. Sem dependências pesadas novas sem necessidade.
-- Nunca inventar, estimar ou digitar números; nenhum número de exemplo nas telas.
+- Nunca inventar ou digitar números; nenhum número de exemplo nas telas. Estimativa só com rótulo
+  claro de estimativa e método documentado.
 - Só transporte público (ônibus, BRT, vans, metrô, VLT).
 - Serviço de informação: nada de pedido de voto, menção a candidatura ou pesquisa eleitoral.
   Textos são rascunho até revisão do gabinete; textos e política de privacidade passam pela
   assessoria jurídica.
 - Formulário de contatos (Fase 3): só captação, sem envio de e-mails; dados de contato nunca
   entram no Git, em registros ou em exemplos (LGPD).
-- Termos: "intervalo entre partidas registradas", não "tempo de espera no ponto"; "movimento" ou
-  "embarques", não "lotação".
+- Termos: dado medido é "intervalo entre partidas registradas" e "embarques"; "tempo de espera" e
+  "lotação" só aparecem como estimativa rotulada (decisão de 17/12/2026).
 
 ## Brand Commitments
 
-- Identidade do Gabinete do Vereador Pedro Duarte, conforme o brandbook e o `CLAUDE.md` (seção
-  Visual): logo sempre pelo componente `site/src/components/marca/Logo.astro`, sem separar
-  "pedro" e "duarte" e sem colorir "duarte" de ciano.
+- Marca do site: "Mapa de Transportes do Rio" (provisória até o gabinete escolher o nome definitivo).
+- Identidade do Gabinete do Vereador Pedro Duarte conforme o `CLAUDE.md` (seção Visual). A identidade
+  2027 (logo "PEDRO DUARTE / O VEREADOR DA CIDADE", Tusker Grotesk nos títulos em caixa alta, GC Arturm
+  no texto) entra quando os arquivos oficiais chegarem; até lá, logo pelo componente
+  `site/src/components/marca/Logo.astro`.
 - Padrões visuais do painel em `WEBSITE-REFERENCIAS.md` e `COMPONENTES-REFERENCIAS.md`.
 - Voz: português do Brasil, linguagem simples, sem jargão nem sigla na primeira dobra.
 
@@ -91,7 +96,8 @@ sem dado o site diz "em construção" ou "sem dado".
 1. Dado oficial ou nada: nenhum número sem fonte, critério e período.
 2. Entender em segundos: a resposta sobre a linha vem primeiro; o detalhe para quem fiscaliza vem
    logo atrás.
-3. Dois públicos, nenhum cede: a landing serve o passageiro, o painel serve quem fiscaliza.
+3. Para o usuário recorrente: a tela parte de quem pega a mesma linha todo dia; o painel completo
+   continua servindo quem fiscaliza.
 4. Compartilhável: cada linha tem endereço e imagem próprios, com a data do dado.
 5. Informação, não campanha.
 

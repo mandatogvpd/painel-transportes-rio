@@ -12,9 +12,7 @@ export declare function escrever(
 ): { caminho: unknown; fim: number };
 export declare function desenhoMarca(alinhar?: "esquerda" | "centro"): {
   caixa: { x: number; y: number; largura: number; altura: number };
-  pedro: string;
-  duarte: string;
-  vereador: string;
+  caminhos: string[];
 };
 export declare function caminhosMarca(variante?: "azul" | "branca", alinhar?: "esquerda" | "centro"): string;
 export declare function logoSvg(opcoes?: {
@@ -22,4 +20,7 @@ export declare function logoSvg(opcoes?: {
   alinhar?: "esquerda" | "centro";
   classe?: string;
 }): string;
-export declare function iconeSvg(lado?: number): string;
+export declare function iconeSvg(lado?: number, opcoes?: { mascaravel?: boolean }): string;
+export declare const CORES_COMISSAO: Record<"marinho" | "branca", string>;
+export declare function desenhoComissao(): { caixa: { largura: number; altura: number }; caminhos: string[] };
+export declare function comissaoSvg(variante?: "marinho" | "branca"): string;

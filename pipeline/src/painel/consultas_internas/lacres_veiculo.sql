@@ -1,4 +1,4 @@
--- USO INTERNO (nunca vai para o Git nem para o site publicado).
+-- Frota por veículo: dado público, publicado no site desde 17/12/2026 (aba /frota/).
 -- Veículos lacrados pela fiscalização, com placa. Fica a versão mais recente de cada lacre.
 SELECT
   id_veiculo,

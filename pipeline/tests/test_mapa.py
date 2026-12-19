@@ -291,3 +291,127 @@ def test_gerar_escreve_brt_json_com_horario_por_tipo_de_dia(tmp_path):
     x = brt["linhas"][0]
     assert x["tipo"] == "Expresso"
     assert x["horario"] == {"u": [280, 1740], "s": [360, 1200]}
+
+
+def _gtfs_com_horarios(caminho: Path, *, com_horarios: bool = True) -> Path:
+    """GTFS com frequencies.txt e horários em stop_times.txt (linha 232 com duas variantes)."""
+    arquivos = {
+        "feed_info.txt": "feed_start_date,feed_end_date,feed_version\n20261201,20271231,v9\n",
+        "routes.txt": (
+            "route_id,route_short_name,route_long_name\n"
+            "O0232AAA0A,232,Lins - Castelo\nO0232AAB0A,232,Lins - Castelo (variante)\n"
+        ),
+        "trips.txt": (
+            "trip_id,route_id,service_id,trip_headsign,direction_id,shape_id\n"
+            "m1,O0232AAA0A,U_REG,Castelo,0,s1\nm2,O0232AAA0A,U_REG,Castelo,0,s1\n"
+            "m3,O0232AAA0A,D_REG,Lins,1,s2\nm4,O0232AAB0A,U_REG,Castelo,0,s1\n"
+            "m5,O0232AAA0A,U_REG,Castelo,0,s1\n"
+        ),
+        "frequencies.txt": (
+            "trip_id,start_time,end_time,headway_secs,exact_times\n"
+            "m1,06:00:00,08:00:00,120,0\nm2,22:00:00,25:00:00,1800,0\n"
+            "m3,05:00:00,06:00:00,1800,0\nm4,06:00:00,07:00:00,600,0\n"
+            "m5,09:00:00,10:00:00,600,0\n"
+        ),
+        "shapes.txt": (
+            "shape_id,shape_pt_sequence,shape_pt_lat,shape_pt_lon\n"
+            "s1,0,-22.90,-43.20\ns1,1,-22.91,-43.19\ns2,0,-22.91,-43.19\ns2,1,-22.90,-43.20\n"
+        ),
+        "stops.txt": (
+            "stop_id,stop_name,stop_lat,stop_lon\np1,Um,-22.90,-43.20\np2,Dois,-22.91,-43.19\n"
+        ),
+        "stop_times.txt": (
+            "trip_id,stop_sequence,stop_id,arrival_time,departure_time\n"
+            "m1,1,p1,06:00:00,06:00:00\nm1,2,p2,06:58:00,06:58:00\n"
+            "m2,1,p1,22:00:00,22:00:00\nm2,2,p2,22:45:30,22:45:30\n"
+            "m3,2,p1,05:36:00,05:36:00\nm3,1,p2,05:00:00,05:00:00\n"
+            "m4,1,p1,06:00:00,06:00:00\nm4,2,p2,06:50:00,06:50:00\n"
+            "m5,1,p1,09:00:00,09:00:00\nm5,2,p2,15:00:00,15:00:00\n"
+        )
+        if com_horarios
+        else "trip_id,stop_sequence,stop_id\nm1,1,p1\nm1,2,p2\nm3,1,p2\nm3,2,p1\n",
+    }
+    if not com_horarios:
+        del arquivos["frequencies.txt"]
+    with zipfile.ZipFile(caminho, "w") as zf:
+        for nome, texto in arquivos.items():
+            zf.writestr(nome, texto)
+    return caminho
+
+
+def test_quadro_previsto_traz_intervalo_e_duracao_por_faixa_sentido_e_dia(tmp_path):
+    destino = tmp_path / "vivo"
+    mapa.gerar(destino, _gtfs_com_horarios(tmp_path / "g.zip"))
+    linha = json.loads((destino / "linhas" / "232.json").read_text(encoding="utf-8"))
+    # [sentido, início (min), fim (min), intervalo (s), duração (min)]; variantes do mesmo código
+    # juntas, em ordem.
+    assert linha["previsto"] == {
+        "u": [[0, 360, 420, 600, 50], [0, 360, 480, 120, 58], [0, 1320, 1500, 1800, 46]],
+        "d": [[1, 300, 360, 1800, 36]],
+    }
+    # m5 (viagem de 6 h) é erro de cadastro: fica de fora.
+    rotas = json.loads((destino / "rotas.json").read_text(encoding="utf-8"))
+    assert rotas["previsto_gtfs"]["versao"] == "v9"
+
+
+def test_quadro_previsto_sem_horarios_nao_inventa_e_usa_o_zip_publico(tmp_path):
+    sem = _gtfs_com_horarios(tmp_path / "bq.zip", com_horarios=False)
+    destino = tmp_path / "vivo"
+    mapa.gerar(destino, sem)
+    linha = json.loads((destino / "linhas" / "232.json").read_text(encoding="utf-8"))
+    assert linha["previsto"] is None
+    publico = _gtfs_com_horarios(tmp_path / "publico.zip")
+    mapa.gerar(destino, sem, gtfs_previsto=publico)
+    linha = json.loads((destino / "linhas" / "232.json").read_text(encoding="utf-8"))
+    assert linha["previsto"]["d"] == [[1, 300, 360, 1800, 36]]
+
+
+class _BigQueryDoZip:
+    """Cliente falso: responde às consultas de `_SQL_GTFS` com as tabelas de um ZIP de teste.
+
+    Os horários de `stop_times` voltam como duração (como o TIME/INTERVAL do BigQuery), para
+    conferir que viram "H:MM:SS" no ZIP montado.
+    """
+
+    def __init__(self, zip_origem: Path):
+        self.zip = zip_origem
+
+    def consultar(self, sql, params):
+        import csv
+        import io
+        import re
+        from datetime import timedelta
+
+        import pyarrow as pa
+
+        tabela = re.search(r"rj-smtr\.gtfs\.(\w+)", sql).group(1)
+        if tabela == "feed_info":
+            return pa.table(
+                {
+                    "feed_start_date": [params["feed"]],
+                    "feed_end_date": [None],
+                    "feed_version": ["v"],
+                }
+            )
+        colunas = [c.strip() for c in re.search(r"SELECT (.+?) FROM", sql).group(1).split(",")]
+        with zipfile.ZipFile(self.zip) as zf:
+            linhas = list(csv.DictReader(io.StringIO(zf.read(f"{tabela}.txt").decode("utf-8"))))
+        dados = {c: [linha.get(c) for linha in linhas] for c in colunas}
+        if tabela == "stop_times":
+            for c in ("arrival_time", "departure_time"):
+                dados[c] = [timedelta(seconds=mapa._segundos(v)) if v else None for v in dados[c]]
+        return pa.table(dados)
+
+
+def test_bigquery_traz_horarios_e_frequencias_para_os_previstos(tmp_path):
+    """Rodada B (18/12/2026): a duração dos ônibus previstos sai do BigQuery, não só do ZIP."""
+    origem = _gtfs_com_horarios(tmp_path / "origem.zip")
+    montado = mapa.gtfs_do_bigquery(_BigQueryDoZip(origem), "2026-12-01", tmp_path / "bq.zip")
+    with zipfile.ZipFile(montado) as zf:
+        assert "frequencies.txt" in zf.namelist()
+        assert "m1,2,p2,6:58:00,6:58:00" in zf.read("stop_times.txt").decode("utf-8")
+    destino = tmp_path / "vivo"
+    mapa.gerar(destino, montado)  # sem ZIP público de reserva
+    linha = json.loads((destino / "linhas" / "232.json").read_text(encoding="utf-8"))
+    assert linha["previsto"]["d"] == [[1, 300, 360, 1800, 36]]
+    assert len(linha["previsto"]["u"]) == 3

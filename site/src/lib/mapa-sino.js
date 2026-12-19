@@ -12,6 +12,26 @@ export const CHAVE_SOM = "mapa-sino:som";
 /** Chave de um alerta: a linha e o lugar monitorado (ponto de ônibus ou localização). */
 export const chaveDoAlerta = (a) => `${a.linha}@${a.alvoId ?? `${a.lat.toFixed(4)},${a.lon.toFixed(4)}`}`;
 
+/** Marca do alerta que vale para TODAS as linhas de um ponto (Rodada B, 18/12/2026): conta como um alerta só. */
+export const TODAS_AS_LINHAS = "*";
+export const ehAlertaDoPonto = (a) => a?.linha === TODAS_AS_LINHAS;
+
+/**
+ * Alerta único para todas as linhas que passam num ponto. `usos`: [{ codigo, sentido }] do ponto (cada linha só no sentido que
+ * para ali). Um ônibus de qualquer uma delas chegando perto avisa; cada ônibus avisa uma vez a cada 10 min (SILENCIO_MS).
+ */
+export function alertaDoPonto(ponto, usos) {
+  const linhas = [];
+  const vistas = new Set();
+  for (const u of usos ?? []) {
+    const k = `${u.codigo}|${u.sentido ?? ""}`;
+    if (!u?.codigo || vistas.has(k)) continue;
+    vistas.add(k);
+    linhas.push([u.codigo, Number.isInteger(u.sentido) ? u.sentido : null]);
+  }
+  return { linha: TODAS_AS_LINHAS, linhas, sentido: null, alvoId: ponto.id, alvoNome: ponto.nome, lat: ponto.lat, lon: ponto.lon };
+}
+
 /** Lista de alertas sem repetição e no máximo 8. */
 export function alternarAlerta(alertas, novo) {
   const k = chaveDoAlerta(novo);
@@ -30,12 +50,18 @@ export function conferirProximidade(vivo, alertas, memoria, { agoraMs = Date.now
   const avisos = [];
   if (!vivo?.v || !alertas.length) return avisos;
   for (const a of alertas) {
-    const i = vivo.linhas.indexOf(a.linha);
-    if (i < 0) continue;
+    // Índice da linha no retrato -> sentido exigido (null = qualquer). Alerta de ponto: todas as linhas dele.
+    const vigiadas = new Map();
+    for (const [codigo, sentido] of ehAlertaDoPonto(a) ? (a.linhas ?? []) : [[a.linha, a.sentido]]) {
+      const i = vivo.linhas.indexOf(codigo);
+      if (i >= 0) vigiadas.set(i, vigiadas.has(i) && vigiadas.get(i) !== sentido ? null : (sentido ?? null));
+    }
+    if (!vigiadas.size) continue;
     const k = chaveDoAlerta(a);
     for (const v of vivo.v) {
-      if (v[0] !== i) continue;
-      if (a.sentido != null && v[1] !== a.sentido) continue;
+      if (!vigiadas.has(v[0])) continue;
+      const sentidoExigido = vigiadas.get(v[0]);
+      if (sentidoExigido != null && v[1] !== sentidoExigido) continue;
       const metros = distanciaReta(a.lat, a.lon, v[2], v[3]);
       const id = `${k}|${v[6] || `${v[2].toFixed(3)},${v[3].toFixed(3)}`}`;
       const antes = memoria.get(id);
@@ -44,7 +70,7 @@ export function conferirProximidade(vivo, alertas, memoria, { agoraMs = Date.now
       const registro = { dist: metros, avisadoEm: antes?.avisadoEm ?? null };
       if (metros <= raioM && aproximando && !calado) {
         registro.avisadoEm = agoraMs;
-        avisos.push({ alerta: a, ordem: v[6] || "", metros });
+        avisos.push({ alerta: a, linha: vivo.linhas[v[0]], ordem: v[6] || "", metros });
       }
       memoria.set(id, registro);
     }
@@ -52,11 +78,16 @@ export function conferirProximidade(vivo, alertas, memoria, { agoraMs = Date.now
   return avisos;
 }
 
-/** Texto do aviso: "Linha 474 chegando perto: a 380 m do ponto". */
-export function textoDoAviso(a, metros) {
+/** Texto do aviso: "Linha 474 chegando perto: a 380 m do ponto". `linha`: a linha do ônibus (no alerta de ponto, não é a do alerta). */
+export function textoDoAviso(a, metros, linha = a.linha) {
   const m = metros < 1000 ? `${Math.max(10, Math.round(metros / 10) * 10)} m` : `${(metros / 1000).toFixed(1).replace(".", ",")} km`;
-  return `Linha ${a.linha} chegando perto - a ${m} ${a.alvoId ? "do ponto" : "de você"}`;
+  return `Linha ${linha} chegando perto - a ${m} ${a.alvoId ? (ehAlertaDoPonto(a) && a.alvoNome ? `de ${a.alvoNome}` : "do ponto") : "de você"}`;
 }
+
+/** Nome do alerta nas listas: "Linha 474" ou "Todas as linhas (5)". */
+export const nomeDoAlerta = (a) => (ehAlertaDoPonto(a) ? `Todas as linhas (${linhasDoAlerta(a)})` : `Linha ${a.linha}`);
+/** Quantas linhas diferentes o alerta vigia (a mesma linha nos dois sentidos conta uma vez). */
+export const linhasDoAlerta = (a) => new Set((a.linhas ?? []).map(([c]) => c)).size;
 
 /** Notas do toque de chegada: acorde suave de dois tempos (Mi5+Sol#5, depois Lá5+Dó#6). [freqüência, início s, duração s] */
 export const NOTAS_DE_CHEGADA = [

@@ -18,8 +18,10 @@ interface Props {
   largura: (valor: number) => number;
   /** Código da linha da página (destacada), ou nada. */
   linhaAtual?: string;
+  /** A linha da página quando ela fica fora da lista: vem depois de "⋯", com a posição real (11ª linha). */
+  extra?: LinhaRanking;
 }
-const { chave, lado, titulo, lista, largura, linhaAtual } = Astro.props;
+const { chave, lado, titulo, lista, largura, linhaAtual, extra } = Astro.props;
 
 const nomeDaLinha = (l: LinhaRanking) => [l[2], l[3]].filter(Boolean).join(" · ");
 ---
@@ -56,5 +58,30 @@ const nomeDaLinha = (l: LinhaRanking) => [l[2], l[3]].filter(Boolean).join(" · 
       ))
     }
   </ol>
+  {
+    extra && (
+      <div class="ranking__sua">
+        <p class="ranking__sua-sep" aria-hidden="true">⋯</p>
+        <ol class="ranking__itens">
+          <li value={extra[0]}>
+            <a class="ranking__item" href={`/linha/${extra[1]}/`} aria-current="true">
+              <span class="ranking__pos">{extra[0]}º</span>
+              <span class="ranking__nome">
+                <strong>{extra[1]}</strong>
+                <span>sua linha</span>
+              </span>
+              <span class="ranking__trilho" aria-hidden="true">
+                <span
+                  class:list={["ranking__barra", { "ranking__barra--alerta": lado === "piores" }]}
+                  style={`--valor: ${Math.min(1, largura(extra[4]))}`}
+                />
+              </span>
+              <span class="ranking__valor">{valorDoRanking(chave, extra[4])}</span>
+            </a>
+          </li>
+        </ol>
+      </div>
+    )
+  }
   <slot />
 </section>

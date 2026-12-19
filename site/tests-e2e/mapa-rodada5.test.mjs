@@ -24,20 +24,32 @@ test('Radar: o ponto de retenção continua exatamente sobre a coordenada ao apr
   const pagina = await ctx.newPage();
   const controle = await controlarVivo(pagina);
   try {
-    await pagina.goto(BASE + '/');
+    await pagina.goto(BASE + '/mapa/');
     await mapaPronto(pagina);
     const real = await controle.real();
     const T0 = Date.parse(real.gerado_em);
     const retrato = (deslocamento, extra) => ({
       ...real,
+      ant: [], // o 'ant' do retrato real aponta para outros veículos: estes são fictícios
+      oscilou: undefined, // nem a marca de leitura retida (a Prefeitura pode ter oscilado na hora do teste)
+      retrato_de: undefined,
+      leitura_recusada: undefined,
       gerado_em: new Date(T0 + extra).toISOString(),
       v: [0, 1, 2, 3, 4, 5].map((k) => [k % 3, k % 2, -22.9 + (k * 8) / 110540 + deslocamento / 110540, -43.2, 0, 5, `RADAR${k}`]),
     });
+    // Etapa 5 (18/12/2026): com o Radar desligado o mapa pede só clusters ou a caixa da tela; o Radar mede a cidade inteira a partir
+    // do momento em que é ligado. Por isso ele é ligado antes das três leituras.
+    await pagina.locator('button.mv-controle--radar').click();
     for (const [desl, ms] of [[0, 0], [4, 60_000], [8, 120_000]]) {
       controle.definir(retrato(desl, ms));
       await controle.buscar();
       await pagina.waitForTimeout(600); // deixa o Radar registrar cada leitura antes da próxima
-      if (ms === 0) await pagina.locator('button.mv-controle--radar').click();
+    }
+    // Com a máquina ocupada (teste completo) a última leitura pode demorar a ser registrada: repete a busca, como em mapa-rodada.test.mjs.
+    const parados = pagina.getByRole('region', { name: 'Radar de trânsito' }).getByText(/6 ônibus quase parados/);
+    for (let tentativa = 0; tentativa < 5; tentativa++) {
+      if (await parados.isVisible()) break;
+      await parados.waitFor({ timeout: 6_000 }).catch(() => controle.buscar());
     }
     await pagina.getByRole('region', { name: 'Radar de trânsito' }).getByText(/6 ônibus quase parados/).waitFor({ timeout: 30_000 });
     await pagina.evaluate(() => document.querySelector('.mv__mapa').__mapa.jumpTo({ center: [-43.2, -22.9], zoom: 15 }));
@@ -219,7 +231,7 @@ for (const tema of ['claro', 'escuro']) {
           [seletorTopo, seletorTema],
         );
       const mapa = await medir('.mapa-topo', '.mapa-topo [data-alternar-tema]');
-      await pagina.goto(BASE + '/inicio/', { waitUntil: 'domcontentloaded' });
+      await pagina.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
       await pagina.waitForSelector('.lp-topo [data-alternar-tema]');
       const landing = await medir('.lp-topo', '.lp-topo [data-alternar-tema]');
       assert.ok(Math.abs(mapa.altura - landing.altura) <= 1, `altura da barra: mapa ${mapa.altura} px, landing ${landing.altura} px`);

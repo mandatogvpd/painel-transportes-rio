@@ -5,7 +5,10 @@ Lê o ZIP público do GTFS (https://dados.mobilidade.rio/gtfs/schedule, licença
 
 - `rotas.json`: `route_id` do GTFS (o que o feed ao vivo usa) -> código da linha no painel, a versão
   do GTFS e a cobertura (linhas do painel sem traçado no GTFS);
-- `linhas/<código>.json`: destino e traçado de cada sentido e os pontos em ordem.
+- `linhas/<código>.json`: destino e traçado de cada sentido, os pontos em ordem e o quadro
+  previsto (`previsto`: faixas de `frequencies.txt` com o intervalo entre saídas e a duração da
+  viagem de `stop_times.txt`), que o mapa usa no "previsto × real" e nos ônibus previstos
+  (estimativa rotulada).
 
 Nenhum número é estimado: tudo vem do GTFS. Linha do painel sem par no GTFS fica sem traçado e é
 listada na cobertura (o GTFS pode estar atrasado em relação ao Sistema RIO). Nada daqui entra no
@@ -20,6 +23,8 @@ import json
 import re
 import zipfile
 from collections import Counter, defaultdict
+from datetime import time as dt_time
+from datetime import timedelta
 from pathlib import Path
 
 import requests
@@ -85,15 +90,41 @@ _SQL_GTFS = {
     "routes.txt": "SELECT route_id, route_short_name, route_long_name, "
     "route_color, route_text_color "
     "FROM `rj-smtr.gtfs.routes` WHERE feed_start_date = @feed",
-    "trips.txt": "SELECT trip_id, route_id, trip_headsign, direction_id, shape_id "
+    "trips.txt": "SELECT trip_id, route_id, service_id, trip_headsign, direction_id, shape_id "
     "FROM `rj-smtr.gtfs.trips` WHERE feed_start_date = @feed",
     "shapes.txt": "SELECT shape_id, shape_pt_sequence, shape_pt_lat, shape_pt_lon "
     "FROM `rj-smtr.gtfs.shapes` WHERE feed_start_date = @feed",
     "stops.txt": "SELECT stop_id, stop_name, stop_lat, stop_lon "
     "FROM `rj-smtr.gtfs.stops` WHERE feed_start_date = @feed",
-    "stop_times.txt": "SELECT trip_id, stop_sequence, stop_id "
+    # Horários de chegada e saída: a duração da viagem dos ônibus previstos (Rodada B, 18/12/2026).
+    "stop_times.txt": "SELECT trip_id, stop_sequence, stop_id, arrival_time, departure_time "
     "FROM `rj-smtr.gtfs.stop_times` WHERE feed_start_date = @feed",
+    "frequencies.txt": "SELECT trip_id, start_time, end_time, headway_secs "
+    "FROM `rj-smtr.gtfs.frequencies` WHERE feed_start_date = @feed",
 }
+
+
+def _hora_gtfs(segundos: int) -> str:
+    """Segundos desde a meia-noite -> "H:MM:SS" do GTFS (pode passar de 24h)."""
+    return f"{segundos // 3600}:{segundos // 60 % 60:02d}:{segundos % 60:02d}"
+
+
+def _valor_csv(v):
+    """Valor do BigQuery -> célula do CSV no formato do GTFS.
+
+    Datas viram AAAAMMDD; horários que venham como duração (TIME/INTERVAL) viram "H:MM:SS".
+    """
+    if v is None:
+        return ""
+    if isinstance(v, timedelta):
+        return _hora_gtfs(int(v.total_seconds()))
+    if hasattr(v, "nanoseconds") and hasattr(v, "days"):  # INTERVAL do pyarrow (MonthDayNano)
+        return _hora_gtfs(int(v.days) * 86400 + int(v.nanoseconds) // 1_000_000_000)
+    if isinstance(v, dt_time):
+        return _hora_gtfs(v.hour * 3600 + v.minute * 60 + v.second)
+    if hasattr(v, "strftime"):
+        return v.strftime("%Y%m%d")
+    return v
 
 
 def ultima_versao_bigquery(cliente) -> str | None:
@@ -129,10 +160,7 @@ def gtfs_do_bigquery(cliente, inicio: str, destino: Path = CACHE_GTFS_BQ) -> Pat
             escritor.writerow(tabela.column_names)
             colunas = [c.to_pylist() for c in tabela.columns]
             for linha in zip(*colunas, strict=True):
-                escritor.writerow(
-                    "" if v is None else (v.strftime("%Y%m%d") if hasattr(v, "strftime") else v)
-                    for v in linha
-                )
+                escritor.writerow(_valor_csv(v) for v in linha)
             zf.writestr(nome, saida.getvalue())
     temporario.replace(destino)
     return destino
@@ -253,6 +281,93 @@ def horarios_por_rota(zf: zipfile.ZipFile, rotas: set[str]) -> dict[str, dict[st
         return {}
 
 
+# Duração aceita para uma viagem-modelo (minutos): fora disso é erro de cadastro e a faixa sai.
+DURACAO_MAXIMA_MIN = 300
+
+
+def _segundos(hora: str) -> int | None:
+    """ ""HH:MM:SS" do GTFS (pode passar de 24h) -> segundos desde a meia-noite."""
+    m = re.match(r"^(\d{1,3}):(\d{2}):(\d{2})", (hora or "").strip())
+    return int(m.group(1)) * 3600 + int(m.group(2)) * 60 + int(m.group(3)) if m else None
+
+
+def quadro_previsto(zf: zipfile.ZipFile, rotas: set[str]) -> dict[str, dict[str, list[list[int]]]]:
+    """Quadro previsto de cada rota.
+
+    rota -> {u|s|d: [[sentido, início, fim, intervalo_s, duração_min], ...]}.
+
+    Cada faixa de `frequencies.txt` aponta para uma viagem-modelo; a duração é a dela em
+    `stop_times.txt` (chegada no último ponto menos saída do primeiro). Início e fim em minutos
+    desde a meia-noite (podem passar de 1440). Sem `frequencies.txt` ou sem os horários em
+    `stop_times.txt` (a cópia do BigQuery
+    não traz), devolve vazio: o mapa então não mostra o previsto e não inventa nada.
+    """
+    try:
+        viagens = {}
+        for v in _ler(zf, "trips.txt"):
+            dia = _TIPO_DE_DIA.get((v.get("service_id") or "")[:1].upper())
+            if v["route_id"] in rotas and dia and v.get("direction_id") in ("0", "1"):
+                viagens[v["trip_id"]] = (v["route_id"], dia, int(v["direction_id"]))
+        faixas = [f for f in _ler(zf, "frequencies.txt") if f["trip_id"] in viagens]
+        modelos = {f["trip_id"] for f in faixas}
+        primeiro: dict[str, tuple[int, int]] = {}
+        ultimo: dict[str, tuple[int, int]] = {}
+        for st in _ler(zf, "stop_times.txt"):
+            t = st["trip_id"]
+            if t not in modelos:
+                continue
+            seq = int(st["stop_sequence"])
+            saida = _segundos(st.get("departure_time") or st.get("arrival_time") or "")
+            chegada = _segundos(st.get("arrival_time") or st.get("departure_time") or "")
+            if saida is not None and (t not in primeiro or seq < primeiro[t][0]):
+                primeiro[t] = (seq, saida)
+            if chegada is not None and (t not in ultimo or seq > ultimo[t][0]):
+                ultimo[t] = (seq, chegada)
+    except KeyError:
+        return {}
+    saida: dict[str, dict[str, list[list[int]]]] = {}
+    for f in faixas:
+        t = f["trip_id"]
+        rota, dia, sentido = viagens[t]
+        ini, fim = _minutos(f.get("start_time", "")), _minutos(f.get("end_time", ""))
+        try:
+            intervalo = int(float(f.get("headway_secs") or 0))
+        except ValueError:
+            continue
+        if (
+            t not in primeiro
+            or t not in ultimo
+            or ini is None
+            or fim is None
+            or fim <= ini
+            or intervalo <= 0
+        ):
+            continue
+        duracao = round((ultimo[t][1] - primeiro[t][1]) / 60)
+        if not 0 < duracao <= DURACAO_MAXIMA_MIN:
+            continue
+        saida.setdefault(rota, {}).setdefault(dia, []).append(
+            [sentido, ini, fim, intervalo, duracao]
+        )
+    for por_dia in saida.values():
+        for lista in por_dia.values():
+            lista.sort()
+    return saida
+
+
+def _juntar_previsto(
+    quadros: list[dict[str, list[list[int]]]],
+) -> dict[str, list[list[int]]] | None:
+    """Junta o quadro das variantes (route_id) de um mesmo código de linha, em ordem."""
+    junto: dict[str, list[list[int]]] = {}
+    for q in quadros:
+        for dia, lista in q.items():
+            junto.setdefault(dia, []).extend(lista)
+    for lista in junto.values():
+        lista.sort()
+    return junto or None
+
+
 _BRT_ID = re.compile(r"^2000")
 _COD_NUMERICO = re.compile(r"^\d+$")
 
@@ -304,12 +419,16 @@ def gerar(
     cartoes: dict[str, dict] | None = None,
     periodos: dict | None = None,
     frota: dict[str, list] | None = None,
+    gtfs_previsto: Path | None = None,
 ) -> dict:
     """Gera `rotas.json` e `linhas/<código>.json` em `destino`. Devolve um resumo.
 
     `cartoes` (código -> registro de `landing/linhas.json`) leva a nota, o ar-condicionado e o
     planejado para dentro de cada arquivo de linha, para o mapa não baixar a lista inteira.
     `frota` (código -> matriz 7 x 24 de `painel.frota.habitual`) entra como `habitual`.
+    `gtfs_previsto`: ZIP de onde sai o quadro previsto quando `gtfs_zip` não traz
+    `frequencies.txt` nem os
+    horários de `stop_times.txt` (caso da cópia do BigQuery); casado pelo código da linha.
     """
     with zipfile.ZipFile(gtfs_zip) as zf:
         versao = _versao(zf)
@@ -326,6 +445,26 @@ def gerar(
             rid for rid, r in rotas.items() if e_brt(rid, (r.get("route_short_name") or "").strip())
         }
         horarios_brt = horarios_por_rota(zf, ids_brt) if ids_brt else {}
+        previsto_por_rota = quadro_previsto(zf, set(rotas))
+        previsto_fonte = versao if previsto_por_rota else None
+
+    # Quadro previsto por código de linha (variantes juntas). Se o GTFS escolhido não traz
+    # horários, vem do ZIP público.
+    previsto: dict[str, dict] = {}
+    if not previsto_por_rota and gtfs_previsto and Path(gtfs_previsto) != Path(gtfs_zip):
+        with zipfile.ZipFile(gtfs_previsto) as zp:
+            rotas_p = {r["route_id"]: r for r in _ler(zp, "routes.txt")}
+            previsto_por_rota = quadro_previsto(zp, set(rotas_p))
+            previsto_fonte = _versao(zp) if previsto_por_rota else None
+        codigo_da_rota = {rid: r["route_short_name"].strip() for rid, r in rotas_p.items()}
+    else:
+        codigo_da_rota = {rid: r["route_short_name"].strip() for rid, r in rotas.items()}
+    por_codigo_previsto: dict[str, list] = defaultdict(list)
+    for rid, q in previsto_por_rota.items():
+        por_codigo_previsto[codigo_da_rota.get(rid, "")].append(q)
+    for codigo, quadros in por_codigo_previsto.items():
+        if codigo:
+            previsto[codigo] = _juntar_previsto(quadros)
 
     # Código do painel = route_short_name do GTFS (os zeros à esquerda vêm do próprio GTFS).
     por_codigo: dict[str, list[str]] = defaultdict(list)
@@ -377,6 +516,7 @@ def gerar(
                 "pontos": list(pontos.values()),
                 "cartao": _cartao((cartoes or {}).get(codigo)),
                 "habitual": (frota or {}).get(codigo),
+                "previsto": previsto.get(codigo),
             },
         )
         escritas += 1
@@ -405,6 +545,7 @@ def gerar(
         destino / "rotas.json",
         {
             "gtfs": versao,
+            "previsto_gtfs": previsto_fonte,
             "periodos": periodos,
             "rotas": {rid: r["route_short_name"].strip() for rid, r in rotas.items()},
             "cobertura": {

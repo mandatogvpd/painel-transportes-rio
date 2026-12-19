@@ -1,0 +1,24 @@
+# Worker do coletor contínuo do mapa ao vivo (Etapa 3 da fluidez). Precisa do plano Workers Paid na conta.
+# Ativação passo a passo em docs/OPERACAO.md ("Coletor contínuo do mapa ao vivo"). Nenhuma chave aqui: os feeds são abertos.
+name = "coletor-vivo"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+# Não fica aberto na internet: o site (Pages) fala com o Durable Object pelo binding COLETOR_VIVO.
+workers_dev = false
+preview_urls = false
+
+[vars]
+# De onde o coletor lê a lista route_id -> código da linha (o mesmo arquivo que o site serve).
+SITE_URL = "https://mapatransportes.com"
+
+[[durable_objects.bindings]]
+name = "COLETOR_VIVO"
+class_name = "ColetorVivo"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["ColetorVivo"]
+
+# A cada minuto, confere se o alarme do objeto está marcado (volta sozinho se cair).
+[triggers]
+crons = ["* * * * *"]

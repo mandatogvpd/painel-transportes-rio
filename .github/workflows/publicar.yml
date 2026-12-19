@@ -15,13 +15,18 @@ on:
         description: "EMERGÊNCIA: aceitar o GTFS do ZIP antigo se o BigQuery falhar"
         type: boolean
         default: false
+      previa_teste_fechado:
+        description: "Prévia do teste fechado: publica em teste-fechado.<projeto>.pages.dev, fora dos buscadores (não mexe no site oficial)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
   id-token: write
 
 concurrency:
-  group: publicar-${{ github.repository }}
+  # A prévia do teste fechado tem fila própria: nunca cancela nem é cancelada por uma publicação do site oficial.
+  group: publicar-${{ github.repository }}-${{ inputs.previa_teste_fechado && 'previa' || 'oficial' }}
   cancel-in-progress: true
 
 jobs:
@@ -111,9 +116,24 @@ jobs:
           PUBLIC_CF_ANALYTICS_TOKEN: ${{ vars.PUBLIC_CF_ANALYTICS_TOKEN }}
           # Canal público para pedidos de privacidade (LGPD): e-mail ou endereço. Vazio = texto sem contato direto.
           PUBLIC_CONTATO_LGPD: ${{ vars.PUBLIC_CONTATO_LGPD }}
+          # Trava de indexação da prévia do teste fechado (docs/OPERACAO.md, "Prévia do teste fechado").
+          # Ligada só na prévia; na publicação oficial fica vazia.
+          PUBLIC_BLOQUEAR_INDEXACAO: ${{ inputs.previa_teste_fechado && '1' || '' }}
         run: |
           if [ -f package-lock.json ]; then npm ci; elif [ -f package.json ]; then npm install; fi
           bash -c "$BUILD"
+
+      - name: Conferir que o site pode entrar nos buscadores
+        if: steps.cfg.outputs.habilitado == 'true' && steps.cfg.outputs.build != '' && !inputs.previa_teste_fechado
+        run: |
+          # Barra a publicação se o build saiu com a trava da prévia (robots.txt fechando tudo ou páginas com noindex).
+          SAIDA="${{ steps.cfg.outputs.saida }}"
+          if [ -f "$SAIDA/robots.txt" ] && grep -qx "Disallow: /" "$SAIDA/robots.txt"; then
+            echo "::error::robots.txt bloqueia o site inteiro. A trava do teste fechado não pode ir para a publicação."; exit 1
+          fi
+          if grep -rlq --include=index.html 'name="robots" content="noindex' "$SAIDA"; then
+            echo "::error::Há páginas com noindex. A trava do teste fechado não pode ir para a publicação."; exit 1
+          fi
 
       - name: Registrar a fonte do GTFS no resumo
         if: steps.cfg.outputs.habilitado == 'true' && steps.cfg.outputs.build != ''
@@ -142,4 +162,4 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy ${{ steps.cfg.outputs.saida }} --project-name=${{ steps.cfg.outputs.projeto }} --branch=main
+          command: pages deploy ${{ steps.cfg.outputs.saida }} --project-name=${{ steps.cfg.outputs.projeto }} --branch=${{ inputs.previa_teste_fechado && 'teste-fechado' || 'main' }}

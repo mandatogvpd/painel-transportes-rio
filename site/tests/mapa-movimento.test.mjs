@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { prepararTracado, distanciaReta } from "../src/lib/mapa-pontos.js";
-import { chaveDoVeiculo, criarControleDeFluidez, intervaloMinimoPorCarga, planejarMovimento, pontoNoTracado, posicaoNoTrecho, trechoPercorrido } from "../src/lib/mapa-movimento.js";
+import { chaveDoVeiculo, criarControleDeFluidez, planejarMovimento, pontoNoTracado, posicaoNoTrecho, trechoPercorrido } from "../src/lib/mapa-movimento.js";
 
 // Traçado em "L": 1 km para o leste e depois 1 km para o norte (a linha dobra a esquina).
 const lat0 = -22.9;
@@ -126,10 +126,3 @@ test("a animação desacelera ao chegar, não extrapola e continua de onde o íc
   assert.equal(planejarMovimento(meio, new Map([["636|A", v(400)]]), tracado, { agora: 20_000, atual: plano1 }).size, 0);
 });
 
-test("intervaloMinimoPorCarga: poucos ônibus 30 fps, muitos 15 fps", () => {
-  assert.equal(intervaloMinimoPorCarga(0), 33);
-  assert.equal(intervaloMinimoPorCarga(150), 33);
-  assert.equal(intervaloMinimoPorCarga(151), 50);
-  assert.equal(intervaloMinimoPorCarga(500), 50);
-  assert.equal(intervaloMinimoPorCarga(1900), 66);
-});

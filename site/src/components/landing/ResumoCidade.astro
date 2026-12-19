@@ -143,7 +143,9 @@ const porHora = cidade.embarques_por_hora_onibus;
     cidade.
   </p>
   <slot name="acoes" />
-  <NumerosCidade client:visible itens={itens} />
+  {/* client:idle (não :visible): a ilha precisa carregar antes de a lista aparecer, senão ela já nasce na tela e a
+      contagem é pulada de propósito (para não voltar a zero na frente da pessoa). */}
+  <NumerosCidade client:idle itens={itens} />
   {
     periodos.length > 0 && (
       <p class="lp-resumo__periodos">
