@@ -31,6 +31,12 @@ export function useRadar({ ligado, vivo, indice, agora, calendario }) {
   const memoria = useRef(novaMemoriaDeMovimento());
   const [versaoMedidas, setVersaoMedidas] = useState(0);
   const [carregadas, setCarregadas] = useState(arquivos.size);
+  // Rodada C: o detector de comboio só é baixado quando o Radar liga (fica fora da abertura do mapa).
+  const [comboioDaLinha, setComboioDaLinha] = useState(null);
+  useEffect(() => {
+    if (!ligado || comboioDaLinha) return;
+    import('../../lib/mapa-comboio.js').then((m) => setComboioDaLinha(() => m.comboioDaLinha)).catch(() => {});
+  }, [ligado, comboioDaLinha]);
 
   // Guarda as leituras de cada retrato novo (mesmo com o Radar desligado, para ele já abrir com medidas).
   useEffect(() => {
@@ -82,12 +88,12 @@ export function useRadar({ ligado, vivo, indice, agora, calendario }) {
     for (const codigo of codigos) {
       const a = arquivos.get(codigo);
       if (!a) continue;
-      const c = situacaoCriticaDaLinha({ linha: codigo, vivo, dadosLinha: a.dados, tracados: a.tracados, agoraMs: agora, calendario, retratoIntegro: integro });
+      const c = situacaoCriticaDaLinha({ linha: codigo, vivo, dadosLinha: a.dados, tracados: a.tracados, agoraMs: agora, calendario, retratoIntegro: integro, comboioDaLinha });
       if (c) achadas.push(c);
     }
     return ordenarCriticas(achadas);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ligado, vivo, codigos, carregadas, agora, calendario]);
+  }, [ligado, vivo, codigos, carregadas, agora, calendario, comboioDaLinha]);
 
   // Retenção medida: fica de fora quem está parado nas pontas do traçado (terminal); precisa do traçado baixado (carregadas).
   // eslint-disable-next-line react-hooks/exhaustive-deps

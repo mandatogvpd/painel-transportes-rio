@@ -10,5 +10,6 @@ export async function onRequestGet(context) {
     buscar: fetch,
     esperar: (promessa) => context.waitUntil(promessa),
     agoraMs: Date.now(),
+    banco: context.env?.HISTORICO ?? null,
   });
 }

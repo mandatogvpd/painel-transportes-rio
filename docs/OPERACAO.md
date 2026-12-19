@@ -2090,3 +2090,42 @@ Itens de código das Etapas 3, 4 e 6 que não dependem do painel da Cloudflare (
   no build (não é baixado pelo navegador).
 - **Lotação:** estudo interno em `docs/ESTUDO-LOTACAO.md` (comando `painel estudo-lotacao`). O componente está atrás da variável
   pública `PUBLIC_EXIBIR_LOTACAO` (repassada em `publicar.yml`; vazia ou `0` = desligado). Não ligar antes da validação.
+
+### C3: resumo diário em off e histórico diário no D1
+- **Resumo diário (em off, não publicado):** `python -m painel resumo-diario` (módulo `pipeline/src/painel/resumo_diario.py`)
+  grava `dados/historico/resumos-diarios/AAAA-MM-DD.json` com as 10 melhores e as 10 piores linhas em quilometragem e em ar,
+  o ar da cidade, as multas de transporte público dos últimos 7 dias com dado, os lacres ativos e novos do último retrato, pico ×
+  pós-pico × contrato, indícios de comboio e pontos positivos (contagens de linhas em 100%). Cada bloco traz período e fonte, e o
+  arquivo avisa que a Prefeitura revisa os dados de 10 a 90 dias para trás. O fluxo "Atualizar dados" roda o comando depois de
+  buscar os dados (passo "Resumo diário (em off)"; se falhar, só avisa). O arquivo não tem hora de geração: rodar de novo com os
+  mesmos dados não muda nada e não gera commit. Testes: `pipeline/tests/test_resumo_diario.py`.
+- **Histórico diário agregado no D1** (banco novo `painel-historico`, variável **`HISTORICO`** do Pages, tabelas em
+  `infra/historico-diario.sql`; ganchos em `functions/_lib/historico-diario.js`):
+  - `radar_diario`: por dia, hora e linha, o maior número de ônibus com sinal recente (até 3 min) e com sinal velho visto nos
+    retratos do `/api/vivo` (no máximo uma amostra a cada 5 minutos por servidor, lida de uma cópia da resposta, sem atrasar o leitor);
+  - `alertas_diario`: título e link públicos dos boletins de interdição do COR mostrados no dia;
+  - `relatos_diario`: soma dos relatos por dia, linha e tipo (os relatos em si seguem valendo 1 hora no banco `RELATOS`).
+  - Sem dado pessoal: nada de IP, hash de IP, posição, número de ordem do ônibus, placa ou texto livre. **Sem o binding, ou com o
+    banco fora do ar, nada muda para o leitor** (os ganchos nunca lançam erro). Testes: `site/tests/funcoes/historico-diario.test.mjs`.
+- **Comandos para segunda-feira (21/12/2026)**, na raiz do repositório, com a conta da Cloudflare do gabinete já logada no
+  `wrangler` (`npx wrangler login`). Os três arquivos podem rodar de novo sem estragar nada (`IF NOT EXISTS`):
+
+  ```bash
+  # 1. Relatos (se o banco ainda não existir)
+  npx wrangler d1 create painel-relatos
+  npx wrangler d1 execute painel-relatos --remote --file infra/relatos.sql
+  # 2. Contatos (se o banco ainda não existir)
+  npx wrangler d1 create painel-contatos
+  npx wrangler d1 execute painel-contatos --remote --file infra/contatos.sql
+  # 3. Histórico diário (novo, Rodada C)
+  npx wrangler d1 create painel-historico
+  npx wrangler d1 execute painel-historico --remote --file infra/historico-diario.sql
+  # Conferir as tabelas criadas
+  npx wrangler d1 execute painel-historico --remote --command "SELECT name FROM sqlite_master WHERE type = 'table'"
+  ```
+
+  Depois, no painel do Cloudflare Pages (projeto do mapa), **Settings > Functions > D1 database bindings**, nos ambientes de
+  produção e de prévia: `RELATOS` = `painel-relatos`, `CONTATOS` = `painel-contatos` e `HISTORICO` = `painel-historico`. O
+  binding só vale a partir da próxima publicação.
+- No computador, os ganchos são conferidos pelos testes com um D1 de mentira; o `wrangler pages dev` sem `HISTORICO` segue
+  o caminho sem banco (nada é gravado). `npx wrangler d1 create` dá erro se o banco já existir: nesse caso, pule para o `execute`.

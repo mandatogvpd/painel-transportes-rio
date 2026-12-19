@@ -71,7 +71,10 @@ export function comboioDaLinha({ vivo, linha, tracados, previstoDe }) {
   for (const sentido of [0, 1]) {
     const tracado = tracados[sentido];
     if (!tracado) continue;
-    const veiculos = vivo.v.filter((x) => x[0] === i && x[1] === sentido).map((x) => ({ lat: x[2], lon: x[3], idade: x[5], ordem: x[6] }));
+    const veiculos = vivo.v.filter((x) => x[0] === i && x[1] === sentido && x[5] <= COMBOIO_IDADE_MAX_S).map((x) => ({ lat: x[2], lon: x[3], idade: x[5], ordem: x[6] }));
+    // Sai cedo: com menos de 2 ônibus com sinal não há comboio, e o previsto (custo maior) nem é calculado. O Radar chama isto
+    // a cada segundo para todas as linhas críticas.
+    if (veiculos.length < 2) continue;
     const c = detectarComboio({ sentido: { tracado }, veiculos, previsto: previstoDe(sentido) });
     if (c && (!melhor || c.onibus > melhor.onibus)) melhor = { sentido, ...c };
   }

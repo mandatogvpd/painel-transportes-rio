@@ -8,7 +8,6 @@ import { chaveDoVeiculo } from "./mapa-movimento.js";
 import { distanciaReta, posicoesPossiveis } from "./mapa-pontos.js";
 import { FRACAO_VAO_ATENCAO, alertasDaLinha, tracadosPreparados } from "./mapa-alertas.js";
 import { minutosRio, partidasPlanejadasAgora, tipoDeDiaRio } from "./landing-comum.js";
-import { comboioDaLinha } from "./mapa-comboio.js";
 import { previstoAgora } from "./mapa-previsto.js";
 
 // --- retenção medida ---------------------------------------------------------------------------------
@@ -188,7 +187,8 @@ function gravidade(a, extra) {
  * Só entram os alertas de nível "atenção" (os mesmos que a pessoa vê na linha): frota < 50% da mediana de 8
  * semanas, vão >= 50% do traçado e sem sinal com partidas programadas.
  */
-export function situacaoCriticaDaLinha({ linha, vivo, dadosLinha, tracados = null, agoraMs, calendario, retratoIntegro = true }) {
+// `comboioDaLinha` (lib/mapa-comboio.js) vem injetado pelo useRadar, que só o baixa com o Radar ligado (não pesa na abertura).
+export function situacaoCriticaDaLinha({ linha, vivo, dadosLinha, tracados = null, agoraMs, calendario, retratoIntegro = true, comboioDaLinha = null }) {
   const i = vivo.linhas.indexOf(linha);
   if (i < 0) return null;
   const veiculos = vivo.v.filter((x) => x[0] === i).map((x) => ({ sentido: x[1], lat: x[2], lon: x[3], ordem: x[6] }));
@@ -198,7 +198,7 @@ export function situacaoCriticaDaLinha({ linha, vivo, dadosLinha, tracados = nul
   const alertas = alertasDaLinha({ veiculos, tracados: tp, faixas, frota }).filter((a) => a.nivel === "atencao");
   if (!alertas.length) return null;
   // Rodada C: nas linhas que já estão no Radar, diz também se há possível comboio agora (critério em lib/mapa-comboio.js).
-  const comboio = comboioDaLinha({ vivo, linha, tracados: tp, previstoDe: (sentido) => previstoAgora(dadosLinha, sentido, agoraMs) });
+  const comboio = comboioDaLinha ? comboioDaLinha({ vivo, linha, tracados: tp, previstoDe: (sentido) => previstoAgora(dadosLinha, sentido, agoraMs) }) : null;
   const principal = [...alertas].sort((a, b) => gravidade(b) - gravidade(a))[0];
   const fr = /\((\d+)%\)/.exec(principal.curto ?? "");
   return { linha, modo: vivo.modos?.[i] ?? "onibus", alertas, principal, gravidade: principal.tipo === "vao" && fr ? Number(fr[1]) / 100 : gravidade(principal), veiculos: veiculos.length, comboio };

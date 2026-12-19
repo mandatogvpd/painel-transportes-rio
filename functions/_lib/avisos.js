@@ -8,6 +8,8 @@
 // vigenciaAte: data ou período que inclua hoje). Interdição pontual de ontem, já encerrada, não aparece. Se o COR oscilar, a resposta é "indisponivel" e
 // o mapa simplesmente não mostra o bloco. Resposta guardada por 5 minutos na borda.
 
+import { registrarAlertasDiario } from "./historico-diario.js";
+
 export const FONTE_AVISOS = "https://cor.rio/wp-json/wp/v2/posts";
 export const CATEGORIA_INTERDICOES = 28;
 export const JANELA_DIAS = 10; // boletins mais velhos que isto nunca valem, nem os de "obras"
@@ -152,12 +154,14 @@ function json(corpo, status, segundos) {
   });
 }
 
-export async function responderAvisos({ request, cache, buscar, esperar, agoraMs }) {
+// Rodada C (19/12/2026): `banco` (variável HISTORICO, opcional) guarda os avisos do dia em alertas_diario (historico-diario.js).
+export async function responderAvisos({ request, cache, buscar, esperar, agoraMs, banco = null }) {
   const chave = new Request(new URL("/api/avisos-transito", request.url).toString());
   const guardada = await cache.match(chave);
   if (guardada) return guardada;
   const { status, corpo } = await consultarAvisos({ buscar, agoraMs });
   const segundos = corpo.situacao === "ok" ? CACHE_SEGUNDOS : CACHE_ERRO_SEGUNDOS;
   esperar(cache.put(chave, json(corpo, status, segundos)));
+  if (corpo.situacao === "ok") esperar(registrarAlertasDiario(banco, { avisos: corpo.avisos, agoraMs }));
   return json(corpo, status, segundos);
 }

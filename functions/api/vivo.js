@@ -7,6 +7,7 @@
 import { criarEstadoIsolate, responderVivo } from "../_lib/vivo.js";
 import { responderDoColetor } from "../_lib/vivo-do.js";
 import { responderRecorte } from "../_lib/vivo-recorte.js";
+import { amostrarRadar } from "../_lib/historico-diario.js";
 
 const LISTA_DE_ROTAS = "/dados/vivo/rotas.json";
 const LISTA_VALIDADE_MS = 10 * 60_000;
@@ -14,6 +15,14 @@ let lista = { rotas: null, lidaEm: 0 };
 // Memória deste isolate: o retrato que está sendo buscado (para não consultar a Prefeitura em dobro) e a cópia rápida do
 // "anterior" de cada veículo. Some quando a Cloudflare troca o isolate; a cópia na Cache API cobre esse caso.
 const estado = criarEstadoIsolate();
+// Rodada C: hora da última amostra do Radar guardada no D1 (HISTORICO), no máximo uma a cada 5 minutos por isolate.
+const memoriaRadar = { ultimaMs: 0 };
+
+/** Guarda (sem atrasar o leitor) o retrato agregado por linha no histórico diário, quando o banco HISTORICO existe. */
+function amostrar(context, resposta) {
+  if (context.env?.HISTORICO) context.waitUntil(amostrarRadar({ banco: context.env.HISTORICO, resposta, memoria: memoriaRadar, agoraMs: Date.now() }));
+  return resposta;
+}
 
 /** route_id do GTFS -> código da linha, lidos do próprio site e guardados por 10 minutos. */
 async function carregarRotas(context) {
@@ -33,8 +42,8 @@ async function carregarRotas(context) {
 export async function retratoCompleto(context) {
   const esperar = (promessa) => context.waitUntil(promessa);
   const doColetor = await responderDoColetor({ env: context.env, request: context.request, cache: caches.default, agoraMs: Date.now(), esperar });
-  if (doColetor) return doColetor;
-  return responderVivo({
+  if (doColetor) return amostrar(context, doColetor);
+  const resposta = await responderVivo({
     request: context.request,
     cache: caches.default,
     buscar: fetch,
@@ -43,6 +52,7 @@ export async function retratoCompleto(context) {
     agoraMs: Date.now(),
     estado,
   });
+  return amostrar(context, resposta);
 }
 
 export async function onRequestGet(context) {

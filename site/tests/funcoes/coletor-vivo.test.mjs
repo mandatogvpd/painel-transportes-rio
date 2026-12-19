@@ -234,8 +234,9 @@ test("/api/vivo com binding: objeto sem retrato, com retrato velho, com erro ou 
 
 test("/api/vivo tenta o coletor antes do fluxo antigo", () => {
   const fonte = readFileSync(new URL("../../../functions/api/vivo.js", import.meta.url), "utf8");
-  assert.ok(fonte.indexOf("responderDoColetor(") < fonte.indexOf("return responderVivo("));
-  assert.match(fonte, /if \(doColetor\) return doColetor;/);
+  // Rodada C: as duas respostas passam pela amostra do histórico diário (amostrar), que devolve a própria resposta.
+  assert.ok(fonte.indexOf("responderDoColetor(") < fonte.indexOf("await responderVivo("));
+  assert.match(fonte, /if \(doColetor\) return amostrar\(context, doColetor\);/);
 });
 
 test("wrangler.toml do coletor: Durable Object em SQLite, sem endereço público e com o cron de segurança", () => {

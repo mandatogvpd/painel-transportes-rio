@@ -77,11 +77,17 @@ BRT e vans, alimentado por um robô que lê as fontes oficiais.
 - **Estimativas liberadas (17/12/2026):** tempo de chegada ("a x minutos daqui") e lotação podem aparecer, **sempre
   rotulados como estimativa**, com o método explicado e sem dado individual de cartão. **Rodada B (18/12/2026):** o
   "a X min daqui (estimativa)" está feito (`lib/mapa-estimativa.js`, velocidade média programada do GTFS; método em
-  `docs/METODOLOGIA-MAPA.md`) e as regras antigas no código foram atualizadas. A lotação ainda precisa de estudo do método.
+  `docs/METODOLOGIA-MAPA.md`) e as regras antigas no código foram atualizadas. A lotação teve o estudo do método na Rodada C e espera a validação da equipe.
 - **O meu ponto (Rodada B, 18/12/2026):** pontos favoritos, avisos e "Tô no ponto!" ficam **só no aparelho**
   (`localStorage`); a posição do GPS não sai dele. Linhas parecidas e a "11ª linha" dos rankings são contagens sobre dado
   oficial; sem a amostra mínima, a linha fica sem posição (nunca uma posição estimada). O app instalável (PWA) tem
   service worker em `public/sw.js`, que **nunca** guarda `/api/*` (detalhes em `docs/OPERACAO.md`, "Rodada B").
+- **Rodada C (19/12/2026, branch `rodada-c`):** "Denuncie aqui!" e atalho de roubo/furto (WhatsApp da Mobilização pela
+  variável pública `PUBLIC_WHATSAPP_MOBILIZACAO`; vazia = 1746 e "entra em breve"; nunca número fictício); comboio ao vivo e
+  indício recorrente (critério em `docs/METODOLOGIA-MAPA.md`), faixa 9h–12h, subsídio × desempenho; **lotação só como estudo
+  interno** (`docs/ESTUDO-LOTACAO.md`), com o componente atrás de `PUBLIC_EXIBIR_LOTACAO` desligada até a validação da equipe;
+  resumo diário em off em `dados/historico/resumos-diarios/` e histórico agregado no D1 `HISTORICO` (`infra/historico-diario.sql`),
+  sem dado pessoal e com fallback silencioso. Detalhes em `docs/OPERACAO.md`, "Rodada C".
 - **Não edite `dados/` à mão** (exceto enviar PDFs do IQT para `dados/fontes/iqt/`).
 - **Não apague arquivos de `dados/historico/`.** Correções entram como versões novas.
 - Fonte nova = arquivo `.sql` em `pipeline/src/painel/consultas/` + cadastro em `fontes.py` +

@@ -68,7 +68,8 @@ const uViagens = universo({ periodo: resumoViagens?.periodo, ate: "viagens_servi
 // (landing/subsidio_desempenho.json, o mesmo bloco da página de cada linha).
 const subDes = lerSubsidioDesempenho();
 const subDesLinhas = subDes ? Object.entries(subDes.linhas).map(([codigo, l]) => ({ codigo, ...l })) : [];
-const uSubDes = universo({ periodo: subDes?.periodo, ate: "subsidio_valor_servico_dia", fonte: FONTES.subsidio, conta: "linha no mês: viagens pagas e não pagas, glosa e km rodado" });
+// "Dados até" do próprio arquivo (o mesmo da página da linha), não o da fonte inteira.
+const uSubDes = universo({ periodo: subDes?.periodo, ate: { texto: subDes ? dataBR(subDes.dados_ate.valor) : undefined }, fonte: FONTES.subsidio, conta: "linha no mês: viagens pagas e não pagas, glosa e km rodado" });
 const uSubsidioLinha = universo({ periodo: mesRefTexto, ate: "subsidio_valor_servico_dia", fonte: FONTES.subsidio, conta: "linha (valor, viagens e km de cada uma no mês)" });
 ---
 
@@ -237,7 +238,7 @@ const uSubsidioLinha = universo({ periodo: mesRefTexto, ate: "subsidio_valor_ser
                 { chave: "valor_apurado", rotulo: "Subsídio apurado", tipo: "numero", formato: "reais" },
                 { chave: "pct_viagens_nao_pagas", rotulo: "Viagens sem pagamento", tipo: "numero", formato: "percentual", barra: true, dica: "Viagens apuradas que ficaram fora do limite de viagens remuneradas" },
                 { chave: "valor_glosado_tecnologia", rotulo: "Glosa por tecnologia", tipo: "numero", formato: "reais" },
-                { chave: "pct_km", rotulo: "Trajeto rodado", tipo: "numero", formato: "percentual", dica: "Km rodado ÷ km previsto no mês" },
+                { chave: "pct_km", rotulo: "Trajeto rodado", tipo: "numero", formato: "percentual", dica: "Km apurado ÷ km previsto no mês, sem o limite por faixa horária: acima de 100%, a linha rodou mais que o previsto" },
                 { chave: "pct_faixas_ate_60", rotulo: "Períodos com 60% ou menos", tipo: "numero", formato: "percentual" },
               ]}
               filtros={[{ chave: "consorcio", rotulo: "Consórcio" }]}
@@ -248,7 +249,8 @@ const uSubsidioLinha = universo({ periodo: mesRefTexto, ate: "subsidio_valor_ser
             <p class="nota-de-rodape">
               Mês completo mais recente nas duas fontes do subsídio, com dados até {dataBR(subDes.dados_ate.valor)}.
               A Prefeitura revisa o subsídio de 10 a 90 dias para trás. O valor das penalidades por período rodado com 60% ou menos não está
-              na fonte: a tabela mostra a parcela desses períodos. Cada linha tem o mesmo bloco na sua página.
+              na fonte: a tabela mostra a parcela desses períodos. "Trajeto rodado" aqui não limita cada faixa horária ao previsto (o ranking
+              limita): acima de 100%, a linha rodou mais quilômetros que o previsto no mês. Cada linha tem o mesmo bloco na sua página.
             </p>
           </>
         )}

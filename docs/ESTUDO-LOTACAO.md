@@ -9,7 +9,7 @@ leva o rótulo **"estimativa experimental"**, o período e a fonte.
 ```bash
 cd pipeline
 GCP_PROJECT=painel-transporte-rio .venv/Scripts/python.exe -m painel estudo-lotacao            # linhas padrão
-GCP_PROJECT=painel-transporte-rio .venv/Scripts/python.exe -m painel estudo-lotacao --linhas 232 474
+GCP_PROJECT=painel-transporte-rio .venv/Scripts/python.exe -m painel estudo-lotacao --linhas 232,474
 ```
 
 Saídas: `docs/estudo-lotacao/resultado.json` e `docs/estudo-lotacao/resultado.md` (tabela por linha e por hora). Código em

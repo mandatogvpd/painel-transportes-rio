@@ -398,6 +398,15 @@ def cmd_estudo_lotacao(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_resumo_diario(args: argparse.Namespace) -> int:
+    """Resumo diário em off (dados/historico/resumos-diarios/AAAA-MM-DD.json; não vai ao site)."""
+    from painel import resumo_diario
+
+    destino = resumo_diario.gravar(config.HISTORICO, _data(args.data))
+    print(f"Resumo gravado em {destino}" if destino else "Sem linhas no histórico: nada gravado.")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="painel", description="Robô de dados do painel")
     sub = parser.add_subparsers(dest="comando", required=True)
@@ -467,6 +476,10 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("estudo-lotacao", help="estudo de calibração da lotação (não publica)")
     p.add_argument("--linhas", help="códigos separados por vírgula (padrão: as 10 do estudo)")
     p.set_defaults(func=cmd_estudo_lotacao)
+
+    p = sub.add_parser("resumo-diario", help="grava o resumo diário em off (não publica)")
+    p.add_argument("--data", help="data do resumo AAAA-MM-DD (padrão: hoje no Rio)")
+    p.set_defaults(func=cmd_resumo_diario)
 
     p = sub.add_parser("fontes", help="lista as fontes cadastradas")
     p.set_defaults(

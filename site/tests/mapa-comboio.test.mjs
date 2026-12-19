@@ -53,6 +53,11 @@ test('comboioDaLinha (Radar): escolhe o sentido com ônibus juntos', () => {
   assert.equal(c.sentido, 1);
   assert.equal(c.onibus, 2);
   assert.equal(comboioDaLinha({ vivo, linha: '999', tracados: [tracado, tracado], previstoDe: () => previsto }), null);
+  // Sem 2 ônibus com sinal no sentido, nem calcula o previsto (o Radar chama isto a cada segundo para muitas linhas).
+  let chamadas = 0;
+  const sozinho = { linhas: ['474'], v: [v(0, 2000, 'A'), v(1, 4000, 'C')] };
+  assert.equal(comboioDaLinha({ vivo: sozinho, linha: '474', tracados: [tracado, tracado], previstoDe: () => (chamadas += 1, previsto) }), null);
+  assert.equal(chamadas, 0);
 });
 
 test('comoCostumaSer: pós-pico 9h–12h só em dia útil', () => {
@@ -104,6 +109,9 @@ test('lotação: CartaoLinha só baixa o componente com a flag; workflow repassa
 test('comboio ao vivo no cartão e no Radar; critério documentado', () => {
   assert.match(ler('../src/components/ilhas/CartaoLinha.jsx'), /detectarComboio\(/);
   assert.match(ler('../src/lib/mapa-radar.js'), /comboioDaLinha\(/);
+  // Fora da abertura do mapa: o Radar baixa o detector só quando liga, e o mapa-radar não o importa direto.
+  assert.match(ler('../src/components/ilhas/useRadar.js'), /import\('\.\.\/\.\.\/lib\/mapa-comboio\.js'\)/);
+  assert.doesNotMatch(ler('../src/lib/mapa-radar.js'), /from "\.\/mapa-comboio\.js"/);
   assert.match(ler('../src/components/ilhas/RadarMapa.jsx'), /Possível comboio/);
   const metodo = ler('../../docs/METODOLOGIA-MAPA.md');
   assert.match(metodo, /## Comboio/);

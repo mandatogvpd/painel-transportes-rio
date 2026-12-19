@@ -84,6 +84,12 @@ jobs:
           uv run --project pipeline --locked python -m painel "${args[@]}"
           echo "codigo=$?" >> "$GITHUB_OUTPUT"
 
+      # Rodada C (19/12/2026): resumo diário em off (dados/historico/resumos-diarios/), não publicado.
+      # Falhar aqui não impede guardar os dados novos.
+      - name: Resumo diário (em off)
+        if: always() && steps.config.outputs.pronto == 'true'
+        run: uv run --project pipeline --locked python -m painel resumo-diario || echo "::warning::Não consegui gerar o resumo diário"
+
       - name: Guardar no histórico
         id: commit
         if: always() && steps.config.outputs.pronto == 'true'
