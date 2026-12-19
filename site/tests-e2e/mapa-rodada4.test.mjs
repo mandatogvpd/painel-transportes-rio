@@ -79,12 +79,19 @@ test('cartão da linha: letreiro LED, sentidos, gráfico por hora, linha do temp
     await pagina.locator('.mvl-visor .mg-led svg').waitFor();
     assert.match(await pagina.locator('.mvl-visor .visualmente-oculto').first().textContent(), /474/);
     assert.ok((await pagina.locator('.mvl-abas button').count()) >= 1);
-    // Ajuste de 19/12/2026: a lista de pontos começa recolhida; o botão abre todas as paradas.
-    assert.equal(await pagina.locator('.mvl-tempo__parada').count(), 0, 'pontos recolhidos ao abrir o cartão');
-    const verPontos = pagina.getByRole('button', { name: /^Ver os \d+ pontos desta linha/ });
-    assert.equal(await verPontos.getAttribute('aria-expanded'), 'false');
-    await verPontos.click();
-    assert.ok((await pagina.locator('.mvl-tempo__parada').count()) > 5, 'a linha do tempo mostra os pontos');
+    // Ajuste de 19/12/2026: a linha do tempo já abre visível numa prévia curta (6 primeiros pontos + continuação + ponto final);
+    // "Ver todos os N pontos" amplia e "Mostrar menos" volta à prévia.
+    await pagina.locator('.mvl-tempo__parada').first().waitFor();
+    assert.equal(await pagina.locator('.mvl-tempo__parada').count(), 7, 'prévia: 6 pontos + o ponto final');
+    assert.match(await pagina.locator('.mvl-tempo__lacuna').textContent(), /pontos até o ponto final/);
+    const verTodos = pagina.getByRole('button', { name: /^Ver todos os \d+ pontos$/ });
+    const total = Number((await verTodos.textContent()).match(/\d+/)[0]);
+    assert.equal(await verTodos.getAttribute('aria-expanded'), 'false');
+    await verTodos.click();
+    assert.equal(await pagina.locator('.mvl-tempo__parada').count(), total, 'ampliada: todos os pontos');
+    assert.equal(await pagina.locator('.mvl-tempo__lacuna').count(), 0);
+    await pagina.getByRole('button', { name: 'Mostrar menos' }).click();
+    assert.equal(await pagina.locator('.mvl-tempo__parada').count(), 7, 'de volta à prévia');
     await pagina.locator('.mvl-grafico__barras span').first().waitFor();
     assert.match(await pagina.locator('.mvl-grafico figcaption').textContent(), /Saídas previstas por hora/);
     // relato rápido (sem o banco D1 local, o relato fica no aparelho)
@@ -160,7 +167,6 @@ test('sino: avisa de um ponto da linha, mostra o selo "1 alerta ativo" e cancela
   const { ctx, pagina } = await abrirMapa(navegador, { largura: 1280, altura: 900 });
   try {
     await irParaLinha(pagina, '474');
-    await pagina.getByRole('button', { name: /^Ver os \d+ pontos desta linha/ }).click();
     await pagina.locator('.mvl-tempo__nome').first().click();
     await pagina.getByRole('button', { name: /Avisar quando a linha 474 chegar perto deste ponto/ }).click();
     await pagina.getByText('1 alerta ativo').waitFor({ timeout: 10_000 });

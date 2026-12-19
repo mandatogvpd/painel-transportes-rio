@@ -69,6 +69,24 @@ export function recolherLinhaDoTempo(paradas) {
   return saida;
 }
 
+/** Pontos da prévia curta da linha do tempo (ajuste de 19/12/2026). */
+export const PONTOS_NA_PREVIA = 6;
+
+/**
+ * Prévia curta da linha do tempo: os primeiros `n` pontos (com os ônibus que estão nesse trecho), uma linha de continuação com
+ * quantos pontos e quantos ônibus ficam no meio, e o ponto final. Linha curta (até n + 1 pontos) aparece inteira.
+ * -> { itens: [{ parada } | { lacuna, onibus }], cortada }
+ */
+export function previaDaLinhaDoTempo(paradas, n = PONTOS_NA_PREVIA) {
+  const lista = paradas ?? [];
+  if (lista.length <= n + 1) return { itens: lista.map((parada) => ({ parada })), cortada: false };
+  const meio = lista.slice(n, -1);
+  return {
+    itens: [...lista.slice(0, n).map((parada) => ({ parada })), { lacuna: meio.length, onibus: meio.reduce((t, p) => t + p.onibus.length, 0) }, { parada: lista.at(-1) }],
+    cortada: true,
+  };
+}
+
 // --- horários ------------------------------------------------------------------------------------------------------
 
 const minutos = (hhmm) => {

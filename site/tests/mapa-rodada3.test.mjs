@@ -351,3 +351,20 @@ test("placar: intervalo curto, coluna do GPS sempre útil e histórico da faixa 
   assert.equal(textoHistoricoDaFaixa({ praticaMin: 9, faixa: "6h às 9h", diferenca: 0.25 }), "Nos últimos dias úteis, das 6h às 9h: passava a cada 9 min");
   assert.equal(textoHistoricoDaFaixa(null), "", "fim de semana, noite ou sem medição: nada");
 });
+
+// ---- ajuste de 19/12/2026: prévia curta da linha do tempo ----
+import { PONTOS_NA_PREVIA, previaDaLinhaDoTempo } from "../src/lib/mapa-linha.js";
+test("prévia da linha do tempo: 6 primeiros pontos com seus ônibus, continuação com os do meio e o ponto final", () => {
+  const p = (i, onibus = 0) => ({ id: `p${i}`, nome: `Ponto ${i}`, i, onibus: Array.from({ length: onibus }, () => ({})) });
+  const paradas = Array.from({ length: 20 }, (_, i) => p(i, i === 2 ? 1 : i === 10 ? 2 : i === 19 ? 1 : 0));
+  assert.equal(PONTOS_NA_PREVIA, 6);
+  const { itens, cortada } = previaDaLinhaDoTempo(paradas);
+  assert.ok(cortada);
+  assert.deepEqual(itens.slice(0, 6).map((x) => x.parada.id), ["p0", "p1", "p2", "p3", "p4", "p5"]);
+  assert.equal(itens[2].parada.onibus.length, 1, "ônibus do trecho da prévia ficam");
+  assert.deepEqual(itens[6], { lacuna: 13, onibus: 2 }, "13 pontos no meio, com 2 ônibus");
+  assert.equal(itens[7].parada.id, "p19", "termina no ponto final");
+  // Linha curta: aparece inteira, sem botão.
+  assert.deepEqual(previaDaLinhaDoTempo(paradas.slice(0, 7)), { itens: paradas.slice(0, 7).map((parada) => ({ parada })), cortada: false });
+  assert.deepEqual(previaDaLinhaDoTempo([]), { itens: [], cortada: false });
+});

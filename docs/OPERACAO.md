@@ -2177,8 +2177,11 @@ Ajustes de UX/UI pedidos na revisão da Rodada C, antes de publicar:
 - **Traçado em laranja e amarelo:** o contorno forte (marinho no claro) virou um fio de 1,5 px de cada lado do núcleo (antes 3,5 a
   4,25 px), e, com cor pessoal, o brilho por baixo é da própria cor, mais estreito e fraco (antes, o brilho ciano largo do tema).
   Ajuste em `components/ilhas/mapa-estilo.js` (camadas `trac-brilho` e `trac-contorno`).
-- **Pontos da linha recolhidos:** a linha do tempo começa fechada, com o botão "Ver os N pontos desta linha" e quantos ônibus estão
-  no trajeto agora; "Qual é o seu ponto nesta linha?" fica acima, sempre à mão.
+- **Pontos da linha em prévia curta** (revisto no mesmo dia: a versão toda recolhida escondia demais): a linha do tempo já abre
+  visível, com os 6 primeiros pontos (e os ônibus desse trecho), uma linha de continuação ("42 pontos até o ponto final · 5 ônibus
+  neste trecho") e o ponto final. "Ver todos os N pontos" amplia a lista inteira e "Mostrar menos" volta à prévia
+  (`previaDaLinhaDoTempo` em `lib/mapa-linha.js`). Linha com até 7 pontos aparece inteira, sem botão. "Qual é o seu ponto nesta
+  linha?" fica acima, sempre à mão.
 - **Placar "Ritmo da linha":** agora é Previsto agora (quadro oficial: "a cada X min" + previstos na faixa e o horário da faixa, ou
   "Sem quadro agora") × No GPS agora (ônibus com sinal neste sentido, com "contra N previstos na faixa"). O histórico de dias úteis da
   faixa vira uma linha curta abaixo, só quando existe (dia útil, das 6h às 12h ou das 15h às 18h, com medição). Fora disso, nada de

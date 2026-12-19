@@ -1628,52 +1628,31 @@
   margin-top: 4px;
 }
 
-/* Linha do tempo recolhida por padrão (ajuste de 19/12/2026): o botão ocupa a largura do bloco, com o número de pontos, quantos
-   ônibus estão no trajeto e uma seta que gira ao abrir (giro só sem "reduzir movimento"). */
-.mvl-tempo__abrir {
-  display: flex;
+/* Linha do tempo em prévia curta (ajuste de 19/12/2026): botão "Ver todos os N pontos" / "Mostrar menos" logo abaixo da lista,
+   em pílula discreta com o azul do tema (texto 4,5:1 ou mais nos dois temas). */
+.mvl-tempo__mais {
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  width: 100%;
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--tinta);
+  min-height: 40px;
+  margin-top: 8px;
+  padding: 0 16px;
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--raio-pilula);
+  background: var(--papel);
+  color: var(--azul);
   font: inherit;
-  text-align: left;
+  font-size: 0.88rem;
+  font-weight: 700;
   cursor: pointer;
 }
-.mvl-tempo__abrir-texto {
-  display: grid;
-  gap: 2px;
+.mvl-tempo__mais:hover {
+  border-color: var(--azul);
 }
-.mvl-tempo__abrir strong {
-  color: var(--marinho);
-  font-size: 0.95rem;
-}
-.mvl-tempo__abrir small {
-  color: var(--cinza);
-  font-size: 0.82rem;
-}
-.mvl-tempo__seta {
-  flex: none;
-  color: var(--azul);
-}
-.mvl-tempo__abrir[aria-expanded="true"] .mvl-tempo__seta {
-  transform: rotate(180deg);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .mvl-tempo__seta {
-    transition: transform 160ms ease-out;
-  }
-}
-:root[data-theme="dark"] .mvl-tempo__abrir strong {
-  color: #ffda00;
-}
-:root[data-theme="dark"] .mvl-tempo__seta {
+:root[data-theme="dark"] .mvl-tempo__mais {
   color: #8cc8ff;
+}
+:root[data-theme="dark"] .mvl-tempo__mais:hover {
+  border-color: #8cc8ff;
 }
 
 /* Placar "Previsto agora × No GPS agora" (ajuste de 19/12/2026): valor vazio ("Sem quadro agora", "Carregando…") menor e em cinza,
