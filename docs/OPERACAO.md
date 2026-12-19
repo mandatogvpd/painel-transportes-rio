@@ -2023,8 +2023,12 @@ Branch nova a partir da `main` (`12f7808` + `8fdd759`), só local, sem envio. Na
   do relatório executivo tem filete, logo preta, logo da Comissão, assinatura, "Gabinete do Vereador Pedro Duarte · Câmara
   Municipal do Rio de Janeiro" e número da página em azul. O realce de tabela do modo escuro trocou o ciano antigo #08E0E9 pelo
   #00BCE8. Testes: `site/tests/identidade-2027.test.mjs`.
-- **Ponto em aberto:** `--verde-guia` ainda é o #51CE00, que o guia revisado trocou por #53AE4C (e restringiu à Comissão). Não
-  foi mudado sem decisão do gabinete.
+- **Verde (decisão de 19/12/2026):** `--verde-guia` **continua #51CE00 por enquanto**, por decisão do gabinete, embora o guia
+  revisado use #53AE4C (e o restrinja à Comissão). A troca fica pendente.
+- **Ícone "PD" (decisão de 19/12/2026):** a proposta (P e D da logo oficial sobre #005A91) vai ao ar para tirar a Comfortaa
+  do site e fica pendente de aval da Comunicação.
+- **Envio:** com aprovação do gabinete em 19/12/2026, a `fix-pos-main` entrou na `main` por merge (avanço direto, os 5 commits
+  como estão), depois de checagem de tipos, testes rápidos, robô, build e links.
 - **Ônibus 3D (Realista) piscando:** havia três escritores discordando. Eram o quadro da animação (posição intermediária), o
   retrato novo (posição lida) e o fim do arraste, que refazia os blocos só ao soltar o mapa, numa área pouco maior que a tela.
   Agora os blocos seguem sempre a última escrita da fonte animada (`v-anim`) e da linha escolhida, regravados uma vez por ciclo
