@@ -68,7 +68,7 @@ import { tracadoPreparado } from '../../lib/mapa-tracados.js';
 import { FOLGA_TOQUE_PX, caixaEmVolta, chaveDeFeicao, destaqueGeoJson, escolherAlvo, folgaDoEvento } from '../../lib/mapa-toque.js';
 import { estiloDoDistintivo, corDaLinha, numeroDaLinhaVlt, rotuloDoVeiculo } from '../../lib/mapa-pilula.js';
 import { MAX_CELULAS, ZOOM_PONTOS_MIN, carregarCelula, celulasDaCaixa, chaveDeCelulas, pontosDasCelulas } from '../../lib/mapa-pontos-vista.js';
-import { corDoTracadoEscolhido } from '../../lib/mapa-tracado.js';
+import { estiloDoTracadoEscolhido } from '../../lib/mapa-tracado.js';
 import { criarGravadorDeFontes } from '../../lib/mapa-fontes.js';
 import { escreverAnimada, fonteAnimada, instalarFonteAnimada } from './mapa-fonte-animada.js';
 import { abrirCartaoDaBarca } from './mapa-barcas.js';
@@ -200,7 +200,7 @@ function usarEstadoNoMapa(map, e, { fimDaAnimacao = false } = {}) {
   gravador.gravar(map, 'cong', [], () => VAZIO);
   const itensRadar = !e.linha ? e.radarItens : [];
   if (gravador.mudou(map, 'radar', [itensRadar?.length ? itensRadar : null, semMovimento()])) aplicarRadarNoMapa(map, itensRadar, { semMovimento: semMovimento() });
-  gravador.gravar(map, 'trac', [e.dadosLinha, e.sentido, e.corTracado], () => (e.dadosLinha ? tracadosGeoJson(e.dadosLinha, e.sentido, e.corTracado) : VAZIO));
+  gravador.gravar(map, 'trac', [e.dadosLinha, e.sentido, e.corTracado, e.contornoTracado], () => (e.dadosLinha ? tracadosGeoJson(e.dadosLinha, e.sentido, e.corTracado, e.contornoTracado) : VAZIO));
   // O objeto favTracados é refeito a cada retrato (as cores vêm do retrato): compara pelo conteúdo (linha, cor e tamanho do traçado).
   const chaveFavTracados = e.opcoes.tracadoMinhas ? (e.favTracados?.features ?? []).map((f) => `${f.properties.linha}|${f.properties.cor}|${f.geometry.coordinates.length}`).join() : '';
   const favNoMapa = e.linha ? selecao.tracadosFavoritos : Boolean(e.opcoes.tracadoMinhas);
@@ -593,7 +593,9 @@ export default function MapaVivo() {
   }, [radarLigado, radarAba, radar.retencoes, radarSelIdx]);
   const realistaEfetivo = opcoes.realista && !aparelhoFraco() && !semMovimento();
   realistaRef.current = realistaEfetivo;
-  estado.current = { barcas, vivo, linha, sentido, dadosLinha, deslocamentoS, perto: pertoGeo, camadas, trilhos, bairro: bairroSel, cores: coresLinhas, pontosVista: pontosVistaRef.current, opcoes, favoritas, foco, favTracados, radar: radarEstado, radarItens, corTracado: linha ? corDoTracadoEscolhido(coresPessoais[linha], escuro ? 'escuro' : 'claro') : null, frente };
+  // Cor pessoal do traçado: vale sempre que for viva; se some no fundo, ganha o contorno forte e mais grosso (lib/mapa-tracado.js).
+  const estiloTracado = linha ? estiloDoTracadoEscolhido(coresPessoais[linha], escuro ? 'escuro' : 'claro') : null;
+  estado.current = { barcas, vivo, linha, sentido, dadosLinha, deslocamentoS, perto: pertoGeo, camadas, trilhos, bairro: bairroSel, cores: coresLinhas, pontosVista: pontosVistaRef.current, opcoes, favoritas, foco, favTracados, radar: radarEstado, radarItens, corTracado: estiloTracado?.nucleo ?? null, contornoTracado: estiloTracado?.reforcado ? estiloTracado.contorno : null, frente };
 
   // --- anéis de destaque (veículo selecionado e veículo sob o mouse) -------------------------------
   // `animado` = quadro do movimento suave (posições intermediárias): é nele que a câmera acompanha o ônibus seguido.

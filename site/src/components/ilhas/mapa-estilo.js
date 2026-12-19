@@ -312,14 +312,15 @@ export function instalarCamadas(map, cores, opcoes = {}) {
 
   // Traçado da linha escolhida (18/12/2026): cor viva e inequívoca, com contorno espesso e um brilho ciano por baixo, para não se
   // perder no mapa-base. Claro: núcleo #005A91, contorno branco. Escuro: núcleo ciano #00BCE8, contorno marinho #0E2C4F.
-  // A cor do núcleo vem pronta em `cor` (lib/mapa-tracado.js: a cor pessoal só se for viva e contrastada; senão a do tema).
+  // A cor do núcleo vem pronta em `cor` (lib/mapa-tracado.js: a cor pessoal se for viva; senão a do tema). Quando a cor pessoal some no
+  // fundo (laranja e amarelo no claro), `contorno` traz o contorno forte (marinho no claro, branco no escuro), 3 px mais grosso.
   const tracado = TRACADO_ESCOLHIDO[cores.tema];
   const larguraNucleo = ['interpolate', ['linear'], ['zoom'], 10, 4, 13, 5.5, 16, 7];
-  const larguraContornoTrac = ['interpolate', ['linear'], ['zoom'], 10, 8, 13, 10, 16, 12.5];
+  const larguraContornoTrac = ['interpolate', ['linear'], ['zoom'], 10, ['case', ['!=', ['get', 'contorno'], ''], 11, 8], 13, ['case', ['!=', ['get', 'contorno'], ''], 13, 10], 16, ['case', ['!=', ['get', 'contorno'], ''], 15.5, 12.5]];
   const larguraBrilho = ['interpolate', ['linear'], ['zoom'], 10, 14, 13, 18, 16, 24];
   const soEscolhido = ['==', ['get', 'selecionado'], 1];
   map.addLayer({ id: 'trac-brilho', type: 'line', source: 'trac', filter: soEscolhido, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': tracado.brilho, 'line-width': larguraBrilho, 'line-blur': 6, 'line-opacity': cores.tema === 'escuro' ? 0.45 : 0.35 } });
-  map.addLayer({ id: 'trac-contorno', type: 'line', source: 'trac', filter: soEscolhido, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': tracado.contorno, 'line-width': larguraContornoTrac, 'line-opacity': 1 } });
+  map.addLayer({ id: 'trac-contorno', type: 'line', source: 'trac', filter: soEscolhido, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['case', ['!=', ['get', 'contorno'], ''], ['get', 'contorno'], tracado.contorno], 'line-width': larguraContornoTrac, 'line-opacity': 1 } });
   map.addLayer({ id: 'trac-outro', type: 'line', source: 'trac', filter: ['==', ['get', 'selecionado'], 0], layout: { 'line-join': 'round' }, paint: { 'line-color': cores.tracado, 'line-width': 3, 'line-opacity': 0.4, 'line-dasharray': [2, 2] } });
   map.addLayer({ id: 'trac-sel', type: 'line', source: 'trac', filter: soEscolhido, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['case', ['!=', ['get', 'cor'], ''], ['get', 'cor'], tracado.nucleo], 'line-width': larguraNucleo } });
   // Setas pequenas ao longo do traçado escolhido: mostram para que lado o ônibus anda naquela rua (a ordem do traçado é a do percurso).

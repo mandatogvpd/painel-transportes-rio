@@ -37,7 +37,8 @@ for (const [tema, nucleo, contorno] of [['claro', '#005a91', '#ffffff'], ['escur
         return { sel: m.getPaintProperty('trac-sel', 'line-color'), contorno: m.getPaintProperty('trac-contorno', 'line-color'), brilho: Boolean(m.getLayer('trac-brilho')) };
       });
       assert.equal(JSON.stringify(cores.sel).toLowerCase().includes(nucleo), true, `núcleo ${nucleo}`);
-      assert.equal(String(cores.contorno).toLowerCase(), contorno);
+      // pente-fino 18/12/2026: o contorno é uma expressão (contorno forte quando a cor pessoal some no fundo; senão o do tema)
+      assert.ok(JSON.stringify(cores.contorno).toLowerCase().includes(contorno), `contorno ${contorno}`);
       assert.ok(cores.brilho, 'brilho por baixo do traçado');
       const corNoDado = await pagina.evaluate(() => document.querySelector('.mv__mapa').__mapa.querySourceFeatures('trac')[0].properties.cor);
       assert.equal(corNoDado, nucleo);

@@ -3,8 +3,10 @@
 //
 // Claro: núcleo azul vivo #005A91 com contorno branco espesso e brilho ciano #00BCE8.
 // Escuro: núcleo ciano elétrico #00BCE8 com contorno marinho #0E2C4F e o mesmo brilho ciano.
-// Uma cor escolhida pela pessoa para o traçado só vale se tiver contraste forte com o fundo do mapa e não for apagada (cinza);
-// senão o traçado usa a cor viva do tema.
+// Cor escolhida pela pessoa ("Cor no seu mapa"; pente-fino de 18/12/2026): a cor dela vale SEMPRE que for viva (não cinza).
+// Antes, a regra de 3:1 com o fundo trocava laranja e amarelo pelo azul do tema no mapa claro (o amarelo #FFDA00 tem 1,2:1 com o
+// fundo claro), e a pessoa escolhia a cor e não via. Agora, quando a cor não contrasta com o fundo, quem garante a leitura é o
+// contorno: um contorno FORTE e mais grosso (marinho #0E2C4F no claro; branco no escuro), com 3:1 ou mais com a cor e com o fundo.
 
 import { contraste } from "./mapa-pilula.js";
 
@@ -31,16 +33,32 @@ export function saturacao(hex) {
   return l > 0.5 ? d / (2 - max - min) : d / (max + min);
 }
 
+// Contorno reforçado de cada tema (usado quando a cor pessoal some no fundo do mapa).
+export const CONTORNO_FORTE = { claro: "#0e2c4f", escuro: "#ffffff" };
+
 /**
- * Cor do núcleo do traçado escolhido: a cor pessoal, se ela for viva e tiver contraste >= 3:1 com o fundo do mapa no tema;
- * senão (sem cor pessoal, cinza, clara demais no claro ou escura demais no escuro) a cor viva do tema.
+ * Estilo do traçado escolhido: `{ nucleo, contorno, reforcado }`. Sem cor pessoal, ou com cor inválida ou cinza, é o do tema.
+ * Com cor viva: o contorno normal do tema, se a cor tiver 3:1 com ele e com o fundo; senão o contorno forte (`reforcado`), que
+ * precisa ter 3:1 com a cor e com o fundo. Se nem assim der (não acontece com a paleta da "Cor no seu mapa"), volta ao do tema.
+ */
+export function estiloDoTracadoEscolhido(corPessoal, tema) {
+  const t = tema === "escuro" ? "escuro" : "claro";
+  const doTema = { nucleo: TRACADO_ESCOLHIDO[t].nucleo, contorno: TRACADO_ESCOLHIDO[t].contorno, reforcado: false };
+  if (!corPessoal || !FORMATO.test(corPessoal)) return doTema;
+  const cor = corPessoal.toLowerCase();
+  if (saturacao(cor) < SATURACAO_MINIMA) return doTema;
+  const fundo = FUNDO_DO_MAPA[t];
+  const normal = TRACADO_ESCOLHIDO[t].contorno;
+  const minimo = CONTRASTE_MINIMO_DO_TRACADO;
+  if (contraste(cor, fundo) >= minimo && contraste(cor, normal) >= minimo) return { nucleo: cor, contorno: normal, reforcado: false };
+  const forte = CONTORNO_FORTE[t];
+  if (contraste(cor, forte) >= minimo && contraste(forte, fundo) >= minimo) return { nucleo: cor, contorno: forte, reforcado: true };
+  return doTema;
+}
+
+/**
+ * Cor do núcleo do traçado escolhido (atalho de estiloDoTracadoEscolhido): a cor pessoal, se for viva; senão a cor viva do tema.
  */
 export function corDoTracadoEscolhido(corPessoal, tema) {
-  const t = tema === "escuro" ? "escuro" : "claro";
-  const padrao = TRACADO_ESCOLHIDO[t].nucleo;
-  if (!corPessoal || !FORMATO.test(corPessoal)) return padrao;
-  const cor = corPessoal.toLowerCase();
-  if (saturacao(cor) < SATURACAO_MINIMA) return padrao;
-  if (contraste(cor, FUNDO_DO_MAPA[t]) < CONTRASTE_MINIMO_DO_TRACADO) return padrao;
-  return cor;
+  return estiloDoTracadoEscolhido(corPessoal, tema).nucleo;
 }

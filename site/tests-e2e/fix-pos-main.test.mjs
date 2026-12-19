@@ -1,6 +1,7 @@
-// Pente-fino pós-main (18/12/2026): ônibus 3D (Realista) estáveis.
+// Pente-fino pós-main (18/12/2026): ônibus 3D (Realista) estáveis, cor laranja/amarela do traçado e logo 2027 nas páginas.
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
+import sharp from 'sharp';
 import { BASE, abrirMapa, abrirNavegador, controlarVivo, decodificarPolilinha } from './ajudas.mjs';
 
 let navegador;
@@ -124,3 +125,49 @@ test('Realista: os blocos 3D não somem nem pulam para trás enquanto os ônibus
   }
 });
 
+// --- cor pessoal do traçado: laranja e amarelo nos dois temas ---------------------------------------------------------------------
+// Antes (regra de 3:1 de fdce2da), laranja e amarelo viravam o azul do tema no mapa claro. Agora a cor fica e, no claro, ganha o
+// contorno marinho #0E2C4F mais grosso. Conferido no dado da fonte, na pintura da camada e nos pixels da tela.
+const hexRgb = (h) => [1, 3, 5].map((i) => Number.parseInt(h.slice(i, i + 2), 16));
+for (const [tema, cor, contornoEsperado] of [
+  ['claro', '#f28c00', '#0e2c4f'],
+  ['claro', '#ffda00', '#0e2c4f'],
+  ['escuro', '#f28c00', ''],
+  ['escuro', '#ffda00', ''],
+]) {
+  test(`cor pessoal ${cor} no tema ${tema}: o traçado aparece na cor escolhida${contornoEsperado ? ', com contorno marinho' : ''}`, async () => {
+    const { ctx, pagina } = await abrirMapa(navegador, { tema, antes: (p) => p.addInitScript((c) => localStorage.setItem('mapa-cor-linha:232', c), cor) });
+    try {
+      await pagina.evaluate(() => {
+        history.pushState(null, '', '/mapa/?linha=232');
+        dispatchEvent(new PopStateEvent('popstate'));
+      });
+      await pagina.locator('.mv-linha').waitFor({ timeout: 30_000 });
+      await pagina.waitForFunction(() => document.querySelector('.mv__mapa').__mapa.querySourceFeatures('trac').length > 0, null, { timeout: 30_000 });
+      await pagina.waitForTimeout(1500);
+      const p = await pagina.evaluate(() => document.querySelector('.mv__mapa').__mapa.querySourceFeatures('trac').find((f) => f.properties.selecionado === 1).properties);
+      assert.equal(p.cor, cor, 'a cor escolhida vai para o traçado');
+      assert.equal(p.contorno, contornoEsperado, 'contorno reforçado só onde a cor some no fundo');
+      // Pixels: a cor escolhida e (no claro) o marinho do contorno estão na tela. Esconde ônibus e pontos para não confundir.
+      await pagina.evaluate(() => {
+        const m = document.querySelector('.mv__mapa').__mapa;
+        for (const l of m.getStyle().layers) if (/^(v-|bus3d|pts|frente|perto)/.test(l.id)) m.setLayoutProperty(l.id, 'visibility', 'none');
+      });
+      await pagina.waitForTimeout(800);
+      const png = await pagina.locator('.mv__mapa canvas').first().screenshot();
+      const { data, info } = await sharp(png).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+      const contar = (hex, tol) => {
+        const [r, g, b] = hexRgb(hex);
+        let n = 0;
+        for (let i = 0; i < data.length; i += info.channels) if (Math.abs(data[i] - r) <= tol && Math.abs(data[i + 1] - g) <= tol && Math.abs(data[i + 2] - b) <= tol) n++;
+        return n;
+      };
+      const naCor = contar(cor, 18);
+      console.log(`[${tema} ${cor}] pixels na cor: ${naCor}${contornoEsperado ? `, no marinho: ${contar(contornoEsperado, 14)}` : ''}`);
+      assert.ok(naCor > 500, `traçado na cor escolhida visível (${naCor} pixels)`);
+      if (contornoEsperado) assert.ok(contar(contornoEsperado, 14) > 500, 'contorno marinho visível');
+    } finally {
+      await ctx.close();
+    }
+  });
+}
