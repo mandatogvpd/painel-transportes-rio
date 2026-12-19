@@ -100,10 +100,10 @@ test("visual dos previstos: anel e rótulo com contraste AA nos dois temas; rót
   }
   assert.equal(ROTULO_PREVISTO, "Posição prevista · estimativa pelo quadro oficial da Prefeitura");
   const cartao = ler("../src/components/ilhas/CartaoLinha.jsx");
-  assert.match(cartao, /Mostrar ônibus previstos \(estimativa\)/);
+  assert.match(cartao, /Mostrar onde deveriam estar no mapa \(estimativa\)/);
   assert.match(cartao, /Sem quadro previsto para este horário/);
   assert.match(cartao, /disabled=\{!previsto\?\.previstos\}/);
-  assert.match(cartao, /no GPS agora · /);
+  assert.match(cartao, /no GPS neste sentido e .* previstos na faixa \(estimativa\)/);
   const mapa = ler("../src/components/ilhas/MapaVivo.jsx");
   assert.match(mapa, /useState\(false\);\n|const \[previstosLigados, setPrevistosLigados\] = useState\(false\)/);
   assert.match(mapa, /semMovimento\(\) \? 30_000 : 1000/);

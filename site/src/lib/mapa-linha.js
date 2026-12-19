@@ -134,6 +134,38 @@ export function comoCostumaSer(cartao, dia) {
   return { espera: espera.length ? espera : null, esperaPosPico: esperaPosPico.length ? esperaPosPico : null, faixas };
 }
 
+/** Faixas de dia útil em que o painel mede o intervalo real (mediana do GPS): campo do cartão e horas [início, fim). */
+export const FAIXAS_DO_REAL = [
+  { campo: "intervalo", inicio: 6, fim: 9, rotulo: "6h às 9h" },
+  { campo: "intervalo_pos_pico", inicio: 9, fim: 12, rotulo: "9h às 12h" },
+  { campo: "intervalo_tarde", inicio: 15, fim: 18, rotulo: "15h às 18h" },
+];
+/** Até 10% de diferença entre o real medido e o previsto conta como "no ritmo" (arredondamento e variação normal). */
+export const TOLERANCIA_RITMO = 0.1;
+
+/**
+ * "Real registrado" do placar Previsto × real (polimento da Rodada C, 19/12/2026): o intervalo mediano MEDIDO no GPS nas
+ * últimas semanas, na faixa de dia útil que contém a hora de agora, no sentido aberto. Fora dessas faixas, em fim de semana
+ * ou sem medição, devolve null (o placar diz "sem medição nesta hora"). Nada é estimado: é o mesmo número da página da linha.
+ * -> { praticaMin, previstoMin, diferenca (fração, + = espera maior), rotulo, faixa } ou null.
+ */
+export function realRegistradoAgora(cartao, sentido, diaTipo, hora) {
+  if (diaTipo !== "dia_util" || !cartao) return null;
+  const faixa = FAIXAS_DO_REAL.find((f) => hora >= f.inicio && hora < f.fim);
+  const bloco = faixa ? cartao[faixa.campo]?.[sentido === 1 ? "volta" : "ida"] : null;
+  if (!bloco || !(bloco.registrado_min > 0) || !(bloco.planejado_min > 0)) return null;
+  const diferenca = bloco.registrado_min / bloco.planejado_min - 1;
+  return { praticaMin: Math.round(bloco.registrado_min), previstoMin: Math.round(bloco.planejado_min), diferenca, faixa: faixa.rotulo, campo: faixa.campo };
+}
+
+/** "+35% de espera", "no ritmo" ou "15% mais rápido" (a diferença do real medido para o previsto do mesmo período). */
+export function textoRitmo(diferenca) {
+  if (!Number.isFinite(diferenca)) return "";
+  if (Math.abs(diferenca) <= TOLERANCIA_RITMO) return "no ritmo";
+  const p = Math.round(Math.abs(diferenca) * 100);
+  return diferenca > 0 ? `+${p}% de espera` : `${p}% mais rápido`;
+}
+
 /** "Na prática a cada 10 min · previsto 6 min". */
 export const textoEspera = (e) => `Na prática a cada ${e.praticaMin} min · previsto ${e.previstoMin} min`;
 

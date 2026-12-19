@@ -128,3 +128,13 @@ test('subsídio × desempenho e 9h–12h nas páginas', () => {
   assert.match(ler('../src/pages/qualidade.astro'), /pós-pico/);
   assert.match(ler('../src/pages/subsidio.astro'), /lerSubsidioDesempenho/);
 });
+
+// ---- polimento da Rodada C: o aviso de comboio no formato dos "Avisos da linha" ----
+import { avisoDeComboio } from "../src/lib/mapa-comboio.js";
+test("aviso de comboio: título curto, frase de passageiro e método em letra menor", () => {
+  assert.equal(avisoDeComboio(null), null);
+  const a = avisoDeComboio({ onibus: 3, grupos: [1], limiteM: 400, intervaloMin: 12 }, (m) => `a cada ${m} minutos`);
+  assert.equal(a.titulo, "Possível comboio");
+  assert.equal(a.linha, "3 ônibus juntos neste sentido: depois deles, a espera costuma ser maior");
+  assert.match(a.detalhe, /^A menos de 400 m um do outro pelo traçado oficial · programado agora: um ônibus a cada 12 minutos · não indica a causa$/);
+});

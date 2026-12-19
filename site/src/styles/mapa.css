@@ -272,10 +272,7 @@ html:not(.js) .mapa-fundo {
   color: var(--tinta);
   font: inherit;
 }
-.mv-busca__campo:focus-within {
-  outline: 2px solid var(--azul);
-  outline-offset: 2px;
-}
+/* Destaque da pílula da busca: em mapa-rodada5.css ("Campos compostos"), um só para todos os campos do mapa. */
 .mv-busca__lista {
   list-style: none;
   margin: 6px 0 0;

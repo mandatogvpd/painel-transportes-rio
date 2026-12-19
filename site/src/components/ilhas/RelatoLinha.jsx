@@ -1,20 +1,22 @@
-// Relato colaborativo ao vivo: "Como tá a [linha]?". Um toque avisa quem está esperando; "Outro..." abre a grade completa.
-// Os relatos somem sozinhos em 1 hora e não guardam quem avisou (servidor D1, ou o aparelho quando não há banco). Regras em lib/mapa-relatos.js.
-// Roubo/furto (Rodada C): chip pequeno no fim da grade; abre a orientação (190, Delegacia Online, não substitui o boletim) e só
-// vira relato se a pessoa tocar em "Avisar quem espera esta linha".
+// Bloco de Participação do cartão da linha: "Como tá a [linha]?" + "Denuncie aqui!" (polimento da Rodada C, 19/12/2026).
+// Um toque avisa quem está esperando; cada aparelho vota uma vez por tipo na janela do relato (o chip fica marcado, com
+// aria-pressed) e o servidor também não soma o mesmo tipo duas vezes. "Outro..." é sempre o último chip: abre a grade completa,
+// que termina em "Outro assunto: Denuncie aqui!". Os relatos somem sozinhos em 1 hora e não guardam quem avisou (servidor D1, ou o
+// aparelho quando não há banco). Regras em lib/mapa-relatos.js.
+// Roubo/furto (Rodada C): abre a orientação (190, Delegacia Online, não substitui o boletim) e só vira relato se a pessoa tocar
+// em "Avisar quem espera esta linha".
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { Alert02Icon, CurvyRightDirectionIcon, HourglassIcon, PoliceBadgeIcon, ThumbsUpIcon, TrafficConeIcon, UserGroupIcon, Wrench01Icon } from '@hugeicons/core-free-icons';
-import { TIPOS_DE_RELATO, buscarRelatos, enviarRelato, textoDosRelatos } from '../../lib/mapa-relatos.js';
-import { OrientacaoRoubo } from './DenuncieAqui.jsx';
+import { Alert02Icon, CurvyRightDirectionIcon, HourglassIcon, Megaphone01Icon, PoliceBadgeIcon, ThumbsUpIcon, TrafficConeIcon, UserGroupIcon, Wrench01Icon } from '@hugeicons/core-free-icons';
+import { CHIPS_DO_RELATO, TIPOS_DE_RELATO, buscarRelatos, enviarRelato, meusVotos, textoDosRelatos } from '../../lib/mapa-relatos.js';
+import DenuncieAqui, { OrientacaoRoubo } from './DenuncieAqui.jsx';
 
 const ICONES = { tudo_certo: ThumbsUpIcon, lotado: UserGroupIcon, transito: TrafficConeIcon, nao_passou: HourglassIcon, desvio: CurvyRightDirectionIcon, acidente: Alert02Icon, veiculo: Wrench01Icon, roubo_furto: PoliceBadgeIcon };
-const RAPIDOS = ['tudo_certo', 'lotado', 'nao_passou', 'transito'];
 const ROTULO_RAPIDO = { transito: 'Trânsito' };
 const rotuloDe = (id) => TIPOS_DE_RELATO.find((t) => t.id === id)?.rotulo ?? id;
 
-function ModalRelato({ linha, onEscolher, onRoubo, onFechar }) {
+function ModalRelato({ linha, votados, onEscolher, onRoubo, onDenunciar, onFechar }) {
   const caixa = useRef(null);
   useEffect(() => {
     const anterior = document.activeElement;
@@ -34,11 +36,15 @@ function ModalRelato({ linha, onEscolher, onRoubo, onFechar }) {
         <p>Seu aviso aparece para quem está esperando essa linha e some sozinho em até 1 hora. Não mostramos quem avisou.</p>
         <div className="mvl-modal__grade">
           {TIPOS_DE_RELATO.map((t) => (
-            <button key={t.id} type="button" className="mvl-modal__opcao" onClick={() => (t.orientacao ? onRoubo() : onEscolher(t.id))}>
+            <button key={t.id} type="button" className="mvl-modal__opcao" aria-pressed={!t.orientacao && votados.has(t.id) ? true : undefined} onClick={() => (t.orientacao ? onRoubo() : onEscolher(t.id))}>
               <HugeiconsIcon icon={ICONES[t.id]} size={22} strokeWidth={1.8} aria-hidden="true" />
               <span>{t.rotulo}</span>
             </button>
           ))}
+          <button type="button" className="mvl-modal__opcao mvl-modal__opcao--denuncia" onClick={onDenunciar}>
+            <HugeiconsIcon icon={Megaphone01Icon} size={22} strokeWidth={1.8} aria-hidden="true" />
+            <span>Outro assunto: Denuncie aqui!</span>
+          </button>
         </div>
         <button type="button" className="mvl-modal__cancelar" onClick={onFechar}>Cancelar</button>
       </div>
@@ -47,65 +53,95 @@ function ModalRelato({ linha, onEscolher, onRoubo, onFechar }) {
   );
 }
 
-/** `onDados({total, porTipo})` avisa o cartão (para o texto de "Cobrar melhoria"). */
-export default function RelatoLinha({ linha, rotuloLinha, onDados }) {
+/** `onDados({total, porTipo})` avisa o cartão (para o texto de "Cobrar melhoria"). `nomeLinha`/`ponto` vão para o texto da denúncia. */
+export default function RelatoLinha({ linha, rotuloLinha, nomeLinha = '', ponto = '', onDados, children }) {
   const [dados, setDados] = useState(null);
   const [modal, setModal] = useState(false);
   const [aviso, setAviso] = useState('');
   const [roubo, setRoubo] = useState(false);
-  const [rouboAvisado, setRouboAvisado] = useState(false);
+  const [denuncia, setDenuncia] = useState(false);
+  const [votados, setVotados] = useState(() => new Set());
   const carregar = useCallback(() => buscarRelatos(linha).then((d) => { setDados(d); onDados?.(d); }), [linha, onDados]);
   useEffect(() => {
     setDados(null);
     setRoubo(false);
-    setRouboAvisado(false);
+    setAviso('');
+    setVotados(meusVotos(linha));
     carregar();
-    const t = window.setInterval(carregar, 60_000);
+    const t = window.setInterval(() => {
+      carregar();
+      setVotados(meusVotos(linha));
+    }, 60_000);
     return () => window.clearInterval(t);
-  }, [carregar]);
+  }, [carregar, linha]);
   const enviar = async (tipo) => {
     setModal(false);
+    if (votados.has(tipo)) {
+      setAviso(`Você já avisou “${rotuloDe(tipo)}” nesta hora. Seu aviso já está na conta.`);
+      return;
+    }
     const r = await enviarRelato(linha, tipo);
-    setAviso(r.limite ? 'Muitos avisos seguidos. Tente de novo daqui a pouco.' : `Obrigado! “${rotuloDe(tipo)}” aparece por até 1 hora${r.origem === 'aparelho' ? ' (neste aparelho)' : ''}.`);
+    if (r.limite) setAviso('Muitos avisos seguidos. Tente de novo daqui a pouco.');
+    else if (r.repetido) setAviso(`Você já avisou “${rotuloDe(tipo)}” nesta hora. Seu aviso já está na conta.`);
+    else setAviso(`Obrigado! “${rotuloDe(tipo)}” aparece por até 1 hora${r.origem === 'aparelho' ? ' (neste aparelho)' : ''}.`);
+    setVotados(meusVotos(linha));
     carregar();
   };
   const porTipo = dados?.porTipo ?? {};
-  return (
-    <section className="mvl-relato" aria-label={`Como tá a ${rotuloLinha}?`}>
-      <h3 className="mvl-relato__titulo">Como tá a {rotuloLinha}?</h3>
-      <p className="mvl-relato__sub">Um toque avisa quem está esperando</p>
-      <div className="mvl-relato__chips">
-        {RAPIDOS.map((id) => (
-          <button key={id} type="button" className="mvl-relato__chip" onClick={() => enviar(id)}>
-            <HugeiconsIcon icon={ICONES[id]} size={16} strokeWidth={1.8} aria-hidden="true" />
-            {ROTULO_RAPIDO[id] ?? rotuloDe(id)}
-            {porTipo[id] ? <b>{porTipo[id]}</b> : null}
-          </button>
-        ))}
-        <button type="button" className="mvl-relato__chip mvl-relato__chip--outro" onClick={() => setModal(true)} aria-haspopup="dialog">Outro...</button>
-        <button type="button" className="mvl-relato__chip mvl-relato__chip--roubo" aria-expanded={roubo} onClick={() => setRoubo((r) => !r)}>
+  const chip = (id) => {
+    if (id === 'outro') {
+      return (
+        <button key={id} type="button" className="mvl-relato__chip mvl-relato__chip--outro" onClick={() => setModal(true)} aria-haspopup="dialog">
+          Outro...
+        </button>
+      );
+    }
+    if (id === 'roubo_furto') {
+      return (
+        <button key={id} type="button" className="mvl-relato__chip mvl-relato__chip--roubo" aria-expanded={roubo} onClick={() => setRoubo((v) => !v)}>
           <HugeiconsIcon icon={ICONES.roubo_furto} size={16} strokeWidth={1.8} aria-hidden="true" />
           Roubo/furto
           {porTipo.roubo_furto ? <b>{porTipo.roubo_furto}</b> : null}
         </button>
-      </div>
+      );
+    }
+    const ja = votados.has(id);
+    return (
+      <button key={id} type="button" className="mvl-relato__chip" aria-pressed={ja} onClick={() => enviar(id)} title={ja ? 'Você já avisou nesta hora' : undefined}>
+        <HugeiconsIcon icon={ICONES[id]} size={16} strokeWidth={1.8} aria-hidden="true" />
+        {ROTULO_RAPIDO[id] ?? rotuloDe(id)}
+        {porTipo[id] ? <b>{porTipo[id]}</b> : null}
+      </button>
+    );
+  };
+  return (
+    <section className="mvl-relato mvl-participa" aria-label={`Como tá a ${rotuloLinha}?`}>
+      <h3 className="mvl-relato__titulo">Como tá a {rotuloLinha}?</h3>
+      <p className="mvl-relato__sub">Um toque avisa quem está esperando · um aviso por tipo, por hora</p>
+      <div className="mvl-relato__chips">{CHIPS_DO_RELATO.map(chip)}</div>
       {roubo && (
         <OrientacaoRoubo
-          avisado={rouboAvisado}
-          onAvisar={() => {
-            setRouboAvisado(true);
-            enviar('roubo_furto');
-          }}
+          avisado={votados.has('roubo_furto')}
+          onAvisar={() => enviar('roubo_furto')}
         />
       )}
       <p className="mvl-relato__total" role="status">{aviso || (dados ? textoDosRelatos(dados.total) : 'Carregando os relatos…')}</p>
+      {children}
+      <div className="mvl-participa__rodape">
+        <DenuncieAqui linha={linha} nomeLinha={nomeLinha} ponto={ponto} aberto={denuncia} onAberto={setDenuncia} />
+      </div>
       {modal && (
         <ModalRelato
           linha={rotuloLinha}
+          votados={votados}
           onEscolher={enviar}
           onRoubo={() => {
             setModal(false);
             setRoubo(true);
+          }}
+          onDenunciar={() => {
+            setModal(false);
+            setDenuncia(true);
           }}
           onFechar={() => setModal(false)}
         />

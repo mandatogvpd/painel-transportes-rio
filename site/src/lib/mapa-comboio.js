@@ -54,6 +54,23 @@ export function detectarComboio({ sentido, veiculos, previsto }) {
 }
 
 /** "Possível comboio: 3 ônibus juntos neste sentido" (com 2+ grupos: "em 2 grupos"). */
+/**
+ * Aviso de comboio no formato dos "Avisos da linha" (polimento da Rodada C): título curto, uma frase de passageiro e o método
+ * em letra menor. `textoIntervalo` vem injetado para esta peça continuar sem dependências além de mapa-pontos.
+ */
+export function avisoDeComboio(c, textoIntervalo = (m) => `a cada ${m} min`) {
+  if (!c) return null;
+  const gr = c.grupos.length > 1 ? `, em ${c.grupos.length} grupos` : "";
+  return {
+    id: "comboio",
+    tipo: "comboio",
+    nivel: "atencao",
+    titulo: "Possível comboio",
+    linha: `${c.onibus} ônibus juntos neste sentido${gr}: depois deles, a espera costuma ser maior`,
+    detalhe: `A menos de ${c.limiteM} m um do outro pelo traçado oficial · programado agora: um ônibus ${textoIntervalo(c.intervaloMin)} · não indica a causa`,
+  };
+}
+
 export function textoComboio(c) {
   if (!c) return "";
   return `Possível comboio: ${c.onibus} ônibus juntos neste sentido${c.grupos.length > 1 ? `, em ${c.grupos.length} grupos` : ""}`;

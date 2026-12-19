@@ -54,7 +54,9 @@ test("o vão só vira atenção quando ocupa 50% ou mais do traçado do sentido"
   assert.match(curto[0].texto, /1,0 km de 5,0 km do traçado \(20%\)/);
   const meio = alertasDaLinha({ veiculos: [em(0), em(2500)].map((p) => ({ ...p, sentido: 0 })), tracados: { 0: reta }, faixas: null });
   assert.equal(meio[0].nivel, "atencao"); // exatamente 50%
-  assert.equal(meio[0].titulo, "Trecho sem ônibus");
+  assert.equal(meio[0].titulo, "Trecho longo sem ônibus (Ida)");
+  assert.match(meio[0].linha, /km vazios entre dois ônibus · 50% do trajeto$/);
+  assert.match(meio[0].detalhe, /^2 ônibus com sinal neste sentido · medido pelo traçado oficial/);
   const longo = alertasDaLinha({ veiculos: [em(0), em(4000)].map((p) => ({ ...p, sentido: 0 })), tracados: { 0: reta }, faixas: null });
   assert.equal(longo[0].nivel, "atencao");
 });

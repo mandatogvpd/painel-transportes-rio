@@ -122,6 +122,7 @@ jobs:
           PUBLIC_WHATSAPP_1746: ${{ vars.PUBLIC_WHATSAPP_1746 }}
           # Lotação experimental (docs/ESTUDO-LOTACAO.md): desligada até a validação da equipe; "1" liga.
           PUBLIC_EXIBIR_LOTACAO: ${{ vars.PUBLIC_EXIBIR_LOTACAO }}
+          PUBLIC_EXIBIR_FEED_DENUNCIAS: ${{ vars.PUBLIC_EXIBIR_FEED_DENUNCIAS }}
           # Trava de indexação da prévia do teste fechado (docs/OPERACAO.md, "Prévia do teste fechado").
           # Ligada só na prévia; na publicação oficial fica vazia.
           PUBLIC_BLOQUEAR_INDEXACAO: ${{ inputs.previa_teste_fechado && '1' || '' }}

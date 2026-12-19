@@ -287,15 +287,30 @@
   --mv-hover-fio: #00bce8;
   --mv-foco: #ffda00;
 }
+/* Polimento da Rodada C (19/12/2026): o anel do teclado é UM só (contorno de 2 px), sem o halo de 5 px que dobrava a borda.
+   Clique de mouse ou toque em botão não acende anel: :focus-visible só casa com a navegação por teclado. */
 .mapa-corpo :focus-visible {
   outline: 2px solid var(--mv-foco);
   outline-offset: 2px;
-  box-shadow: 0 0 0 5px color-mix(in srgb, #00bce8 30%, transparent);
-}
-/* Elementos que já desenham o próprio anel (campos, interruptores internos) não ganham o halo duplicado. */
-.mapa-corpo input:focus-visible,
-.mapa-corpo summary:focus-visible {
   box-shadow: none;
+}
+/* Campos compostos (pílula com o <input> e o botão × dentro): o destaque fica só na pílula, por :focus-within (borda + halo
+   suave, igual aos campos do painel); o <input> de dentro não desenha nada. Texto num <input> casa com :focus-visible até no
+   clique, por isso a regra é explícita: antes, a pílula ficava azul e o <input> acendia um retângulo por dentro. */
+.mapa-corpo :is(.mv-busca__campo, .mv-tela__filtro, .bv-busca__campo) :is(input, select):is(:focus, :focus-visible) {
+  outline: none;
+  box-shadow: none;
+}
+.mapa-corpo :is(.mv-busca__campo, .mv-tela__filtro, .bv-busca__campo):focus-within {
+  outline: none;
+  border-color: var(--azul);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--azul) 22%, transparent);
+}
+/* Campos em que o próprio <input> é a pílula: o mesmo destaque, nele mesmo, em vez do contorno grosso. */
+.mapa-corpo :is(.mvl-ponto-busca__campo input, .mv-endereco input, input.mg-campo):is(:focus, :focus-visible) {
+  outline: none;
+  border-color: var(--azul);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--azul) 22%, transparent);
 }
 
 /* Superfícies clicáveis (linhas de lista, cartões do painel, botões da régua e do menu, chips, abas): um só hover. */

@@ -1,6 +1,8 @@
 // Cartão da linha selecionada (painel do mapa): visor LED com número e destino, abas de sentido, relato colaborativo, linha do tempo do
 // trajeto com os ônibus ao vivo, horários, "como costuma ser", bairros, cor no mapa e "Cobrar melhoria". Direto e sem rodapé burocrático:
-// as explicações de método ficam recolhidas no ⓘ. Fatos medidos; estimativas só com rótulo ("Previsto × real", "a X min daqui", decisão de 17/12/2026).
+// as explicações de método ficam recolhidas no ⓘ. Ordem desde o polimento da Rodada C (19/12/2026): topo, ritmo (Previsto × real),
+// avisos, ponto + linha do tempo, qualidade e dados, linhas parecidas, Participação (relato + Denuncie aqui!), cor e ações.
+// Fatos medidos; estimativas só com rótulo ("Previsto × real", "a X min daqui", decisão de 17/12/2026).
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Alert02Icon, ArrowLeft01Icon, Bus01Icon, InformationCircleIcon, Link01Icon, StarIcon, WhatsappIcon } from '@hugeicons/core-free-icons';
@@ -9,18 +11,17 @@ import { TIPOS_DIA, minutosRio, numero, partidasPlanejadasAgora, pct, periodoBR,
 import { TARIFA_MUNICIPAL, reais } from '../../lib/mapa-tarifas.js';
 import { ehExecutivo, seloDeAr } from '../../lib/mapa-lista-linhas.js';
 import { nivelDoIqt } from '../../lib/mapa-iqt.js';
-import { comoCostumaSer, horariosDaLinha, prepararSentido, saidasPorHora, textoEspera } from '../../lib/mapa-linha.js';
+import { TOLERANCIA_RITMO, comoCostumaSer, horariosDaLinha, prepararSentido, realRegistradoAgora, saidasPorHora, textoEspera, textoRitmo } from '../../lib/mapa-linha.js';
 import { linkWhatsApp } from '../../lib/mapa-compartilhar.js';
 import { textoDeCobranca, LINK_1746 } from '../../lib/mapa-cobrar.js';
 import { rotuloDoVeiculo } from '../../lib/mapa-pilula.js';
 import { contarDaLinha, textoIdade } from '../../lib/mapa-vivo.js';
 import { trajetoComSeta } from '../../lib/mapa-menu-telas.js';
 import { motivoDaParecida } from '../../lib/linhas-parecidas.js';
-import { detectarComboio, textoComboio } from '../../lib/mapa-comboio.js';
+import { detectarComboio } from '../../lib/mapa-comboio.js';
 import { EXIBIR_LOTACAO } from '../../lib/mapa-lotacao.js';
 import LetreiroLed from './LetreiroLed.jsx';
 import RelatoLinha from './RelatoLinha.jsx';
-import DenuncieAqui from './DenuncieAqui.jsx';
 import LinhaDoTempo from './LinhaDoTempo.jsx';
 import BotaoSino from './BotaoSino.jsx';
 import SeloAr from './SeloAr.jsx';
@@ -253,6 +254,7 @@ export default function CartaoLinha({
   const rotuloDia = TIPOS_DIA.find((t) => t.chave === dia)?.rotulo;
   const grafico = useMemo(() => saidasPorHora(cartao?.planejado, dia, sentidoEf === 1 ? 'volta' : 'ida'), [cartao, dia, sentidoEf]);
   const horaAgora = Math.floor(minutosRio(agora) / 60);
+  const real = useMemo(() => realRegistradoAgora(cartao, sentidoEf, tipoDeDiaRio(agora), horaAgora), [cartao, sentidoEf, agora, horaAgora]);
 
   return (
     <div className="mvl-cartao mv-linha">
@@ -290,12 +292,6 @@ export default function CartaoLinha({
         </details>
       </div>
 
-      {vivo && estadoLinha !== 'carregando' && (
-        <Suspense fallback={null}>
-          <AvisosDaLinha linha={linha} nomeLinha={nomeLinha} bairros={bairrosDaLinha} vivo={vivo} dadosLinha={dadosLinha} agora={agora} calendario={calendario} />
-        </Suspense>
-      )}
-
       {estadoLinha === 'carregando' && <p className="mv-nota">Carregando a linha…</p>}
       {estadoLinha === 'sem_tracado' && (
         <p className="mv-aviso">
@@ -318,52 +314,53 @@ export default function CartaoLinha({
         <span className="mvl-vivo__ponto" aria-hidden="true" />
         {vivo ? (
           <>
-            <strong>{numero(noSentido ?? 0)}</strong> {noSentido === 1 ? 'ônibus neste sentido' : 'ônibus neste sentido'} · Atualizado há {textoIdade(deslocamentoS)}
+            <strong>{numero(noSentido ?? 0)}</strong> ônibus com sinal neste sentido · Atualizado há {textoIdade(deslocamentoS)}
           </>
         ) : (
           'Carregando os ônibus…'
         )}
       </p>
 
-      {comboio && (
-        <div className="mvl-comboio" role="status">
-          <p className="mvl-comboio__titulo">
-            <Icone icone={Bus01Icon} tamanho={16} /> {textoComboio(comboio)}
-          </p>
-          <small>
-            A menos de {numero(comboio.limiteM)} m um do outro pelo traçado, quando o programado agora é um ônibus {textoIntervalo(comboio.intervaloMin)}. Depois de um
-            comboio, a espera costuma ser maior. Não indica a causa.
-          </small>
-        </div>
-      )}
-
-      <section className="mvl-bloco mvl-previsto" aria-label="Previsto e real">
-        <h3>Previsto × real</h3>
-        {previsto ? (
-          <>
-            <p className="mvl-previsto__intervalo">
-              Agora o seu ônibus deveria passar <strong>{textoIntervalo(previsto.intervaloMin)}</strong>.
-            </p>
-            {previsto.previstos != null && vivo && (
-              <p className="mvl-previsto__comparacao">
-                <strong>{numero(noSentido ?? 0)}</strong> no GPS agora · <strong>{numero(previsto.previstos)}</strong> previstos na faixa
-              </p>
+      {/* Ritmo da linha (polimento da Rodada C): placar enxuto Previsto agora × Real registrado, o interruptor dos previstos e o
+          método recolhido em "Como calculamos". O real é a mediana MEDIDA no GPS na mesma faixa de dia útil; nada é estimado nele. */}
+      <section className="mvl-bloco mvl-ritmo" aria-label="Ritmo da linha: previsto e real">
+        <h3>Ritmo da linha</h3>
+        <dl className="mvl-ritmo__placar">
+          <div className="mvl-ritmo__coluna">
+            <dt>Previsto agora</dt>
+            {previsto ? (
+              <>
+                <dd className="mvl-ritmo__valor">{textoIntervalo(previsto.intervaloMin)}</dd>
+                <dd className="mvl-ritmo__sub">
+                  {previsto.previstos != null ? `${numero(previsto.previstos)} ${previsto.previstos === 1 ? 'previsto' : 'previstos'} na faixa · ` : ''}
+                  {previsto.faixa.inicio} às {previsto.faixa.fim}
+                </dd>
+              </>
+            ) : (
+              <dd className="mvl-ritmo__sub">{vivo ? 'Sem quadro previsto para este horário' : 'Carregando…'}</dd>
             )}
-            <small className="mvl-bloco__nota">
-              {previsto.fonte === 'quadro'
-                ? `Quadro oficial de saídas, faixa das ${previsto.faixa.inicio} às ${previsto.faixa.fim} (${numero(previsto.partidas)} ${previsto.partidas === 1 ? 'saída' : 'saídas'} neste sentido).`
-                : `Intervalo do GTFS da Prefeitura, faixa das ${previsto.faixa.inicio} às ${previsto.faixa.fim}.`}
-              {previsto.duracaoMin ? ` Viagem de cerca de ${numero(previsto.duracaoMin)} min (GTFS). "Previstos" é estimativa: média de ônibus rodando ao mesmo tempo neste sentido.` : ' Sem duração de viagem no GTFS: não dá para estimar os ônibus previstos.'}
-            </small>
-          </>
-        ) : (
-          vivo && <p className="mv-nota">Sem quadro previsto para este horário.</p>
-        )}
-        <button type="button" role="switch" aria-checked={previstosLigados} className="mv-interruptor mvl-previsto__chave" disabled={!previsto?.previstos} onClick={() => onPrevistos?.(!previstosLigados)}>
-          <Icone icone={Bus01Icon} tamanho={20} />
+          </div>
+          <div className="mvl-ritmo__coluna">
+            <dt>Real registrado</dt>
+            {real ? (
+              <>
+                <dd className="mvl-ritmo__valor">a cada {numero(real.praticaMin)} min</dd>
+                <dd className="mvl-ritmo__sub">
+                  <span className="mvl-ritmo__selo" data-ritmo={Math.abs(real.diferenca) <= TOLERANCIA_RITMO ? 'ok' : real.diferenca > 0 ? 'lento' : 'rapido'}>
+                    {textoRitmo(real.diferenca)}
+                  </span>{' '}
+                  vs. {numero(real.previstoMin)} min previstos
+                </dd>
+              </>
+            ) : (
+              <dd className="mvl-ritmo__sub">Sem medição nesta hora (o painel mede dias úteis, 6h–12h e 15h–18h)</dd>
+            )}
+          </div>
+        </dl>
+        <button type="button" role="switch" aria-checked={previstosLigados} className="mv-interruptor mvl-previsto__chave mvl-ritmo__chave" disabled={!previsto?.previstos} onClick={() => onPrevistos?.(!previstosLigados)}>
+          <Icone icone={Bus01Icon} tamanho={18} />
           <span className="mv-interruptor__texto">
-            <strong>Mostrar ônibus previstos (estimativa)</strong>
-            <small>{previsto?.previstos ? 'No traçado, onde o quadro oficial diz que deveriam estar' : 'Sem quadro previsto para este horário'}</small>
+            <strong>Mostrar onde deveriam estar no mapa (estimativa)</strong>
           </span>
           <span className="mv-interruptor__chave" aria-hidden="true" />
         </button>
@@ -373,19 +370,40 @@ export default function CartaoLinha({
             <span>{ROTULO_PREVISTO}. Os ônibus cheios são os do GPS.</span>
           </p>
         ) : null}
+        <details className="mvl-ritmo__como">
+          <summary>Como calculamos</summary>
+          {previsto && (
+            <p>
+              <strong>Previsto:</strong>{' '}
+              {previsto.fonte === 'quadro'
+                ? `quadro oficial de saídas, faixa das ${previsto.faixa.inicio} às ${previsto.faixa.fim} (${numero(previsto.partidas)} ${previsto.partidas === 1 ? 'saída' : 'saídas'} neste sentido).`
+                : `intervalo do GTFS da Prefeitura, faixa das ${previsto.faixa.inicio} às ${previsto.faixa.fim}.`}
+              {previsto.duracaoMin ? ` Viagem de cerca de ${numero(previsto.duracaoMin)} min (GTFS). "Previstos" é estimativa: média de ônibus rodando ao mesmo tempo neste sentido.` : ' Sem duração de viagem no GTFS: não dá para estimar os ônibus previstos.'}
+            </p>
+          )}
+          <p>
+            <strong>Real registrado:</strong> mediana do tempo entre um ônibus e outro medida no GPS da Prefeitura, em dias úteis, na
+            faixa {real ? `das ${real.faixa}` : 'de agora'}{periodos?.intervalo ? `, ${periodoBR(periodos.intervalo)}` : ''}. "No ritmo" = até {numero(TOLERANCIA_RITMO * 100)}% de
+            diferença do previsto da mesma faixa.
+          </p>
+          {previsto?.previstos != null && vivo && (
+            <p>
+              Agora: {numero(noSentido ?? 0)} no GPS neste sentido e {numero(previsto.previstos)} previstos na faixa (estimativa).
+            </p>
+          )}
+        </details>
       </section>
 
-      <RelatoLinha linha={linha} rotuloLinha={rotulo} onDados={setRelatos} />
-      {LotacaoLinha && (
+      {vivo && estadoLinha !== 'carregando' && (
         <Suspense fallback={null}>
-          <LotacaoLinha linha={linha} relatos={relatos} agora={agora} />
+          <AvisosDaLinha linha={linha} nomeLinha={nomeLinha} bairros={bairrosDaLinha} vivo={vivo} dadosLinha={dadosLinha} agora={agora} calendario={calendario} comboio={comboio} />
         </Suspense>
       )}
-      <DenuncieAqui linha={linha} nomeLinha={nomeLinha} ponto={pontoSelecionado?.nome ?? ''} />
 
       <EscolherPontoDaLinha sentido={sentidoPronto} sentidoId={sentidoEf} onEscolher={onPontoLinha} />
       <LinhaDoTempo cor={corLinha} sentido={sentidoPronto} veiculos={veiculosDoSentido} selecionado={pontoSelecionado?.nome} onPonto={(p, ordem) => onPontoLinha({ nome: p.nome, ordem: ordem + 1, sentido: sentidoEf, id: p.id, lat: p.lat, lon: p.lon })} />
 
+      <h2 className="mvl-secao">Qualidade e dados da linha</h2>
       {horarios.itens.length > 0 && (
         <section className="mvl-bloco" aria-label="Horários">
           <h3>Horários</h3>
@@ -506,6 +524,30 @@ export default function CartaoLinha({
 
       <Parecidas linha={linha} nomeDe={nomeDe} onAbrir={onAbrirLinha} />
 
+      {/* Participação (polimento da Rodada C): "Como tá a XXX?" + "Denuncie aqui!" num bloco só, depois de "Linhas parecidas" e
+          antes de "Cor no seu mapa". "Cobrar melhoria" fica junto, porque também é ação de quem usa a linha. */}
+      <RelatoLinha linha={linha} rotuloLinha={rotulo} nomeLinha={nomeLinha} ponto={pontoSelecionado?.nome ?? ''} onDados={setRelatos}>
+        {LotacaoLinha && (
+          <Suspense fallback={null}>
+            <LotacaoLinha linha={linha} relatos={relatos} agora={agora} />
+          </Suspense>
+        )}
+        <button type="button" className="mvl-cobrar" aria-expanded={cobrando} onClick={() => setCobrando((c) => !c)}>
+          Cobrar melhoria desta linha
+        </button>
+        {cobrando && (
+          <div className="mvl-cobrar__painel">
+            <p className="mvl-cobrar__texto">{cobranca.texto}</p>
+            <div className="mv-acoes">
+              <a className="mv-botao mv-botao--claro mv-whatsapp" href={linkWhatsApp(cobranca.texto)} target="_blank" rel="noopener noreferrer"><Icone icone={WhatsappIcon} tamanho={16} /> Enviar no WhatsApp</a>
+              <button type="button" className="mv-botao mv-botao--claro" onClick={copiarCobranca}>{copiouTexto ? 'Texto copiado' : 'Copiar texto'}</button>
+              <a className="mv-botao mv-botao--claro" href={LINK_1746} target="_blank" rel="noopener noreferrer">Abrir o 1746</a>
+            </div>
+            <small className="mvl-bloco__nota">O texto usa só dados oficiais e relatos da última hora. Para registrar no 1746, informe a linha, o horário e o que aconteceu.</small>
+          </div>
+        )}
+      </RelatoLinha>
+
       <section className="mvl-bloco" aria-label="Cor no seu mapa">
         <h3>Cor no seu mapa</h3>
         <div className="mvl-cores" role="group" aria-label="Cor do traçado desta linha">
@@ -514,36 +556,20 @@ export default function CartaoLinha({
           ))}
         </div>
         <small className="mvl-bloco__nota">Só muda o traçado desta linha, neste aparelho.</small>
+        <button type="button" className="mv-botao mv-botao--claro mv-isolar" aria-pressed={isolar} onClick={onIsolar}>
+          {isolar ? 'Mostrar os outros ônibus, esmaecidos' : 'Isolar esta linha'}
+        </button>
       </section>
 
-      <button type="button" className="mv-botao mv-botao--claro mv-isolar" aria-pressed={isolar} onClick={onIsolar}>
-        {isolar ? 'Mostrar os outros ônibus, esmaecidos' : 'Isolar esta linha'}
-      </button>
-
-      <div className="mv-acoes">
+      <div className="mv-acoes mvl-acoes-finais">
         <a className="mv-botao" href={`/linha/${encodeURIComponent(linha)}/`}>Ver o cartão completo</a>
-        <a className="mv-botao mv-botao--claro mv-whatsapp" href={linkWhatsApp(`Linha ${linha}${nomeLinha ? `, ${nomeLinha}` : ''}: acompanhe ao vivo no mapa.\n${linkLinha}`)} target="_blank" rel="noopener noreferrer">
-          <Icone icone={WhatsappIcon} tamanho={16} /> WhatsApp
-        </a>
         <button type="button" className="mv-botao mv-botao--claro" onClick={onCompartilhar}>
           <Icone icone={Link01Icon} tamanho={16} /> {copiado ? 'Link copiado' : 'Compartilhar'}
         </button>
+        <a className="mv-botao mv-botao--claro mv-whatsapp" href={linkWhatsApp(`Linha ${linha}${nomeLinha ? `, ${nomeLinha}` : ''}: acompanhe ao vivo no mapa.\n${linkLinha}`)} target="_blank" rel="noopener noreferrer">
+          <Icone icone={WhatsappIcon} tamanho={16} /> WhatsApp
+        </a>
       </div>
-
-      <button type="button" className="mvl-cobrar" aria-expanded={cobrando} onClick={() => setCobrando((c) => !c)}>
-        Cobrar melhoria desta linha
-      </button>
-      {cobrando && (
-        <div className="mvl-cobrar__painel">
-          <p className="mvl-cobrar__texto">{cobranca.texto}</p>
-          <div className="mv-acoes">
-            <a className="mv-botao mv-botao--claro mv-whatsapp" href={linkWhatsApp(cobranca.texto)} target="_blank" rel="noopener noreferrer"><Icone icone={WhatsappIcon} tamanho={16} /> Enviar no WhatsApp</a>
-            <button type="button" className="mv-botao mv-botao--claro" onClick={copiarCobranca}>{copiouTexto ? 'Texto copiado' : 'Copiar texto'}</button>
-            <a className="mv-botao mv-botao--claro" href={LINK_1746} target="_blank" rel="noopener noreferrer">Abrir o 1746</a>
-          </div>
-          <small className="mvl-bloco__nota">O texto usa só dados oficiais e relatos da última hora. Para registrar no 1746, informe a linha, o horário e o que aconteceu.</small>
-        </div>
-      )}
     </div>
   );
 }

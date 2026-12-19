@@ -2,7 +2,7 @@
 // infra/relatos.sql) com validade de 1 hora: ao ler e ao gravar, o que passou de 1 hora é apagado. Não guarda quem avisou: só um
 // código embaralhado do IP (hash com sal do dia, 16 caracteres) para limitar abuso, que some junto com o relato.
 // Sem o banco ligado, a API responde 503 "indisponivel" e o mapa guarda o relato só no aparelho (localStorage).
-import { IDS_DE_RELATO, VALIDADE_MS, linhaValida, tipoValido } from "../../site/src/lib/mapa-relatos.js";
+import { IDS_DE_RELATO, JANELA_DEDUPE_MS, VALIDADE_MS, linhaValida, tipoValido } from "../../site/src/lib/mapa-relatos.js";
 import { registrarRelatoDiario } from "./historico-diario.js";
 
 export const MAXIMO_POR_HORA = 10; // relatos por pessoa (hash do IP) por hora
@@ -56,14 +56,15 @@ export async function gravarRelato({ request, env, agoraMs = Date.now() }) {
     await limpar(env.RELATOS, agoraMs);
     const { n } = (await env.RELATOS.prepare("SELECT COUNT(*) AS n FROM relatos WHERE ip_hash = ?1").bind(hash).first()) ?? { n: 0 };
     if (n >= MAXIMO_POR_HORA) return responder({ erro: "muitas" }, 429, { "Retry-After": "600" });
-    // O mesmo relato (mesma linha e tipo) da mesma pessoa em 10 minutos conta uma vez só.
-    const repetido = await env.RELATOS.prepare("SELECT 1 AS x FROM relatos WHERE ip_hash = ?1 AND linha = ?2 AND tipo = ?3 AND criado_em >= ?4 LIMIT 1").bind(hash, corpo.linha, corpo.tipo, agoraMs - 600_000).first();
+    // Um voto por pessoa e por tipo: o mesmo relato (mesma linha e tipo) do mesmo código de IP dentro da janela do relato
+    // (1 hora, JANELA_DEDUPE_MS) conta uma vez só (polimento da Rodada C; antes eram 10 minutos).
+    const repetido = await env.RELATOS.prepare("SELECT 1 AS x FROM relatos WHERE ip_hash = ?1 AND linha = ?2 AND tipo = ?3 AND criado_em >= ?4 LIMIT 1").bind(hash, corpo.linha, corpo.tipo, agoraMs - JANELA_DEDUPE_MS).first();
     if (!repetido) {
       await env.RELATOS.prepare("INSERT INTO relatos (linha, tipo, criado_em, ip_hash) VALUES (?1, ?2, ?3, ?4)").bind(corpo.linha, corpo.tipo, agoraMs, hash).run();
       // Rodada C: soma do dia no banco HISTORICO (só linha, tipo e dia; sem o banco, não faz nada e nunca falha).
       await registrarRelatoDiario(env.HISTORICO, { linha: corpo.linha, tipo: corpo.tipo, agoraMs });
     }
-    return responder({ ok: true });
+    return responder({ ok: true, repetido: Boolean(repetido) });
   } catch {
     return responder({ erro: "indisponivel" }, 503);
   }

@@ -42,15 +42,17 @@ test('linha aberta: bloco Previsto × real e ônibus previstos tracejados quando
       history.pushState(null, '', '/mapa/?linha=232');
       dispatchEvent(new PopStateEvent('popstate'));
     });
-    await pagina.locator('.mvl-previsto').waitFor({ timeout: 30_000 });
-    const chave = pagina.getByRole('switch', { name: /Mostrar ônibus previstos \(estimativa\)/ });
+    // Polimento da Rodada C: o bloco virou o placar "Ritmo da linha" (Previsto agora × Real registrado).
+    await pagina.locator('.mvl-ritmo').waitFor({ timeout: 30_000 });
+    const chave = pagina.getByRole('switch', { name: /Mostrar onde deveriam estar no mapa \(estimativa\)/ });
     assert.equal(await chave.getAttribute('aria-checked'), 'false', 'desligado por padrão');
     if (await chave.isDisabled()) {
-      await pagina.locator('.mvl-previsto').getByText('Sem quadro previsto para este horário').first().waitFor();
+      await pagina.locator('.mvl-ritmo').getByText('Sem quadro previsto para este horário').first().waitFor();
       return;
     }
-    await pagina.locator('.mvl-previsto').getByText(/Agora o seu ônibus deveria passar a cada/).waitFor();
-    await pagina.locator('.mvl-previsto').getByText(/no GPS agora · .* previstos na faixa/).waitFor();
+    await pagina.locator('.mvl-ritmo__valor').first().getByText(/a cada/).waitFor();
+    await pagina.locator('.mvl-ritmo').getByText(/previstos? na faixa · /).waitFor();
+    await pagina.locator('.mvl-ritmo').getByText(/^Real registrado$/).waitFor();
     await chave.click();
     await pagina.getByText('Posição prevista · estimativa pelo quadro oficial da Prefeitura', { exact: false }).waitFor();
     await pagina.waitForFunction(() => document.querySelector('.mv__mapa').__mapa.getSource('v-prev').serialize().data.features.length > 0, null, { timeout: 10_000 });

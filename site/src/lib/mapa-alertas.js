@@ -78,6 +78,8 @@ export function alertaFrota({ habitual, agora, agoraMs, calendario }) {
     nivel: "atencao",
     titulo: "Frota abaixo do normal",
     curto: `${num(agora)} agora · habitual ${num(mediana)}`,
+    linha: `${num(agora)} ônibus rodando agora · o normal nesta hora é ${num(mediana)}`,
+    detalhe: `Mediana das últimas 8 semanas, ${feriado ? `feriado com quadro de ${DIAS_NO_PLURAL[dia]}` : DIAS_NO_PLURAL[dia]} às ${String(hora).padStart(2, "0")}h · ônibus com sinal de GPS`,
     texto: `${num(agora)} ônibus com sinal agora · o normal é ${num(mediana)} (${feriado ? `feriado, quadro de ${DIAS_NO_PLURAL[dia]}` : DIAS_NO_PLURAL[dia]}, ${String(hora).padStart(2, "0")}h, últimas 8 semanas).`,
   };
 }
@@ -118,7 +120,9 @@ const NOME_SENTIDO = { 0: "ida", 1: "volta" };
 /**
  * Alertas de uma linha. `veiculos`: [{lat, lon, sentido}] da linha no retrato. `faixas`: partidas
  * programadas agora por sentido (`partidasPlanejadasAgora`) ou null. Cada alerta:
- * { id, tipo: 'vao' | 'sem_sinal' | 'frota', nivel: 'info' | 'atencao', titulo, texto }.
+ * { id, tipo: 'vao' | 'sem_sinal' | 'frota', nivel: 'info' | 'atencao', titulo, texto, linha, detalhe }.
+ * Polimento da Rodada C (19/12/2026): `titulo` curto, `linha` = uma frase de passageiro e `detalhe` = o método, em letra
+ * menor. `texto` (a frase completa de antes) continua para leitores de tela e para o Radar.
  * `frota` (opcional) = { habitual, agoraMs }: só vale com o retrato íntegro (quem chama decide).
  */
 export function alertasDaLinha({ veiculos, tracados, faixas, frota }) {
@@ -132,6 +136,8 @@ export function alertasDaLinha({ veiculos, tracados, faixas, frota }) {
         nivel: "atencao",
         titulo: "Sem sinal",
         curto: "nenhum ônibus nos últimos 5 min",
+        linha: "Nenhum ônibus desta linha mandou sinal nos últimos 5 minutos",
+        detalhe: "Há saídas previstas nesta faixa horária pelo quadro oficial · GPS da Prefeitura",
         texto: "Nenhum ônibus desta linha com sinal nos últimos 5 minutos, numa faixa horária com partidas programadas.",
       });
     }
@@ -151,7 +157,9 @@ export function alertasDaLinha({ veiculos, tracados, faixas, frota }) {
         id: `vao-${sentido}`,
         tipo: "vao",
         nivel: vao.fracao >= FRACAO_VAO_ATENCAO ? "atencao" : "info",
-        titulo: vao.fracao >= FRACAO_VAO_ATENCAO ? "Trecho sem ônibus" : "Espaço entre ônibus",
+        titulo: `${vao.fracao >= FRACAO_VAO_ATENCAO ? "Trecho longo sem ônibus" : "Espaço entre ônibus"} (${sentido === 0 ? "Ida" : "Volta"})`,
+        linha: `${textoDistancia(vao.metros)} vazios entre dois ônibus · ${Math.round(vao.fracao * 100)}% do trajeto`,
+        detalhe: `${vao.quantos} ônibus com sinal neste sentido · medido pelo traçado oficial (${textoDistancia(t.total)})`,
         curto: `${sentido === 0 ? "Ida" : "Volta"}: ${textoDistancia(vao.metros)} (${Math.round(vao.fracao * 100)}%)`,
         texto: `Maior trecho sem ônibus na ${NOME_SENTIDO[sentido]}: ${textoDistancia(vao.metros)} de ${textoDistancia(t.total)} do traçado (${Math.round(vao.fracao * 100)}%), medido entre dois ônibus seguidos (${vao.quantos} ônibus no traçado).`,
       });

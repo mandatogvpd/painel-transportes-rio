@@ -1450,3 +1450,162 @@
 :root[data-theme="dark"] .mvl-comboio__titulo {
   color: #ffda00;
 }
+
+/* ---------- polimento da Rodada C (19/12/2026): ritmo, avisos legíveis, participação ---------- */
+/* Placar "Previsto agora × Real registrado": 2 colunas iguais, números grandes em Archivo, texto de apoio pequeno. */
+.mvl-ritmo__placar {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 0;
+}
+.mvl-ritmo__coluna {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--realce-2);
+}
+.mvl-ritmo__coluna dt {
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--cinza);
+}
+.mvl-ritmo__coluna dd {
+  margin: 0;
+}
+.mvl-ritmo__valor {
+  font-family: var(--fonte-titulo);
+  font-size: 1.2rem;
+  line-height: 1.15;
+  text-transform: uppercase;
+  color: var(--marinho);
+}
+:root[data-theme="dark"] .mvl-ritmo__valor {
+  color: #e8f0fb;
+}
+.mvl-ritmo__sub {
+  font-size: 0.8rem;
+  line-height: 1.35;
+  color: var(--cinza);
+}
+/* Selo do ritmo: sempre com texto ("+35% de espera", "no ritmo"), a cor só reforça. */
+.mvl-ritmo__selo {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-weight: 700;
+  color: var(--tinta);
+  background: var(--papel);
+  border: 1px solid var(--borda-forte);
+}
+.mvl-ritmo__selo[data-ritmo="lento"] {
+  color: var(--alerta);
+  border-color: currentcolor;
+}
+.mvl-ritmo__chave {
+  min-height: 44px;
+  padding-block: 6px;
+}
+.mvl-ritmo__chave strong {
+  font-size: 0.86rem;
+}
+.mvl-ritmo__como {
+  font-size: 0.82rem;
+  color: var(--cinza);
+}
+.mvl-ritmo__como summary {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+  font-weight: 600;
+  color: var(--azul);
+  cursor: pointer;
+}
+:root[data-theme="dark"] .mvl-ritmo__como summary {
+  color: #9ecbf7;
+}
+.mvl-ritmo__como p {
+  margin: 6px 0 0;
+  line-height: 1.45;
+}
+@media (max-width: 360px) {
+  .mvl-ritmo__placar { grid-template-columns: 1fr; }
+}
+
+/* Avisos: título curto, uma frase clara e o método em letra menor (nada escondido em <details>). */
+.mvl-avisos__corpo {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.mvl-avisos__titulo {
+  font-size: 0.9rem;
+}
+.mvl-avisos__linha {
+  font-size: 0.86rem;
+  line-height: 1.35;
+}
+.mvl-avisos .mvl-avisos__detalhe {
+  font-size: 0.76rem;
+  line-height: 1.35;
+  opacity: 0.85;
+}
+
+/* Título da parte de dados do cartão. */
+.mvl-secao {
+  margin: 8px 2px 0;
+  font-family: var(--fonte-titulo);
+  font-size: 0.95rem;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--cinza);
+}
+
+/* Chip de relato já votado: fundo marinho e texto branco (12,6:1), com ✓ para não depender da cor. */
+.mvl-relato__chip[aria-pressed="true"] {
+  border-color: var(--marinho);
+  background: var(--marinho);
+  color: #fff;
+}
+.mvl-relato__chip[aria-pressed="true"]::before {
+  content: "✓";
+  font-weight: 800;
+}
+.mvl-relato__chip[aria-pressed="true"] b {
+  background: #fff;
+  color: var(--marinho);
+}
+:root[data-theme="dark"] .mvl-relato__chip[aria-pressed="true"] {
+  border-color: #9ecbf7;
+  background: #9ecbf7;
+  color: #07101e;
+}
+:root[data-theme="dark"] .mvl-relato__chip[aria-pressed="true"] b {
+  background: #07101e;
+  color: #9ecbf7;
+}
+.mvl-modal__opcao[aria-pressed="true"] {
+  border-color: var(--azul);
+  background: color-mix(in srgb, var(--azul) 10%, var(--papel));
+}
+.mvl-modal__opcao--denuncia {
+  grid-column: 1 / -1;
+}
+/* Bloco de Participação: relato em cima, "Denuncie aqui!" como rodapé do mesmo cartão. */
+.mvl-participa__rodape {
+  padding-top: 10px;
+  border-top: 1px solid var(--borda);
+}
+.mvl-participa__rodape .mvd-botao {
+  width: 100%;
+}
+.mvl-participa .mvl-cobrar {
+  align-self: flex-start;
+}
+.mvl-acoes-finais {
+  margin-top: 4px;
+}

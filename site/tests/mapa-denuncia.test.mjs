@@ -96,7 +96,10 @@ test("telas: chip Roubo/furto no relato, Denuncie aqui! nos cartões da linha e 
   assert.match(relato, /mvl-relato__chip--roubo/);
   assert.match(relato, /OrientacaoRoubo/);
   assert.match(relato, /t\.orientacao \? onRoubo\(\)/, "na grade completa, roubo/furto abre a orientação em vez de enviar direto");
-  assert.match(ler("../src/components/ilhas/CartaoLinha.jsx"), /<DenuncieAqui linha=\{linha\} nomeLinha=\{nomeLinha\} ponto=\{pontoSelecionado\?\.nome/);
+  // Polimento da Rodada C: o "Denuncie aqui!" é o rodapé do bloco de Participação (RelatoLinha), que recebe linha, nome e ponto.
+  assert.match(ler("../src/components/ilhas/CartaoLinha.jsx"), /<RelatoLinha linha=\{linha\} rotuloLinha=\{rotulo\} nomeLinha=\{nomeLinha\} ponto=\{pontoSelecionado\?\.nome/);
+  assert.match(relato, /<DenuncieAqui linha=\{linha\} nomeLinha=\{nomeLinha\} ponto=\{ponto\} aberto=\{denuncia\}/);
+  assert.match(relato, /Outro assunto: Denuncie aqui!/, "a grade do \"Outro\" também leva ao Denuncie aqui!");
   assert.match(ler("../src/components/ilhas/PertoDeMim.jsx"), /<DenuncieAqui ponto=\{pontoSel\.nome\} comRoubo \/>/);
   const comp = ler("../src/components/ilhas/DenuncieAqui.jsx");
   assert.match(comp, /Denuncie aqui!/);
@@ -115,7 +118,9 @@ test("contraste AA do botão e do atalho, nos dois temas", async () => {
   assert.ok(contraste("#ffa89d", "#432121") >= 4.5, "título da orientação no fundo de alerta escuro");
   const css = ler("../src/styles/mapa-denuncia.css");
   assert.match(css, /\.mvd-botao \{[^}]*background: #ffda00;[^}]*\}/s);
-  assert.doesNotMatch(css, /animation|@keyframes/, "sem animação nova");
+  // A única animação é a entrada curta da gaveta (polimento da Rodada C), desligada com "reduzir movimento".
+  assert.equal((css.match(/@keyframes/g) ?? []).length, 1);
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\s*\.mvd-gaveta\[open\] \{ animation: none; \}/);
 });
 
 test("variáveis documentadas no OPERACAO e repassadas pelo fluxo de publicação", () => {

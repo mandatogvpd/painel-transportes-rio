@@ -314,3 +314,24 @@ test("ônibus: ficha técnica traduz o cadastro, sem inventar campo que ele não
   assert.equal(vazia.ar, null);
   assert.equal(fichaDoVeiculo(tabela, "ZZ"), null);
 });
+
+// ---- polimento da Rodada C (19/12/2026): "Real registrado" do placar Previsto × real ----
+import { realRegistradoAgora, textoRitmo } from "../src/lib/mapa-linha.js";
+test("real registrado: mediana medida da faixa de agora, no sentido aberto; fora das faixas ou no fim de semana, nada", () => {
+  const cartao = {
+    intervalo: { ida: { registrado_min: 13, planejado_min: 10 }, volta: { registrado_min: 19, planejado_min: 18 } },
+    intervalo_pos_pico: { ida: { registrado_min: 9.6, planejado_min: 10 } },
+    intervalo_tarde: { volta: { registrado_min: 12, planejado_min: 15 } },
+  };
+  const manha = realRegistradoAgora(cartao, 0, "dia_util", 7);
+  assert.equal(manha.praticaMin, 13);
+  assert.equal(manha.faixa, "6h às 9h");
+  assert.equal(textoRitmo(manha.diferenca), "+30% de espera");
+  assert.equal(textoRitmo(realRegistradoAgora(cartao, 1, "dia_util", 8).diferenca), "no ritmo");
+  assert.equal(textoRitmo(realRegistradoAgora(cartao, 0, "dia_util", 10).diferenca), "no ritmo");
+  assert.equal(textoRitmo(realRegistradoAgora(cartao, 1, "dia_util", 16).diferenca), "20% mais rápido");
+  assert.equal(realRegistradoAgora(cartao, 1, "dia_util", 10), null, "pós-pico sem a volta");
+  assert.equal(realRegistradoAgora(cartao, 0, "dia_util", 13), null, "13h não é faixa medida");
+  assert.equal(realRegistradoAgora(cartao, 0, "sabado", 7), null);
+  assert.equal(realRegistradoAgora(null, 0, "dia_util", 7), null);
+});

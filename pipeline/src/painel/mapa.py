@@ -403,9 +403,10 @@ def _escrever(caminho: Path, dados: object) -> None:
 
 
 # Do registro de cada linha em `landing/linhas.json`, só o que o cartão do mapa mostra.
-# Rodada C: o pós-pico (9h-12h) e o indício de comboio também vão para o cartão do mapa.
+# Rodada C: o pós-pico (9h-12h) e o indício de comboio também vão para o cartão do mapa; no
+# polimento, a tarde (15h-18h) também, para o placar "Previsto × real" ter o real nas três faixas.
 CAMPOS_DO_CARTAO = ("consorcio", "sistema", "nota", "ar", "km", "intervalo", "planejado")
-CAMPOS_DO_CARTAO += ("intervalo_pos_pico", "comboio")
+CAMPOS_DO_CARTAO += ("intervalo_pos_pico", "intervalo_tarde", "comboio")
 
 
 def _cartao(registro: dict | None) -> dict | None:

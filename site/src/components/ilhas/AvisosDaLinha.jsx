@@ -1,13 +1,17 @@
 // "Avisos da linha": agrupa, logo abaixo do letreiro, (1) os alertas operacionais medidos agora (frota abaixo do normal,
 // trecho sem ônibus, sem sinal) e (2) os boletins vigentes do COR-Rio que citam um bairro por onde a linha passa. Só aparece
 // quando há algo; "Fechar" esconde até trocar de linha. Regras e limites: docs/METODOLOGIA-MAPA.md.
+// Polimento da Rodada C (19/12/2026): cada aviso é título curto + uma frase de passageiro + o método em letra menor, e o
+// "Possível comboio" (detectado no cartão) entra aqui também, em vez de ser um bloco à parte.
 import { useEffect, useMemo, useState } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { Alert02Icon, Cancel01Icon, InformationCircleIcon } from '@hugeicons/core-free-icons';
+import { Alert02Icon, Bus01Icon, InformationCircleIcon } from '@hugeicons/core-free-icons';
 import { avisoDoFeed } from '../../lib/mapa-vivo.js';
 import { alertasDaLinha, tracadosPreparados } from '../../lib/mapa-alertas.js';
 import { avisosQueAfetam, termosDaLinha } from '../../lib/mapa-avisos-linha.js';
 import { minutosRio, partidasPlanejadasAgora, tipoDeDiaRio } from '../../lib/landing-comum.js';
+import { avisoDeComboio } from '../../lib/mapa-comboio.js';
+import { textoIntervalo } from '../../lib/mapa-previsto.js';
 
 const diaRio = (iso) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
 const vigente = (a) => diaRio(a.em) === diaRio(new Date().toISOString()) || (a.valido_ate && a.valido_ate >= diaRio(new Date().toISOString()));
@@ -25,7 +29,7 @@ const carregarAvisos = () => {
   return promessa;
 };
 
-export default function AvisosDaLinha({ linha, nomeLinha, bairros, vivo, dadosLinha, agora, calendario }) {
+export default function AvisosDaLinha({ linha, nomeLinha, bairros, vivo, dadosLinha, agora, calendario, comboio = null }) {
   const [fechado, setFechado] = useState(false);
   const [cor, setCor] = useState([]);
   useEffect(() => setFechado(false), [linha]);
@@ -43,8 +47,10 @@ export default function AvisosDaLinha({ linha, nomeLinha, bairros, vivo, dadosLi
     const veiculos = vivo.v.filter((x) => x[0] === i).map((x) => ({ sentido: x[1], lat: x[2], lon: x[3], ordem: x[6] }));
     const faixas = partidasPlanejadasAgora(dadosLinha?.cartao?.planejado, tipoDeDiaRio(agora), minutosRio(agora));
     const frota = vivo.modos?.[i] === 'onibus' && !avisoDoFeed(vivo, agora) ? { habitual: dadosLinha?.habitual, agoraMs: agora, calendario } : null;
-    return alertasDaLinha({ veiculos, tracados: tracadosPreparados(dadosLinha), faixas, frota });
-  }, [linha, vivo, dadosLinha, agora, calendario]);
+    const lista = alertasDaLinha({ veiculos, tracados: tracadosPreparados(dadosLinha), faixas, frota });
+    const c = avisoDeComboio(comboio, textoIntervalo);
+    return c ? [...lista, c] : lista;
+  }, [linha, vivo, dadosLinha, agora, calendario, comboio]);
   const doCor = useMemo(() => avisosQueAfetam(cor, termosDaLinha({ nomeLinha, bairros })), [cor, nomeLinha, bairros]);
 
   if (fechado || (!operacionais.length && !doCor.length)) return null;
@@ -57,14 +63,12 @@ export default function AvisosDaLinha({ linha, nomeLinha, bairros, vivo, dadosLi
       <ul>
         {operacionais.map((a) => (
           <li key={a.id} className={a.nivel === 'info' ? 'mvl-avisos__info' : undefined}>
-            <HugeiconsIcon icon={a.nivel === 'info' ? InformationCircleIcon : Alert02Icon} size={17} strokeWidth={1.8} aria-hidden="true" />
-            <details>
-              <summary>
-                <strong>{a.titulo}</strong>
-                {a.curto ? ` · ${a.curto}` : ''}
-              </summary>
-              <p>{a.texto}</p>
-            </details>
+            <HugeiconsIcon icon={a.tipo === 'comboio' ? Bus01Icon : a.nivel === 'info' ? InformationCircleIcon : Alert02Icon} size={17} strokeWidth={1.8} aria-hidden="true" />
+            <div className="mvl-avisos__corpo">
+              <strong className="mvl-avisos__titulo">{a.titulo}</strong>
+              <span className="mvl-avisos__linha">{a.linha ?? a.texto}</span>
+              {a.detalhe && <small className="mvl-avisos__detalhe">{a.detalhe}</small>}
+            </div>
           </li>
         ))}
         {doCor.map((a) => (

@@ -55,3 +55,17 @@ test("recusa tipo inválido, origem de fora, corpo grande e excesso por pessoa; 
 test("o hash muda por dia (sal diário)", async () => {
   assert.notEqual(await hashDoIp("1.1.1.1", 0), await hashDoIp("1.1.1.1", 86_400_000 * 2));
 });
+
+// ---- polimento da Rodada C (19/12/2026): um voto por pessoa e por tipo na janela do relato -------------------------------
+test("a mesma pessoa tocando várias vezes no mesmo tipo soma 1 só durante a janela (1 hora)", async () => {
+  const RELATOS = bancoFalso();
+  const t0 = 1_000_000_000_000;
+  const respostas = [];
+  for (let i = 0; i < 5; i++) respostas.push(await (await gravarRelato({ request: post({ linha: "474", tipo: "lotado" }), env: { RELATOS }, agoraMs: t0 + i * 600_000 })).json());
+  assert.deepEqual(respostas.map((r) => r.repetido), [false, true, true, true, true], "até 40 min depois ainda conta como repetido");
+  // Outra pessoa e outro tipo continuam somando.
+  await gravarRelato({ request: post({ linha: "474", tipo: "lotado" }, "9.9.9.9"), env: { RELATOS }, agoraMs: t0 + 1000 });
+  await gravarRelato({ request: post({ linha: "474", tipo: "nao_passou" }), env: { RELATOS }, agoraMs: t0 + 2000 });
+  const lido = await (await lerRelatos({ request: new Request("https://x.test/api/relatos-linha?linha=474"), env: { RELATOS }, agoraMs: t0 + 2_500_000 })).json();
+  assert.deepEqual(lido.porTipo, { lotado: 2, nao_passou: 1 });
+});

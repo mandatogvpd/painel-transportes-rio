@@ -16,6 +16,14 @@ export const TIPOS_DE_RELATO = [
   { id: "roubo_furto", rotulo: "Roubo/furto", rapido: false, orientacao: true },
 ];
 export const IDS_DE_RELATO = TIPOS_DE_RELATO.map((t) => t.id);
+/**
+ * Um voto por pessoa e por tipo na janela do relato (polimento da Rodada C, 19/12/2026): antes, cada toque somava +1. No servidor,
+ * o mesmo código embaralhado do IP não grava de novo o mesmo tipo da mesma linha nesta janela; no aparelho, a lista "meus votos"
+ * impede o segundo envio e o chip fica marcado (aria-pressed).
+ */
+export const JANELA_DEDUPE_MS = VALIDADE_MS;
+/** Chips da grade rápida, na ordem da tela. "Outro" é sempre o último (abre a grade completa e o "Denuncie aqui!"). */
+export const CHIPS_DO_RELATO = ["tudo_certo", "lotado", "nao_passou", "transito", "roubo_furto", "outro"];
 export const tipoValido = (t) => IDS_DE_RELATO.includes(t);
 export const linhaValida = (l) => typeof l === "string" && FORMATO_LINHA.test(l);
 
@@ -56,13 +64,38 @@ export function lerRelatosLocais(linha, agoraMs = Date.now()) {
   }
 }
 export function guardarRelatoLocal(linha, tipo, agoraMs = Date.now()) {
-  const novos = [...lerRelatosLocais(linha, agoraMs), { tipo, em: agoraMs }].slice(-30);
+  const atuais = lerRelatosLocais(linha, agoraMs);
+  // Tudo o que está no aparelho foi avisado daqui: o mesmo tipo dentro da janela não conta duas vezes.
+  if (atuais.some((r) => r.tipo === tipo && agoraMs - r.em < JANELA_DEDUPE_MS)) return atuais;
+  const novos = [...atuais, { tipo, em: agoraMs }].slice(-30);
   try {
     localStorage.setItem(chaveLocal(linha), JSON.stringify(novos));
   } catch {
     /* sem armazenamento */
   }
   return novos;
+}
+
+// --- meus votos (só neste aparelho; nada sai dele) -------------------------------------------------------------------
+const chaveMeus = (linha) => `mapa-relatos-meus:${linha}`;
+
+/** Tipos que este aparelho já avisou nesta linha dentro da janela: Set de ids. */
+export function meusVotos(linha, agoraMs = Date.now()) {
+  try {
+    const o = JSON.parse(localStorage.getItem(chaveMeus(linha)) ?? "{}");
+    return new Set(Object.entries(o && typeof o === "object" ? o : {}).filter(([t, em]) => tipoValido(t) && agoraMs - em < JANELA_DEDUPE_MS && em <= agoraMs + 60_000).map(([t]) => t));
+  } catch {
+    return new Set();
+  }
+}
+export function marcarMeuVoto(linha, tipo, agoraMs = Date.now()) {
+  try {
+    const o = JSON.parse(localStorage.getItem(chaveMeus(linha)) ?? "{}");
+    const limpo = Object.fromEntries(Object.entries(o && typeof o === "object" ? o : {}).filter(([t, em]) => tipoValido(t) && agoraMs - em < JANELA_DEDUPE_MS));
+    localStorage.setItem(chaveMeus(linha), JSON.stringify({ ...limpo, [tipo]: agoraMs }));
+  } catch {
+    /* sem armazenamento */
+  }
 }
 
 /** Busca a contagem no servidor; sem banco (503) ou sem rede, usa o aparelho. -> { total, porTipo, origem: 'servidor'|'aparelho' } */
@@ -77,15 +110,23 @@ export async function buscarRelatos(linha, buscar = fetch) {
   return { ...contarRelatos(lerRelatosLocais(linha)), origem: "aparelho" };
 }
 
-/** Envia o relato. Se o servidor não tem banco (ou falha), guarda no aparelho. -> { ok, origem, limite? } */
-export async function enviarRelato(linha, tipo, buscar = fetch) {
+/**
+ * Envia o relato. Se o servidor não tem banco (ou falha), guarda no aparelho. Já avisado nesta janela: não envia de novo.
+ * -> { ok, origem, limite?, repetido? }
+ */
+export async function enviarRelato(linha, tipo, buscar = fetch, agoraMs = Date.now()) {
+  if (meusVotos(linha, agoraMs).has(tipo)) return { ok: true, origem: "aparelho", repetido: true };
   try {
     const r = await buscar("/api/relatos-linha", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ linha, tipo }) });
     if (r.status === 429) return { ok: false, origem: "servidor", limite: true };
-    if (r.ok) return { ok: true, origem: "servidor" };
+    if (r.ok) {
+      marcarMeuVoto(linha, tipo, agoraMs);
+      return { ok: true, origem: "servidor" };
+    }
   } catch {
     /* cai no aparelho */
   }
-  guardarRelatoLocal(linha, tipo);
+  guardarRelatoLocal(linha, tipo, agoraMs);
+  marcarMeuVoto(linha, tipo, agoraMs);
   return { ok: true, origem: "aparelho" };
 }
