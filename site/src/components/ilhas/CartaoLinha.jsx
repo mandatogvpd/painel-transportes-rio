@@ -18,6 +18,7 @@ import { trajetoComSeta } from '../../lib/mapa-menu-telas.js';
 import { motivoDaParecida } from '../../lib/linhas-parecidas.js';
 import LetreiroLed from './LetreiroLed.jsx';
 import RelatoLinha from './RelatoLinha.jsx';
+import DenuncieAqui from './DenuncieAqui.jsx';
 import LinhaDoTempo from './LinhaDoTempo.jsx';
 import BotaoSino from './BotaoSino.jsx';
 import SeloAr from './SeloAr.jsx';
@@ -357,6 +358,7 @@ export default function CartaoLinha({
       </section>
 
       <RelatoLinha linha={linha} rotuloLinha={rotulo} onDados={setRelatos} />
+      <DenuncieAqui linha={linha} nomeLinha={nomeLinha} ponto={pontoSelecionado?.nome ?? ''} />
 
       <EscolherPontoDaLinha sentido={sentidoPronto} sentidoId={sentidoEf} onEscolher={onPontoLinha} />
       <LinhaDoTempo cor={corLinha} sentido={sentidoPronto} veiculos={veiculosDoSentido} selecionado={pontoSelecionado?.nome} onPonto={(p, ordem) => onPontoLinha({ nome: p.nome, ordem: ordem + 1, sentido: sentidoEf, id: p.id, lat: p.lat, lon: p.lon })} />

@@ -1,0 +1,131 @@
+/* "Denuncie aqui!" e orientação de roubo/furto (Rodada C, 19/12/2026; components/ilhas/DenuncieAqui.jsx).
+   Botão: fundo amarelo #FFDA00 com texto marinho #0E2C4F (11,5:1) nos dois temas e fio marinho para o contorno aparecer no
+   branco. Roubo/furto: vermelho de alerta do tema (--alerta: 6,4:1 no claro sobre --papel, 7,8:1 no escuro).
+   Sem animação nova (só a cor do hover, que já é instantânea com "reduzir movimento"). */
+.mvd {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.mvd-linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.mvd-botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 20px;
+  border: 1px solid #0e2c4f;
+  border-radius: var(--raio-pilula);
+  background: #ffda00;
+  color: #0e2c4f;
+  font: inherit;
+  font-weight: 800;
+  font-size: 1rem;
+  cursor: pointer;
+}
+.mvd-botao:hover {
+  background: #ffe54d;
+}
+.mvd-botao:focus-visible {
+  outline: 3px solid var(--azul);
+  outline-offset: 2px;
+}
+:root[data-theme="dark"] .mvd-botao {
+  border-color: #ffda00;
+}
+:root[data-theme="dark"] .mvd-botao:focus-visible {
+  outline-color: #fff;
+}
+.mvd-roubo-atalho {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--raio-pilula);
+  background: var(--papel);
+  color: var(--alerta);
+  font: inherit;
+  font-weight: 700;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+.mvd-roubo-atalho:hover {
+  border-color: var(--alerta);
+}
+.mvd-painel,
+.mvd-roubo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-interno);
+  background: var(--papel);
+  color: var(--tinta);
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+.mvd-roubo {
+  border-color: var(--alerta-linha);
+  background: var(--alerta-fundo);
+}
+.mvd-painel p,
+.mvd-roubo p {
+  margin: 0;
+}
+.mvd-roubo__titulo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 800;
+  color: var(--alerta);
+}
+.mvd-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.mvd-acoes .mv-botao[disabled] {
+  opacity: 0.7;
+  cursor: default;
+}
+.mvd-botao-190 {
+  border-color: var(--g-alerta, #b42318);
+  background: #b42318;
+  color: #fff;
+}
+.mvd-zap {
+  align-self: flex-start;
+}
+.mvd-ou {
+  color: var(--cinza);
+  font-size: 0.85rem;
+}
+.mvd-texto {
+  padding: 10px 12px;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-interno);
+  background: var(--realce-2);
+  font-size: 0.84rem;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.mvd-nota {
+  color: var(--cinza);
+  font-size: 0.8rem;
+}
+/* Chip "Roubo/furto" na grade rápida de relatos (RelatoLinha). */
+.mvl-relato__chip--roubo {
+  color: var(--alerta);
+}
+.mvl-relato__chip--roubo:hover {
+  border-color: var(--alerta);
+}

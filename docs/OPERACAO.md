@@ -2049,3 +2049,30 @@ Branch nova a partir da `main` (`12f7808` + `8fdd759`), só local, sem envio. Na
 - **Ponto guardado:** o símbolo na lista "Seus pontos" é agora um pino de traço em círculo azul-claro (#005A91 sobre #E8EEF6 no claro; #8EC5FF sobre azul translúcido no escuro), que vira azul cheio ao passar o mouse ou quando o ponto está aberto. A estrela do cartão do ponto segue o padrão da estrela da linha.
 - **Favicon antigo:** o navegador guarda o favicon por endereço, por muito tempo. As páginas passaram a pedir `/favicon.svg?v=2027`, `/favicon.ico?v=2027` e `/apple-touch-icon.png?v=2027`, e os ícones têm cache de 1 hora. **Ao trocar o ícone outra vez, mude o número do `?v=` em `CabecaComum.astro`.** Quem instalou o app na tela inicial pode precisar reinstalar para o ícone do atalho mudar (isso é do aparelho).
 - **Landing no celular:** até 599 px os links ficam "Mapa" e "Painel" e a logo encolhe por faixas (320 a 439 px). Folga mínima de 9 px entre a logo e os botões, medida de 320 a 768 px.
+## Rodada C (19/12/2026, branch `rodada-c`, só no computador: sem envio e sem merge)
+
+Itens de código das Etapas 3, 4 e 6 que não dependem do painel da Cloudflare (a infraestrutura fica para segunda-feira,
+21/12/2026). Três commits: C1 (Etapa 3), C2 (Etapa 4) e C3 (Etapa 6 e validação).
+
+### C1: atalho de roubo/furto e "Denuncie aqui!"
+- **Roubo/furto no relato da linha:** chip "Roubo/furto" no fim da grade "Como tá a linha?" (e na grade "Outro..."). O toque
+  **não** envia nada: abre a orientação (em perigo, ligar **190**; registrar na Polícia Civil pela **Delegacia Online**,
+  `https://delegaciaonline.pcivil.rj.gov.br/`, endereço do menu "Delegacia Online" do site oficial `policiacivil.rj.gov.br`;
+  "o mapa não substitui o boletim de ocorrência"). Só vira relato (tipo `roubo_furto`, mesma validade de 1 hora e mesmas regras
+  dos outros) se a pessoa tocar em "Avisar quem espera esta linha". No cartão do ponto, que não tem relatos, o atalho
+  "Roubo ou furto?" abre a mesma orientação, sem gravar nada.
+- **"Denuncie aqui!"** (botão amarelo com texto marinho, 11,5:1) nos cartões da linha e do ponto
+  (`components/ilhas/DenuncieAqui.jsx`, regras em `lib/mapa-denuncia.js`). O texto pronto leva só **linha, ponto (quando há) e
+  data/hora do Rio**; nada sobre a pessoa.
+- **Variáveis públicas do build** (variáveis do repositório no GitHub, já repassadas em `.github/workflows/publicar.yml`; não são
+  segredos, porque o número aparece no site):
+  - `PUBLIC_WHATSAPP_MOBILIZACAO`: WhatsApp da equipe de Mobilização, com DDD (ex.: `21 9xxxx-xxxx`; o código lê só os dígitos
+    e põe o 55). **Vazia hoje (decisão 6 do plano):** o botão leva ao site e ao telefone do 1746 e diz "O canal direto da equipe
+    de Mobilização entra em breve". Preenchida: o botão abre o WhatsApp da equipe com a mensagem pronta e mantém o 1746 como
+    alternativa. Número com tamanho errado é ignorado (o botão volta ao 1746), para nunca gerar link quebrado.
+  - `PUBLIC_WHATSAPP_1746`: WhatsApp oficial do 1746. **Vazia:** em 19/12/2026 não deu para conferir o número numa página
+    oficial (1746.rio e carioca.rio não abriram para leitura automática). Confirmar com a Prefeitura antes de preencher. O site
+    (`https://1746.rio/`) e o telefone 1746 aparecem sempre.
+  - Para testar localmente: `PUBLIC_WHATSAPP_MOBILIZACAO=21999990000 npm --prefix site run build` (número fictício só no
+    computador; nunca commitar um número de teste).
+- Testes: `site/tests/mapa-denuncia.test.mjs`.

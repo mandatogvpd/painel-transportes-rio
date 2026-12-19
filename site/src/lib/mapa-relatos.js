@@ -11,6 +11,9 @@ export const TIPOS_DE_RELATO = [
   { id: "desvio", rotulo: "Desvio", rapido: false },
   { id: "acidente", rotulo: "Acidente", rapido: false },
   { id: "veiculo", rotulo: "Veículo com problema", rapido: false },
+  // Rodada C (19/12/2026): o toque abre antes a orientação (190, Delegacia Online, "não substitui o boletim"); só conta como
+  // relato se a pessoa escolher "Avisar quem espera esta linha" (components/ilhas/DenuncieAqui.jsx).
+  { id: "roubo_furto", rotulo: "Roubo/furto", rapido: false, orientacao: true },
 ];
 export const IDS_DE_RELATO = TIPOS_DE_RELATO.map((t) => t.id);
 export const tipoValido = (t) => IDS_DE_RELATO.includes(t);

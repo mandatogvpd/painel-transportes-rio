@@ -38,6 +38,7 @@ import { corDaLinha, estiloDoDistintivo } from '../../lib/mapa-pilula.js';
 import { buscarCaminhos, linhaDoCaminho, textoCaminho } from '../../lib/mapa-caminho-pe.js';
 import { carregarCelula as carregarCelulaCompartilhada } from '../../lib/mapa-pontos-vista.js';
 import { decodificarPolilinha, textoIdade } from '../../lib/mapa-vivo.js';
+import DenuncieAqui from './DenuncieAqui.jsx';
 import {
   ANEL_H3,
   LIMITE_PONTO_PERTO_M,
@@ -478,6 +479,7 @@ ${location.origin}${location.pathname}?ponto=${encodeURIComponent(pontoSel.id)}&
                   <Icone icone={WhatsappIcon} tamanho={16} /> WhatsApp
                 </a>
               </div>
+              <DenuncieAqui ponto={pontoSel.nome} comRoubo />
               <section className="mvl-passam" aria-label="Linhas que passam aqui">
                 <div className="mvl-passam__cab">
                   <h4>Linhas que passam aqui</h4>
