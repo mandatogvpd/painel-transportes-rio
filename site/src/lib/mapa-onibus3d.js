@@ -61,7 +61,7 @@ function retangulo(lon, lat, rumo, comprimento, meiaLargura, u0, u1) {
  * Blocos 3D de um veículo: carroceria (cor da linha), frente (escura) e teto (claro). Devolve 3 `Feature` de
  * polígono com `c` (cor), `b` (base, m), `h` (topo, m) e `o` (opacidade) prontos para a camada de extrusão.
  */
-export function blocosDoOnibus({ lon, lat, rumo = 0, modo = "onibus", cor = "#2563eb", esmaecido = false }, { escala = 1, tema = "claro" } = {}) {
+export function blocosDoOnibus({ lon, lat, rumo = 0, modo = "onibus", cor = "#2563eb", esmaecido = false, chave = "" }, { escala = 1, tema = "claro" } = {}) {
   const d = DIMENSOES[modo] ?? DIMENSOES.onibus;
   const comp = d.comprimento * escala;
   const meiaL = (d.largura * escala) / 2;
@@ -71,7 +71,7 @@ export function blocosDoOnibus({ lon, lat, rumo = 0, modo = "onibus", cor = "#25
   const bloco = (anel, base, topo, c, parte) => ({
     type: "Feature",
     geometry: { type: "Polygon", coordinates: [anel] },
-    properties: { parte, c, b: Math.round(base * 100) / 100, h: Math.round(topo * 100) / 100, o },
+    properties: { parte, k: chave, c, b: Math.round(base * 100) / 100, h: Math.round(topo * 100) / 100, o },
   });
   const r = rumo || 0;
   return [
@@ -81,20 +81,26 @@ export function blocosDoOnibus({ lon, lat, rumo = 0, modo = "onibus", cor = "#25
   ];
 }
 
+// Os blocos já são gerados meio nível de zoom ANTES de a camada 3D aparecer (minzoom ZOOM_3D_MINIMO − 0,2): ao aproximar, quando
+// os pontos somem (zoom 14,5) os blocos já estão prontos na fonte, sem um instante vazio entre um e outro.
+export const ZOOM_3D_DADOS = ZOOM_3D_MINIMO - 0.5;
+
 /**
  * GeoJSON dos blocos de todos os veículos desenhados (`features` no formato de veiculosGeoJson: ponto + propriedades
- * `rumo`, `modo`, `cor`, `esm`). `zoom` abaixo de ZOOM_3D_MINIMO devolve vazio (só pílulas).
+ * `rumo`, `modo`, `cor`, `esm`). `zoom` abaixo de ZOOM_3D_DADOS devolve vazio (só pílulas). Cada bloco leva `k`
+ * ("linha|ordem"), para os testes acharem o bloco de cada ônibus.
  */
 export function onibus3dGeoJson(features, { zoom, tema = "claro", limite = 600 } = {}) {
   const vazio = { type: "FeatureCollection", features: [] };
-  if (!features?.length || zoom < ZOOM_3D_MINIMO) return vazio;
+  if (!features?.length || zoom < ZOOM_3D_DADOS) return vazio;
   const escala = escalaPorZoom(zoom);
   const saida = [];
   for (const f of features) {
     if (f.geometry?.type !== "Point" || f.properties?.point_count) continue;
     const [lon, lat] = f.geometry.coordinates;
     const p = f.properties;
-    saida.push(...blocosDoOnibus({ lon, lat, rumo: Number(p.rumo) || 0, modo: p.modo, cor: p.cor, esmaecido: p.esm === 1 }, { escala, tema }));
+    const chave = `${p.linha ?? ""}|${p.ordem ?? ""}`;
+    saida.push(...blocosDoOnibus({ lon, lat, rumo: Number(p.rumo) || 0, modo: p.modo, cor: p.cor, esmaecido: p.esm === 1, chave }, { escala, tema }));
     if (saida.length >= limite * 3) break;
   }
   return { type: "FeatureCollection", features: saida };

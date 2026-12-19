@@ -495,16 +495,21 @@ export function aplicarOnibusRealista(map, cores, realista, detalhado) {
   if (map.getSource('bus3d') && !realista) map.getSource('bus3d').setData({ type: 'FeatureCollection', features: [] });
 }
 
-/** Redesenha os blocos 3D a partir dos veículos desenhados agora (chamado a cada quadro de movimento e a cada zoom). */
+/**
+ * Redesenha os blocos 3D a partir dos veículos desenhados agora. Quem chama é o compositor do Realista (MapaVivo.jsx), sempre
+ * com as MESMAS posições que as fontes 2D acabaram de receber (v-anim e, com linha escolhida, v-linha).
+ */
 export function atualizarOnibus3d(map, features, tema) {
   const fonte = map.getSource('bus3d');
   if (!fonte) return;
-  // Só os veículos da tela (e uma margem): a cidade tem milhares e o limite de blocos pegaria os primeiros da lista, não os de perto.
+  // Só os veículos da tela e uma margem de 25% de cada lado (a cidade tem milhares e o limite de blocos pegaria os primeiros da
+  // lista, não os de perto). A margem cobre o arraste até a próxima escrita (no máximo 250 ms depois), sem área nova vazia.
   const b = map.getBounds();
-  const folga = 0.004;
+  const fx = (b.getEast() - b.getWest()) * 0.25;
+  const fy = (b.getNorth() - b.getSouth()) * 0.25;
   const visiveis = (features ?? []).filter((f) => {
     const [lon, lat] = f.geometry.coordinates;
-    return lon > b.getWest() - folga && lon < b.getEast() + folga && lat > b.getSouth() - folga && lat < b.getNorth() + folga;
+    return lon > b.getWest() - fx && lon < b.getEast() + fx && lat > b.getSouth() - fy && lat < b.getNorth() + fy;
   });
   fonte.setData(onibus3dGeoJson(visiveis, { zoom: map.getZoom(), tema, limite: 500 }));
 }

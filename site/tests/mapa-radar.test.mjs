@@ -16,7 +16,7 @@ import {
   registrarMovimentos,
   retencoesMedidas,
 } from "../src/lib/mapa-radar.js";
-import { ZOOM_3D_MINIMO, blocosDoOnibus, corDaCarroceria, escalaPorZoom, onibus3dGeoJson } from "../src/lib/mapa-onibus3d.js";
+import { ZOOM_3D_DADOS, ZOOM_3D_MINIMO, blocosDoOnibus, corDaCarroceria, escalaPorZoom, onibus3dGeoJson } from "../src/lib/mapa-onibus3d.js";
 import { CHAVE_BOAS_VINDAS, marcarBoasVindasVistas, precisaDeBoasVindas } from "../src/lib/mapa-boasvindas.js";
 
 const T0 = Date.parse("2026-12-10T15:00:00Z");
@@ -207,7 +207,7 @@ test("3D: o corpo aponta para o rumo (mais comprido no sentido do rumo)", () => 
 
 test("3D: abaixo do zoom mínimo não gera blocos; esmaecido vira translúcido; cor quase branca escurece", () => {
   const pontos = [{ type: "Feature", geometry: { type: "Point", coordinates: [-43.2, -22.9] }, properties: { rumo: 45, modo: "onibus", cor: "#ffffff", esm: 1 } }];
-  assert.equal(onibus3dGeoJson(pontos, { zoom: ZOOM_3D_MINIMO - 0.5 }).features.length, 0);
+  assert.equal(onibus3dGeoJson(pontos, { zoom: ZOOM_3D_DADOS - 0.1 }).features.length, 0);
   const dentro = onibus3dGeoJson(pontos, { zoom: 16 });
   assert.equal(dentro.features.length, 3);
   assert.equal(dentro.features[0].properties.o, 0.3);
@@ -216,6 +216,17 @@ test("3D: abaixo do zoom mínimo não gera blocos; esmaecido vira translúcido; 
   assert.ok(escalaPorZoom(14.5) > escalaPorZoom(17) && escalaPorZoom(17) === 1.5);
   // agrupamentos (point_count) nunca viram ônibus
   assert.equal(onibus3dGeoJson([{ ...pontos[0], properties: { point_count: 5 } }], { zoom: 16 }).features.length, 0);
+});
+
+test("3D (pente-fino 18/12/2026): os blocos ficam prontos antes de a camada aparecer e cada um leva a chave do ônibus", () => {
+  // A camada bus3d aparece no zoom ZOOM_3D_MINIMO − 0,2; os dados já existem desde ZOOM_3D_DADOS (sem instante vazio ao aproximar).
+  assert.ok(ZOOM_3D_DADOS < ZOOM_3D_MINIMO - 0.2);
+  const p = (ordem, lon) => ({ type: "Feature", geometry: { type: "Point", coordinates: [lon, -22.9] }, properties: { linha: "232", ordem, rumo: 0, modo: "onibus", cor: "#1b6fd0" } });
+  const g = onibus3dGeoJson([p("A1", -43.2), p("B2", -43.201)], { zoom: ZOOM_3D_MINIMO - 0.2 });
+  assert.equal(g.features.length, 6);
+  assert.deepEqual([...new Set(g.features.map((f) => f.properties.k))], ["232|A1", "232|B2"]);
+  // mesmas posições de entrada => mesmos blocos (o compositor pode reescrever sem o bloco "andar")
+  assert.deepEqual(onibus3dGeoJson([p("A1", -43.2)], { zoom: 15 }), onibus3dGeoJson([p("A1", -43.2)], { zoom: 15 }));
 });
 
 // --- boas-vindas ---------------------------------------------------------------------------------------

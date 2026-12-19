@@ -441,7 +441,13 @@ export default function MapaVivo() {
   const memoriaVeiculos = useRef(new Map()); // última leitura aceita de cada veículo (nunca volta no tempo)
   const destaqueRef = useRef({ selecionado: null, sobMouse: null });
   const ultimasFeicoes = useRef([]);
-  const todasFeicoes = useRef([]); // todos os veículos desenhados (nas posições lidas), para refazer o 3D depois de mover o mapa
+  const todasFeicoes = useRef([]); // todos os veículos desenhados (nas posições lidas)
+  // Compositor do Realista (pente-fino de 18/12/2026, ônibus 3D piscando): os blocos 3D seguem SEMPRE as últimas posições que as
+  // fontes 2D receberam — a animada (v-anim, cidade e esmaecidos) e, com linha escolhida, a da linha (v-linha) — e são regravados
+  // uma vez por ciclo (microtarefa). Antes, três escritores discordavam: o quadro da animação (posição intermediária), o retrato
+  // novo (posição lida) e o fim do arraste; os blocos pulavam para trás e para a frente a cada retrato e sumiam na área nova ao
+  // arrastar.
+  const tresD = useRef({ anim: [], linha: [], pendente: false });
   const rolagem = useRef(0);
 
   const [vivo, setVivo] = useState(null);
@@ -591,6 +597,26 @@ export default function MapaVivo() {
 
   // --- anéis de destaque (veículo selecionado e veículo sob o mouse) -------------------------------
   // `animado` = quadro do movimento suave (posições intermediárias): é nele que a câmera acompanha o ônibus seguido.
+  const refazer3d = useCallback(() => {
+    const t = tresD.current;
+    if (t.pendente) return;
+    t.pendente = true;
+    queueMicrotask(() => {
+      t.pendente = false;
+      const map = mapaRef.current;
+      if (!map || !realistaRef.current) return;
+      atualizarOnibus3d(map, estado.current.linha ? [...t.linha, ...t.anim] : t.anim, temaAplicado.current);
+    });
+  }, []);
+  useEffect(() => {
+    fonteAnimada.aoEscrever = (_map, escritas) => {
+      tresD.current.anim = escritas;
+      refazer3d();
+    };
+    return () => {
+      fonteAnimada.aoEscrever = null;
+    };
+  }, [refazer3d]);
   const destacar = useCallback((features, animado = false) => {
     const map = mapaRef.current;
     const novas = Boolean(features) && features !== ultimasFeicoes.current;
@@ -605,7 +631,12 @@ export default function MapaVivo() {
         fonteDestaque.setData(dados);
       }
     }
-    if (map && realistaRef.current && novas) atualizarOnibus3d(map, features, temaAplicado.current);
+    // Com linha escolhida, os ônibus dela vêm daqui (quadro da animação ou retrato). Retrato novo com a animação rodando não mexe:
+    // o próximo quadro já traz a posição certa (a lida pularia para a frente e voltaria). Os esmaecidos vêm da v-anim (aoEscrever).
+    if (novas && estado.current.linha && (animado || !animacaoDosOnibus.ativa)) {
+      tresD.current.linha = features.filter((f) => f.properties?.esm !== 1);
+      refazer3d();
+    }
     const alvo = seguirRef.current;
     if (map && alvo && animado && features && !entrandoNoSeguir.current) {
       const f = features.find((x) => x.properties.linha === alvo.linha && x.properties.ordem === alvo.ordem);
@@ -1426,8 +1457,8 @@ export default function MapaVivo() {
           setTrilhoSel({ modo: p.modo, nome: p.nome, estacao: false });
         }
       });
-      // O tamanho dos blocos 3D depende do zoom e quem entra na tela depende de onde o mapa está: refaz quando o mapa para.
-      map.on('moveend', () => realistaRef.current && atualizarOnibus3d(map, todasFeicoes.current, temaAplicado.current));
+      // Os blocos 3D acompanham a câmera pela fonte animada: ela é reescrita ao arrastar (a cada 250 ms) e ao parar
+      // (instalarFonteAnimada), e cada escrita dela refaz o 3D com o tamanho do zoom de agora (compositor tresD).
       // O mapa em si é removido em encerrarMapaBoot (saída da ilha).
       return () => {
         mapaRef.current = null;
@@ -1498,8 +1529,11 @@ export default function MapaVivo() {
     if (!map || !mapaPronto) return;
     aplicarEstiloOnibus(map, CORES[temaAplicado.current], opcoes.detalhado);
     aplicarOnibusRealista(map, CORES[temaAplicado.current], realistaEfetivo, opcoes.detalhado);
-    if (realistaEfetivo) atualizarOnibus3d(map, todasFeicoes.current, temaAplicado.current);
-  }, [opcoes.detalhado, realistaEfetivo, mapaPronto]);
+    if (realistaEfetivo) {
+      tresD.current.anim = escreverAnimada(map, { forcarPilulas: true });
+      refazer3d();
+    }
+  }, [opcoes.detalhado, realistaEfetivo, mapaPronto, refazer3d]);
   useEffect(() => {
     const map = mapaRef.current;
     if (map && mapaPronto && secundariasLiberadas) aplicarMapa3d(map, CORES[temaAplicado.current], opcoes.mapa3d, { semMovimento: semMovimento(), aparelhoFraco: aparelhoFraco() });

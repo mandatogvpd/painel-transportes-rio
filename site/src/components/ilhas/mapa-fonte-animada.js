@@ -20,7 +20,7 @@ export { ZOOM_ANIMADA };
  * (MapaVivo.jsx) a cada retrato ou filtro; `posicao(feicao)` é posta pelo movimento suave enquanto ele anima (devolve
  * [lon, lat] no instante atual ou null). No modo Realista a camada da pílula tira o filtro `pill` (aplicarOnibusRealista).
  */
-export const fonteAnimada = { base: [], posicao: null, pilulas: new Set(), pilulasEm: -Infinity, escritas: 0 };
+export const fonteAnimada = { base: [], posicao: null, pilulas: new Set(), pilulasEm: -Infinity, escritas: 0, aoEscrever: null };
 
 const caixaDoMapa = (map) => {
   const b = map.getBounds();
@@ -57,6 +57,7 @@ export function escreverAnimada(map, { forcarPilulas = false } = {}) {
     if (fonteAnimada.escritas) {
       fonte.setData({ type: 'FeatureCollection', features: [] });
       fonteAnimada.escritas = 0;
+      fonteAnimada.aoEscrever?.(map, []);
     }
     return [];
   }
@@ -73,6 +74,8 @@ export function escreverAnimada(map, { forcarPilulas = false } = {}) {
   const escritas = feicoes.map((f) => ({ ...f, properties: { ...f.properties, pill: fonteAnimada.pilulas.has(chaveDaFeicao(f)) ? 1 : 0 } }));
   fonte.setData({ type: 'FeatureCollection', features: escritas });
   fonteAnimada.escritas = escritas.length;
+  // Realista (pente-fino de 18/12/2026): os blocos 3D seguem SEMPRE esta escrita (mesmas posições, mesma área), ver MapaVivo.jsx.
+  fonteAnimada.aoEscrever?.(map, escritas);
   return escritas;
 }
 
