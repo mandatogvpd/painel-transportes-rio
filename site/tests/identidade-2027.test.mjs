@@ -100,3 +100,29 @@ test("nada do manual antigo no código do site (Comfortaa, VEREADOR DO RIO, pale
   andar(raiz);
   assert.deepEqual(achados, []);
 });
+
+test("favicon: as páginas pedem o ícone com ?v= e o cache dos ícones é curto (quem já visitou recebe o novo)", () => {
+  const cabeca = ler("../src/components/CabecaComum.astro");
+  assert.match(cabeca, /href="\/favicon\.svg\?v=\d+"/);
+  assert.match(cabeca, /href="\/favicon\.ico\?v=\d+"/);
+  assert.match(cabeca, /href="\/apple-touch-icon\.png\?v=\d+"/);
+  const headers = ler("../public/_headers");
+  for (const rota of ["/favicon.*", "/icone-*.png", "/apple-touch-icon.png"]) {
+    const bloco = headers.split(/\r?\n/).slice(headers.split(/\r?\n/).indexOf(rota) + 1)[0];
+    const m = /max-age=(\d+)/.exec(bloco ?? "");
+    assert.ok(m && Number(m[1]) <= 3600, `${rota}: cache de no máximo 1 hora (achei: ${bloco?.trim()})`);
+  }
+});
+
+test("landing no celular: até 599 px os links ficam curtos e a logo encolhe em faixas, para não cobrir os botões", () => {
+  const css = ler("../src/styles/landing.css");
+  assert.match(css, /@media \(max-width: 599px\)[\s\S]*?\.lp-topo__painel-mais/, "'ao vivo' e 'de dados' escondidos até 599 px");
+  for (const largura of [439, 399, 374, 359, 339]) assert.match(css, new RegExp(`@media \\(max-width: ${largura}px\\)`), `faixa de ${largura} px`);
+});
+
+test("ponto guardado: o símbolo é um pino de traço (não o ônibus nem a estrela), sem herdar o amarelo da estrela", () => {
+  const mapa = ler("../src/components/ilhas/MapaVivo.jsx");
+  assert.match(mapa, /mv-favorita__icone[^>]*><Icone icone=\{Location01Icon\}/);
+  const css = ler("../src/styles/mapa.css");
+  assert.match(css, /\.mv-favoritas--pontos \.mv-favorita__icone svg path \{\s*fill: none;/);
+});

@@ -2421,7 +2421,7 @@ export default function MapaVivo() {
                       <p className="mv-favoritas__titulo"><Icone icone={StarIcon} tamanho={14} /> Seus pontos</p>
                       {pontosFavoritos.map((p) => (
                         <button key={p.id} type="button" className={`mv-favorita mv-favorita--ponto${ponto?.id === p.id ? ' mv-favorita--ativa' : ''}`} onClick={() => abrirPonto(p)} aria-label={`Ponto ${p.nome}: ver os ônibus a caminho`}>
-                          <span className="mv-favorita__icone" aria-hidden="true"><Icone icone={Bus01Icon} tamanho={15} /></span>
+                          <span className="mv-favorita__icone" aria-hidden="true"><Icone icone={Location01Icon} tamanho={16} /></span>
                           <span className="mv-favorita__nome">{p.nome}</span>
                         </button>
                       ))}

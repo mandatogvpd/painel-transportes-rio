@@ -195,8 +195,28 @@ html:not(.js) .lp-topo__tema {
   }
 }
 
-/* Celular estreito (320 a 399 px): a logo encolhe um pouco e o botão vira só "Painel", para o botão
-   de tema nunca cobrir a logo. O nome inteiro continua para leitores de tela. */
+/* 400 a 439 px: com "Mapa" e "Painel" abreviados a logo de 30 px ainda encostava nos botões. */
+@media (max-width: 439px) {
+  .lp-topo__logo {
+    height: 24px;
+  }
+}
+
+@media (max-width: 599px) {
+  /* Pente-fino de 19/12/2026: "Mapa ao vivo" e "Painel de dados" por extenso empurravam os botões por cima da logo
+     de 400 a 599 px. Até 599 px ficam só "Mapa" e "Painel"; o nome inteiro continua para leitores de tela. */
+  .lp-topo__painel-mais {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+
+/* Celular estreito (até 399 px): a logo encolhe e os botões ficam mais juntos, para o botão de tema e os links
+   nunca cobrirem a logo. Medido a 320, 340, 360, 375 e 390 px: sempre sobra um vão entre a logo e o primeiro botão. */
 @media (max-width: 399px) {
   .lp-topo__dentro {
     gap: 8px;
@@ -208,20 +228,42 @@ html:not(.js) .lp-topo__tema {
   }
 
   .lp-topo__logo {
-    height: 26px;
+    height: 24px;
   }
 
   .lp-topo__nav a {
     padding-inline: 10px;
   }
+}
 
-  .lp-topo__painel-mais {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
+@media (max-width: 374px) {
+  .lp-topo__logo {
+    height: 22px;
+  }
+}
+
+/* 320 a 359 px (aparelhos antigos): tudo um pouco mais junto. */
+@media (max-width: 359px) {
+  .lp-topo__acoes {
+    gap: 2px;
+  }
+
+  .lp-topo__logo {
+    height: 21px;
+  }
+
+  .lp-topo__nav a {
+    padding-inline: 6px;
+  }
+}
+
+@media (max-width: 339px) {
+  .lp-topo__dentro {
+    padding-inline: 10px;
+  }
+
+  .lp-topo__logo {
+    height: 20px;
   }
 }
 

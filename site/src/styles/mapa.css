@@ -2853,16 +2853,35 @@ p.mv-status--aviso {
     transform: none;
   }
 }
+/* Símbolo do ponto guardado (pente-fino de 19/12/2026): pino do mapa em azul sobre um círculo azul-claro, no lugar do ônibus num quadrado
+   marinho. Claro: #005A91 sobre #E8EEF6 (6,2:1). Escuro: #8EC5FF sobre azul translúcido do painel (mais de 7:1). */
 .mv-favoritas--pontos .mv-favorita__icone {
   display: grid;
   place-items: center;
   width: 30px;
   height: 30px;
-  border-radius: 10px;
-  background: var(--marinho);
-  color: #ffffff;
+  border-radius: 50%;
+  background: #e8eef6;
+  color: #005a91;
 }
 :root[data-theme="dark"] .mv-favoritas--pontos .mv-favorita__icone {
+  background: rgb(142 197 255 / 16%);
+  color: #8ec5ff;
+}
+/* O ícone do pino é de traço: não herda o amarelo e o preenchimento que ".mv-favoritas svg" dá às estrelas. */
+.mv-favoritas--pontos .mv-favorita__icone svg {
+  color: inherit;
+}
+.mv-favoritas--pontos .mv-favorita__icone svg path {
+  fill: none;
+}
+.mv-favorita--ponto:hover .mv-favorita__icone,
+.mv-favorita--ponto.mv-favorita--ativa .mv-favorita__icone {
+  background: #005a91;
+  color: #ffffff;
+}
+:root[data-theme="dark"] .mv-favorita--ponto:hover .mv-favorita__icone,
+:root[data-theme="dark"] .mv-favorita--ponto.mv-favorita--ativa .mv-favorita__icone {
   background: #8ec5ff;
   color: #08182b;
 }
@@ -2873,17 +2892,23 @@ p.mv-status--aviso {
   display: flex;
   gap: 6px;
 }
+/* Estrela do ponto guardado: mesmo padrão da estrela da linha e do ônibus (preenchimento amarelo com contorno marinho no claro). */
 .mv-ponto__fav[aria-pressed="true"] {
+  background: var(--papel);
   color: #0e2c4f;
   border-color: #f5b800;
 }
 .mv-ponto__fav[aria-pressed="true"] svg path {
   fill: #f5b800;
+  stroke: #0e2c4f;
+  stroke-width: 1.8;
 }
 :root[data-theme="dark"] .mv-ponto__fav[aria-pressed="true"] {
+  background: rgb(255 218 0 / 12%);
   color: #ffda00;
   border-color: #ffda00;
 }
 :root[data-theme="dark"] .mv-ponto__fav[aria-pressed="true"] svg path {
   fill: #ffda00;
+  stroke: #ffda00;
 }

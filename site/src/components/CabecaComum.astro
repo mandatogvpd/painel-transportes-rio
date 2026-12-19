@@ -63,9 +63,10 @@ const grafo = url
 const tokenMedicao = import.meta.env.PUBLIC_CF_ANALYTICS_TOKEN;
 ---
 
-<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-<link rel="icon" href="/favicon.ico" sizes="48x48" />
-<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<!-- ?v=2027: o navegador guarda o favicon por endereço e por muito tempo; o "?v=" faz quem já visitou buscar o ícone novo (P e D oficiais). Ao trocar o ícone de novo, mude o número. -->
+<link rel="icon" href="/favicon.svg?v=2027" type="image/svg+xml" />
+<link rel="icon" href="/favicon.ico?v=2027" sizes="48x48" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2027" />
 <link rel="manifest" href="/site.webmanifest" />
 {
   /* App instalável (PWA, Rodada B): o service worker (public/sw.js) só entra no build de produção e em HTTPS, fora de

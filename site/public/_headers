@@ -36,12 +36,13 @@
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 /parceiros/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+# Ícones do app e do navegador: cache curto, para uma troca de ícone chegar em horas, não em dias (as páginas também pedem /favicon.*?v=).
 /favicon.*
-  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+  Cache-Control: public, max-age=3600, must-revalidate
 /icone-*.png
-  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+  Cache-Control: public, max-age=3600, must-revalidate
 /apple-touch-icon.png
-  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+  Cache-Control: public, max-age=3600, must-revalidate
 /painel.png
   Cache-Control: public, max-age=3600, stale-while-revalidate=86400
 /mapa.png
