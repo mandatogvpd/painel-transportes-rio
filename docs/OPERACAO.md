@@ -1999,3 +1999,43 @@ Com aprovação do gabinete, todo o trabalho da `etapa-1` (Etapa 1, Fluidez e Et
   e nenhuma cópia local de `dados/historico/gps_frota_5min/` fora do Git.
 - **Próximos envios:** continuar na `main` (ou numa branch nova a partir dela). Não fazer merge normal da `etapa-1` na
   `main` enquanto o repositório for público, porque isso subiria o histórico com as fontes.
+
+## Pente-fino pós-main (18/12/2026, branch `fix-pos-main`)
+
+Branch nova a partir da `main` (`12f7808` + `8fdd759`), só local, sem envio. Nada das fontes pagas.
+
+- **Comparação de branches:** a árvore da `main` é igual à da `etapa-1`, exceto `docs/OPERACAO.md`. As branches
+  `perf-mapa-radical`, `mapa-ao-vivo`, `origin/mapa-ao-vivo` e `origin/landing-diario-do-rio` já estão contidas na `etapa-1`.
+  Não há stash nem arquivo de logo solto. Nada ficou para trás no envio.
+- **Logo antiga ainda aparecendo:** a produção já servia a logo nova, mas com o mesmo nome de arquivo da antiga
+  (`/marca/pedroduarte-*.svg`), e o `_headers` guarda `/marca/*` por 1 dia, mais 7 dias de `stale-while-revalidate`.
+  Quem já tinha visitado continuava vendo a logo antiga. Correção: as páginas usam nomes com o ano
+  (`/marca/pd2027-preta.svg`, `/marca/pd2027-branca.svg` e as versões `-centro`). O nome antigo continua existindo, com a
+  logo nova, para links e caches antigos. Regra: **ao trocar uma imagem de marca, trocar também o nome do arquivo.**
+- **Painel sem a logo:** a barra do topo do painel (`layouts/Base.astro`, usada em `/painel/`, `/frota/`, `/rankings/` e nas
+  outras abas) mostrava o nome do gabinete digitado em texto. Agora mostra a logo oficial (preta no claro, branca no escuro),
+  como a landing e o mapa. De 1241 a 1360 px a busca fica só com a lupa e o atalho, para caber. Abaixo de 1241 px a logo sai,
+  como o texto saía antes.
+- **Identidade 2027 nas peças geradas:** o favicon e os ícones do app (comum, maskable e Apple) são as letras P e D do arquivo
+  oficial, em branco sobre #005A91; antes eram um "pd" em Comfortaa. Esse monograma é proposta e precisa da aprovação da
+  Comunicação. As imagens de compartilhar (`compartilhar.js`) têm capa azul sem degradê, faixa #003A5D e pé branco, com a logo da
+  Comissão e a do Diário do Rio. O cartão de Stories tem a assinatura aprovada com a logo da Comissão, e o QR é preto. O rodapé
+  do relatório executivo tem filete, logo preta, logo da Comissão, assinatura, "Gabinete do Vereador Pedro Duarte · Câmara
+  Municipal do Rio de Janeiro" e número da página em azul. O realce de tabela do modo escuro trocou o ciano antigo #08E0E9 pelo
+  #00BCE8. Testes: `site/tests/identidade-2027.test.mjs`.
+- **Ponto em aberto:** `--verde-guia` ainda é o #51CE00, que o guia revisado trocou por #53AE4C (e restringiu à Comissão). Não
+  foi mudado sem decisão do gabinete.
+- **Ônibus 3D (Realista) piscando:** havia três escritores discordando. Eram o quadro da animação (posição intermediária), o
+  retrato novo (posição lida) e o fim do arraste, que refazia os blocos só ao soltar o mapa, numa área pouco maior que a tela.
+  Agora os blocos seguem sempre a última escrita da fonte animada (`v-anim`) e da linha escolhida, regravados uma vez por ciclo
+  (`MapaVivo.jsx`, compositor `tresD`), com margem de 25% da tela. Os blocos já são gerados meio nível de zoom antes de a
+  camada aparecer. Medido no Centro, zoom 15, retrato real (`site/tests-e2e/medir-3d.mjs`): ônibus da tela com bloco 3D
+  desenhado foi de 58% parado, 44% arrastando e 61% mudando o zoom para 99,9%, 100% e 100%. Teste:
+  `site/tests-e2e/fix-pos-main.test.mjs` (blocos não somem nem voltam para trás com dois retratos chegando no meio).
+- **Cor laranja e amarela do traçado:** a regra de 3:1 com o fundo (commit `fdce2da`) trocava essas cores pelo azul do tema
+  no mapa claro (amarelo #FFDA00 tem 1,2:1 com o fundo claro). Agora a cor escolhida vale sempre que for viva. Quando ela some no
+  fundo, quem garante a leitura é um contorno forte e 3 px mais grosso: marinho #0E2C4F no claro e branco no escuro
+  (`estiloDoTracadoEscolhido` em `lib/mapa-tracado.js`). Toda a paleta da "Cor no seu mapa" foi conferida nos dois temas.
+  Testes de unidade em `site/tests/mapa-selecao-linha.test.mjs`; E2E com contagem de pixels em `fix-pos-main.test.mjs`.
+- **"a X min daqui" faltando:** cascata de velocidade e limites revistos, com os números de antes e depois em
+  `docs/METODOLOGIA-MAPA.md` ("Cascata de velocidade").
