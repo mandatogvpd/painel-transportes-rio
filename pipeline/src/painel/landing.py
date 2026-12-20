@@ -186,10 +186,12 @@ def universo(base: Path) -> dict[str, dict]:
                 anotar(r["servico"], r.get("consorcio"))
     nomes = _nomes(base)
     for servico, d in linhas.items():
-        if servico in nomes_jae:
-            d["codigo_jae"] = servico
-        elif d["sistema"] == "RIO" and f"{servico}R" in nomes_jae:
+        # Sistema Rio: o código do Jaé é o com "R" (809R); alguns embarques aparecem também sem
+        # o "R" (809) e são somados na mesma linha (ver `apelidos_jae`).
+        if d["sistema"] == "RIO" and f"{servico}R" in nomes_jae:
             d["codigo_jae"] = f"{servico}R"
+        elif servico in nomes_jae:
+            d["codigo_jae"] = servico
         d["nome"] = nomes.get(servico) or nomes_jae.get(d["codigo_jae"] or "")
     return dict(sorted(linhas.items()))
 
@@ -255,6 +257,8 @@ def categoria_ar(tipo_viagem: str | None) -> str:
     if texto == TIPO_COM_AR:
         return "com_ar"
     if "com ar" in texto and ("autuado" in texto or "inoperante" in texto):
+        return "ar_com_problema"
+    if "ar inoperante" in texto:  # "Autuado por ar inoperante" (sem "com ar" no texto)
         return "ar_com_problema"
     if "sem ar" in texto:
         return "sem_ar"
@@ -503,7 +507,19 @@ def intervalos_completo(base: Path) -> dict:
     }
 
 
-def movimento(base: Path, cal: dict[date, str]) -> tuple[dict[str, dict], dict | None, dict, dict]:
+def apelidos_jae(linhas: dict[str, dict]) -> dict[str, str]:
+    """Código do Jaé sem o "R" -> código com "R", para as linhas do Sistema Rio cujo código no
+    Jaé é o com "R" (809 -> 809R). Os embarques dos dois somam na mesma linha."""
+    return {
+        codigo: d["codigo_jae"]
+        for codigo, d in linhas.items()
+        if d.get("sistema") == "RIO" and d.get("codigo_jae") == f"{codigo}R"
+    }
+
+
+def movimento(
+    base: Path, cal: dict[date, str], apelidos: dict[str, str] | None = None
+) -> tuple[dict[str, dict], dict | None, dict, dict]:
     """Média de embarques do Jaé por hora e tipo de dia, nos 28 dias até a última data que tem
     também o calendário da SMTR (para separar feriados). Embarque não é ocupação.
 
@@ -526,16 +542,18 @@ def movimento(base: Path, cal: dict[date, str]) -> tuple[dict[str, dict], dict |
     )
     tabela = tabela.filter(pc.equal(tabela["modo"], "Ônibus"))
     soma = tabela.group_by(["servico_jae", "data", "hora"]).aggregate([("embarques", "sum")])
+    apelidos = apelidos or {}
     dias_por_tipo = Counter(TIPOS_DIA[cal[d]] for d in datas if cal[d] in TIPOS_DIA)
     horas: dict[str, dict] = defaultdict(lambda: defaultdict(lambda: [0.0] * 24))
     dias_da_linha: dict[str, set] = defaultdict(set)
     for r in soma.to_pylist():
         if r["data"] not in cal:
             continue
-        dias_da_linha[r["servico_jae"]].add(r["data"])
+        servico = apelidos.get(r["servico_jae"], r["servico_jae"])
+        dias_da_linha[servico].add(r["data"])
         tipo = TIPOS_DIA.get(cal[r["data"]])
         if tipo is not None and 0 <= int(r["hora"]) < 24:
-            horas[r["servico_jae"]][tipo][int(r["hora"])] += r["embarques_sum"] or 0
+            horas[servico][tipo][int(r["hora"])] += r["embarques_sum"] or 0
     saida = {}
     cidade: dict[str, float] = defaultdict(float)
     cidade_horas: dict[str, list[float]] = defaultdict(lambda: [0.0] * 24)
@@ -813,7 +831,7 @@ def preparar(base: Path) -> dict[str, dict]:
     iv = intervalos_completo(base)
     intervalo, planejadas, periodo_intervalo = iv["manha"], iv["planejadas"], iv["periodo"]
     intervalo_cidade, intervalo_tarde, intervalo_pos = iv["cidade"], iv["tarde"], iv["pos_pico"]
-    mov, periodo_mov, embarques_cidade, horas_cidade = movimento(base, cal)
+    mov, periodo_mov, embarques_cidade, horas_cidade = movimento(base, cal, apelidos_jae(linhas))
     notas, trimestre, nota_cidade = nota(base)
 
     for codigo, linha in linhas.items():

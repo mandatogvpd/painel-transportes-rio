@@ -150,6 +150,8 @@ def test_categoria_ar():
     assert landing.categoria_ar("Licenciado com ar e não autuado") == "com_ar"
     assert landing.categoria_ar("Licenciado com ar e autuado (023.II)") == "ar_com_problema"
     assert landing.categoria_ar("Registrado com ar inoperante") == "ar_com_problema"
+    assert landing.categoria_ar("Autuado por ar inoperante") == "ar_com_problema"
+    assert landing.categoria_ar("Autuado por vista inoperante") == "outros"
     assert landing.categoria_ar("Licenciado sem ar e não autuado") == "sem_ar"
     assert landing.categoria_ar("Não licenciado") == "outros"
     assert landing.categoria_ar(None) == "outros"
@@ -356,6 +358,24 @@ def test_movimento_usa_o_calendario_da_smtr(tmp_path):
     assert cidade["dia_util"] == 31  # 10 + 20 + 1 por dia útil, todas as linhas
     assert horas["dia_util"][7] == 11 and horas["dia_util"][8] == 20
     assert horas["dia_util"][0] == 0 and len(horas["dia_util"]) == 24
+
+
+def test_sistema_rio_soma_embarques_com_e_sem_r(tmp_path):
+    # 809 (Sistema Rio) aparece no Jaé como 809R e, em alguns embarques, também como 809.
+    dias = _dias(28)
+    _viagens(tmp_path, dias, servicos=(("100", "SPPO"), ("809", "RIO")))
+    _jae(tmp_path, dias, [("100", 7, 10), ("809R", 7, 40), ("809", 7, 2), ("809", 8, 1)])
+    linhas = landing.universo(tmp_path)
+    assert linhas["809"]["codigo_jae"] == "809R"  # o com "R" vence mesmo com os dois no Jaé
+    assert linhas["100"]["codigo_jae"] == "100"
+    apelidos = landing.apelidos_jae(linhas)
+    assert apelidos == {"809": "809R"}
+    por_linha, _, cidade, _ = landing.movimento(tmp_path, landing.calendario(tmp_path), apelidos)
+    assert por_linha["809R"]["dia_util"][7] == 42.0 and por_linha["809R"]["dia_util"][8] == 1.0
+    assert "809" not in por_linha
+    assert cidade["dia_util"] == 53  # nada se perde nem conta duas vezes
+    dados = landing.preparar(tmp_path)
+    assert dados["landing/linhas.json"]["linhas"]["809"]["movimento"]["dia_util"][7] == 42.0
 
 
 def test_rankings_empates_e_ordem():

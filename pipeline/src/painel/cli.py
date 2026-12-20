@@ -407,6 +407,39 @@ def cmd_resumo_diario(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_dossie(args: argparse.Namespace) -> int:
+    """Dossiê numérico interno da Etapa 1B (dados-sensiveis/etapa-1b/, fora do Git e do site)."""
+    from painel import dossie
+
+    if args.cruzamento:
+        from painel.bigquery import ClienteBigQuery
+
+        cliente = ClienteBigQuery()
+        from painel import historico
+
+        fim = _data(args.fim) or historico.dias_existentes("viagens_servico_dia")[-1]
+        meta = dossie.executar_cruzamento(cliente, fim)
+        print(f"Cruzamento Jaé x GPS guardado em {meta.parent} ({cliente.bytes_lidos} bytes)")
+    cliente_gtfs = None
+    try:
+        from painel.bigquery import ClienteBigQuery
+
+        cliente_gtfs = ClienteBigQuery()
+    except Exception as erro:  # noqa: BLE001 - sem credencial: segue com o ZIP
+        print(f"AVISO: BigQuery indisponível para o GTFS ({erro}); usando o ZIP")
+    gtfs, info = dossie.gtfs_vigente(cliente_gtfs)
+    if cliente_gtfs is not None:
+        info["bytes_lidos"] = cliente_gtfs.bytes_lidos
+    info = dossie.registrar_copia_gtfs(gtfs, info)
+    print(
+        f"GTFS: {info.get('fonte')} (BigQuery {info.get('bigquery_inicio')}) - "
+        f"{info.get('motivo')}; {info.get('bytes_lidos', 0)} bytes faturados"
+    )
+    dossie.gravar(config.HISTORICO, gtfs_zip=gtfs, gtfs_info=info)
+    print(f"Dossiê gravado em {dossie.PASTA_SAIDA}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="painel", description="Robô de dados do painel")
     sub = parser.add_subparsers(dest="comando", required=True)
@@ -480,6 +513,13 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("resumo-diario", help="grava o resumo diário em off (não publica)")
     p.add_argument("--data", help="data do resumo AAAA-MM-DD (padrão: hoje no Rio)")
     p.set_defaults(func=cmd_resumo_diario)
+
+    p = sub.add_parser("dossie", help="dossiê numérico interno da Etapa 1B (não publica)")
+    p.add_argument("--cruzamento", action="store_true", help="lê o Jaé x GPS no BigQuery")
+    p.add_argument(
+        "--fim", help="último dia do cruzamento (padrão: último dia das viagens válidas)"
+    )
+    p.set_defaults(func=cmd_dossie)
 
     p = sub.add_parser("fontes", help="lista as fontes cadastradas")
     p.set_defaults(

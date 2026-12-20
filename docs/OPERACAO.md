@@ -2240,3 +2240,19 @@ Merge sem conflito (avanço direto da `main` de 0234907 para 8daf898). Antes: se
 de tipos sem erros, 578 testes rápidos, 174 do robô, ruff, build e 51.775 links; fluxos Publicar na Cloudflare Pages e Verificar
 verdes. Falta ativar na Cloudflare (segunda-feira): coletor-vivo e os D1 `RELATOS`, `CONTATOS` e `HISTORICO` (e `DENUNCIAS`, se o
 feed for ligado), seguindo os passos das seções acima.
+
+### Dossiê numérico da Etapa 1B (19/12/2026, branch `etapa-1b-dossie`, só no computador)
+
+Material interno para o Relatório de achados para a imprensa e a Nota Técnica; **não vai para o site nem para o GitHub**.
+Comando (dentro de `pipeline/`): `python -m painel dossie` regrava `dados-sensiveis/etapa-1b/dossie-imprensa.md`, `.json` e
+`insumos-nota-tecnica.md`. Essa subpasta está no `.gitignore` (só ela: `dados-sensiveis/frota/` continua rastreada e publicada),
+para a pauta de janeiro nunca subir com o repositório ainda público. As contas vêm do histórico (as mesmas da landing,
+`painel.landing`). A região de cada linha sai do GTFS mais novo da SMTR no BigQuery (`rj-smtr.gtfs.*`, filtrado por
+`feed_start_date`, a mesma escolha do `preparar-mapa`; cópia em `.cache/gtfs-bigquery.zip`, ~205 MB faturados para montar,
+reaproveitada enquanto for a versão mais nova; o ZIP antigo só como reserva), com cada ponto no bairro oficial e a linha na
+região da maioria dos pontos (Zona Norte inclui a Grande Tijuca, AP 2.2). O cruzamento Jaé × GPS fica guardado em
+`.cache/etapa-1b/` (fora do Git); `--cruzamento` relê o BigQuery (`consultas_estudo/jae_gps_cruzamento.sql` e
+`jae_gps_sistema_rio.sql`, ~11,5 GB processados para 14 dias; só contagens, o id do veículo fica dentro do `COUNT(DISTINCT)`).
+As linhas do Sistema Rio mandam GPS para as tabelas cittati, conecta do Sistema Rio e maxtrack, não para conecta/zirix do SPPO:
+qualquer cruzamento com GPS precisa das cinco. No Jaé, elas aparecem com e sem o "R" final (809R e 809): o dossiê soma os dois.
+Código em `pipeline/src/painel/dossie.py`, testes em `pipeline/tests/test_dossie.py`.
