@@ -1,0 +1,641 @@
+{
+ "data": "2026-12-20",
+ "aviso": "Resumo interno (em off), não publicado. A Prefeitura revisa estes dados de 10 a 90 dias para trás: os números deste dia podem mudar nas próximas versões.",
+ "quilometragem": {
+  "cidade_pct": 0.9341,
+  "fonte": "Prefeitura do Rio (SMTR), apuração do subsídio por faixa horária (data.rio / BigQuery)",
+  "criterio": "Quilômetros rodados ÷ quilômetros previstos, nos últimos 28 dias com dado. Em cada faixa horária, o que passa de 100% não conta.",
+  "periodo": {
+   "inicio": "2026-11-14",
+   "fim": "2026-12-11"
+  },
+  "linhas_ranqueadas": 404,
+  "colunas": [
+   "posicao",
+   "codigo",
+   "nome",
+   "consorcio",
+   "valor"
+  ],
+  "melhores": [
+   [
+    1,
+    "338",
+    "Taquara - Candelária",
+    "Transcarioca",
+    1.0
+   ],
+   [
+    1,
+    "352",
+    "Riocentro - Candelária",
+    "Transcarioca",
+    1.0
+   ],
+   [
+    1,
+    "663",
+    "Méier - Fundão",
+    "Internorte",
+    1.0
+   ],
+   [
+    1,
+    "899",
+    "Barra de Guaratiba - Terminal Recreio",
+    "Santa Cruz",
+    1.0
+   ],
+   [
+    1,
+    "SN302",
+    "Terminal Gentileza - Terminal Alvorada",
+    "Transcarioca",
+    1.0
+   ],
+   [
+    1,
+    "SN393",
+    "Bangu - Candelária",
+    "Santa Cruz",
+    1.0
+   ],
+   [
+    1,
+    "SN497",
+    "Penha - Largo do Machado",
+    "Internorte",
+    1.0
+   ],
+   [
+    1,
+    "SN550",
+    "Cidade de Deus - Gávea",
+    "Transcarioca",
+    1.0
+   ],
+   [
+    1,
+    "SN696",
+    "Praia do Dendê - Meier",
+    "Internorte",
+    1.0
+   ],
+   [
+    1,
+    "SN803",
+    "Jabour - Taquara",
+    "Santa Cruz",
+    1.0
+   ]
+  ],
+  "piores": [
+   [
+    404,
+    "SR393",
+    "Bangu - Candelária",
+    "Santa Cruz",
+    0.6004
+   ],
+   [
+    403,
+    "SR388",
+    "Santa Cruz - Candelária",
+    "Santa Cruz",
+    0.6168
+   ],
+   [
+    402,
+    "SN292",
+    "Engenho da Rainha - Castelo",
+    "Internorte",
+    0.6578
+   ],
+   [
+    401,
+    "SR397",
+    "Terminal Campo Grande - Candelária",
+    "Santa Cruz",
+    0.6643
+   ],
+   [
+    400,
+    "SVA665",
+    "Metrô Pavuna - Saens Peña",
+    "Internorte",
+    0.6647
+   ],
+   [
+    399,
+    "350",
+    "Irajá - Castelo",
+    "Internorte",
+    0.672
+   ],
+   [
+    398,
+    "846",
+    "Rio da Prata - Terminal Campo Grande",
+    "Santa Cruz",
+    0.6815
+   ],
+   [
+    397,
+    "979",
+    "Terminal Madureira - Terminal Fundão",
+    "Internorte",
+    0.7181
+   ],
+   [
+    396,
+    "275",
+    "Méier - Candelária",
+    "Intersul",
+    0.7265
+   ],
+   [
+    395,
+    "SP759",
+    "Cesarão - Terminal Deodoro",
+    "Santa Cruz",
+    0.7322
+   ]
+  ]
+ },
+ "ar_condicionado": {
+  "cidade_pct_com_ar": 0.9488,
+  "viagens": {
+   "viagens": 969233,
+   "com_ar": 919570,
+   "ar_com_problema": 40913,
+   "sem_ar": 2631,
+   "outros": 6119
+  },
+  "fonte": "Prefeitura do Rio (SMTR), classificação das viagens do subsídio",
+  "criterio": "Viagens em ônibus com ar no cadastro e sem multa pelo ar ('Licenciado com ar e não autuado', na classificação da Prefeitura) ÷ todas as viagens contadas, nos últimos 28 dias com dado.",
+  "periodo": {
+   "inicio": "2026-11-14",
+   "fim": "2026-12-11"
+  },
+  "linhas_ranqueadas": 393,
+  "colunas": [
+   "posicao",
+   "codigo",
+   "nome",
+   "consorcio",
+   "valor"
+  ],
+  "melhores": [
+   [
+    1,
+    "513",
+    "Urca - Botafogo",
+    "Intersul",
+    1.0
+   ],
+   [
+    1,
+    "SN634",
+    "Bananal - Saens Peña",
+    "Internorte",
+    1.0
+   ],
+   [
+    1,
+    "SN731",
+    "Campo Grande - Marechal Hermes",
+    "Santa Cruz",
+    1.0
+   ],
+   [
+    1,
+    "SR362",
+    "Honório Gurgel - Castelo",
+    "Internorte",
+    1.0
+   ],
+   [
+    1,
+    "SV921",
+    "Bancários - Ribeira",
+    "Internorte",
+    1.0
+   ],
+   [
+    6,
+    "925",
+    "Bancários - Aeroporto Internacional",
+    "Internorte",
+    0.9992
+   ],
+   [
+    7,
+    "SN696",
+    "Praia do Dendê - Meier",
+    "Internorte",
+    0.9978
+   ],
+   [
+    8,
+    "616",
+    "Metrô Del Castilho - Terminal Fundão",
+    "Internorte",
+    0.9977
+   ],
+   [
+    8,
+    "645",
+    "Terminal Alvorada - Saens Peña",
+    "Transcarioca",
+    0.9977
+   ],
+   [
+    10,
+    "371",
+    "Praça Seca - Praça Tiradentes",
+    "Transcarioca",
+    0.9974
+   ]
+  ],
+  "piores": [
+   [
+    393,
+    "323",
+    "Bananal - Castelo",
+    "Internorte",
+    0.2468
+   ],
+   [
+    392,
+    "SN885",
+    "Terminal Mato Alto - Santa Cruz",
+    "Santa Cruz",
+    0.5631
+   ],
+   [
+    391,
+    "848",
+    "Terminal Campo Grande - Monte Santo",
+    "Santa Cruz",
+    0.5867
+   ],
+   [
+    390,
+    "SN848",
+    "Terminal Campo Grande - Monte Santo",
+    "Santa Cruz",
+    0.5942
+   ],
+   [
+    389,
+    "SN846",
+    "Rio da Prata - Terminal Campo Grande",
+    "Santa Cruz",
+    0.6149
+   ],
+   [
+    388,
+    "885",
+    "Terminal Mato Alto - Santa Cruz",
+    "Santa Cruz",
+    0.6218
+   ],
+   [
+    387,
+    "SP635",
+    "Terminal Fundão - Saens Peña",
+    "Internorte",
+    0.6303
+   ],
+   [
+    386,
+    "786",
+    "Terminal Campo Grande - Cascadura",
+    "Santa Cruz",
+    0.6604
+   ],
+   [
+    385,
+    "SR397",
+    "Terminal Campo Grande - Candelária",
+    "Santa Cruz",
+    0.6612
+   ],
+   [
+    384,
+    "847",
+    "Rio da Prata - Terminal Campo Grande",
+    "Santa Cruz",
+    0.6718
+   ]
+  ]
+ },
+ "pico_pos_pico": {
+  "periodo": {
+   "inicio": "2026-11-18",
+   "fim": "2026-12-15",
+   "dias_de_referencia": {
+    "dia_util": "2026-12-18",
+    "domingo": "2026-12-13",
+    "sabado": "2026-12-19"
+   }
+  },
+  "fonte": "Prefeitura do Rio (SMTR), viagens registradas e quadro de horários programado",
+  "cidade": {
+   "manha": {
+    "linhas": 314,
+    "razao_mediana": 0.9797
+   },
+   "pos_pico": {
+    "linhas": 272,
+    "razao_mediana": 0.8571
+   },
+   "tarde": {
+    "linhas": 303,
+    "razao_mediana": 1.0122
+   }
+  },
+  "por_consorcio": {
+   "GTU": {
+    "manha": {
+     "linhas": 18,
+     "razao_mediana": 0.9916
+    },
+    "pos_pico": {
+     "linhas": 18,
+     "razao_mediana": 0.99
+    },
+    "tarde": {
+     "linhas": 18,
+     "razao_mediana": 0.9959
+    }
+   },
+   "Internorte": {
+    "manha": {
+     "linhas": 96,
+     "razao_mediana": 0.9863
+    },
+    "pos_pico": {
+     "linhas": 81,
+     "razao_mediana": 0.8208
+    },
+    "tarde": {
+     "linhas": 91,
+     "razao_mediana": 1.0234
+    }
+   },
+   "Intersul": {
+    "manha": {
+     "linhas": 51,
+     "razao_mediana": 1.0444
+    },
+    "pos_pico": {
+     "linhas": 45,
+     "razao_mediana": 0.7375
+    },
+    "tarde": {
+     "linhas": 47,
+     "razao_mediana": 1.026
+    }
+   },
+   "Santa Cruz": {
+    "manha": {
+     "linhas": 75,
+     "razao_mediana": 0.9783
+    },
+    "pos_pico": {
+     "linhas": 69,
+     "razao_mediana": 0.9116
+    },
+    "tarde": {
+     "linhas": 74,
+     "razao_mediana": 1.0307
+    }
+   },
+   "TUSE": {
+    "manha": {
+     "linhas": 7,
+     "razao_mediana": 0.9939
+    },
+    "pos_pico": {
+     "linhas": 7,
+     "razao_mediana": 1.0067
+    },
+    "tarde": {
+     "linhas": 7,
+     "razao_mediana": 1.02
+    }
+   },
+   "Transcarioca": {
+    "manha": {
+     "linhas": 67,
+     "razao_mediana": 0.9194
+    },
+    "pos_pico": {
+     "linhas": 52,
+     "razao_mediana": 0.8516
+    },
+    "tarde": {
+     "linhas": 66,
+     "razao_mediana": 0.9972
+    }
+   }
+  }
+ },
+ "comboio": {
+  "periodo": {
+   "inicio": "2026-11-18",
+   "fim": "2026-12-15",
+   "dias_de_referencia": {
+    "dia_util": "2026-12-18",
+    "domingo": "2026-12-13",
+    "sabado": "2026-12-19"
+   }
+  },
+  "fonte": "Prefeitura do Rio (SMTR), viagens registradas e quadro de horários programado",
+  "linhas_avaliadas": 318,
+  "linhas_recorrentes": 3,
+  "colunas": [
+   "codigo",
+   "nome",
+   "consorcio",
+   "faixas_com_indicio",
+   "faixas_avaliadas",
+   "pct_faixas"
+  ],
+  "linhas": [
+   [
+    "961",
+    "Rio das Pedras - Recreio dos Bandeirantes",
+    "Transcarioca",
+    9,
+    19,
+    0.4737
+   ],
+   [
+    "SP343",
+    "Rio das Pedras - Candelária",
+    "Transcarioca",
+    8,
+    19,
+    0.4211
+   ],
+   [
+    "SPA550",
+    "Cidade de Deus - Rocinha",
+    "Transcarioca",
+    5,
+    19,
+    0.2632
+   ]
+  ]
+ },
+ "multas": {
+  "periodo": {
+   "inicio": "2026-12-10",
+   "fim": "2026-12-16"
+  },
+  "fonte": "Prefeitura do Rio (SMTR), autuações por serviço (data.rio / BigQuery)",
+  "autuacoes": 164,
+  "valor": 103483.69,
+  "por_modo": {
+   "COMPLEMENTAR": 12,
+   "ESPECIAL COMPLEMENTA": 29,
+   "ONIBUS": 85,
+   "STPL": 38
+  },
+  "infracoes_mais_comuns": [
+   {
+    "codigo": "07.I",
+    "autuacoes": 38,
+    "descricao": "Não efetuar vistoria ordinária ou extraordinária - (penalidade/sanção por veículo)",
+    "norma": "art. 7, inc. I, Decreto 36343/12"
+   },
+   {
+    "codigo": "4.1",
+    "autuacoes": 29,
+    "descricao": "Não-apresentação do veic. para vistoria ordinária ou extraordinária nas datas determ. pela smtu",
+    "norma": null
+   },
+   {
+    "codigo": "023.II",
+    "autuacoes": 26,
+    "descricao": "Inoperância ou mau funcionamento do sistema de ar condicionado, nos veículos em que seja exigida a utilização do equipamento",
+    "norma": "art. 23, inc. II, Decreto 36343/12"
+   },
+   {
+    "codigo": "020.IX",
+    "autuacoes": 12,
+    "descricao": "Não submeter o veículo a vistoria ordinário ou extraordinária",
+    "norma": "art. 20, inc. IX, Decreto 52095/23"
+   },
+   {
+    "codigo": "024.XV",
+    "autuacoes": 10,
+    "descricao": "Inoperância ou mau funcionamento de dispositivo de acessibilidade para pessoas portadoras de deficiência ou com mobilidade reduzida, conforme ABNT 15.570/2008 e regulamentação municipal específica",
+    "norma": "art. 24, inc. XV, Decreto 36343/12"
+   }
+  ]
+ },
+ "lacres": {
+  "retrato": "2026-12-18",
+  "fonte": "Prefeitura do Rio (SMTR), veículos lacrados (data.rio / BigQuery)",
+  "ativos": 217,
+  "ativos_por_consorcio": {
+   "(não informado)": 1,
+   "Consórcio Internorte de Transportes": 35,
+   "Consórcio Intersul de Transportes": 56,
+   "Consórcio Santa Cruz de Transportes": 94,
+   "Consórcio Transcarioca de Transportes": 31
+  },
+  "novos_nos_ultimos_dias": {
+   "dias": 7,
+   "lacres": 16
+  }
+ },
+ "pontos_positivos": [
+  {
+   "texto": "21 linhas rodaram 100% dos quilômetros previstos",
+   "linhas": 21,
+   "periodo": {
+    "inicio": "2026-11-14",
+    "fim": "2026-12-11"
+   }
+  },
+  {
+   "texto": "5 linhas tiveram 100% das viagens com ar-condicionado funcionando",
+   "linhas": 5,
+   "periodo": {
+    "inicio": "2026-11-14",
+    "fim": "2026-12-11"
+   }
+  }
+ ],
+ "iqt": {
+  "trimestre": "2026T3",
+  "fonte": "Prefeitura do Rio (SMTR), relatórios trimestrais do Índice de Qualidade do Transporte",
+  "media_ponderada_km": 0.8333,
+  "linhas_com_nota": 419,
+  "maiores": [
+   [
+    "LECD126",
+    0.98
+   ],
+   [
+    "371",
+    0.96
+   ],
+   [
+    "921",
+    0.96
+   ],
+   [
+    "SN324",
+    0.96
+   ],
+   [
+    "925",
+    0.95
+   ]
+  ],
+  "menores": [
+   [
+    "898",
+    0.29
+   ],
+   [
+    "868",
+    0.44
+   ],
+   [
+    "833",
+    0.46
+   ],
+   [
+    "840",
+    0.47
+   ],
+   [
+    "385",
+    0.48
+   ]
+  ]
+ },
+ "subsidio": {
+  "periodo": {
+   "inicio": "2026-11-01",
+   "fim": "2026-11-30",
+   "mes": "2026-11"
+  },
+  "dados_ate": {
+   "valor": "2026-12-11",
+   "operacao": "2026-12-11"
+  },
+  "fonte": "Prefeitura do Rio (SMTR): viagens remuneradas do subsídio (dashboard_subsidio_sppo.viagens_remuneradas) e percentual de operação por faixa horária (subsidio.percentual_operacao_faixa_horaria)",
+  "linhas": 410,
+  "valor_apurado": 65848933.8,
+  "viagens_apuradas": 1026435,
+  "viagens_nao_pagas": 60192,
+  "pct_viagens_nao_pagas": 0.0586
+ }
+}
