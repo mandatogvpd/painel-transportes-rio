@@ -160,10 +160,19 @@ tabela de `rj-smtr` e `datario` com a conta do robô. A escolha de cada uma est�
 | GPS histórico | `rj-smtr.br_rj_riodejaneiro_veiculos.gps_sppo` (13,9 bilhões de linhas), `rj-smtr.monitoramento.gps_onibus_*` e `gps_15_minutos_*` | a simulação de leitura da tabela inteira foi recusada; falta simular com filtro por `data`. `view_gps_onibus` dá 403 |
 | Reclamações | `rj-smtr.monitoramento.sppo_reclamacao` | data, categoria e linha (o número do protocolo não seria lido) |
 
-## Camada de uso interno (por veículo, fora do Git)
+## Camada por veículo (`dados-sensiveis/frota/`, versionada)
 
-Consultas em `pipeline/src/painel/consultas_internas/`. Leem placa e permissão, por isso o
-resultado nunca entra no repositório nem no site publicado (ver `CLAUDE.md`).
+Consultas em `pipeline/src/painel/consultas_internas/`. Leem placa e permissão dos veículos de
+transporte público no data lake oficial da SMTR. **Decisão do gabinete (01/12/2026, reforçada em
+17/12/2026):** são dados públicos oficiais de transporte público, por isso `dados-sensiveis/frota/`
+fica **versionada no Git** (o nome da pasta ficou) e o build a copia como está para o site
+publicado (`dados/interno/`, aba `/frota/`), com placa e permissão. A ficha do carro do mapa
+(`veiculos.json`, "Ficha do carro" abaixo) descarta esses dois campos. Nenhum CPF, cartão, cliente
+ou outro dado de pessoa entra nesta camada (ver `CLAUDE.md`).
+
+**`dados-sensiveis/etapa-1b/` é diferente:** é o dossiê numérico interno da Etapa 1B
+(`python -m painel dossie`), material de trabalho da equipe para a imprensa. Essa subpasta está no
+`.gitignore` e nunca vai para o GitHub nem para o site (detalhes em `docs/OPERACAO.md`).
 
 | Consulta | Tabela de origem | Janela |
 |---|---|---|
