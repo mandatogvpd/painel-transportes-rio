@@ -77,7 +77,7 @@
   --g-outros: #9aa5b1;
   /* Verde do guia 2027 (#51CE00): destaque pontual de coisa boa, nunca fundo de peça inteira nem texto sobre
      claro (2,1:1 no branco). Vale como fundo de selo com texto marinho (6,8:1) e como traço sobre marinho ou
-     sobre o fundo escuro (6,8:1 a 9:1). No claro, os traços continuam azuis; ver .ranking__marca--melhores. */
+     sobre o fundo escuro (6,8:1 a 9:1). No claro, os traços continuam azuis; ver .ranking__marca--melhores, que no escuro é ciano. */
   --verde-guia: #51ce00;
   --verde-guia-tinta: #0e2c4f;
   --g-alerta: #b42318;
@@ -696,7 +696,7 @@ html:not(.js) .split-parent {
   height: 8px;
   margin-right: 7px;
   border-radius: 50%;
-  background: #e0262b;
+  background: var(--verde-guia);
   vertical-align: 0.08em;
 }
 
@@ -3645,7 +3645,7 @@ abbr.abbr-palavra {
   background: var(--azul);
 }
 :root[data-theme="dark"] .ranking__marca--melhores {
-  background: var(--verde-guia);
+  background: var(--ciano);
 }
 
 .ranking__itens {

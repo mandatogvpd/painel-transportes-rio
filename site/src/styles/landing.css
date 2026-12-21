@@ -2205,6 +2205,16 @@ a.posicao:focus-visible {
     grid-column: 1;
   }
 
+  /* A coluna dos botões é mais alta que título + texto e estica as duas linhas da grade: o título encosta
+     embaixo e o texto em cima, para os dois ficarem juntos no meio do cartão. */
+  .fechamento .lp-secao__titulo {
+    align-self: end;
+  }
+
+  .fechamento > p:not(.fechamento__acoes) {
+    align-self: start;
+  }
+
   .fechamento p {
     max-width: 62ch;
     font-size: 1.1875rem;
@@ -2540,68 +2550,6 @@ a.posicao:focus-visible {
 
   .lp-rodape__lado {
     grid-column: 8 / span 5;
-  }
-}
-
-/* Celular (menos de 640px): rodapé compacto. Marca e descrição em cima; a parceria e os links lado a lado (em
-   vez de um embaixo do outro); a faixa das fontes embaixo, em letra menor. Passou de cerca de 630px de altura
-   para cerca de 370px (390px de largura). */
-@media (max-width: 639px) {
-  .lp-rodape__dentro {
-    padding: 26px 16px 18px;
-  }
-
-  .lp-rodape__corpo {
-    gap: 18px;
-  }
-
-  .lp-rodape__marca {
-    gap: 0.6rem;
-  }
-
-  .lp-rodape__logo {
-    height: 34px;
-  }
-
-  .lp-rodape__marca p {
-    font-size: 0.86rem;
-    line-height: 1.5;
-  }
-
-  .lp-rodape__lado {
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 20px;
-    align-items: start;
-  }
-
-  .lp-rodape__rotulo {
-    margin-bottom: 0.5rem !important;
-    font-size: 0.75rem;
-    letter-spacing: 0.16em;
-  }
-
-  .lp-rodape__parceiro {
-    padding: 7px 11px;
-    border-radius: 12px;
-  }
-
-  .lp-rodape__parceiro img {
-    height: 40px;
-  }
-
-  .lp-rodape__links ul {
-    gap: 0.4rem;
-  }
-
-  .lp-rodape__links a {
-    font-size: 0.84rem;
-  }
-
-  .lp-rodape__nota {
-    margin-top: 18px !important;
-    padding-top: 12px;
-    font-size: 0.78rem;
-    line-height: 1.45;
   }
 }
 
@@ -3425,9 +3373,9 @@ html:not(.js) .lp-rota .parada {
 }
 
 /* Rodada 10/12 (4): rodapé do computador (>= 768px) em 4 colunas: marca, parceria, "Mais do painel" e "Sobre os dados".
-   Sem o bloco vazio embaixo da marca; a logo do Diário do Rio volta a um tamanho à altura da do Gabinete. O celular
-   segue compacto (parceria à esquerda e as duas listas de links empilhadas à direita). */
-@media (max-width: 767px) {
+   Sem o bloco vazio embaixo da marca; a logo do Diário do Rio volta a um tamanho à altura da do Gabinete. De 640 a
+   767px: parceria à esquerda e as duas listas de links empilhadas à direita. */
+@media (min-width: 640px) and (max-width: 767px) {
   .lp-rodape__lado {
     grid-template-columns: auto minmax(0, 1fr);
     grid-template-rows: auto auto;
@@ -3445,6 +3393,115 @@ html:not(.js) .lp-rota .parada {
 
   .lp-rodape__links:not(.lp-rodape__links--dados) ul {
     margin-bottom: 0.4rem;
+  }
+}
+
+/* Celular (menos de 640px): tudo numa coluna centralizada e baixa. Logos no meio, descrição curta, parceria numa
+   linha só e as duas listas de links numa fileira só, que quebra (os títulos delas ficam só para o leitor de tela), com
+   alvos de toque de 44px. "Mapa ao vivo" e "Painel completo" saem daqui porque já estão na barra do topo. A 390px de
+   largura, o rodapé caiu de cerca de 570px para cerca de 370px. */
+@media (max-width: 639px) {
+  .lp-rodape__dentro {
+    padding: 20px 16px 12px;
+    text-align: center;
+  }
+
+  .lp-rodape__corpo {
+    gap: 12px;
+  }
+
+  .lp-rodape__marca {
+    gap: 0.6rem;
+  }
+
+  .lp-rodape__logos {
+    justify-content: center;
+    gap: 16px;
+  }
+
+  .lp-rodape__logos .lp-rodape__logo {
+    height: 30px;
+  }
+
+  .lp-rodape__fio {
+    min-height: 40px;
+  }
+
+  .lp-rodape__comissao {
+    height: 42px;
+  }
+
+  .lp-rodape__marca p {
+    max-width: 44ch;
+    margin: 0 auto;
+    font-size: 0.8rem;
+    line-height: 1.45;
+    text-wrap: balance;
+  }
+
+  .lp-rodape__lado {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0 12px;
+  }
+
+  .lp-rodape__parceria {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    flex-basis: 100%;
+    padding-bottom: 10px;
+    border-bottom: 1px solid rgb(255 255 255 / 14%);
+  }
+
+  .lp-rodape__parceria .lp-rodape__rotulo {
+    margin: 0 !important;
+    font-size: 0.7rem;
+    letter-spacing: 0.14em;
+  }
+
+  .lp-rodape__parceiro {
+    padding: 5px 10px;
+    border-radius: 10px;
+  }
+
+  .lp-rodape__parceiro img {
+    height: 32px;
+  }
+
+  .lp-rodape__links .lp-rodape__rotulo {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .lp-rodape__links,
+  .lp-rodape__links ul {
+    display: contents;
+  }
+
+  .lp-rodape__links:not(.lp-rodape__links--dados) li:not(:last-child) {
+    display: none;
+  }
+
+  .lp-rodape__links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: 0.84rem;
+  }
+
+  .lp-rodape__nota {
+    margin-top: 4px !important;
+    padding-top: 8px;
+    font-size: 0.72rem;
+    line-height: 1.45;
+    text-wrap: balance;
   }
 }
 

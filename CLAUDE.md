@@ -149,8 +149,7 @@ BRT e vans, alimentado por um robô que lê as fontes oficiais.
   da tela (Etapa 5, `lib/mapa-carga.js` e `functions/_lib/vivo-recorte.js`).
 - **Verde do guia `#51CE00` (18/12/2026):** só destaque pontual de coisa boa, pela variável `--verde-guia`
   (`global.css`). Vale como fundo de selo com texto marinho (6,8:1; selos "Com ar" e "Elevador" do cartão do ônibus)
-  e como traço sobre marinho ou fundo escuro (✓ de "tudo pronto" das boas-vindas; marca dos "melhores" no ranking
-  escuro, 8,4:1). Nunca como texto ou traço sobre fundo claro (2,1:1 no branco), nem como fundo de peça inteira.
+  e como traço sobre marinho ou fundo escuro (✓ de "tudo pronto" das boas-vindas). Desde 21/12/2026 a marca dos "melhores" no ranking escuro é ciano `#00BCE8`, não verde. O ponto de radar "ao vivo" (`.selo-vivo`) é verde nos dois temas (pedido de 21/12/2026), inclusive sobre fundo claro, porque o texto ao lado diz o mesmo. Nunca como texto ou traço sobre fundo claro (2,1:1 no branco), nem como fundo de peça inteira.
 - **Exceção do mapa (`/mapa/`; 09/12/2026, rodada fintech):** a tela cheia do mapa tem barra do topo de 60 px (a mesma da landing e do painel, desde 11/12/2026) com a
   logo do Gabinete primeiro, depois "Mapa de Transportes do Rio", os links e o botão de tema no canto direito (no celular, só dois botões flutuantes). O modo escuro do
   mapa é azul-marinho profundo (`#07101E`, painéis `#0E1D33`). Marcadores: pílula com selo na **cor oficial da linha**
