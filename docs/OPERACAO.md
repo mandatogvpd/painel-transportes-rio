@@ -2182,8 +2182,8 @@ Ajustes de UX/UI pedidos na revisão da Rodada C, antes de publicar:
   neste trecho") e o ponto final. "Ver todos os N pontos" amplia a lista inteira e "Mostrar menos" volta à prévia
   (`previaDaLinhaDoTempo` em `lib/mapa-linha.js`). Linha com até 7 pontos aparece inteira, sem botão. "Qual é o seu ponto nesta
   linha?" fica acima, sempre à mão.
-- **Placar "Ritmo da linha":** agora é Previsto agora (quadro oficial: "a cada X min" + previstos na faixa e o horário da faixa, ou
-  "Sem quadro agora") × No GPS agora (ônibus com sinal neste sentido, com "contra N previstos na faixa"). O histórico de dias úteis da
+- **Placar "Ritmo da linha":** agora é Previsto agora (quadro oficial: "a cada X min" + tempo de viagem previsto no GTFS, ou
+  "Sem quadro agora") × No GPS agora (ônibus com sinal neste sentido, com "contra N previstos na faixa" e o horário da faixa). O histórico de dias úteis da
   faixa vira uma linha curta abaixo, só quando existe (dia útil, das 6h às 12h ou das 15h às 18h, com medição). Fora disso, nada de
   quadro "Sem medição nesta hora".
 - **Faixa de status ao vivo:** "1 ônibus com sinal neste sentido" numa linha, com o número dentro da frase, e "Atualizado há 37 s"

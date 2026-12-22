@@ -339,8 +339,7 @@ export default function CartaoLinha({
               <>
                 <dd className="mvl-ritmo__valor">{intervaloCurto(previsto.intervaloMin)}</dd>
                 <dd className="mvl-ritmo__sub">
-                  {previsto.previstos != null ? `${numero(previsto.previstos)} ${previsto.previstos === 1 ? 'previsto' : 'previstos'} na faixa · ` : ''}
-                  <span className="mvl-ritmo__hora">{previsto.faixa.inicio} às {previsto.faixa.fim}</span>
+                  {previsto.duracaoMin ? <>Viagem prevista: <span className="mvl-ritmo__hora">{numero(previsto.duracaoMin)} min</span></> : 'Sem tempo de viagem no GTFS'}
                 </dd>
               </>
             ) : (
@@ -352,7 +351,10 @@ export default function CartaoLinha({
             {noGps ? (
               <>
                 <dd className="mvl-ritmo__valor">{noGps.valor}</dd>
-                <dd className="mvl-ritmo__sub">{noGps.sub}</dd>
+                <dd className="mvl-ritmo__sub">
+                  {noGps.sub}
+                  {previsto?.previstos ? <> · <span className="mvl-ritmo__hora">{previsto.faixa.inicio} às {previsto.faixa.fim}</span></> : null}
+                </dd>
               </>
             ) : (
               <dd className="mvl-ritmo__valor mvl-ritmo__valor--vazio">Carregando…</dd>

@@ -104,6 +104,7 @@ test("visual dos previstos: anel e rótulo com contraste AA nos dois temas; rót
   assert.match(cartao, /Sem quadro agora/);
   assert.match(cartao, /disabled=\{!previsto\?\.previstos\}/);
   assert.match(cartao, /<dt>No GPS agora<\/dt>/);
+  assert.match(cartao, /Viagem prevista: <span className=\"mvl-ritmo__hora\">\{numero\(previsto\.duracaoMin\)\} min/, "embaixo do previsto vai o tempo de viagem");
   assert.doesNotMatch(cartao, /Sem medição nesta hora/, "nada de quadro vazio de \"sem medição\" no placar (ajuste de 19/12/2026)");
   const mapa = ler("../src/components/ilhas/MapaVivo.jsx");
   assert.match(mapa, /useState\(false\);\n|const \[previstosLigados, setPrevistosLigados\] = useState\(false\)/);
