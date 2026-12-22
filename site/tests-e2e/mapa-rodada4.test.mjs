@@ -232,7 +232,7 @@ test('VLT: o cartão lista as 4 linhas com cor e sentidos oficiais', async () =>
   }
 });
 
-test('rodapé da landing ("/") no computador: 4 colunas (marca, parceria, Mais do painel, Sobre os dados) e logo do Diário do Rio legível', async () => {
+test('rodapé da landing ("/") no computador: 4 colunas (marca, parceria, Navegar, Sobre os dados) e logo do Diário do Rio legível', async () => {
   const { ctx, pagina } = await abrirMapa(navegador, { largura: 1280, altura: 800 });
   try {
     await pagina.goto(new URL('/', pagina.url()).href, { waitUntil: 'domcontentloaded' });

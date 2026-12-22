@@ -1,0 +1,18 @@
+---
+// Logo do Pedro Duarte (preta no claro, branca no escuro) que leva ao Instagram dele, em outra aba. Quem volta ao início é o
+// nome do projeto, nunca esta logo (decisão de 22/12/2026). `soBranca`: fundo sempre escuro (rodapé da landing).
+import Logo from "./Logo.astro";
+import { INSTAGRAM_PEDRO } from "../../lib/identidade.js";
+
+interface Props {
+  class?: string;
+  soBranca?: boolean;
+}
+const { class: classe = "", soBranca = false } = Astro.props;
+---
+
+<a class:list={["logo-pedro", classe]} href={INSTAGRAM_PEDRO} target="_blank" rel="noopener noreferrer">
+  {!soBranca && <Logo variante="azul" class="logo-pedro__img logo-pedro__img--claro" />}
+  <Logo variante="branca" class:list={["logo-pedro__img", !soBranca && "logo-pedro__img--escuro"]} />
+  <span class="visualmente-oculto">(abre o Instagram em outra aba)</span>
+</a>

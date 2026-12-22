@@ -13,7 +13,7 @@ import { ehExecutivo, seloDeAr } from '../../lib/mapa-lista-linhas.js';
 import { nivelDoIqt } from '../../lib/mapa-iqt.js';
 import { TOLERANCIA_RITMO, comoCostumaSer, horariosDaLinha, intervaloCurto, placarNoGps, prepararSentido, realRegistradoAgora, saidasPorHora, textoEspera, textoHistoricoDaFaixa, textoRitmo } from '../../lib/mapa-linha.js';
 import { linkWhatsApp } from '../../lib/mapa-compartilhar.js';
-import { textoDeCobranca, LINK_1746 } from '../../lib/mapa-cobrar.js';
+import { textoDeCobranca } from '../../lib/mapa-cobrar.js';
 import { rotuloDoVeiculo } from '../../lib/mapa-pilula.js';
 import { contarDaLinha, textoIdade } from '../../lib/mapa-vivo.js';
 import { trajetoComSeta } from '../../lib/mapa-menu-telas.js';
@@ -552,9 +552,8 @@ export default function CartaoLinha({
             <div className="mv-acoes">
               <a className="mv-botao mv-botao--claro mv-whatsapp" href={linkWhatsApp(cobranca.texto)} target="_blank" rel="noopener noreferrer"><Icone icone={WhatsappIcon} tamanho={16} /> Enviar no WhatsApp</a>
               <button type="button" className="mv-botao mv-botao--claro" onClick={copiarCobranca}>{copiouTexto ? 'Texto copiado' : 'Copiar texto'}</button>
-              <a className="mv-botao mv-botao--claro" href={LINK_1746} target="_blank" rel="noopener noreferrer">Abrir o 1746</a>
             </div>
-            <small className="mvl-bloco__nota">O texto usa só dados oficiais e relatos da última hora. Para registrar no 1746, informe a linha, o horário e o que aconteceu.</small>
+            <small className="mvl-bloco__nota">O texto usa só dados oficiais e relatos da última hora.</small>
           </div>
         )}
       </RelatoLinha>

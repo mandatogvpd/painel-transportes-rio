@@ -5,9 +5,9 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import sharp from "sharp";
+import { NOME } from "../src/lib/identidade.js";
 
 const ler = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
-const ASSINATURA = "Desenvolvido pelo mandato do vereador Pedro Duarte com apoio da Comissão de Assuntos Urbanos";
 
 test("logo: as páginas usam o nome com o ano (pd2027-*) e o nome antigo continua servindo a logo nova", () => {
   const logo = ler("../src/components/marca/Logo.astro");
@@ -18,8 +18,7 @@ test("logo: as páginas usam o nome com o ano (pd2027-*) e o nome antigo continu
   assert.match(menu, /pd2027-branca\.svg/);
   // barra do topo do painel (Base.astro): logo oficial, não o nome do gabinete digitado
   const base = ler("../src/layouts/Base.astro");
-  assert.match(base, /<Logo variante="azul" class="marca__logo marca__logo--claro"/);
-  assert.match(base, /<Logo variante="branca" class="marca__logo marca__logo--escuro"/);
+  assert.match(base, /<LogoPedro class="marca__pedro"/);
   assert.doesNotMatch(base, /marca__gabinete/);
   const rota = ler("../src/pages/marca/[arquivo].svg.ts");
   assert.match(rota, /pedroduarte-\$\{variante\}/, "nome antigo ainda gerado (links e caches antigos recebem a logo nova)");
@@ -46,7 +45,7 @@ const corEm = async (png, x, y) => {
 test("imagens de compartilhar: capa azul #005A91, faixa azul escuro #003A5D e pé branco (sem degradê)", async () => {
   const { imagemGeral, imagemLinha } = await import("../src/lib/compartilhar.js");
   const faixa = [{ rotulo: "Dados até", valor: "16/12/2026" }, { rotulo: "Fonte", valor: "Prefeitura do Rio" }];
-  for (const png of [imagemGeral({ rotulo: "Mapa de Transportes do Rio", titulo: "Teste", subtitulo: "Resumo de teste", faixa }), imagemLinha({ codigo: "000", nome: "Linha de teste", faixa })]) {
+  for (const png of [imagemGeral({ rotulo: NOME, titulo: "Teste", subtitulo: "Resumo de teste", faixa }), imagemLinha({ codigo: "000", nome: "Linha de teste", faixa })]) {
     const { width, height } = await sharp(Buffer.from(png)).metadata();
     assert.deepEqual([width, height], [1200, 630]);
     assert.equal(await corEm(png, 5, 5), "#005a91", "capa");
@@ -58,27 +57,24 @@ test("imagens de compartilhar: capa azul #005A91, faixa azul escuro #003A5D e p�
   assert.doesNotMatch(fonte, /linearGradient/);
 });
 
-test("Stories: assinatura aprovada, logo da Comissão, áreas seguras de 250 px e paleta 2027", async () => {
+test("Stories: assinatura do site, áreas seguras de 250 px e paleta 2027", async () => {
   const stories = await import("../src/lib/cartao-stories.js");
-  assert.equal(stories.ASSINATURA, ASSINATURA);
   assert.equal(stories.LARGURA, 1080);
   assert.equal(stories.ALTURA, 1920);
   assert.equal(stories.TOPO_SEGURO, 250);
   assert.equal(stories.BASE_SEGURA, 1920 - 250);
   const fonte = ler("../src/lib/cartao-stories.js");
-  assert.match(fonte, /spec\.comissao/);
+  assert.match(fonte, /quebrar\(ctx, ASSINATURA/);
   assert.match(fonte, /#003a5d/i);
   const acoes = ler("../src/lib/acoes.ts");
-  assert.match(acoes, /comissao: COMISSAO/);
   assert.match(acoes, /pd2027-branca\.svg/);
 });
 
-test("relatório executivo: rodapé com logo preta, logo da Comissão, assinatura e número da página em azul", () => {
+test("relatório executivo: rodapé com logo preta, assinatura e número da página em azul", () => {
   const rel = ler("../src/lib/relatorio-paginas.ts");
-  assert.ok(rel.includes(ASSINATURA));
+  assert.match(rel, /texto\.append\(ASSINATURA,/);
   assert.match(rel, /\/marca\/pd2027-preta\.svg/);
-  assert.match(rel, /\/marca\/comissao-marinho\.svg/);
-  assert.match(rel, /Gabinete do Vereador Pedro Duarte · Câmara Municipal do Rio de Janeiro/);
+  assert.match(rel, /\$\{GABINETE\} · Câmara Municipal do Rio de Janeiro/);
   const css = ler("../src/styles/relatorio.css");
   assert.match(css, /\.nt-rodape__num[^}]*font-weight:\s*700[^}]*var\(--nt-azul\)|\.nt-rodape__num[^}]*var\(--nt-azul\)[^}]*font-weight:\s*700/s);
 });
@@ -114,10 +110,10 @@ test("favicon: as páginas pedem o ícone com ?v= e o cache dos ícones é curto
   }
 });
 
-test("landing no celular: até 599 px os links ficam curtos e a logo encolhe em faixas, para não cobrir os botões", () => {
+test("landing no celular: até 599 px os links ficam curtos e o nome do projeto encolhe, para não encostar nos botões", () => {
   const css = ler("../src/styles/landing.css");
   assert.match(css, /@media \(max-width: 599px\)[\s\S]*?\.lp-topo__painel-mais/, "'ao vivo' e 'de dados' escondidos até 599 px");
-  for (const largura of [439, 399, 374, 359, 339]) assert.match(css, new RegExp(`@media \\(max-width: ${largura}px\\)`), `faixa de ${largura} px`);
+  for (const largura of [399, 359]) assert.match(css, new RegExp(`@media \\(max-width: ${largura}px\\) \\{[\\s\\S]*?\\.lp-topo__nome`), `faixa de ${largura} px`);
 });
 
 test("ponto guardado: o símbolo é um pino de traço (não o ônibus nem a estrela), sem herdar o amarelo da estrela", () => {

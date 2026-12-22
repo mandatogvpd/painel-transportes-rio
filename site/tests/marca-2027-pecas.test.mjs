@@ -10,7 +10,7 @@ test("imagens de compartilhar: rótulo da marca unificada, sem o nome antigo nem
   for (const arq of ["../src/pages/mapa.png.ts", "../src/pages/painel.png.ts"]) {
     assert.doesNotMatch(ler(arq), /Gabinete do Vereador Pedro Duarte/, `${arq}: rótulo antigo`);
   }
-  assert.match(ler("../src/lib/compartilhar.js"), /const ROTULO_PADRAO = "Mapa de Transportes do Rio";/);
+  assert.match(ler("../src/lib/compartilhar.js"), /const ROTULO_PADRAO = NOME;/);
   assert.doesNotMatch(ler("../src/components/CabecaComum.astro"), /Painel de Transportes do Rio/, "alternateName antigo");
 });
 
@@ -18,7 +18,7 @@ test("cartão de Stories: chamada aponta para onde o QR leva (landing ou página
   assert.match(ler("../src/pages/index.astro"), /chamada: "Busque a sua linha no Mapa"/);
   assert.match(ler("../src/pages/linha/[codigo].astro"), /chamada: "Veja a linha completa"/);
   const stories = ler("../src/lib/cartao-stories.js");
-  assert.match(stories, /export const ASSINATURA = "Desenvolvido pelo mandato do vereador Pedro Duarte com apoio da Comissão de Assuntos Urbanos";/);
+  assert.match(stories, /import \{ ASSINATURA \} from "\.\/identidade\.js";/);
   assert.match(stories, /"Archivo Variable"/, "títulos em Archivo (decisão de 17/12/2026)");
   assert.match(stories, /"Source Sans 3"/);
   assert.doesNotMatch(stories, /Comfortaa|Tusker|Arturm/);

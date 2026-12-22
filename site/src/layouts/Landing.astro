@@ -1,7 +1,7 @@
 ---
 // Moldura da landing "Como está a sua linha?" (parceria com o Diário do Rio): página de entrada
 // para quem não conhece o painel, pensada primeiro para o celular. Sem barra lateral: barra do topo
-// com a logo do Gabinete, o conteúdo em seções e o rodapé com a parceria.
+// com o nome do projeto e a logo do Gabinete, o conteúdo em seções e o rodapé com a parceria.
 // Identidade: a logo segue o brandbook; o resto segue o painel, alinhado às Notas Técnicas do gabinete
 // (títulos em Archivo condensada, texto em Source Sans 3, marinho, o azul e o ciano da Nota Técnica).
 // Cada página tem título, descrição e imagem de compartilhamento com a data do dado.
@@ -26,7 +26,8 @@ import "../styles/global.css";
 import "../styles/landing.css";
 import "../styles/acoes.css";
 import "../styles/relatorio.css";
-import Logo from "../components/marca/Logo.astro";
+import LogoPedro from "../components/marca/LogoPedro.astro";
+import { NOME } from "../lib/identidade.js";
 import CabecaComum from "../components/CabecaComum.astro";
 import BarraProgresso from "../components/ilhas/BarraProgresso.jsx";
 import GradeCursor from "../components/ilhas/GradeCursor.jsx";
@@ -63,7 +64,7 @@ const imagemAbsoluta = new URL(imagem, Astro.site);
     <CabecaComum titulo={titulo} descricao={descricao} imagem={imagemAbsoluta.href} url={canonico.href} />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="pt_BR" />
-    <meta property="og:site_name" content="Mapa de Transportes do Rio" />
+    <meta property="og:site_name" content={NOME} />
     <meta property="og:title" content={titulo} />
     <meta property="og:description" content={descricao} />
     <meta property="og:url" content={canonico} />
@@ -95,15 +96,16 @@ const imagemAbsoluta = new URL(imagem, Astro.site);
 
     <header class="lp-topo">
       <div class="lp-topo__dentro">
-        <a class="lp-topo__inicio" href="/">
-          <Logo variante="azul" class="lp-topo__logo lp-topo__logo--claro" />
-          <Logo variante="branca" class="lp-topo__logo lp-topo__logo--escuro" />
+        <!-- O nome do projeto é o caminho para o início (dá lugar à logo dele quando sair); a logo do Pedro leva ao Instagram. -->
+        <div class="lp-topo__marcas">
+          <a class="lp-topo__inicio" href="/" aria-current={Astro.url.pathname === "/" ? "page" : undefined}>
+            <span class="lp-topo__nome">{NOME}</span>
+          </a>
           <span class="lp-topo__divisor" aria-hidden="true"></span>
-          <span class="lp-topo__nome">Mapa de Transportes do Rio</span>
-        </a>
+          <LogoPedro class="lp-topo__pedro" />
+        </div>
         <div class="lp-topo__acoes">
           <nav class="topo-nav lp-topo__nav" aria-label="Seções do site">
-            <a class="lp-topo__nav-inicio" href="/" aria-current={Astro.url.pathname === "/" ? "page" : undefined}>Nossa Plataforma</a>
             <a href="/mapa/"><span class="selo-vivo" aria-hidden="true"></span>Mapa<span class="lp-topo__painel-mais">&nbsp;ao vivo</span></a>
             <a href="/painel/">Painel<span class="lp-topo__painel-mais">&nbsp;de dados</span></a>
             <a class="topo-nav__missao" href="/nossa-missao/" aria-current={Astro.url.pathname.startsWith("/nossa-missao") ? "page" : undefined}>Nossa Missão</a>

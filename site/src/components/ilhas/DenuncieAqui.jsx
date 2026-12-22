@@ -1,6 +1,6 @@
 // "Denuncie aqui!" (cartões da linha e do ponto) e a orientação de roubo/furto. Regras e canais em lib/mapa-denuncia.js.
-// Com PUBLIC_WHATSAPP_MOBILIZACAO no build, abre o WhatsApp da equipe de Mobilização com linha, ponto e hora; sem ela, leva ao
-// 1746 e avisa que o canal direto entra em breve (nada de link quebrado nem número fictício). O 1746 aparece sempre.
+// Com PUBLIC_WHATSAPP_MOBILIZACAO no build, abre o WhatsApp da equipe de Mobilização com linha, ponto e hora; sem ela, só avisa
+// que o canal entra em breve (nada de link quebrado, número fictício ou canal concorrente).
 import { Suspense, lazy, useEffect, useId, useRef, useState } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Alert02Icon, Call02Icon, Cancel01Icon, Megaphone01Icon, WhatsappIcon } from '@hugeicons/core-free-icons';
@@ -46,7 +46,7 @@ export function OrientacaoRoubo({ onAvisar, avisado = false }) {
  * Participação abrir a gaveta pelo "Outro...". `comRoubo`: mostra também o atalho "Roubo ou furto?" (cartão do ponto).
  * Com PUBLIC_EXIBIR_FEED_DENUNCIAS=1, a gaveta mostra também as denúncias aprovadas da linha (feed moderado); desligado, nada muda.
  */
-export default function DenuncieAqui({ linha = '', nomeLinha = '', ponto = '', comRoubo = false, numeroMobilizacao, numero1746, aberto: abertoFora, onAberto }) {
+export default function DenuncieAqui({ linha = '', nomeLinha = '', ponto = '', comRoubo = false, numeroMobilizacao, aberto: abertoFora, onAberto }) {
   const [abertoDentro, setAbertoDentro] = useState(false);
   const aberto = abertoFora ?? abertoDentro;
   const mudar = (v) => (onAberto ? onAberto(v) : setAbertoDentro(v));
@@ -67,7 +67,6 @@ export default function DenuncieAqui({ linha = '', nomeLinha = '', ponto = '', c
   const texto = textoDenuncia({ linha, nomeLinha, ponto, agoraMs });
   const opcoes = { texto };
   if (numeroMobilizacao !== undefined) opcoes.numeroMobilizacao = numeroMobilizacao;
-  if (numero1746 !== undefined) opcoes.numero1746 = numero1746;
   const canais = canaisDeDenuncia(opcoes);
   return (
     <section className="mvd" aria-label="Denunciar">
@@ -107,24 +106,18 @@ export default function DenuncieAqui({ linha = '', nomeLinha = '', ponto = '', c
               <a className="mv-botao mvd-zap" href={canais.mobilizacao.href} target="_blank" rel="noopener noreferrer">
                 <Icone icone={WhatsappIcon} /> Abrir o WhatsApp da Mobilização
               </a>
-              <p className="mvd-ou">Ou registre direto na Prefeitura, pelo 1746:</p>
+              <p className="mvd-texto" aria-label="Texto pronto da denúncia">{texto}</p>
+              <small className="mvd-nota">A mensagem leva só a linha, o ponto e a hora: nada sobre você. Em caso de crime, registre também na polícia.</small>
             </>
           ) : (
-            <p>
-              <strong>O canal direto da equipe de Mobilização entra em breve.</strong> Enquanto isso, registre na Prefeitura, pelo 1746,
-              informando a linha, o ponto, a hora e o que aconteceu.
-            </p>
+            <>
+              <p>
+                <strong>O canal direto da equipe de Mobilização entra em breve.</strong> Você vai poder denunciar pelo WhatsApp, com a linha,
+                o ponto e a hora já preenchidos.
+              </p>
+              <small className="mvd-nota">Em caso de crime, registre na polícia.</small>
+            </>
           )}
-          <div className="mvd-acoes">
-            {canais.alternativas.map((c) => (
-              <a key={c.id} className="mv-botao mv-botao--claro" href={c.href} {...(c.externo ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
-                {c.id === 'tel1746' ? <Icone icone={Call02Icon} /> : c.id === 'zap1746' ? <Icone icone={WhatsappIcon} /> : null}
-                {c.rotulo}
-              </a>
-            ))}
-          </div>
-          <p className="mvd-texto" aria-label="Texto pronto da denúncia">{texto}</p>
-          <small className="mvd-nota">A mensagem leva só a linha, o ponto e a hora: nada sobre você. Em caso de crime, registre também na polícia.</small>
           {FeedDenuncias && aberto && linha && (
             <Suspense fallback={null}>
               <FeedDenuncias linha={linha} />

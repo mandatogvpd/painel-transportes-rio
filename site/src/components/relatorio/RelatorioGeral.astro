@@ -17,6 +17,7 @@ import { numero, periodoBR, textoDataDoDado } from "../../lib/landing";
 import { metricasDaCidade } from "../../lib/compartilhar-texto.js";
 import { recortarRanking, valorDoRanking } from "../../lib/landing-comum.js";
 import { achadosDaCidade, fontesDaCidade, sumarioDaCidade } from "../../lib/relatorio-textos.js";
+import { NOME } from "../../lib/identidade.js";
 import type { Cidade, DadosLinhas, Rankings } from "../../lib/landing";
 
 interface Props {
@@ -146,6 +147,6 @@ const situacao =
     </p>
   </NtCaixa>
   <NtCaixa tipo="escura">
-    <p><strong>Mapa de Transportes do Rio.</strong> <span class="nt-link">{url}</span></p>
+    <p><strong>{NOME}.</strong> <span class="nt-link">{url}</span></p>
   </NtCaixa>
 </article>

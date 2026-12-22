@@ -29,6 +29,7 @@ import {
   textoDataDoDado,
 } from "../../lib/landing";
 import { metricasDaLinha, textoWhatsAppDaLinha, urlCurta, urlWhatsApp } from "../../lib/compartilhar-texto.js";
+import { NOME } from "../../lib/identidade.js";
 import type { LinhaLanding } from "../../lib/landing";
 
 export const getStaticPaths = (() => {
@@ -75,7 +76,7 @@ const whatsapp = urlWhatsApp(textoWhatsAppDaLinha({ ...base, codigo: linha.codig
 ---
 
 <Landing
-  titulo={`${meta.titulo} · Mapa de Transportes do Rio`}
+  titulo={`${meta.titulo} · ${NOME}`}
   descricao={meta.descricao}
   imagem={meta.imagem}
   imagemAlt={`${meta.titulo} ${linha.nome ?? ""}. ${textoDataDoDado(linha, dados!.periodos)}.`}

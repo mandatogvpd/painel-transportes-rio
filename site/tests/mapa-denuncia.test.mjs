@@ -1,11 +1,10 @@
-// Rodada C, commit C1 (19/12/2026): "Denuncie aqui!" (WhatsApp da Mobilização por variável pública, 1746 sempre) e atalho de
+// Rodada C, commit C1 (19/12/2026): "Denuncie aqui!" (WhatsApp da Mobilização por variável pública) e atalho de
 // roubo/furto no fluxo de relatos. Rodar: npm --prefix site run testar
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import {
-  LINK_1746,
   LINK_DELEGACIA_ONLINE,
   ORIENTACAO_ROUBO,
   TELEFONE_EMERGENCIA,
@@ -26,7 +25,7 @@ test("WhatsApp: só dígitos, ganha o 55 com DDD + número; tamanho fora do padr
   assert.equal(normalizarWhatsApp("+55 21 3333-0000"), "552133330000");
   assert.equal(normalizarWhatsApp(""), "");
   assert.equal(normalizarWhatsApp(undefined), "");
-  assert.equal(normalizarWhatsApp("1746"), "", "número curto não é WhatsApp");
+  assert.equal(normalizarWhatsApp("190"), "", "número curto não é WhatsApp");
   assert.equal(WHATSAPP_MOBILIZACAO, "", "nos testes não há variável do build: o canal fica desligado");
 });
 
@@ -42,23 +41,16 @@ test("texto pronto leva linha, ponto (quando há) e data/hora do Rio; nada sobre
   assert.match(textoDenuncia({ ponto: "Terminal", agoraMs: T }), /Linha: \(diga qual era\)/, "cartão do ponto pede a linha");
 });
 
-test("sem PUBLIC_WHATSAPP_MOBILIZACAO: encaminha ao 1746 e avisa que o canal entra em breve", () => {
-  const c = canaisDeDenuncia({ texto: "x", numeroMobilizacao: "", numero1746: "" });
-  assert.equal(c.mobilizacao, null);
-  assert.equal(c.emBreve, true);
-  assert.deepEqual(c.alternativas.map((a) => a.href), [LINK_1746, "tel:1746"]);
-  for (const a of c.alternativas) assert.doesNotMatch(a.href, /wa\.me\/\?|undefined|null/);
+test("sem PUBLIC_WHATSAPP_MOBILIZACAO: só avisa que o canal entra em breve, sem mandar para outro lugar", () => {
+  assert.deepEqual(canaisDeDenuncia({ texto: "x", numeroMobilizacao: "" }), { mobilizacao: null, emBreve: true });
 });
 
-test("com o número: abre o WhatsApp da Mobilização já preenchido, e o 1746 continua como alternativa", () => {
+test("com o número: abre o WhatsApp da Mobilização já preenchido", () => {
   const texto = textoDenuncia({ linha: "232", ponto: "Praça", agoraMs: T });
-  const c = canaisDeDenuncia({ texto, numeroMobilizacao: "5521999990000", numero1746: "" });
+  const c = canaisDeDenuncia({ texto, numeroMobilizacao: "5521999990000" });
   assert.equal(c.emBreve, false);
   assert.ok(c.mobilizacao.href.startsWith("https://wa.me/5521999990000?text="));
   assert.equal(decodeURIComponent(c.mobilizacao.href.split("text=")[1]), texto);
-  assert.ok(c.alternativas.some((a) => a.href === LINK_1746));
-  const com1746 = canaisDeDenuncia({ texto, numeroMobilizacao: "", numero1746: "552100000000" });
-  assert.ok(com1746.alternativas.some((a) => a.id === "zap1746" && a.href.startsWith("https://wa.me/552100000000?text=")));
 });
 
 test("orientação de roubo/furto: 190, Delegacia Online e o aviso de que o mapa não substitui o boletim", () => {
@@ -126,7 +118,6 @@ test("contraste AA do botão e do atalho, nos dois temas", async () => {
 test("variáveis documentadas no OPERACAO e repassadas pelo fluxo de publicação", () => {
   const op = ler("../../docs/OPERACAO.md");
   assert.match(op, /PUBLIC_WHATSAPP_MOBILIZACAO/);
-  assert.match(op, /PUBLIC_WHATSAPP_1746/);
   const pub = ler("../../.github/workflows/publicar.yml");
   assert.match(pub, /PUBLIC_WHATSAPP_MOBILIZACAO: \$\{\{ vars\.PUBLIC_WHATSAPP_MOBILIZACAO \}\}/);
 });

@@ -1,9 +1,10 @@
 ---
 // Páginas institucionais e explicativas (Como calculamos, Sobre os dados, Privacidade, Termos) na moldura da landing
-// (polimento da Rodada C, 19/12/2026): mesma barra do topo e mesmo rodapé de "Nossa Plataforma" e "Nossa Missão", sem a
+// (polimento da Rodada C, 19/12/2026): mesma barra do topo e mesmo rodapé da página inicial e de "Nossa Missão", sem a
 // barra lateral do Painel de dados. Coluna de leitura estreita, com o rótulo, o título e o resumo da página no alto.
 // O texto de cada página continua no seu arquivo; aqui só a moldura e a tipografia (.leitura em landing.css).
 import Landing from "./Landing.astro";
+import { GABINETE, NOME } from "../lib/identidade.js";
 import { abaAtual } from "../lib/navegacao";
 
 interface Props {
@@ -19,10 +20,10 @@ const resumo = aba?.resumo ?? descricao ?? "";
 ---
 
 <Landing
-  titulo={`${titulo} · Mapa de Transportes do Rio`}
+  titulo={`${titulo} · ${NOME}`}
   descricao={descricao ?? resumo}
   imagem="/compartilhar.png"
-  imagemAlt="Mapa de Transportes do Rio, do Gabinete do Vereador Pedro Duarte."
+  imagemAlt={`${NOME}, do ${GABINETE}.`}
 >
   <article class="leitura">
     <header class="leitura__abertura">

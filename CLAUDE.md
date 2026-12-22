@@ -62,10 +62,12 @@ BRT e vans, alimentado por um robô que lê as fontes oficiais.
   com o sistema), não mais "dois públicos com peso igual".
 - Endereços: **`/` é a landing**, **`/mapa/` é o mapa ao vivo**, `/inicio/` redireciona para `/` (`site/public/_redirects`)
   e links antigos do mapa na raiz (`/?linha=`, `/?ponto=`) seguem para `/mapa/` (script no `<head>` de `index.astro`).
-  Sem Hub. Barra do topo com uma marca só e um nome por página: Nossa Plataforma (`/`), Mapa ao vivo, Painel de dados,
-  Nossa Missão (`/nossa-missao/`).
-- Lançamento em 13/01/2027. Assinatura aprovada: "Desenvolvido pelo mandato do vereador Pedro Duarte com apoio da
-  Comissão de Assuntos Urbanos".
+  Sem Hub. Barra do topo: o nome do projeto leva a `/` (sem "Nossa Plataforma" desde 22/12/2026), a logo do Pedro leva ao
+  Instagram dele, e os links são Mapa ao vivo, Painel de dados e Nossa Missão (`/nossa-missao/`).
+- Lançamento em 12/01/2027. Nome, assinatura e Instagram ficam só em `site/src/lib/identidade.js`. Desde 22/12/2026 o site
+  não mostra a logo da Comissão de Assuntos Urbanos: ela aparece só em texto, na assinatura aprovada ("Idealizado pelo mandato do
+  vereador Pedro Duarte, presidente da Comissão de Assuntos Urbanos"). Slogan aprovado: "De olho no transporte", guardado no mesmo
+  arquivo e fora das telas até a logo do projeto chegar (barra `Logo | Slogan`).
 - O repositório vai ser **fechado** (privado), com licença MIT no código e CC BY 4.0 nos dados e textos. Antes de
   fechar, conferir a cota de minutos do GitHub Actions. Até lá, ele segue público e tudo aqui pode ser lido por
   qualquer pessoa.
@@ -83,7 +85,7 @@ BRT e vans, alimentado por um robô que lê as fontes oficiais.
   oficial; sem a amostra mínima, a linha fica sem posição (nunca uma posição estimada). O app instalável (PWA) tem
   service worker em `public/sw.js`, que **nunca** guarda `/api/*` (detalhes em `docs/OPERACAO.md`, "Rodada B").
 - **Rodada C (19/12/2026, na `main` e publicada):** "Denuncie aqui!" e atalho de roubo/furto (WhatsApp da Mobilização pela
-  variável pública `PUBLIC_WHATSAPP_MOBILIZACAO`; vazia = 1746 e "entra em breve"; nunca número fictício); comboio ao vivo e
+  variável pública `PUBLIC_WHATSAPP_MOBILIZACAO`; vazia = só o aviso "entra em breve"; nunca número fictício; **nenhuma referência ao 1746 no site**, decisão de 22/12/2026); comboio ao vivo e
   indício recorrente (critério em `docs/METODOLOGIA-MAPA.md`), faixa 9h–12h, subsídio × desempenho; **lotação só como estudo
   interno** (`docs/ESTUDO-LOTACAO.md`), com o componente atrás de `PUBLIC_EXIBIR_LOTACAO` desligada até a validação da equipe;
   resumo diário em off em `dados/historico/resumos-diarios/` e histórico agregado no D1 `HISTORICO` (`infra/historico-diario.sql`),
@@ -150,13 +152,13 @@ BRT e vans, alimentado por um robô que lê as fontes oficiais.
 - **Verde do guia `#51CE00` (18/12/2026):** só destaque pontual de coisa boa, pela variável `--verde-guia`
   (`global.css`). Vale como fundo de selo com texto marinho (6,8:1; selos "Com ar" e "Elevador" do cartão do ônibus)
   e como traço sobre marinho ou fundo escuro (✓ de "tudo pronto" das boas-vindas). Desde 21/12/2026 a marca dos "melhores" no ranking escuro é ciano `#00BCE8`, não verde. O ponto de radar "ao vivo" (`.selo-vivo`) é verde nos dois temas (pedido de 21/12/2026), inclusive sobre fundo claro, porque o texto ao lado diz o mesmo. Nunca como texto ou traço sobre fundo claro (2,1:1 no branco), nem como fundo de peça inteira.
-- **Exceção do mapa (`/mapa/`; 09/12/2026, rodada fintech):** a tela cheia do mapa tem barra do topo de 60 px (a mesma da landing e do painel, desde 11/12/2026) com a
-  logo do Gabinete primeiro, depois "Mapa de Transportes do Rio", os links e o botão de tema no canto direito (no celular, só dois botões flutuantes). O modo escuro do
+- **Exceção do mapa (`/mapa/`; 09/12/2026, rodada fintech):** a tela cheia do mapa tem barra do topo de 60 px (a mesma da landing e do painel, desde 11/12/2026) com o
+  nome do projeto primeiro, depois a logo do Pedro (link para o Instagram), os links e o botão de tema no canto direito (no celular, só dois botões flutuantes). O modo escuro do
   mapa é azul-marinho profundo (`#07101E`, painéis `#0E1D33`). Marcadores: pílula com selo na **cor oficial da linha**
   (`route_color` do GTFS, arquivo `dados/vivo/cores.json`) + número + seta presa à borda; hover e seleção são a própria pílula com
   contorno (sem círculo). Detalhes em `docs/OPERACAO.md` ("Mapa ao vivo: rodada de refinamento visual").
 - **Mapa ao vivo (10/12/2026; endereços revistos em 17/12/2026):** o mapa mora em `/mapa/`; a barra do topo
-  (computador) e o Menu do painel/boas-vindas (celular e computador) levam a **Nossa Plataforma** (`/`), **Mapa ao vivo**
+  (computador) e o Menu do painel/boas-vindas (celular e computador) levam à **página inicial** (`/`; na barra, pelo nome do projeto), **Mapa ao vivo**
   (`/mapa/`), **Painel de dados** (`/painel/`) e **Nossa Missão** (`/nossa-missao/`). Na primeira visita abre uma apresentação de boas-vindas (chave `mapa-boas-vindas`,
   "Pular" sempre visível, "Ver apresentação" no Menu). Ônibus têm três aparências (Simples, **Pílula** = padrão, Realista em 3D; o
   Realista cai para pílula com "reduzir movimento" ou aparelho fraco). Rankings, **Radar de atrasos e lentidão** (só fatos medidos;

@@ -1,14 +1,15 @@
 // Imagens de compartilhamento do link (WhatsApp e redes sociais), geradas no build em PNG 1200×630.
 // Identidade 2027 (guia de janeiro de 2027): capa azul #005A91 com o rótulo amarelo espaçado, título em Archivo condensada
 // e caixa alta, a logo oficial branca no alto à direita, fio ciano, faixa de dados em azul escuro #003A5D (rótulo pequeno em
-// ciano claro, valor em branco) e um pé branco com a logo da Comissão de Assuntos Urbanos, o texto do pé e a parceria com o
+// ciano claro, valor em branco) e um pé branco com o texto do pé e a parceria com o
 // Diário do Rio (a logo do jornal sempre sobre branco). Só cores da paleta, sem degradê. Toda imagem traz a data do dado.
 // O texto vira curvas: Archivo condensada (src/fontes/) e Source Sans 3 (pacote @fontsource/source-sans-3).
 // A logo do jornal entra como imagem, reduzida uma vez por build. Roda só no build (Node).
 import fs from "node:fs";
 import path from "node:path";
 import { Resvg } from "@resvg/resvg-js";
-import { caminhosMarca, CORES_COMISSAO, desenhoComissao, desenhoMarca, escrever, iconeSvg, lerArquivoDeFonte, lerFonte } from "./marca.js";
+import { NOME } from "./identidade.js";
+import { caminhosMarca, desenhoMarca, escrever, iconeSvg, lerArquivoDeFonte, lerFonte } from "./marca.js";
 
 const L = 1200;
 const A = 630;
@@ -32,10 +33,9 @@ const FAIXA = 100;
 const PE = 10;
 const CENTRO_DO_PE = Math.round((FIM_CAPA + FIO + FAIXA + (A - PE)) / 2);
 
-const ROTULO_PADRAO = "Mapa de Transportes do Rio";
+const ROTULO_PADRAO = NOME;
 const LARGURA_LOGO = 290; // maior que antes (230), a pedido do gabinete
 const ALTURA_LOGO_PARCEIRO = 60;
-const ALTURA_LOGO_COMISSAO = 64;
 
 const texto400 = () => lerFonte("source-sans-3", "source-sans-3-latin-400-normal.woff");
 const texto700 = () => lerFonte("source-sans-3", "source-sans-3-latin-700-normal.woff");
@@ -198,21 +198,8 @@ function faixaDeDados(itens) {
   return s;
 }
 
-/** Logo da Comissão de Assuntos Urbanos (arquivo oficial, na cor marinho), à esquerda do pé. */
-function logoComissao(x, centro) {
-  const { caixa, caminhos } = desenhoComissao();
-  const escala = ALTURA_LOGO_COMISSAO / caixa.altura;
-  const largura = caixa.largura * escala;
-  const y = centro - ALTURA_LOGO_COMISSAO / 2;
-  const svg =
-    `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${escala.toFixed(5)})" fill="${CORES_COMISSAO.marinho}">` +
-    caminhos.map((d) => `<path d="${d}"/>`).join("") +
-    `</g>`;
-  return { svg, largura };
-}
-
 /**
- * Pé branco: à esquerda, a logo da Comissão e até duas linhas de texto; à direita, "Em parceria com" e a logo do jornal
+ * Pé branco: à esquerda, até três linhas de texto; à direita, "Em parceria com" e a logo do jornal
  * (o pé já é branco, então a logo do Diário do Rio entra direto, sem placa).
  */
 function pe(textoEsquerda) {
@@ -227,10 +214,7 @@ function pe(textoEsquerda) {
     s += rotulo("Em parceria com", xRotulo, CENTRO_DO_PE + 6, 16, CINZA_ROTULO, 0.18);
     fimDoTexto = xRotulo - 40;
   }
-  const comissao = logoComissao(MARGEM, CENTRO_DO_PE);
-  s += comissao.svg;
-  const xTexto = MARGEM + comissao.largura + 28;
-  s += `<rect x="${(xTexto - 15).toFixed(1)}" y="${CENTRO_DO_PE - 30}" width="2" height="60" fill="#D0D8E4"/>`;
+  const xTexto = MARGEM;
   if (textoEsquerda) {
     const linhas = quebrar(texto400(), textoEsquerda, 20, fimDoTexto - xTexto, 3);
     const primeira = CENTRO_DO_PE + 7 - ((linhas.length - 1) * 26) / 2;

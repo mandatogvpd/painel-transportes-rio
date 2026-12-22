@@ -74,7 +74,7 @@
 }
 
 /* ==================================================================================================
-   2) Barra do topo unificada: logo do Gabinete primeiro, "Mapa de Transportes do Rio", links e botão de tema,
+   2) Barra do topo unificada: nome do projeto (leva ao início), logo do Pedro (leva ao Instagram), links e botão de tema,
    com a mesma altura (60 px), fios e botões da landing (/) e do painel (/painel/). Os links e o botão de tema
    têm o desenho único de global.css (.topo-nav e .barra-topo__tema).
    ================================================================================================== */
@@ -86,66 +86,40 @@
   padding: 0 16px;
   min-height: var(--altura-topo);
 }
+.mapa-topo__marcas {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
 .mapa-topo__inicio {
   display: inline-flex;
   align-items: center;
-  gap: 12px;
   min-width: 0;
   min-height: 44px;
   color: var(--marinho);
   text-decoration: none;
 }
-.mapa-topo__logo {
-  display: block;
-  flex-shrink: 0;
-  width: auto;
-  height: 34px;
-}
-.mapa-topo__logo--escuro,
-:root[data-theme="dark"] .mapa-topo__logo--claro {
-  display: none;
-}
-:root[data-theme="dark"] .mapa-topo__logo--escuro {
-  display: block;
+.mapa-topo__pedro {
+  --logo-pedro-altura: 20px;
 }
 .mapa-topo__divisor {
+  flex-shrink: 0;
   width: 1px;
-  height: 28px;
+  height: 24px;
   background: var(--borda-forte);
 }
-.mapa-corpo .mapa-topo__titulo {
-  display: block;
-  flex: 0 1 auto;
-}
 .mapa-corpo .mapa-topo__nome {
-  font-size: 0.85rem;
+  font-size: 0.95rem;
   font-weight: 600;
   line-height: 1.2;
 }
 .mapa-corpo .mapa-topo__tema {
   margin-left: 0;
 }
-@media (max-width: 1000px) {
-  .mapa-topo__nome {
-    font-size: 0.8rem;
-  }
-}
-@media (max-width: 860px) {
-  .mapa-topo__divisor {
-    display: none;
-  }
-  .mapa-topo__nome {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-  }
-}
 /* Celular: sem barra; só os dois botões flutuantes (Painel e tema), como antes. A logo e o nome ficam escondidos. */
 @media (max-width: 760px) {
-  .mapa-topo__inicio {
+  .mapa-topo__marcas {
     display: none;
   }
 }

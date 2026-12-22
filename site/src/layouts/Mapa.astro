@@ -1,6 +1,6 @@
 ---
 // Moldura do mapa ao vivo ("/mapa/"): tela cheia, com uma barra do topo de 60 px, no mesmo padrão da landing
-// (a página principal, "/"): a logo do Gabinete primeiro, "Mapa de Transportes do Rio", os caminhos do site
+// (a página principal, "/"): o nome do projeto (leva ao início), a logo do Pedro (leva ao Instagram), os caminhos do site
 // e, no canto direito, o botão de tema (claro/escuro).
 // (exceção de layout só desta página, registrada em docs/OPERACAO.md). No celular a barra vira só os dois
 // botões flutuantes (Painel e tema); os três caminhos ficam no Menu e na apresentação de boas-vindas.
@@ -14,7 +14,8 @@ import "@fontsource/poppins/latin-700.css";
 import "../styles/global.css";
 import "../styles/mapa.css";
 import "../styles/mapa-rodada5.css";
-import Logo from "../components/marca/Logo.astro";
+import LogoPedro from "../components/marca/LogoPedro.astro";
+import { GABINETE, NOME } from "../lib/identidade.js";
 import CabecaComum from "../components/CabecaComum.astro";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowLeft01Icon, Moon02Icon, Sun03Icon } from "@hugeicons/core-free-icons";
@@ -31,8 +32,7 @@ interface Props {
 }
 
 const { titulo, descricao, canonico: canonicoDaPagina } = Astro.props;
-const nomeSite = "Mapa de Transportes do Rio";
-const assinatura = "Gabinete do Vereador Pedro Duarte";
+const nomeSite = NOME;
 const tituloCompleto = `${titulo} · ${nomeSite}`;
 const canonico = new URL(canonicoDaPagina ?? Astro.url.pathname, Astro.site);
 const imagemDoLink = new URL("/mapa.png", Astro.site);
@@ -57,7 +57,7 @@ const imagemDoLink = new URL("/mapa.png", Astro.site);
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Mapa ao vivo do Mapa de Transportes do Rio, do Gabinete do Vereador Pedro Duarte." />
+    <meta property="og:image:alt" content={`Mapa ao vivo do ${NOME}, do ${GABINETE}.`} />
     <meta name="twitter:card" content="summary_large_image" />
     {/* Tema antes de desenhar e, em paralelo ao JavaScript, estilo do mapa-base, retrato ao vivo e cores das linhas
         (src/scripts/mapa-cabecalho.js). */}
@@ -69,17 +69,14 @@ const imagemDoLink = new URL("/mapa.png", Astro.site);
         <HugeiconsIcon icon={ArrowLeft01Icon} size={18} strokeWidth={1.8} aria-hidden="true" />
         <span>Painel</span>
       </a>
-      <a class="mapa-topo__inicio" href="/" aria-label={`${nomeSite}, ${assinatura}`}>
-        <Logo variante="azul" class="mapa-topo__logo mapa-topo__logo--claro" />
-        <Logo variante="branca" class="mapa-topo__logo mapa-topo__logo--escuro" />
-        <span class="mapa-topo__divisor" aria-hidden="true"></span>
-        <span class="mapa-topo__titulo">
+      <div class="mapa-topo__marcas">
+        <a class="mapa-topo__inicio" href="/">
           <span class="mapa-topo__nome">{nomeSite}</span>
-          <span class="mapa-topo__assinatura visualmente-oculto">{assinatura}</span>
-        </span>
-      </a>
+        </a>
+        <span class="mapa-topo__divisor" aria-hidden="true"></span>
+        <LogoPedro class="mapa-topo__pedro" />
+      </div>
       <nav class="topo-nav mapa-topo__nav" aria-label="Seções do site">
-        <a href="/" data-caminho="inicio">Nossa Plataforma</a>
         <a href="/mapa/" aria-current="page" data-caminho="mapa"><span class="selo-vivo" aria-hidden="true"></span>Mapa ao vivo</a>
         <a href="/painel/" data-caminho="painel">Painel de dados</a>
         <a class="topo-nav__missao" href="/nossa-missao/" data-caminho="missao">Nossa Missão</a>

@@ -2,11 +2,12 @@
 // linhas e o mesmo ponto), em tela cheia sem a barra do navegador. Atalhos (toque longo no ícone): Mapa ao vivo e Painel de dados.
 // Ícones comuns (com canto) e "maskable" (quadrado cheio, marca na zona segura). O service worker é public/sw.js.
 import type { APIRoute } from "astro";
+import { NOME, NOME_CURTO } from "../lib/identidade.js";
 
 export const MANIFESTO = {
   id: "/",
-  name: "Mapa de Transportes do Rio",
-  short_name: "Transportes Rio",
+  name: NOME,
+  short_name: NOME_CURTO,
   description: "Ônibus, BRT, VLT e vans do Rio ao vivo, com dados abertos da Prefeitura explicados para qualquer pessoa.",
   lang: "pt-BR",
   dir: "ltr",

@@ -1,11 +1,12 @@
-// Menu rápido do painel flutuante. No topo, os três pilares do site (Mapa ao vivo, Painel de dados e Nossa Plataforma); depois
+// Menu rápido do painel flutuante. No topo, os caminhos do site (Mapa ao vivo, Painel de dados, página inicial e Nossa Missão); depois
 // o destaque "Meus gastos" (100% no aparelho), os atalhos do mapa (linhas, rankings, bairros, BRT) e, separado no rodapé,
 // o bloco institucional (apresentação, sobre os dados, privacidade e termos). Tudo abre DENTRO da janela do mapa, com
-// "← Voltar" para o Menu; só "Painel de dados" e "Nossa Plataforma" levam a outra página. Abre só quando a pessoa toca em "Menu".
+// "← Voltar" para o Menu; só "Painel de dados" e a página inicial levam a outra página. Abre só quando a pessoa toca em "Menu".
 import { useEffect, useState } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Analytics01Icon, ArrowLeft01Icon, ArrowRight01Icon, Bus01Icon, Calculator01Icon, Flag01Icon, Home01Icon, InformationCircleIcon, Navigation03Icon, Location01Icon, MapsIcon, PlayCircleIcon, ShieldKeyIcon, Sorting05Icon, SmartPhone01Icon, Train01Icon, File01Icon } from '@hugeicons/core-free-icons';
 import { PASSOS_IOS, estadoDoNavegador, modoDeInstalar } from '../../lib/instalar-app.js';
+import { ASSINATURA, INSTAGRAM_PEDRO } from '../../lib/identidade.js';
 import MeusGastos from './MeusGastos.jsx';
 import PaginaNaJanela from './PaginaNaJanela.jsx';
 import TelaBairros from './TelaBairros.jsx';
@@ -170,7 +171,7 @@ export default function MenuRapido({
       <div className="mv-menu__grupo" role="group" aria-label="Seções do site">
         <Atalho icone={Location01Icon} titulo="Mapa ao vivo" nota="Você está aqui" onClick={onFechar} />
         <Atalho icone={Analytics01Icon} titulo="Painel de dados" nota="Números, rankings e notas oficiais" href="/painel/" />
-        <Atalho icone={Home01Icon} titulo="Nossa Plataforma" nota="Como está a sua linha? e sobre a plataforma" href="/" />
+        <Atalho icone={Home01Icon} titulo="Página inicial" nota="Como está a sua linha?" href="/" />
         <Atalho icone={Flag01Icon} titulo="Nossa Missão" nota="Por que o site existe e para quem" href="/nossa-missao/" />
       </div>
       <button type="button" className="mv-menu__destaque" onClick={() => setTela('gastos')}>
@@ -192,17 +193,14 @@ export default function MenuRapido({
         <Atalho icone={ShieldKeyIcon} titulo="Privacidade e permissões" nota="Sua localização fica no aparelho" onClick={() => setTela('privacidade')} />
         <Atalho icone={File01Icon} titulo="Termos de Uso" nota="Regras e limites das informações" onClick={() => setTela('termos')} />
       </div>
-      {/* Assinatura (o mapa não tem rodapé): logo do Pedro Duarte e da Comissão de Assuntos Urbanos, arquivos oficiais
-          gerados no build (/marca/). As duas versões vêm no HTML e o CSS mostra a do tema (mapa.css, .mv-menu__assinatura). */}
+      {/* Assinatura (o mapa não tem rodapé): logo do Pedro Duarte, que leva ao Instagram, em arquivo oficial gerado no build (/marca/). As duas versões vêm no HTML e o CSS mostra a do tema (mapa.css, .mv-menu__assinatura). */}
       <footer className="mv-menu__assinatura">
-        <div className="mv-menu__logos">
-          <img className="mv-menu__logo-pd mv-menu__logo--claro" src="/marca/pd2027-preta.svg" alt="Pedro Duarte, o vereador da cidade" width="1666" height="269" />
+        <a className="mv-menu__logos" href={INSTAGRAM_PEDRO} target="_blank" rel="noopener noreferrer">
+          <img className="mv-menu__logo-pd mv-menu__logo--claro" src="/marca/pd2027-preta.svg" alt="" aria-hidden="true" width="1666" height="269" />
           <img className="mv-menu__logo-pd mv-menu__logo--escuro" src="/marca/pd2027-branca.svg" alt="" aria-hidden="true" width="1666" height="269" />
-          <span className="mv-menu__fio" aria-hidden="true" />
-          <img className="mv-menu__logo-cau mv-menu__logo--claro" src="/marca/comissao-marinho.svg" alt="Comissão de Assuntos Urbanos da Câmara Municipal do Rio de Janeiro" width="1669" height="962" />
-          <img className="mv-menu__logo-cau mv-menu__logo--escuro" src="/marca/comissao-branca.svg" alt="" aria-hidden="true" width="1669" height="962" />
-        </div>
-        <p>Desenvolvido pelo mandato do vereador Pedro Duarte com apoio da Comissão de Assuntos Urbanos.</p>
+          <span className="visualmente-oculto">Pedro Duarte no Instagram (abre em outra aba)</span>
+        </a>
+        <p>{ASSINATURA}.</p>
       </footer>
     </nav>
   );

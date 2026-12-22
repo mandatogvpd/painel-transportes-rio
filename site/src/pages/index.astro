@@ -14,6 +14,7 @@ import RankingsPassos from "../components/landing/RankingsPassos.astro";
 import Convite from "../components/landing/Convite.astro";
 import Fechamento from "../components/landing/Fechamento.astro";
 import Rota from "../components/landing/Rota.astro";
+import { NOME } from "../lib/identidade.js";
 import { dataDoDadoEmPartes, lerLanding, textoDataDoDado } from "../lib/landing";
 import { metricasDaCidade, textoWhatsAppDaCidade, urlCurta, urlWhatsApp } from "../lib/compartilhar-texto.js";
 import { lerManifestoDosQuadros, quadrosIniciais } from "../lib/hero-mapa-manifesto";
@@ -35,10 +36,10 @@ const quadros = quadrosIniciais(lerManifestoDosQuadros());
 ---
 
 <Landing
-  titulo="Como está a sua linha? · Mapa de Transportes do Rio"
+  titulo={`Como está a sua linha? · ${NOME}`}
   descricao={`Busque a sua linha de ônibus e veja quantos ônibus estão rodando agora, se a linha cumpre o planejado, se tem ar-condicionado e a que horas mais gente embarca. ${data}, com dados abertos da Prefeitura do Rio.`}
   imagem="/compartilhar.png"
-  imagemAlt={`Como está a sua linha? Mapa de Transportes do Rio. ${data}.`}
+  imagemAlt={`Como está a sua linha? ${NOME}. ${data}.`}
   comMapa
 >
   {/* Links antigos do mapa, de quando ele ficava na raiz (ex.: /?linha=249, /?ponto=…): seguem para /mapa/ com os mesmos

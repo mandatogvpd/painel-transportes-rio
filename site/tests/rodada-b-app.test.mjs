@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import vm from "node:vm";
 
+import { NOME, NOME_CURTO } from "../src/lib/identidade.js";
 import { PASSOS_IOS, modoDeInstalar } from "../src/lib/instalar-app.js";
 
 const ler = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
@@ -13,11 +14,11 @@ test("manifesto: standalone, abre no mapa, cores, ícones 192/512 comuns e maska
   const fonte = ler("../src/pages/site.webmanifest.ts");
   // O objeto é JSON puro escrito em TS: tira o export e avalia.
   const objeto = fonte.slice(fonte.indexOf("{", fonte.indexOf("MANIFESTO =")), fonte.indexOf("};", fonte.indexOf("MANIFESTO =")) + 1);
-  const m = JSON.parse(JSON.stringify(vm.runInNewContext(`(${objeto})`)));
+  const m = JSON.parse(JSON.stringify(vm.runInNewContext(`(${objeto})`, { NOME, NOME_CURTO })));
   assert.equal(m.display, "standalone");
   assert.equal(m.start_url, "/mapa/", "uso recorrente: abre direto no mapa");
   assert.equal(m.scope, "/");
-  assert.equal(m.name, "Mapa de Transportes do Rio");
+  assert.equal(m.name, NOME);
   assert.ok(m.short_name.length <= 15, "cabe embaixo do ícone");
   assert.match(m.theme_color, /^#[0-9A-F]{6}$/i);
   assert.match(m.background_color, /^#[0-9A-F]{6}$/i);

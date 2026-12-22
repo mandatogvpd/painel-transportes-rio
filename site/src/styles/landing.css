@@ -104,46 +104,44 @@ html.js .lp[data-com-mapa] .barra-progresso {
   padding: 0 16px;
 }
 
+/* Nome do projeto (leva ao início) e, depois do fio, a logo do Pedro em tamanho menor (leva ao Instagram). O nome fica no
+   lugar em que a logo do projeto vai entrar (22/12/2026). */
+.lp-topo__marcas {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
 .lp-topo__inicio {
   display: inline-flex;
   align-items: center;
-  gap: 12px;
   min-width: 0;
+  min-height: 44px;
   color: var(--marinho);
   text-decoration: none;
 }
 
-.lp-topo__logo {
-  display: block;
-  flex-shrink: 0;
-  width: auto;
-  height: 34px;
-}
-
-/* Logo azul no modo claro e branca no escuro (as duas vêm no HTML; só uma aparece). */
-.lp-topo__logo--escuro,
-:root[data-theme="dark"] .lp-topo__logo--claro {
-  display: none;
-}
-
-:root[data-theme="dark"] .lp-topo__logo--escuro {
-  display: block;
-}
-
 .lp-topo__divisor {
+  flex-shrink: 0;
   width: 1px;
-  height: 28px;
+  height: 24px;
   background: var(--borda-forte);
 }
 
-/* Nome do painel na barra do topo: o visual de antes da rodada de identidade (Poppins 600, caixa mista), por
+.lp-topo__pedro {
+  --logo-pedro-altura: 20px;
+}
+
+/* Nome do projeto na barra do topo: o visual de antes da rodada de identidade (Poppins 600, caixa mista), por
    pedido do gabinete em 03/12/2026. Só este texto usa a Poppins. */
 .lp-topo__nome {
   font-family: var(--fonte-marca);
-  font-size: 0.85rem;
+  font-size: 0.95rem;
   font-size-adjust: none;
   font-weight: 600;
-  line-height: 1.2;
+  line-height: 1.15;
+  text-wrap: balance;
 }
 
 .lp-topo__acoes {
@@ -169,41 +167,21 @@ html:not(.js) .lp-topo__tema {
   display: block;
 }
 
-@media (max-width: 760px) {
-  .topo-nav a.lp-topo__nav-inicio {
-    display: none; /* "Nossa Plataforma" é esta própria página: no celular ficam só o Mapa e o Painel */
-  }
-}
-
+/* Celular: o nome do projeto fica em duas linhas e é o caminho para o início. A logo do Pedro sai da barra (não cabe ao lado dos
+   botões) e aparece logo abaixo, em cima de "Como está a sua linha?", e no rodapé. */
 @media (max-width: 599px) {
-  .lp-topo__divisor {
+  .lp-topo__divisor,
+  .lp-topo__pedro {
     display: none;
   }
 
-  /* Some da tela, mas continua no nome do link (leitores de tela). */
   .lp-topo__nome {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-  }
-
-  .lp-topo__logo {
-    height: 30px;
-  }
-}
-
-/* 400 a 439 px: com "Mapa" e "Painel" abreviados a logo de 30 px ainda encostava nos botões. */
-@media (max-width: 439px) {
-  .lp-topo__logo {
-    height: 24px;
+    font-size: 0.86rem;
   }
 }
 
 @media (max-width: 599px) {
-  /* Pente-fino de 19/12/2026: "Mapa ao vivo" e "Painel de dados" por extenso empurravam os botões por cima da logo
+  /* Pente-fino de 19/12/2026: "Mapa ao vivo" e "Painel de dados" por extenso empurravam os botões por cima do nome
      de 400 a 599 px. Até 599 px ficam só "Mapa" e "Painel"; o nome inteiro continua para leitores de tela. */
   .lp-topo__painel-mais {
     position: absolute;
@@ -215,8 +193,7 @@ html:not(.js) .lp-topo__tema {
   }
 }
 
-/* Celular estreito (até 399 px): a logo encolhe e os botões ficam mais juntos, para o botão de tema e os links
-   nunca cobrirem a logo. Medido a 320, 340, 360, 375 e 390 px: sempre sobra um vão entre a logo e o primeiro botão. */
+/* Celular estreito (até 399 px): o nome encolhe um pouco e os botões ficam mais juntos, para nunca se encostarem. */
 @media (max-width: 399px) {
   .lp-topo__dentro {
     gap: 8px;
@@ -224,21 +201,15 @@ html:not(.js) .lp-topo__tema {
   }
 
   .lp-topo__acoes {
-    gap: 6px;
+    gap: 4px;
   }
 
-  .lp-topo__logo {
-    height: 24px;
+  .lp-topo__nome {
+    font-size: 0.8rem;
   }
 
   .lp-topo__nav a {
-    padding-inline: 10px;
-  }
-}
-
-@media (max-width: 374px) {
-  .lp-topo__logo {
-    height: 22px;
+    padding-inline: 9px;
   }
 }
 
@@ -248,22 +219,12 @@ html:not(.js) .lp-topo__tema {
     gap: 2px;
   }
 
-  .lp-topo__logo {
-    height: 21px;
+  .lp-topo__nome {
+    font-size: 0.72rem;
   }
 
   .lp-topo__nav a {
     padding-inline: 6px;
-  }
-}
-
-@media (max-width: 339px) {
-  .lp-topo__dentro {
-    padding-inline: 10px;
-  }
-
-  .lp-topo__logo {
-    height: 20px;
   }
 }
 
@@ -335,6 +296,18 @@ html:not(.js) .lp-topo__tema {
   display: grid;
   justify-items: start;
   padding: 40px 0 8px;
+}
+
+/* Logo do Pedro acima da pergunta (22/12/2026): menor que o título, para a pergunta continuar sendo a primeira leitura. */
+.lp-pergunta__pedro {
+  --logo-pedro-altura: 30px;
+  margin-bottom: 0.75rem;
+}
+
+@media (max-width: 599px) {
+  .lp-pergunta__pedro {
+    --logo-pedro-altura: 24px;
+  }
 }
 
 .lp-pergunta__titulo {
@@ -2428,34 +2401,9 @@ a.posicao:focus-visible {
   gap: 1rem;
 }
 
-.lp-rodape__logo {
-  display: block;
-  width: auto;
-  height: 46px;
-}
-
-/* Logo do Pedro Duarte e da Comissão de Assuntos Urbanos lado a lado (brancas sobre o azul do rodapé). */
-.lp-rodape__logos {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 16px 24px;
-  color: #fff;
-}
-.lp-rodape__logos .lp-rodape__logo {
-  height: 34px;
-}
-.lp-rodape__fio {
-  align-self: stretch;
-  width: 1px;
-  min-height: 44px;
-  background: currentColor;
-  opacity: 0.35;
-}
-.lp-rodape__comissao {
-  display: block;
-  width: auto;
-  height: 50px;
+.lp-rodape__pedro {
+  --logo-pedro-altura: 34px;
+  justify-self: start;
 }
 
 .lp-rodape__marca p {
@@ -3386,7 +3334,7 @@ html:not(.js) .lp-rota .parada {
   text-underline-offset: 3px;
 }
 
-/* Rodada 10/12 (4): rodapé do computador (>= 768px) em 4 colunas: marca, parceria, "Mais do painel" e "Sobre os dados".
+/* Rodada 10/12 (4): rodapé do computador (>= 768px) em 4 colunas: marca, parceria, "Navegar" e "Sobre os dados".
    Sem o bloco vazio embaixo da marca; a logo do Diário do Rio volta a um tamanho à altura da do Gabinete. De 640 a
    767px: parceria à esquerda e as duas listas de links empilhadas à direita. */
 @media (min-width: 640px) and (max-width: 767px) {
@@ -3412,7 +3360,7 @@ html:not(.js) .lp-rota .parada {
 
 /* Celular (menos de 640px): tudo numa coluna centralizada e baixa. Logos no meio, descrição curta, parceria numa
    linha só e as duas listas de links numa fileira só, que quebra (os títulos delas ficam só para o leitor de tela), com
-   alvos de toque de 44px. "Mapa ao vivo" e "Painel completo" saem daqui porque já estão na barra do topo. A 390px de
+   alvos de toque de 44px. "Mapa ao vivo" e "Painel de dados" saem daqui porque já estão na barra do topo. A 390px de
    largura, o rodapé caiu de cerca de 570px para cerca de 370px. */
 @media (max-width: 639px) {
   .lp-rodape__dentro {
@@ -3428,21 +3376,9 @@ html:not(.js) .lp-rota .parada {
     gap: 0.6rem;
   }
 
-  .lp-rodape__logos {
-    justify-content: center;
-    gap: 16px;
-  }
-
-  .lp-rodape__logos .lp-rodape__logo {
-    height: 30px;
-  }
-
-  .lp-rodape__fio {
-    min-height: 40px;
-  }
-
-  .lp-rodape__comissao {
-    height: 42px;
+  .lp-rodape__pedro {
+    --logo-pedro-altura: 28px;
+    justify-self: center;
   }
 
   .lp-rodape__marca p {
@@ -3477,7 +3413,7 @@ html:not(.js) .lp-rota .parada {
   }
 
   .lp-rodape__parceiro {
-    padding: 5px 10px;
+    padding: 6px 10px; /* 44 px de altura com a logo de 32 px: alvo de toque */
     border-radius: 10px;
   }
 
@@ -3542,8 +3478,8 @@ html:not(.js) .lp-rota .parada {
     display: contents;
   }
 
-  .lp-rodape__logo {
-    height: 38px;
+  .lp-rodape__pedro {
+    --logo-pedro-altura: 34px;
   }
 
   .lp-rodape__marca p {
@@ -3667,7 +3603,7 @@ html:not(.js) .lp-rota .parada {
   margin-top: 0.9rem;
 }
 
-.missao__texto .assinatura-marcas {
+.missao__texto .assinatura-pedro {
   margin-top: 1.75rem;
 }
 
@@ -4172,21 +4108,4 @@ html:not(.js) .lp-rota .parada {
 .leitura__corpo .tabela-rolagem,
 .leitura__corpo table {
   max-width: 100%;
-}
-
-/* Tablet (600 a 899 px; revisão de 19/12/2026): o nome "Mapa de Transportes do Rio" quebrava em 3 linhas e invadia
-   "Nossa Plataforma". Nessa faixa ele fica só para leitores de tela, como no celular; a logo e os links continuam. */
-@media (min-width: 600px) and (max-width: 899px) {
-  .lp-topo__divisor {
-    display: none;
-  }
-
-  .lp-topo__nome {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-  }
 }

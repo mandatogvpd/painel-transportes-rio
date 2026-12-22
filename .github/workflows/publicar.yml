@@ -116,10 +116,9 @@ jobs:
           PUBLIC_CF_ANALYTICS_TOKEN: ${{ vars.PUBLIC_CF_ANALYTICS_TOKEN }}
           # Canal público para pedidos de privacidade (LGPD): e-mail ou endereço. Vazio = texto sem contato direto.
           PUBLIC_CONTATO_LGPD: ${{ vars.PUBLIC_CONTATO_LGPD }}
-          # "Denuncie aqui!" (Rodada C): WhatsApp da equipe de Mobilização e, se confirmado, o do 1746. Vazios = o botão
-          # leva ao site e ao telefone do 1746 e diz que o canal direto entra em breve (docs/OPERACAO.md, "Rodada C").
+          # "Denuncie aqui!" (Rodada C): WhatsApp da equipe de Mobilização. Vazio = o botão só avisa que
+          # o canal entra em breve (docs/OPERACAO.md, "Rodada C").
           PUBLIC_WHATSAPP_MOBILIZACAO: ${{ vars.PUBLIC_WHATSAPP_MOBILIZACAO }}
-          PUBLIC_WHATSAPP_1746: ${{ vars.PUBLIC_WHATSAPP_1746 }}
           # Lotação experimental (docs/ESTUDO-LOTACAO.md): desligada até a validação da equipe; "1" liga.
           PUBLIC_EXIBIR_LOTACAO: ${{ vars.PUBLIC_EXIBIR_LOTACAO }}
           PUBLIC_EXIBIR_FEED_DENUNCIAS: ${{ vars.PUBLIC_EXIBIR_FEED_DENUNCIAS }}

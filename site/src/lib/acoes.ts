@@ -8,6 +8,7 @@
 //   ação, a mesma janela passa para o convite de acompanhar as atualizações do painel e os novos painéis
 //   do mandato (formulário → /api/contato). O convite fecha sem custo ("Agora não") e, depois de
 //   dispensado ou enviado, não volta na visita.
+import { NOME } from "./identidade.js";
 import { FUSO } from "./landing-comum.js";
 import { LARGURA_FOLHA_PX, montarPaginas } from "./relatorio-paginas";
 
@@ -36,7 +37,6 @@ interface Dados {
 
 const LOGO = "/marca/pd2027-branca.svg";
 const PARCEIRO = "/parceiros/diario-do-rio.png";
-const COMISSAO = "/marca/comissao-branca.svg";
 let convitePendente = true; // some depois de dispensado ou enviado, até recarregar a página
 
 const q = <T extends Element>(raiz: ParentNode, seletor: string) => raiz.querySelector<T>(seletor)!;
@@ -140,7 +140,7 @@ function ligarRelatorio(dados: Dados) {
     document.body.append(copia);
     document.body.classList.add("imprimindo-relatorio");
     const titulo = document.title;
-    document.title = `Relatório executivo - ${dados.titulo} - Mapa de Transportes do Rio`;
+    document.title = `Relatório executivo - ${dados.titulo} - ${NOME}`;
     desfazerImpressao = () => {
       document.title = titulo;
       document.body.classList.remove("imprimindo-relatorio");
@@ -207,7 +207,7 @@ function ligarCompartilhar(dados: Dados) {
   const montar = () => {
     montado ??= (async () => {
       const { desenharCartao } = await import("./cartao-stories.js");
-      await desenharCartao(canvas, { ...dados.cartao, url: dados.url, urlCurta: dados.urlCurta, logo: LOGO, parceiro: PARCEIRO, comissao: COMISSAO });
+      await desenharCartao(canvas, { ...dados.cartao, url: dados.url, urlCurta: dados.urlCurta, logo: LOGO, parceiro: PARCEIRO });
       carregando.hidden = true;
     })().catch(() => {
       carregando.textContent = "Não foi possível montar a imagem agora. O texto e o link continuam funcionando.";

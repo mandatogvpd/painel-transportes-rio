@@ -24,7 +24,9 @@ test('a landing é a página inicial ("/"), o mapa mora em "/mapa/" e links anti
     assert.equal(await pagina.locator('link[rel="canonical"]').getAttribute('href').then((h) => new URL(h).pathname), '/mapa/');
     const nav = pagina.getByRole('navigation', { name: 'Seções do site' });
     const itens = await nav.getByRole('link').evaluateAll((els) => els.map((a) => [a.textContent.trim(), new URL(a.href).pathname, a.getAttribute('aria-current')]));
-    assert.deepEqual(itens, [['Nossa Plataforma', '/', null], ['Mapa ao vivo', '/mapa/', 'page'], ['Painel de dados', '/painel/', null], ['Nossa Missão', '/nossa-missao/', null]]);
+    assert.deepEqual(itens, [['Mapa ao vivo', '/mapa/', 'page'], ['Painel de dados', '/painel/', null], ['Nossa Missão', '/nossa-missao/', null]]);
+    // o caminho para o início é o nome do projeto, na barra
+    assert.equal(await pagina.locator('.mapa-topo__inicio').evaluate((a) => new URL(a.href).pathname), '/');
     // um link antigo do mapa na raiz (/?linha=…) abre o mapa em /mapa/ com os mesmos parâmetros
     await pagina.goto(BASE + '/?linha=249', { waitUntil: 'domcontentloaded' });
     await pagina.waitForURL((u) => u.pathname === '/mapa/' && u.searchParams.get('linha') === '249');
@@ -62,7 +64,7 @@ test('boas-vindas: abrem só na primeira visita, têm "Pular", guiam capa → 2 
     await bv.waitFor({ state: 'visible', timeout: 10_000 });
     assert.equal(await bv.getAttribute('data-boas-vindas'), 'capa');
     assert.ok(await pagina.getByRole('button', { name: /Pular/ }).isVisible(), '"Pular" sempre à vista');
-    for (const t of ['Mapa de Transportes do Rio', 'Gabinete do Vereador Pedro Duarte', 'Ônibus, BRT e VLT ao vivo, com metrô, trem e barcas no mesmo mapa', 'Painel de Dados', 'Nossa Plataforma', 'Ir direto para o mapa']) {
+    for (const t of ['Mapa de Transportes do Rio', 'Gabinete do Vereador Pedro Duarte', 'Ônibus, BRT e VLT ao vivo, com metrô, trem e barcas no mesmo mapa', 'Painel de Dados', 'Página inicial', 'Ir direto para o mapa']) {
       assert.ok((await bv.textContent()).replace(/\s+/g, ' ').includes(t), `a capa mostra "${t}"`);
     }
     await bv.getByPlaceholder('Linha, bairro ou estação').waitFor();

@@ -1,25 +1,26 @@
 ---
 // Nossa Missão (/nossa-missao/): por que o site existe, para quem ele é feito e o que fica de fora. Público-alvo
 // decidido pelo gabinete em 17/12/2026: o usuário recorrente. Usa a moldura da landing (mesma barra do topo de
-// "Nossa Plataforma") com uma coluna de leitura estreita: título da seção à esquerda e texto à direita no
+// "/") com uma coluna de leitura estreita: título da seção à esquerda e texto à direita no
 // computador, um embaixo do outro no celular. Só fatos sobre o que o site já faz; nenhum número.
 // Texto em rascunho até a revisão do gabinete.
 import Landing from "../layouts/Landing.astro";
-import MarcasAssinatura from "../components/marca/MarcasAssinatura.astro";
+import LogoPedro from "../components/marca/LogoPedro.astro";
+import { ASSINATURA, GABINETE, NOME } from "../lib/identidade.js";
 ---
 
 <Landing
-  titulo="Nossa Missão · Mapa de Transportes do Rio"
-  descricao="Por que existe o Mapa de Transportes do Rio, para quem ele é feito e o que fica de fora. Dados abertos da Prefeitura para quem pega ônibus todo dia."
+  titulo={`Nossa Missão · ${NOME}`}
+  descricao={`Por que existe o ${NOME}, para quem ele é feito e o que fica de fora. Dados abertos da Prefeitura para quem pega ônibus todo dia.`}
   imagem="/compartilhar.png"
-  imagemAlt="Mapa de Transportes do Rio, do Gabinete do Vereador Pedro Duarte."
+  imagemAlt={`${NOME}, do ${GABINETE}.`}
 >
   <article class="missao">
     <header class="missao__abertura">
       <p class="missao__rotulo">Nossa Missão</p>
       <h1 class="missao__titulo">Dado aberto para quem pega ônibus todo dia</h1>
       <p class="missao__lide">
-        O Mapa de Transportes do Rio junta num lugar só os dados que a Prefeitura publica sobre ônibus, BRT, VLT e
+        O {NOME} junta num lugar só os dados que a Prefeitura publica sobre ônibus, BRT, VLT e
         vans. Quem depende do transporte deve conseguir ver, com esses números, se ele funciona como a Prefeitura diz.
       </p>
     </header>
@@ -102,11 +103,11 @@ import MarcasAssinatura from "../components/marca/MarcasAssinatura.astro";
       <h2 id="quem-faz" class="missao__h2">Quem faz</h2>
       <div class="missao__texto">
         <p>
-          Desenvolvido pelo mandato do vereador Pedro Duarte com apoio da Comissão de Assuntos Urbanos. Os dados são da
+          {ASSINATURA}. Os dados são da
           Secretaria Municipal de Transportes (SMTR) e do Escritório de Dados da Prefeitura do Rio.
         </p>
         <p><a href="/sobre-os-dados/">De onde vem cada número</a></p>
-        <MarcasAssinatura />
+        <LogoPedro class="assinatura-pedro" />
       </div>
     </section>
   </article>

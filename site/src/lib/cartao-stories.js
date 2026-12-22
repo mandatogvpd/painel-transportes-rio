@@ -3,10 +3,12 @@
 // relatorio.css): capa azul com fio ciano, rótulo e nome em amarelo, título e números em Archivo
 // condensada, texto em Source Sans 3 e uma faixa de dados (consórcio, data e fonte). No alto fica a logo do
 // Gabinete (arquivo oficial 2027, versão branca) e, no rodapé, o QR Code que leva à página da linha, a logo do Diário do Rio
-// (parceiro) numa placa branca, a logo da Comissão de Assuntos Urbanos e a assinatura oficial. Sai em PNG. Só cores do guia
+// (parceiro) numa placa branca e a assinatura oficial. Sai em PNG. Só cores do guia
 // 2027 (corpo em azul escuro #003A5D, sem degradê), fixas e iguais no tema claro e no escuro.
 // Roda só no navegador; o QR vem de "qrcode-generator" (carregado só na hora de montar o cartão). As fontes
 // são as mesmas do relatório (importadas em layouts/Landing.astro).
+
+import { ASSINATURA } from "./identidade.js";
 
 export const LARGURA = 1080;
 export const ALTURA = 1920;
@@ -23,8 +25,6 @@ const FONTE_TITULO = '"Archivo Variable", "Archivo", "Arial Narrow", Arial, sans
 const FONTE_TEXTO = '"Source Sans 3", "Segoe UI", system-ui, sans-serif';
 const MARGEM = 72;
 const RAIO = 22;
-// Assinatura aprovada pelo gabinete (17/12/2026), a mesma do rodapé do site e do relatório.
-export const ASSINATURA = "Desenvolvido pelo mandato do vereador Pedro Duarte com apoio da Comissão de Assuntos Urbanos";
 // Áreas seguras dos Stories do Instagram e do Status do WhatsApp (reunião de 15/12/2026): no alto ficam a foto, o nome e as
 // barras de progresso; embaixo, o campo de resposta e os botões. Nada de texto, logo ou QR Code fora da faixa do meio.
 export const TOPO_SEGURO = 250;
@@ -316,17 +316,16 @@ async function desenharQr(ctx, url, x, y, lado) {
 /**
  * Desenha o cartão no canvas (1080×1920).
  * @param {HTMLCanvasElement} canvas
- * @param {{kicker:string, titulo:string, subtitulo?:string|null, meta?:{rotulo:string,valor:string}[], metricas:{rotulo:string,valor:string,unidade:string,posicao:string|null}[], url:string, urlCurta:string, chamada:string, logo:string, parceiro?:string, comissao?:string}} spec
+ * @param {{kicker:string, titulo:string, subtitulo?:string|null, meta?:{rotulo:string,valor:string}[], metricas:{rotulo:string,valor:string,unidade:string,posicao:string|null}[], url:string, urlCurta:string, chamada:string, logo:string, parceiro?:string}} spec
  */
 export async function desenharCartao(canvas, spec) {
   canvas.width = LARGURA;
   canvas.height = ALTURA;
   const ctx = canvas.getContext("2d");
   await carregarFontes();
-  const [logo, parceiro, comissao] = await Promise.all([
+  const [logo, parceiro] = await Promise.all([
     carregarImagem(spec.logo),
     carregarImagem(spec.parceiro),
-    carregarImagem(spec.comissao),
   ]);
   ctx.clearRect(0, 0, LARGURA, ALTURA);
   fundo(ctx);
@@ -342,7 +341,7 @@ export async function desenharCartao(canvas, spec) {
 
   // Números: de cima para baixo, em blocos do mesmo tamanho.
   const topo = fimDaCapa + ((spec.meta ?? []).length ? alturaFaixa : 0) + 32;
-  // Embaixo dos números: a assinatura (logo da Comissão + frase oficial) e o QR Code, que terminam antes de BASE_SEGURA.
+  // Embaixo dos números: a assinatura (frase oficial) e o QR Code, que terminam antes de BASE_SEGURA.
   const lado = 210;
   const yQr = BASE_SEGURA - lado;
   const alturaAssinatura = 64;
@@ -384,22 +383,14 @@ export async function desenharCartao(canvas, spec) {
     ctx.textAlign = "left";
   }
 
-  // Assinatura, como o rodapé do site: fio, logo da Comissão (branca) e a frase oficial em até duas linhas.
+  // Assinatura, como o rodapé do site: fio e a frase oficial em até duas linhas.
   ctx.fillStyle = "rgba(255, 255, 255, 0.22)";
   ctx.fillRect(MARGEM, yAssinatura - 20, LARGURA - 2 * MARGEM, 2);
-  let xFrase = MARGEM;
-  if (comissao) {
-    const larguraCau = (comissao.naturalWidth / comissao.naturalHeight) * alturaAssinatura;
-    ctx.drawImage(comissao, MARGEM, yAssinatura, larguraCau, alturaAssinatura);
-    xFrase = MARGEM + larguraCau + 32;
-    ctx.fillStyle = "rgba(255, 255, 255, 0.22)";
-    ctx.fillRect(xFrase - 16, yAssinatura + 4, 2, alturaAssinatura - 8);
-  }
   ctx.fillStyle = SUAVE;
   texto(ctx, 400, 25);
-  const linhasDaFrase = quebrar(ctx, ASSINATURA, LARGURA - MARGEM - xFrase, 2);
+  const linhasDaFrase = quebrar(ctx, ASSINATURA, LARGURA - 2 * MARGEM, 2);
   const primeira = yAssinatura + alturaAssinatura / 2 + 9 - ((linhasDaFrase.length - 1) * 31) / 2;
-  linhasDaFrase.forEach((l, i) => ctx.fillText(l, xFrase, primeira + i * 31));
+  linhasDaFrase.forEach((l, i) => ctx.fillText(l, MARGEM, primeira + i * 31));
 }
 
 export function canvasParaBlob(canvas) {

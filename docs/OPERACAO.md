@@ -734,7 +734,7 @@ e `site/src/styles/mapa.css`).
   ("2.815 ônibus agora · 16:03", que abre para o detalhe e vira tom de atenção quando o feed oscila), o cartão
   "Chegando perto de você", as linhas guardadas (★) e "Ver dados e baixar CSV". O painel abraça o conteúdo
   (`height: auto`) e só rola quando precisa. IQT, ar-condicionado, intervalo, saídas e método só aparecem depois de tocar
-  numa linha; o texto longo (código do veículo e 1746, alertas, "Sobre este número") fica em `<details>`.
+  numa linha; o texto longo (código do veículo, alertas, "Sobre este número") fica em `<details>`.
 - **Fluxo:** Ônibus → Linha → Início, com um botão **Voltar** (seta) em cada cartão; o "X" não é mais usado. No celular
   o cartão do ônibus aparece como faixa sobre a gaveta (a gaveta se esconde) e a gaveta tem três alturas (alça: toque ou
   arraste): baixa, meia (padrão) e alta.
@@ -1287,7 +1287,7 @@ Telas novas dentro da janela flutuante do mapa. Tudo é rascunho até a revisão
 - **Relatos** (`/api/relatos-linha`, `functions/_lib/relatos.js`): guardados no Cloudflare D1 por 1 hora, sem dado pessoal (só um hash diário do IP, para limite de 10 por hora e dedupe de 10 min). **Para ligar em produção é preciso criar o banco D1, rodar `infra/relatos.sql` e ligar o binding `RELATOS` no projeto Pages.** Sem o binding a API responde 503 e o mapa guarda o relato só no aparelho (localStorage); é o que acontece no wrangler local.
 - **Como chegar** (Menu): 17 destinos em `lib/mapa-destinos.js` (coordenadas de referência, a conferir). Mostra linhas que deixam mais perto, estações e caminho a pé real (`/api/caminho-pe`, que envia só coordenadas arredondadas ao OSRM/OpenStreetMap).
 - **Sino com som** (`lib/mapa-sino.js`, `BotaoSino.jsx`, `AvisosSino.jsx`): avisa quando um ônibus fica a menos de 500 m do ponto ou a 2 pontos ou menos. Som sintetizado (Web Audio, liga por padrão, dá para silenciar e testar), notificação do navegador (se negada, segue só com toast) e selo de alertas ativos. Tudo no aparelho.
-- **Diferenciais**: selo ❄ nas linhas com 90% ou mais de ar-condicionado; "Melhor opção agora" no ponto (proximidade + IQT + ar, `lib/mapa-melhor-opcao.js`); "Cobrar melhoria desta linha" com texto contextualizado e link para o 1746 (`lib/mapa-cobrar.js`).
+- **Diferenciais**: selo ❄ nas linhas com 90% ou mais de ar-condicionado; "Melhor opção agora" no ponto (proximidade + IQT + ar, `lib/mapa-melhor-opcao.js`); "Cobrar melhoria desta linha" com texto contextualizado para WhatsApp (`lib/mapa-cobrar.js`).
 - **LED** também no quadro de chegadas do ponto e no visor de "Meus gastos".
 - **Rodapé de `/inicio/`**: voltou ao formato anterior, só com espaços verticais reduzidos no computador.
 - **Privacidade** (`/privacidade/`): notas sobre caminho a pé, relatos e avisos do sino.
@@ -1311,7 +1311,7 @@ Telas novas dentro da janela flutuante do mapa. Tudo é rascunho até a revisão
   oficial de traçados (`trilhos.json`) só tem as linhas 1, 2 e 3: a 4 não ganha traçado inventado. O sentido do trem ("→ Terminal
   Gentileza") sai da direção em que ele anda ao longo do trilho; sem leitura clara, não se afirma.
 - **Cor no seu mapa**: ganhou o amarelo `#FFDA00`, com contorno marinho no mapa claro.
-- **Rodapé de `/inicio/`**: 4 colunas no computador (marca, parceria, "Mais do painel", "Sobre os dados"), logo do Diário do Rio com 64 px de altura;
+- **Rodapé de `/inicio/`**: 4 colunas no computador (marca, parceria, "Navegar", "Sobre os dados"), logo do Diário do Rio com 64 px de altura;
   no celular segue compacto.
 - **Letreiro LED animado** (`LetreiroLed.jsx`, plano em `lib/mapa-led.js`): número fixo, texto que rola em loop se for maior que o visor (pausa no
   começo e no fim) e alterna entre informações curtas; ao mudar de texto ou valor os pontos "acendem" da esquerda para a direita. Com "reduzir
@@ -2067,12 +2067,9 @@ Itens de código das Etapas 3, 4 e 6 que não dependem do painel da Cloudflare (
 - **Variáveis públicas do build** (variáveis do repositório no GitHub, já repassadas em `.github/workflows/publicar.yml`; não são
   segredos, porque o número aparece no site):
   - `PUBLIC_WHATSAPP_MOBILIZACAO`: WhatsApp da equipe de Mobilização, com DDD (ex.: `21 9xxxx-xxxx`; o código lê só os dígitos
-    e põe o 55). **Vazia hoje (decisão 6 do plano):** o botão leva ao site e ao telefone do 1746 e diz "O canal direto da equipe
-    de Mobilização entra em breve". Preenchida: o botão abre o WhatsApp da equipe com a mensagem pronta e mantém o 1746 como
-    alternativa. Número com tamanho errado é ignorado (o botão volta ao 1746), para nunca gerar link quebrado.
-  - `PUBLIC_WHATSAPP_1746`: WhatsApp oficial do 1746. **Vazia:** em 19/12/2026 não deu para conferir o número numa página
-    oficial (1746.rio e carioca.rio não abriram para leitura automática). Confirmar com a Prefeitura antes de preencher. O site
-    (`https://1746.rio/`) e o telefone 1746 aparecem sempre.
+    e põe o 55). **Vazia hoje (decisão 6 do plano):** o botão só diz "O canal direto da equipe de Mobilização entra em breve",
+    sem mandar para outro lugar. Preenchida: o botão abre o WhatsApp da equipe com a mensagem pronta. Número com tamanho errado
+    é ignorado (volta o aviso), para nunca gerar link quebrado. O 1746 saiu do site inteiro em 22/12/2026, por decisão do gabinete.
   - Para testar localmente: `PUBLIC_WHATSAPP_MOBILIZACAO=21999990000 npm --prefix site run build` (número fictício só no
     computador; nunca commitar um número de teste).
 - Testes: `site/tests/mapa-denuncia.test.mjs`.
@@ -2256,3 +2253,20 @@ região da maioria dos pontos (Zona Norte inclui a Grande Tijuca, AP 2.2). O cru
 As linhas do Sistema Rio mandam GPS para as tabelas cittati, conecta do Sistema Rio e maxtrack, não para conecta/zirix do SPPO:
 qualquer cruzamento com GPS precisa das cinco. No Jaé, elas aparecem com e sem o "R" final (809R e 809): o dossiê soma os dois.
 Código em `pipeline/src/painel/dossie.py`, testes em `pipeline/tests/test_dossie.py`.
+
+### Ajustes da reunião de 22/12/2026 (branch `ajustes-22-12`)
+
+- **Identidade num arquivo só:** `site/src/lib/identidade.js` guarda o nome do projeto, o nome curto do app, a assinatura e o
+  Instagram do Pedro. Quando a enquete definir o nome, trocar ali (e em `site/public/sw.js`, que não passa pelo build; o teste
+  `site/tests/identidade-unica.test.mjs` avisa se os dois ficarem diferentes).
+- **Barra do topo (landing, mapa e painel):** primeiro o nome do projeto, que leva a `/` e guarda o lugar da logo do projeto;
+  depois a logo do Pedro em 20 px, com link para o Instagram (`components/marca/LogoPedro.astro`, usado também nos rodapés). Saiu
+  "Nossa Plataforma". No celular a landing mostra só o nome; a logo do Pedro fica acima de "Como está a sua linha?" e no rodapé.
+  No mapa do celular, que não tem barra, o caminho é "Página inicial", no Menu.
+- **Assinatura aprovada:** "Idealizado pelo mandato do vereador Pedro Duarte, presidente da Comissão de Assuntos Urbanos". A
+  Comissão aparece só nesse texto, como cargo do Pedro; a logo dela saiu do site, do relatório, do cartão de Stories e das imagens
+  de compartilhar. No lugar, o rodapé recebe a **logo da Câmara do Rio**, menor que a do Pedro, **pendente** até o arquivo chegar.
+- **Slogan aprovado:** "De olho no transporte", guardado em `identidade.js` (`SLOGAN`) e ainda fora das telas. Entra na barra do
+  topo, no formato `Logo | Slogan`, junto com a logo do projeto; até lá, a barra não muda.
+- **Rodapé da landing:** "Mais do painel" virou "Navegar" e "Painel completo" virou "Painel de dados", como na barra.
+- **1746:** nenhuma referência nas telas. O aviso de roubo e furto continua com o 190 e a Delegacia Online.

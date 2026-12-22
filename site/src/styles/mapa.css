@@ -37,10 +37,6 @@
   font-size: 0.9rem;
   text-decoration: none;
 }
-.mapa-topo__titulo {
-  margin: 0;
-  min-width: 0;
-}
 .mapa-topo__nome {
   display: block;
   font-family: var(--fonte-marca);
@@ -1763,9 +1759,6 @@ p.mv-status--aviso {
     padding: 0 14px 0 10px;
     box-shadow: var(--sombra-flutuante);
   }
-  .mapa-topo__titulo {
-    display: none;
-  }
   .mapa-main {
     height: 100vh;
     height: 100dvh;
@@ -1870,39 +1863,15 @@ p.mv-status--aviso {
   gap: 12px;
   padding: 0 14px;
 }
-.mapa-topo__titulo {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-  flex: 1;
-  min-width: 0;
-}
 .mapa-topo__nome {
   flex: none;
   display: inline;
   font-size: 1rem;
 }
-.mapa-topo__assinatura {
-  min-width: 0;
-  padding-left: 12px;
-  border-left: 1px solid var(--borda-forte);
-  color: var(--cinza);
-  font-size: 0.82rem;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 .mapa-topo__tema {
   margin-left: auto;
   width: 36px;
   height: 36px;
-}
-@media (max-width: 1000px) {
-  .mapa-topo__assinatura {
-    display: none;
-  }
 }
 
 /* --- tema escuro: azul-marinho profundo (fundo ~#07101E, painéis #0E1D33 com fio de 1 px) --- */
@@ -2264,9 +2233,6 @@ p.mv-status--aviso {
     left: 10px;
     right: 10px;
     justify-content: space-between;
-  }
-  .mapa-topo__titulo {
-    display: none;
   }
   .mapa-topo__tema {
     pointer-events: auto;
@@ -2639,11 +2605,6 @@ p.mv-status--aviso {
 /* Os links (.topo-nav a) têm o desenho único de global.css, igual ao da landing. */
 .mapa-topo__tema {
   margin-left: 0;
-}
-@media (max-width: 1180px) {
-  .mapa-topo__assinatura {
-    display: none;
-  }
 }
 @media (max-width: 900px) {
   .mapa-topo__nav a {

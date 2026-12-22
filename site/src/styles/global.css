@@ -571,21 +571,43 @@ html:not(.js) .split-parent {
   text-decoration: none;
 }
 
-/* Logo 2027 na barra do topo do painel (pente-fino de 18/12/2026): preta no claro, branca no escuro, como na landing e no mapa. */
-.marca__logo {
-  display: block;
+/* Logo do Pedro (LogoPedro.astro): preta no claro, branca no escuro, sempre com link para o Instagram. A altura vem de
+   --logo-pedro-altura em cada lugar; o link tem pelo menos 44 px de altura para o toque. */
+.logo-pedro {
+  display: inline-flex;
   flex-shrink: 0;
-  width: auto;
-  height: 30px;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: none;
+  transition: opacity 0.2s ease;
 }
 
-.marca__logo--escuro,
-:root[data-theme="dark"] .marca__logo--claro {
+.logo-pedro:hover {
+  opacity: 0.72;
+}
+
+.logo-pedro__img {
+  display: block;
+  width: auto;
+  height: var(--logo-pedro-altura, 24px);
+}
+
+.logo-pedro__img--escuro,
+:root[data-theme="dark"] .logo-pedro__img--claro {
   display: none;
 }
 
-:root[data-theme="dark"] .marca__logo--escuro {
+:root[data-theme="dark"] .logo-pedro__img--escuro {
   display: block;
+}
+
+.assinatura-pedro {
+  --logo-pedro-altura: 28px;
+  margin-bottom: 0.5rem;
+}
+
+.marca__pedro {
+  --logo-pedro-altura: 20px;
 }
 
 .marca__divisor {
@@ -734,7 +756,7 @@ html:not(.js) .split-parent {
   }
 }
 
-/* Links de navegação das barras do topo (Nossa Plataforma, Mapa ao vivo, Painel de dados): mesma pílula plana em "/mapa/" e "/". */
+/* Links de navegação das barras do topo (Mapa ao vivo, Painel de dados, Nossa Missão): mesma pílula plana em "/mapa/" e "/". */
 .topo-nav {
   display: flex;
   align-items: center;
@@ -4452,8 +4474,7 @@ a.ranking__item {
 }
 
 @media (max-width: 1240px) {
-  .marca__logo,
-  :root[data-theme="dark"] .marca__logo--escuro,
+  .marca__pedro,
   .marca__divisor,
   .barra-topo__divisor {
     display: none;
@@ -5056,45 +5077,6 @@ a.ranking__item {
 .datas-fontes__freq {
   font-size: 0.8rem;
   color: var(--cinza);
-}
-
-/* ------------------------------------------------------------------ assinatura com as duas marcas (17/12/2026) */
-/* Logo do Pedro Duarte (preta no claro, branca no escuro, pelo guia 2027) + fio + logo da Comissão de Assuntos
-   Urbanos (cor do texto). A margem mínima do guia (altura de "O VEREADOR DA CIDADE") fica garantida pelo vão. */
-.assinatura-marcas {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 18px 22px;
-  margin: 0 0 1rem;
-  color: var(--marinho);
-}
-.assinatura-marcas__pd {
-  display: block;
-  width: auto;
-  height: 30px;
-}
-.assinatura-marcas__pd--escuro,
-:root[data-theme="dark"] .assinatura-marcas__pd--claro {
-  display: none;
-}
-:root[data-theme="dark"] .assinatura-marcas__pd--escuro {
-  display: block;
-}
-:root[data-theme="dark"] .assinatura-marcas {
-  color: #fff;
-}
-.assinatura-marcas__fio {
-  align-self: stretch;
-  width: 1px;
-  min-height: 40px;
-  background: currentColor;
-  opacity: 0.28;
-}
-.assinatura-marcas__cau {
-  display: block;
-  width: auto;
-  height: 44px;
 }
 
 /* Rodada B (18/12/2026): "sua linha" nos rankings (/rankings/?linha=, página da linha). Destacada com contorno azul (amarelo no

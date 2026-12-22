@@ -331,7 +331,7 @@ function CodigoDoVeiculo({ ordem }) {
       <summary>
         Código <strong>{ordem}</strong> <span>· o que é isso?</span>
       </summary>
-      <small>É o código que o GPS da Prefeitura informa e pode não ser o número pintado na lateral. Para registrar reclamação no 1746, informe a linha, o horário e este código.</small>
+      <small>É o código que o GPS da Prefeitura informa e pode não ser o número pintado na lateral. Para reclamar deste ônibus, informe a linha, o horário e este código.</small>
     </details>
   );
 }

@@ -3,6 +3,7 @@
 import type { APIRoute, GetStaticPaths } from "astro";
 import { lerLanding, periodoBR } from "../../../lib/landing";
 import type { ChaveRanking } from "../../../lib/landing";
+import { NOME } from "../../../lib/identidade.js";
 import { valorDoRanking } from "../../../lib/landing-comum.js";
 
 const CHAVES: ChaveRanking[] = ["intervalo", "cumprimento", "ar"];
@@ -24,7 +25,7 @@ export const GET: APIRoute = ({ params }) => {
     [`Critério: ${r?.criterio ?? "—"}`],
     [`Período: ${periodoBR(r?.periodo)}`],
     [`Amostra mínima: ${r?.amostra_minima ?? "—"}`],
-    ["Fonte: dados abertos da Prefeitura do Rio, organizados pelo Mapa de Transportes do Rio."],
+    [`Fonte: dados abertos da Prefeitura do Rio, organizados pelo ${NOME}.`],
   ];
   const csv = "﻿" + linhas.map((l) => l.map(celula).join(";")).join("\r\n") + "\r\n";
   return new Response(csv, { headers: { "Content-Type": "text/csv; charset=utf-8" } });

@@ -70,8 +70,8 @@
   font-size: 0.78rem;
 }
 
-/* assinatura no fim do Menu (o mapa não tem rodapé): logo do Pedro Duarte + fio + logo da Comissão de Assuntos
-   Urbanos, e a frase aprovada. Logo preta e Comissão em marinho no claro; as duas brancas no escuro. A margem em volta
+/* assinatura no fim do Menu (o mapa não tem rodapé): logo do Pedro Duarte (leva ao Instagram) e a
+   frase de quem faz. Logo preta no claro e branca no escuro. A margem em volta
    das logos (14 px ou mais) passa a altura da linha "O VEREADOR DA CIDADE", que é a margem mínima do guia 2027. */
 .mv-menu__assinatura {
   display: grid;
@@ -82,6 +82,7 @@
 }
 .mv-menu__logos {
   display: flex;
+  min-height: 44px;
   align-items: center;
   gap: 14px;
 }
@@ -89,17 +90,6 @@
   display: block;
   width: auto;
   height: 24px;
-}
-.mv-menu__logo-cau {
-  display: block;
-  width: auto;
-  height: 38px;
-}
-.mv-menu__fio {
-  align-self: stretch;
-  width: 1px;
-  min-height: 34px;
-  background: var(--borda);
 }
 .mv-menu__logo--escuro,
 :root[data-theme="dark"] .mv-menu__logo--claro {

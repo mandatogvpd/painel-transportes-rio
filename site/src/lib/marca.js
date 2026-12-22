@@ -126,32 +126,3 @@ export function iconeSvg(lado = 64, { mascaravel = false } = {}) {
     `<path d="${caminhos[LETRAS_ICONE[0]]}"/><path transform="translate(${dx.toFixed(2)} 0)" d="${caminhos[LETRAS_ICONE[1]]}"/></g></svg>`
   );
 }
-
-// Logo da Comissão de Assuntos Urbanos (arquivo oficial, só a versão branca: src/assets/marca/CAU_CMRJ_BRANCO.svg).
-// Servida em /marca/comissao-marinho.svg (fundo claro) e /marca/comissao-branca.svg (fundo escuro): mesmo desenho,
-// só a cor muda, como nas páginas (LogoComissao.astro usa a cor do texto).
-const ARQUIVO_CAU = "src/assets/marca/CAU_CMRJ_BRANCO.svg";
-export const CORES_COMISSAO = { marinho: "#0E2C4F", branca: "#FFFFFF" };
-let desenhoCau = null;
-
-/** Caixa e caminhos da logo da Comissão, lidos do arquivo oficial. */
-export function desenhoComissao() {
-  if (desenhoCau) return desenhoCau;
-  const svg = fs.readFileSync(path.resolve(process.cwd(), ARQUIVO_CAU), "utf8");
-  const [, , largura, altura] = svg.match(/viewBox="([^"]+)"/)[1].trim().split(/\s+/).map(Number);
-  const caminhos = [...svg.matchAll(/<path[^>]*\sd="([^"]+)"/g)].map((m) => m[1]);
-  desenhoCau = { caixa: { largura, altura }, caminhos };
-  return desenhoCau;
-}
-
-/** SVG da logo da Comissão numa cor (marinho ou branca). */
-export function comissaoSvg(variante = "marinho") {
-  const { caixa, caminhos } = desenhoComissao();
-  const cor = CORES_COMISSAO[variante] ?? CORES_COMISSAO.marinho;
-  return (
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${caixa.largura} ${caixa.altura}" role="img" ` +
-    `aria-label="Comissão de Assuntos Urbanos da Câmara Municipal do Rio de Janeiro"><g fill="${cor}">` +
-    caminhos.map((d) => `<path d="${d}"/>`).join("") +
-    `</g></svg>`
-  );
-}

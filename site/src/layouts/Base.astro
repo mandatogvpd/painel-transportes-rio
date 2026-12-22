@@ -15,8 +15,8 @@ import "@fontsource/poppins/latin-700.css";
 import "../styles/global.css";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Bus01Icon, Search01Icon, DatabaseIcon, SidebarLeftIcon, Moon02Icon, Sun03Icon } from "@hugeicons/core-free-icons";
-import Logo from "../components/marca/Logo.astro";
-import MarcasAssinatura from "../components/marca/MarcasAssinatura.astro";
+import LogoPedro from "../components/marca/LogoPedro.astro";
+import { ASSINATURA, GABINETE, NOME } from "../lib/identidade.js";
 import CabecaComum from "../components/CabecaComum.astro";
 import { grupos, abaAtual, todasAsAbas } from "../lib/navegacao";
 import { ICONE_ABA } from "../lib/icones";
@@ -37,7 +37,7 @@ const { titulo, descricao, semCanonico = false } = Astro.props;
 const atual = abaAtual(Astro.url.pathname);
 const grupoAtual = grupos.find((g) => g.abas.some((a) => a.href === atual?.href));
 // Uma marca só em todas as páginas (decisão de 17/12/2026); o painel se chama "Painel de dados".
-const nomeSite = "Mapa de Transportes do Rio";
+const nomeSite = NOME;
 const nomePainel = "Painel de dados";
 const ehInicio = atual?.href === "/painel/";
 const tituloCompleto = `${titulo} · ${nomeSite}`;
@@ -80,7 +80,7 @@ const irmas = ehInicio
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Painel de dados do Mapa de Transportes do Rio, do Gabinete do Vereador Pedro Duarte." />
+    <meta property="og:image:alt" content={`Painel de dados do ${NOME}, do ${GABINETE}.`} />
     <meta name="twitter:card" content="summary_large_image" />
     <script is:inline>
       // Antes de desenhar: marca que há JavaScript e repõe a lateral recolhida, se foi a escolha
@@ -120,16 +120,14 @@ const irmas = ehInicio
       </button>
 
       <a class="marca" href="/">
-        {/* Logo 2027 (arquivo oficial, pente-fino de 18/12/2026): antes o painel mostrava o nome do gabinete digitado em texto. */}
-        <Logo variante="azul" class="marca__logo marca__logo--claro" />
-        <Logo variante="branca" class="marca__logo marca__logo--escuro" />
-        <span class="marca__divisor" aria-hidden="true"></span>
         <span class="marca__titulo">
           <GradientText client:idle colors={CORES_MARCA} animationSpeed={10} variant="flow" scale={2}>
             {nomeSite}
           </GradientText>
         </span>
       </a>
+      <span class="marca__divisor" aria-hidden="true"></span>
+      <LogoPedro class="marca__pedro" />
 
       <span class="barra-topo__divisor" aria-hidden="true"></span>
       <MenuNavegacao client:load grupos={gruposMenu} atual={atual?.href ?? null} />
@@ -241,11 +239,8 @@ const irmas = ehInicio
         <slot />
 
         <footer class="rodape">
-          <MarcasAssinatura />
-          <p>
-            <strong>Mapa de Transportes do Rio</strong> · Desenvolvido pelo mandato do vereador Pedro Duarte com apoio
-            da Comissão de Assuntos Urbanos (Câmara Municipal do Rio de Janeiro)
-          </p>
+          <LogoPedro class="assinatura-pedro" />
+          <p><strong>{NOME}</strong> · {ASSINATURA}</p>
           <p>
             Dados abertos da Prefeitura do Rio (SMTR e Escritório de Dados). Veja de onde vem cada
             número em <a href="/sobre-os-dados/">Sobre os dados</a>.

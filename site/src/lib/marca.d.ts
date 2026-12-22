@@ -21,6 +21,3 @@ export declare function logoSvg(opcoes?: {
   classe?: string;
 }): string;
 export declare function iconeSvg(lado?: number, opcoes?: { mascaravel?: boolean }): string;
-export declare const CORES_COMISSAO: Record<"marinho" | "branca", string>;
-export declare function desenhoComissao(): { caixa: { largura: number; altura: number }; caminhos: string[] };
-export declare function comissaoSvg(variante?: "marinho" | "branca"): string;

@@ -107,7 +107,7 @@
   margin-right: -0.16em;
 }
 
-/* Rodapé do guia 2027: filete #D0D8E4, logo preta do Pedro Duarte e a da Comissão à esquerda, a assinatura oficial e o
+/* Rodapé do guia 2027: filete #D0D8E4, logo preta do Pedro Duarte à esquerda, a assinatura oficial e o
    número da página em negrito azul à direita. */
 .nt-rodape {
   position: absolute;
@@ -130,12 +130,6 @@
 
 .nt-rodape__logo--pd {
   height: 10.5pt;
-}
-
-.nt-rodape__logo--cau {
-  height: 20pt;
-  padding-left: 9pt;
-  border-left: 0.5pt solid var(--nt-borda);
 }
 
 .nt-rodape__texto {

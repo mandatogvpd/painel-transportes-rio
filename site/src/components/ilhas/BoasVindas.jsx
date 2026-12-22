@@ -20,6 +20,7 @@ import {
   Tick02Icon,
   Alert02Icon,
 } from '@hugeicons/core-free-icons';
+import { GABINETE, NOME } from '../../lib/identidade.js';
 import { buscarNoMapa, NOMES_DO_MODO } from '../../lib/mapa-camadas.js';
 import '../../styles/mapa-boasvindas.css';
 
@@ -184,8 +185,8 @@ export default function BoasVindas({ aberto, onFechar, onPedirLocalizacao, geo, 
         {tela === 'capa' && (
           <>
             <header className="bv-capa">
-              <p className="bv-capa__assinatura">Gabinete do Vereador Pedro Duarte</p>
-              <h1 id="bv-titulo" className="bv-capa__titulo">Mapa de Transportes do Rio</h1>
+              <p className="bv-capa__assinatura">{GABINETE}</p>
+              <h1 id="bv-titulo" className="bv-capa__titulo">{NOME}</h1>
               <p className="bv-capa__sub">Ônibus, BRT e VLT ao vivo, com metrô, trem e barcas no mesmo mapa</p>
               <ul className="bv-modais" aria-label="O que aparece no mapa">
                 {MODAIS.map((m) => (
@@ -214,7 +215,7 @@ export default function BoasVindas({ aberto, onFechar, onPedirLocalizacao, geo, 
               </div>
               <nav className="bv-atalhos" aria-label="Outros caminhos do site">
                 <a href="/painel/"><Icone icone={InformationCircleIcon} tamanho={18} /><span><strong>Painel de Dados</strong><small>Números e notas oficiais</small></span></a>
-                <a href="/"><Icone icone={Home01Icon} tamanho={18} /><span><strong>Nossa Plataforma</strong><small>Como está a sua linha?</small></span></a>
+                <a href="/"><Icone icone={Home01Icon} tamanho={18} /><span><strong>Página inicial</strong><small>Como está a sua linha?</small></span></a>
               </nav>
             </div>
           </>

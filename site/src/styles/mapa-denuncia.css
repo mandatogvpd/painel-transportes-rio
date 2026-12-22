@@ -105,10 +105,6 @@
 .mvd-zap {
   align-self: flex-start;
 }
-.mvd-ou {
-  color: var(--cinza);
-  font-size: 0.85rem;
-}
 .mvd-texto {
   padding: 10px 12px;
   border: 1px solid var(--borda);

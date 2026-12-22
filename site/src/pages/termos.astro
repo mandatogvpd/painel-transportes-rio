@@ -2,15 +2,16 @@
 // Moldura da landing desde o polimento da Rodada C (19/12/2026): layouts/LeituraLanding.astro.
 // Termos de Uso. Rascunho: a assessoria jurídica do gabinete precisa revisar antes da publicação (CLAUDE.md).
 import LeituraLanding from "../layouts/LeituraLanding.astro";
+import { NOME } from "../lib/identidade.js";
 ---
 
 <LeituraLanding
   titulo="Termos de Uso"
-  descricao="Regras simples para usar o Mapa de Transportes do Rio: informação com dados abertos da Prefeitura, sem garantia de horário, e com a fonte sempre citada."
+  descricao={`Regras simples para usar o ${NOME}: informação com dados abertos da Prefeitura, sem garantia de horário, e com a fonte sempre citada.`}
 >
   <p><strong>Última atualização: 9 de dezembro de 2026.</strong></p>
   <p>
-    Ao usar o Mapa de Transportes do Rio (a “Plataforma”), iniciativa do Gabinete do Vereador Pedro Duarte (o
+    Ao usar o {NOME} (a “Plataforma”), iniciativa do Gabinete do Vereador Pedro Duarte (o
     “Gabinete”), você concorda com estas regras. Elas são curtas de propósito.
   </p>
 
