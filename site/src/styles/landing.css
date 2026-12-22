@@ -2244,6 +2244,20 @@ a.posicao:focus-visible {
   text-decoration: none;
 }
 
+/* Celular: os botões empilhados na largura toda do cartão, com o conteúdo no centro. */
+@media (max-width: 639px) {
+  .fechamento__acoes {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .fechamento .botao {
+    justify-content: center;
+    width: 100%;
+    height: 48px;
+  }
+}
+
 /* Botões do cartão azul (iguais nos dois modos, porque o cartão é azul nos dois): o principal é amarelo com
    texto marinho (11:1); o secundário é um vidro azul-marinho translúcido, com texto branco e fio claro. As versões com
    :root[data-theme="dark"] existem para ganhar das regras gerais de botão do modo escuro. */
