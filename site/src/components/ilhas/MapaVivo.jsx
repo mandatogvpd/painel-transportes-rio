@@ -56,7 +56,8 @@ import { buscarPontos } from '../../lib/mapa-busca-pontos.js';
 import { carregarVelocidadeTipica, chegadasNoPontoDaLinha, textoMinutos } from '../../lib/mapa-estimativa.js';
 import { criarBuscadorEnderecos, deveBuscarRemoto, normalizarTermo } from '../../lib/mapa-endereco.js';
 import { carregarLogradouros, sugerirLogradouros } from '../../lib/mapa-endereco-local.js';
-import { NOMES_DO_MODO, NOMES_DO_VEICULO, avisoDoModo, buscarNoMapa, camadasDaSelecao, camadasNaTela, camadasPadrao, linhaIsolada, mudarFoco, indexarBairros, indexarEstacoes, trilhosLigados, veiculosLigados } from '../../lib/mapa-camadas.js';
+import { carregarListaDeLinhas } from '../../lib/mapa-lista-dados.js';
+import { NOMES_DO_MODO, NOMES_DO_VEICULO, avisoDoModo, buscarNoMapa, juntarLinhasDaBusca, rotuloDaLinha, camadasDaSelecao, camadasNaTela, camadasPadrao, linhaIsolada, mudarFoco, indexarBairros, indexarEstacoes, trilhosLigados, veiculosLigados } from '../../lib/mapa-camadas.js';
 import { estabilizarRetrato, pontoNoTracado, prepararMemoria } from '../../lib/mapa-movimento.js';
 import { prepararSentido } from '../../lib/mapa-linha.js';
 import { previstoAgora, previstosGeoJson } from '../../lib/mapa-previsto.js';
@@ -277,11 +278,11 @@ function Busca({ indice, bairros, estacoes, pontosBusca, logradouros, onEscolher
       </label>
       {total > 0 && (
         <ul className="mv-busca__lista">
-          {r.linhas.map(([codigo, nome]) => (
+          {r.linhas.map(([codigo, nome, , tipo]) => (
             <li key={`l${codigo}`}>
               <button type="button" onClick={() => { limpar(); onEscolher(codigo); }}>
                 <strong>{codigo}</strong>
-                <span>Linha · {nome}</span>
+                <span>{rotuloDaLinha(tipo)} · {nome}</span>
               </button>
             </li>
           ))}
@@ -453,7 +454,9 @@ export default function MapaVivo() {
   const [vivo, setVivo] = useState(null);
   const [erroVivo, setErroVivo] = useState(null);
   const [retornoAba, setRetornoAba] = useState(null);
-  const [indice, setIndice] = useState(null);
+  const [indice, setIndice] = useState(null); // linhas do painel (é a lista do Radar)
+  const [listaDoMapa, setListaDoMapa] = useState(null); // todas as linhas com traçado, com o BRT
+  const linhasDaBusca = useMemo(() => (indice || listaDoMapa ? juntarLinhasDaBusca(indice, listaDoMapa) : null), [indice, listaDoMapa]);
   const [linha, setLinha] = useState(null);
   const [sentido, setSentido] = useState(null);
   const [dadosLinha, setDadosLinha] = useState(null);
@@ -1011,6 +1014,7 @@ export default function MapaVivo() {
   const precisaIndice = secundariasLiberadas || querIndice || Boolean(linha) || radarLigado;
   useEffect(() => {
     if (!precisaIndice || indice) return;
+    carregarListaDeLinhas().then((d) => setListaDoMapa(d.lista));
     fetch('/dados/landing/indice.json')
       .then((r) => r.json())
       .then((d) => {
@@ -1826,7 +1830,7 @@ export default function MapaVivo() {
   // --- textos do cartão -------------------------------------------------------------------------
   const resumoLinha = linha && vivo ? contarDaLinha(vivo, linha) : null;
   const veiculosDaLinhaModo = (linha && vivo ? vivo.modos?.[vivo.linhas.indexOf(linha)] : null) ?? 'onibus';
-  const nomeLinha = dadosLinha?.nome ?? indice?.find(([c]) => c === linha)?.[1] ?? '';
+  const nomeLinha = dadosLinha?.nome ?? linhasDaBusca?.find(([c]) => c === linha)?.[1] ?? '';
   const destinoDe = (id) => dadosLinha?.sentidos.find((s) => s.id === id)?.destino;
 
   useEffect(() => {
@@ -2124,7 +2128,7 @@ export default function MapaVivo() {
             onPedirLocalizacao={pedirLocalizacao}
             geo={geo}
             localizacaoAtiva={gpsAtivo}
-            busca={{ indice, bairros, estacoes: estacoesBusca, aoDigitar: carregarBairros }}
+            busca={{ indice: linhasDaBusca, bairros, estacoes: estacoesBusca, aoDigitar: carregarBairros }}
             aoEscolherLinha={(c) => { fecharBoasVindas(); abrirLinha(c); }}
             aoEscolherBairro={(b) => { fecharBoasVindas(); escolherBairro(b); }}
             aoEscolherEstacao={(e) => { fecharBoasVindas(); escolherEstacao(e); }}
@@ -2168,7 +2172,7 @@ export default function MapaVivo() {
           <p className="visualmente-oculto" role="status" aria-live="polite">{anuncio}</p>
           <header className="mv-cabeca">
             <div className="mv-cabeca__linha">
-              <Busca indice={indice} bairros={bairros} estacoes={estacoesBusca} pontosBusca={pontosBusca} logradouros={logradouros} onEscolher={abrirLinha} onBairro={escolherBairro} onEstacao={escolherEstacao} onPonto={abrirPonto} onEndereco={escolherEndereco} aoDigitar={carregarBairros} />
+              <Busca indice={linhasDaBusca} bairros={bairros} estacoes={estacoesBusca} pontosBusca={pontosBusca} logradouros={logradouros} onEscolher={abrirLinha} onBairro={escolherBairro} onEstacao={escolherEstacao} onPonto={abrirPonto} onEndereco={escolherEndereco} aoDigitar={carregarBairros} />
               <button type="button" className="mv-menu-botao" aria-expanded={menuAberto} aria-controls="mv-menu-rapido" onClick={() => setMenuAberto((m) => !m)}>
                 <Icone icone={Menu01Icon} tamanho={20} />
                 <span>Menu</span>
@@ -2406,7 +2410,7 @@ export default function MapaVivo() {
                       <p className="mv-favoritas__titulo"><Icone icone={StarIcon} tamanho={14} /> Suas linhas</p>
                       {favoritas.map((c) => {
                         const modoDela = vivo?.modos?.[vivo.linhas.indexOf(c)] ?? (/^VLT/i.test(c) ? 'vlt' : 'onibus');
-                        const nomeDela = indice?.find(([x]) => x === c)?.[1] ?? '';
+                        const nomeDela = linhasDaBusca?.find(([x]) => x === c)?.[1] ?? '';
                         return (
                           <button key={c} type="button" className="mv-favorita" onClick={() => abrirLinha(c)} aria-label={`Linha ${c}${nomeDela ? `: ${nomeDela}` : ''}`}>
                             <Distintivo codigo={c} modo={modoDela} cores={coresLinhas} />
@@ -2481,7 +2485,7 @@ export default function MapaVivo() {
                 pontoSelecionado={pontoLinha}
                 onPontoLinha={setPontoLinha}
                 onAbrirLinha={(c) => abrirLinha(c, null)}
-                nomeDe={(c) => indice?.find(([x]) => x === c)?.[1] ?? ''}
+                nomeDe={(c) => linhasDaBusca?.find(([x]) => x === c)?.[1] ?? ''}
                 previsto={previstoDaLinha}
                 previstosLigados={previstosLigados}
                 onPrevistos={setPrevistosLigados}

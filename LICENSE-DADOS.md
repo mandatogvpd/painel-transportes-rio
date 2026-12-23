@@ -10,7 +10,7 @@ Você pode copiar, redistribuir, adaptar e usar para qualquer fim, inclusive com
 
 ## Como dar o crédito
 
-> Fonte: Mapa de Transportes do Rio, do mandato do vereador Pedro Duarte, a partir de dados abertos da Prefeitura
+> Fonte: No Ponto Rio, do mandato do vereador Pedro Duarte, a partir de dados abertos da Prefeitura
 > do Rio de Janeiro (SMTR). Licença CC BY 4.0.
 
 Sempre que possível, inclua o link do site e a data de referência do dado.

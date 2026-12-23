@@ -54,8 +54,8 @@ Este arquivo é lido pelo Claude no início de cada sessão. Vale para todos os 
 
 ## Específico deste projeto
 
-**Mapa de Transportes do Rio** (antes "Painel de Transportes do Rio"; nome provisório até o gabinete escolher a
-marca definitiva), do Gabinete do Vereador Pedro Duarte. Site público com dados abertos da Prefeitura sobre ônibus,
+**No Ponto Rio** (nome oficial desde 23/12/2026, sempre com espaços; antes "Mapa de Transportes do Rio" e "Painel de
+Transportes do Rio"), do Gabinete do Vereador Pedro Duarte. Site público com dados abertos da Prefeitura sobre ônibus,
 BRT e vans, alimentado por um robô que lê as fontes oficiais.
 **Decisões de 17/12/2026** (plano de ajustes da reunião de 15/12; elas prevalecem sobre regras mais antigas deste arquivo):
 - Público-alvo: o **usuário recorrente** (mesmas 2 ou 3 linhas, mesmo ponto, 3 a 5 vezes por semana, insatisfeito
@@ -65,7 +65,8 @@ BRT e vans, alimentado por um robô que lê as fontes oficiais.
   Sem Hub. Barra do topo: o nome do projeto leva a `/` (sem "Nossa Plataforma" desde 22/12/2026), a logo do Pedro leva ao
   Instagram dele, e os links são Mapa ao vivo, Painel de dados e Nossa Missão (`/nossa-missao/`).
 - **Nome decidido em 23/12/2026: No Ponto Rio, em `noponto.rio`** (compra e apontamento em 28/12). Não trocar `mapatransportes.com`
-  no código antes da compra; o nome nas telas (`identidade.js`) espera a escolha do Delage.
+  no código antes da compra. O nome já está nas telas (`identidade.js`). A logo do projeto é **provisória** (vetorizada da imagem do
+  gabinete, `lib/logo-no-ponto.js` e `components/marca/LogoNoPonto.astro`), até a Comunicação mandar o arquivo final.
 - Lançamento em 12/01/2027. Nome, assinatura e Instagram ficam só em `site/src/lib/identidade.js`. Desde 22/12/2026 o site
   não mostra a logo da Comissão de Assuntos Urbanos: ela aparece só em texto, na assinatura aprovada ("Idealizado pelo mandato do
   vereador Pedro Duarte, presidente da Comissão de Assuntos Urbanos"). Slogan aprovado: "De olho no transporte", guardado no mesmo
@@ -129,7 +130,7 @@ BRT e vans, alimentado por um robô que lê as fontes oficiais.
   (sem anel nem borda grossa); no painel escuro, os botões do cartão de abertura ficam brancos e viram
   amarelo ao passar o mouse. Títulos e números grandes
   em Archivo condensada, caixa alta (`--fonte-titulo`, arquivo em `site/src/fontes/`), e texto em
-  Source Sans 3. A Poppins fica só no nome "Mapa de Transportes do Rio" da barra do topo
+  Source Sans 3. A Poppins fica só no nome do projeto na abertura das boas-vindas do mapa (na barra do topo entrou a logo)
   (`--fonte-marca`). Detalhes em `docs/OPERACAO.md` ("Identidade visual do site", inclusive os botões
   do alto, os cartões finais em vidro translúcido com Border Glow e o gráfico em ciano).
   Toda animação nova respeita `prefers-reduced-motion`. No celular (decisão de 03/12/2026): o rodapé da landing

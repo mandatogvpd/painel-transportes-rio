@@ -420,7 +420,7 @@ do trajeto (o caso mais comum) não aparece. Na base gerada em 19/12/2026, só 2
 
 - **Ritmo da linha (cartão do mapa; refeito em 19/12/2026):** placar Previsto agora × No GPS agora. "Previsto agora" é o mesmo
   previsto da seção "Previsto × real" acima (quadro oficial ou GTFS), escrito "a cada X min", com o tempo de viagem programado no GTFS embaixo
-  ("Viagem prevista: N min"; pedido de 22/12/2026). "No GPS agora" é a **contagem** de
+  ("Duração do trajeto: ~N min", do primeiro ao último ponto de **um** sentido; rótulo de 23/12/2026). "No GPS agora" é a **contagem** de
   ônibus desta linha com sinal neste sentido nos últimos 5 minutos (a mesma da faixa de status), comparada com os previstos na faixa
   ("contra N previstos na faixa · HH:MM às HH:MM", estimativa) quando existem; sem nenhum, "Nenhum sinal". Abaixo, só quando existe, o histórico da
   faixa: o intervalo mediano **medido** no GPS (o mesmo da página da linha) na faixa de dia útil que contém a hora de agora, 6h–9h

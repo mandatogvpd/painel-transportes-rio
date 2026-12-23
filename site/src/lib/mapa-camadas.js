@@ -160,8 +160,38 @@ export function indexarEstacoes(trilhos) {
 }
 
 /**
- * Resultados da busca do mapa, por tipo: `linhas` ([codigo, nome]), `bairros` e `estacoes`.
- * Linha casa pelo começo do código ou por parte do nome; bairro e estação, por parte do nome.
+ * Linhas da busca do mapa: [codigo, nome, consorcio|null, tipo|null]. O índice do painel (landing/indice.json) só tem as linhas de
+ * ônibus com medição; BRT, frescões e VLT só estão na lista do mapa (mapa/lista-linhas.json), e por isso não apareciam na busca.
+ */
+export function juntarLinhasDaBusca(indice, lista) {
+  const tipos = new Map((lista ?? []).map((l) => [l[0], l[2]]));
+  const vistos = new Set((indice ?? []).map(([c]) => c));
+  return [
+    ...(indice ?? []).map(([c, nome, consorcio]) => [c, nome, consorcio ?? null, tipos.get(c) ?? null]),
+    ...(lista ?? []).filter(([c]) => !vistos.has(c)).map(([c, nome, tipo]) => [c, nome, null, tipo]),
+  ];
+}
+
+/** Tipo escrito antes do nome, no resultado da busca: "BRT · Penha - Terminal Alvorada". */
+export const rotuloDaLinha = (tipo) => ({ brt: "BRT", vlt: "VLT", executivo: "Frescão" })[tipo] ?? "Linha";
+
+/** Linhas que casam: código igual primeiro, depois o começo do código, depois parte do nome. "BRT" ou "BRT 35" olha só o BRT. */
+function buscarLinhas(q, linhas) {
+  const soBrt = /^brt(\s+|$)/.test(q);
+  const termo = q.replace(soBrt ? /^brt\s*/ : /^linha\s+/, "");
+  const base = soBrt ? linhas.filter((l) => l[3] === "brt") : linhas;
+  const nota = ([c, n]) => (semAcento(c) === termo ? 0 : semAcento(c).startsWith(termo) ? 1 : semAcento(n).includes(termo) ? 2 : 3);
+  return base
+    .map((l, i) => [nota(l), i, l])
+    .filter(([p]) => p < 3)
+    .sort((a, b) => a[0] - b[0] || a[1] - b[1])
+    .slice(0, soBrt && !termo ? 40 : 8)
+    .map(([, , l]) => l);
+}
+
+/**
+ * Resultados da busca do mapa, por tipo: `linhas` ([codigo, nome, ...]), `bairros` e `estacoes`.
+ * Linha casa pelo código ou por parte do nome (buscarLinhas); bairro e estação, por parte do nome.
  */
 export function buscarNoMapa(texto, { linhas = [], bairros = [], estacoes = [] } = {}, limite = 5) {
   const q = semAcento(texto.trim());
@@ -170,7 +200,7 @@ export function buscarNoMapa(texto, { linhas = [], bairros = [], estacoes = [] }
   const tem = (t) => semAcento(t).includes(q);
   const ordenar = (lista) => [...lista.filter((x) => começa(x.nome)), ...lista.filter((x) => !começa(x.nome))];
   return {
-    linhas: linhas.filter(([c, n]) => começa(c) || tem(n)).slice(0, 8),
+    linhas: buscarLinhas(q, linhas),
     bairros: ordenar(bairros.filter((b) => tem(b.nome))).slice(0, limite),
     estacoes: ordenar(estacoes.filter((e) => tem(e.nome))).slice(0, limite),
   };

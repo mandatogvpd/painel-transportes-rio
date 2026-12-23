@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { ASSINATURA, INSTAGRAM_PEDRO, NOME, NOME_CURTO, SLOGAN } from "../src/lib/identidade.js";
+import { logoNoPontoSvg } from "../src/lib/logo-no-ponto.js";
 
 const raiz = fileURLToPath(new URL("../src/", import.meta.url));
 const arquivos = [];
@@ -26,6 +27,17 @@ test("o nome do projeto só está escrito em identidade.js (e no sw.js, igual)",
   assert.deepEqual(comTexto(new RegExp(NOME)), ["lib/identidade.js"]);
   assert.ok(readFileSync(new URL("../public/sw.js", import.meta.url), "utf8").includes(NOME), "public/sw.js com o nome de hoje");
   assert.ok(NOME_CURTO.length <= 15);
+});
+
+test("nome oficial 'No Ponto Rio', com espaços, e nada do nome antigo no site", () => {
+  assert.equal(NOME, "No Ponto Rio");
+  assert.deepEqual(comTexto(/(Mapa|Painel) de Transportes do Rio|NoPonto Rio|No PontoRio/i), []);
+  assert.doesNotMatch(readFileSync(new URL("../public/sw.js", import.meta.url), "utf8"), /Transportes do Rio/);
+});
+
+test("logo provisória: letras marinho no claro e brancas no escuro, ponto ciano nas duas", () => {
+  assert.match(logoNoPontoSvg("fundo-claro"), /fill="#081b45"[\s\S]*fill="#00bce8"/);
+  assert.match(logoNoPontoSvg("fundo-escuro"), /fill="#ffffff"[\s\S]*fill="#00bce8"/);
 });
 
 test("a assinatura só está escrita em identidade.js, e a Comissão de Assuntos Urbanos só aparece nela, em texto (sem logo)", () => {
@@ -52,6 +64,7 @@ test("a logo do Pedro leva ao Instagram e nenhuma barra tem mais 'Nossa Platafor
   for (const l of ["Landing", "Mapa", "Base"]) {
     const t = readFileSync(join(raiz, `layouts/${l}.astro`), "utf8");
     assert.match(t, /<LogoPedro /, l);
-    assert.match(t, /class="(lp-topo__inicio|mapa-topo__inicio|marca)" href="\/"/, `${l}: o nome leva ao início`);
+    assert.match(t, /class="(lp-topo__inicio|mapa-topo__inicio|marca) logo-link" href="\/"/, `${l}: a logo do projeto leva ao início`);
+    assert.match(t, /<LogoNoPonto \/>/, `${l}: logo do projeto na barra`);
   }
 });

@@ -74,7 +74,7 @@ sempre rotuladas como estimativa e com o método explicado.
 
 ## Brand Commitments
 
-- Marca do site: "Mapa de Transportes do Rio" (provisória até o gabinete escolher o nome definitivo).
+- Marca do site: "No Ponto Rio" (nome oficial desde 23/12/2026; logo provisória até o arquivo da Comunicação).
 - Identidade do Gabinete do Vereador Pedro Duarte conforme o `CLAUDE.md` (seção Visual). A identidade
   2027 (logo "PEDRO DUARTE / O VEREADOR DA CIDADE", Tusker Grotesk nos títulos em caixa alta, GC Arturm
   no texto) entra quando os arquivos oficiais chegarem; até lá, logo pelo componente

@@ -51,7 +51,7 @@ test('linha aberta: bloco Previsto × real e ônibus previstos tracejados quando
       return;
     }
     await pagina.locator('.mvl-ritmo__valor').first().getByText(/a cada/).waitFor();
-    await pagina.locator('.mvl-ritmo .mvl-ritmo__coluna').first().getByText(/Viagem prevista: \d+ min/).waitFor();
+    await pagina.locator('.mvl-ritmo .mvl-ritmo__coluna').first().getByText(/Duração do trajeto: ~\d+ min/).waitFor();
     await pagina.locator('.mvl-ritmo .mvl-ritmo__coluna').nth(1).getByText(/previstos? na faixa · /).waitFor();
     await pagina.locator('.mvl-ritmo').getByText(/^No GPS agora$/).waitFor();
     await pagina.locator('.mvl-ritmo .mvl-ritmo__coluna').nth(1).locator('.mvl-ritmo__valor').getByText(/^(\d+ ônibus|Nenhum sinal)$/).waitFor();

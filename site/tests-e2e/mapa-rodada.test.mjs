@@ -20,7 +20,7 @@ const mapaPronto = (pagina) => pagina.waitForFunction(() => document.querySelect
 test('a landing é a página inicial ("/"), o mapa mora em "/mapa/" e links antigos do mapa na raiz seguem para lá', async () => {
   const { ctx, pagina } = await abrirMapa(navegador, { largura: 1280, altura: 800 });
   try {
-    assert.match(await pagina.title(), /Mapa de Transportes do Rio/);
+    assert.match(await pagina.title(), /No Ponto Rio/);
     assert.equal(await pagina.locator('link[rel="canonical"]').getAttribute('href').then((h) => new URL(h).pathname), '/mapa/');
     const nav = pagina.getByRole('navigation', { name: 'Seções do site' });
     const itens = await nav.getByRole('link').evaluateAll((els) => els.map((a) => [a.textContent.trim(), new URL(a.href).pathname, a.getAttribute('aria-current')]));
@@ -64,7 +64,7 @@ test('boas-vindas: abrem só na primeira visita, têm "Pular", guiam capa → 2 
     await bv.waitFor({ state: 'visible', timeout: 10_000 });
     assert.equal(await bv.getAttribute('data-boas-vindas'), 'capa');
     assert.ok(await pagina.getByRole('button', { name: /Pular/ }).isVisible(), '"Pular" sempre à vista');
-    for (const t of ['Mapa de Transportes do Rio', 'Gabinete do Vereador Pedro Duarte', 'Ônibus, BRT e VLT ao vivo, com metrô, trem e barcas no mesmo mapa', 'Painel de Dados', 'Página inicial', 'Ir direto para o mapa']) {
+    for (const t of ['No Ponto Rio', 'Gabinete do Vereador Pedro Duarte', 'Ônibus, BRT e VLT ao vivo, com metrô, trem e barcas no mesmo mapa', 'Painel de Dados', 'Página inicial', 'Ir direto para o mapa']) {
       assert.ok((await bv.textContent()).replace(/\s+/g, ' ').includes(t), `a capa mostra "${t}"`);
     }
     await bv.getByPlaceholder('Linha, bairro ou estação').waitFor();

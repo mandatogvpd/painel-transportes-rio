@@ -1,0 +1,11 @@
+---
+// Logo do projeto na barra do topo: marinho no claro, branca no escuro (classe .logo-noponto, em global.css), ponto ciano nas duas.
+// Provisória até o arquivo da Comunicação (lib/logo-no-ponto.js). O nome vai em texto para leitores de tela; quem põe o link é a barra.
+import { NOME } from "../../lib/identidade.js";
+import { CAIXA_LOGO, CIANO_LOGO, LETRAS_LOGO, PONTO_LOGO } from "../../lib/logo-no-ponto.js";
+---
+
+<svg class="logo-noponto" viewBox={`0 0 ${CAIXA_LOGO.largura} ${CAIXA_LOGO.altura}`} aria-hidden="true" focusable="false">
+  <path fill="currentColor" fill-rule="evenodd" d={LETRAS_LOGO}></path>
+  <circle cx={PONTO_LOGO.x} cy={PONTO_LOGO.y} r={PONTO_LOGO.raio} fill={CIANO_LOGO}></circle>
+</svg><span class="visualmente-oculto">{NOME}</span>

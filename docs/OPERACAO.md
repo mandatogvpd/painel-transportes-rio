@@ -2290,3 +2290,18 @@ Código em `pipeline/src/painel/dossie.py`, testes em `pipeline/tests/test_dossi
   topo, no formato `Logo | Slogan`, junto com a logo do projeto; até lá, a barra não muda.
 - **Rodapé da landing:** "Mais do painel" virou "Navegar" e "Painel completo" virou "Painel de dados", como na barra.
 - **1746:** nenhuma referência nas telas. O aviso de roubo e furto continua com o 190 e a Delegacia Online.
+
+## Nome, logo e ajustes do mapa (23/12/2026)
+
+- **Nome:** "No Ponto Rio" em todo o site, por `site/src/lib/identidade.js`. O endereço continua `mapatransportes.com` até a compra
+  de `noponto.rio`. As seções acima, mais antigas, citam o nome da época.
+- **Logo provisória:** `site/src/lib/logo-no-ponto.js` guarda as curvas; `components/marca/LogoNoPonto.astro` põe na barra do topo
+  (marinho no claro, branca no escuro) e o build gera `/marca/no-ponto-rio-fundo-claro.svg` e `/marca/no-ponto-rio-fundo-escuro.svg`.
+  Ao receber o arquivo da Comunicação, troque a caixa, as letras e o ponto nesse arquivo.
+- **Mouse e teclado nas logos:** `.logo-pedro` e `.logo-link` sobem 2 px com um fundo suave atrás (só o fundo com "reduzir movimento").
+- **Busca do mapa:** junta as linhas do painel (`landing/indice.json`) com a lista do mapa (`mapa/lista-linhas.json`). O BRT, os
+  frescões e o VLT só estão na segunda, e por isso não apareciam. "BRT" lista todas as linhas do BRT. O Radar segue só com a primeira.
+- **"Como costuma ser":** uma faixa por vez (6h–9h), com alternador para 9h–12h só quando há medição.
+- **Duração do trajeto:** auditada no GTFS. É a chegada no último ponto menos a saída do primeiro, em um sentido só. Na 798, dia
+  útil às 10h: 70 min na ida (Terminal Deodoro, 76 pontos, 33,8 km). Ida e volta nunca são somadas. A média de todas as linhas fica
+  entre 14,5 e 30 km/h (90% dos 776 sentidos conferidos), sem nenhum caso fora de 9 a 45 km/h.

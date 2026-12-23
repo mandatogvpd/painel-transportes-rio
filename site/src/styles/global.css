@@ -1,4 +1,4 @@
-/* Mapa de Transportes do Rio: padrão de painel (dashboard) no estilo "papel e linhas finas"
+/* No Ponto Rio: padrão de painel (dashboard) no estilo "papel e linhas finas"
    (WEBSITE-REFERENCIAS.md) com a identidade do Gabinete do Vereador Pedro Duarte, alinhada às Notas
    Técnicas do gabinete (relatorio.css, decisão de 03/12/2026): marinho, o azul e o ciano da Nota Técnica
    (ciano só em detalhes, sem contraste para texto sobre branco), títulos em Archivo condensada e caixa
@@ -96,7 +96,7 @@
      números grandes. */
   --fonte: "Source Sans 3", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
   --fonte-titulo: "Archivo Condensada", "Archivo Variable", "Arial Narrow", "Segoe UI", system-ui, sans-serif;
-  /* Só o nome "Mapa de Transportes do Rio" na barra do topo (voltou ao visual anterior, 03/12/2026). */
+  /* Só o nome do projeto na abertura das boas-vindas do mapa; na barra do topo, desde 23/12/2026, fica a logo. */
   --fonte-marca: "Poppins", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   /* Source Sans 3 tem o "x" baixo (0,486 da letra): o navegador a aumenta até o "x" ter 0,53 da letra,
      e os tamanhos do site (pensados para letras largas) continuam legíveis. */
@@ -579,11 +579,83 @@ html:not(.js) .split-parent {
   align-items: center;
   min-height: 44px;
   text-decoration: none;
-  transition: opacity 0.2s ease;
 }
 
-.logo-pedro:hover {
-  opacity: 0.72;
+/* Mouse, teclado e toque nas duas logos que são link (a do projeto e a do Pedro; 23/12/2026): a logo sobe 2 px e um fundo suave
+   aparece atrás dela, no mesmo tempo e curva dos botões. O fundo é do link: o desenho da logo não muda de cor nem ganha sombra. */
+.logo-pedro,
+.logo-link {
+  position: relative;
+  isolation: isolate;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.logo-pedro::before,
+.logo-link::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 -9px;
+  border-radius: 12px;
+  background: var(--logo-realce, rgb(0 90 145 / 11%));
+  opacity: 0;
+  transform: scale(0.94);
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:root[data-theme="dark"] :is(.logo-pedro, .logo-link)::before {
+  background: rgb(255 255 255 / 13%);
+}
+
+@media (hover: hover) {
+  :is(.logo-pedro, .logo-link):hover {
+    transform: translateY(-2px);
+  }
+
+  :is(.logo-pedro, .logo-link):hover::before {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+:is(.logo-pedro, .logo-link):focus-visible {
+  outline-offset: 5px;
+  border-radius: 8px;
+}
+
+:is(.logo-pedro, .logo-link):focus-visible::before,
+:is(.logo-pedro, .logo-link):active::before {
+  opacity: 1;
+  transform: none;
+}
+
+:is(.logo-pedro, .logo-link):active {
+  transform: scale(0.98);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.logo-pedro, .logo-link),
+  :is(.logo-pedro, .logo-link):is(:hover, :active),
+  :is(.logo-pedro, .logo-link)::before {
+    transform: none;
+    transition: none;
+  }
+}
+
+/* Logo do projeto (LogoNoPonto.astro): marinho no claro, branca no escuro. */
+.logo-noponto {
+  display: block;
+  flex-shrink: 0;
+  width: auto;
+  height: var(--logo-noponto-altura, 46px);
+  aspect-ratio: 456 / 387;
+  color: #081b45;
+}
+
+:root[data-theme="dark"] .logo-noponto {
+  color: #fff;
 }
 
 .logo-pedro__img {
@@ -615,24 +687,6 @@ html:not(.js) .split-parent {
   width: 1px;
   height: 26px;
   background: var(--borda);
-}
-
-/* Nome do painel na barra do topo: o visual de antes da rodada de identidade (Poppins 700, caixa mista, o
-   mesmo tamanho e espaçamento), por pedido do gabinete em 03/12/2026. Só este texto usa a Poppins; o ajuste
-   de tamanho do corpo (feito para a Source Sans 3) fica desligado aqui. */
-.marca__titulo {
-  font-family: var(--fonte-marca);
-  font-size: 1.02rem;
-  font-size-adjust: none;
-  font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: -0.02em;
-  color: var(--marinho);
-  white-space: nowrap;
-}
-
-.marca .gradient-text {
-  display: inline;
 }
 
 .barra-topo__divisor {

@@ -41,7 +41,7 @@ test("metrô, trem e barcas avisam que não há GPS em tempo real; o VLT não", 
   assert.equal(avisoDoModo("xyz"), null);
 });
 
-import { buscarNoMapa, indexarBairros, indexarEstacoes } from "../src/lib/mapa-camadas.js";
+import { buscarNoMapa, juntarLinhasDaBusca, rotuloDaLinha, indexarBairros, indexarEstacoes } from "../src/lib/mapa-camadas.js";
 
 const bairros = indexarBairros({
   bairros: [
@@ -117,4 +117,20 @@ test("o fio de cada pílula se separa do mapa: contraste >= 3:1 com o fundo do m
       assert.ok(melhor >= 3 || tema === "escuro", `${tema}/${modo}: ${melhor.toFixed(2)}`);
     }
   }
+});
+
+test("busca do mapa: linhas do BRT aparecem pelo número, por 'BRT' e pelo nome, sem repetir as do painel", () => {
+  const indice = [["350", "Irajá - Passeio", "Internorte"], ["506", "Alfa - Beta", "Transcarioca"]];
+  const lista = [["350", "Irajá - Passeio", "onibus", 1, 0.8], ["35", "Terminal Madureira - Terminal Alvorada", "brt", null, null], ["50", "Terminal Jardim Oceânico - Terminal Centro Olímpico", "brt", null, null]];
+  const linhas = juntarLinhasDaBusca(indice, lista);
+  assert.equal(linhas.length, 4);
+  const codigos = (t) => buscarNoMapa(t, { linhas }).linhas.map(([c]) => c);
+  assert.deepEqual(codigos("35"), ["35", "350"], "o número exato vem primeiro");
+  assert.deepEqual(codigos("BRT 50"), ["50"]);
+  assert.deepEqual(codigos("brt"), ["35", "50"]);
+  assert.deepEqual(codigos("linha 506"), ["506"]);
+  assert.deepEqual(codigos("jardim oceanico"), ["50"]);
+  assert.equal(rotuloDaLinha(linhas.find(([c]) => c === "35")[3]), "BRT");
+  assert.equal(rotuloDaLinha(linhas.find(([c]) => c === "350")[3]), "Linha");
+  assert.deepEqual(juntarLinhasDaBusca(null, null), []);
 });

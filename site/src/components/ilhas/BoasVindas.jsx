@@ -21,7 +21,7 @@ import {
   Alert02Icon,
 } from '@hugeicons/core-free-icons';
 import { GABINETE, NOME } from '../../lib/identidade.js';
-import { buscarNoMapa, NOMES_DO_MODO } from '../../lib/mapa-camadas.js';
+import { buscarNoMapa, NOMES_DO_MODO, rotuloDaLinha } from '../../lib/mapa-camadas.js';
 import '../../styles/mapa-boasvindas.css';
 
 const Icone = ({ icone, tamanho = 20 }) => <HugeiconsIcon icon={icone} size={tamanho} strokeWidth={1.8} aria-hidden="true" />;
@@ -90,9 +90,9 @@ function BuscaRapida({ indice, bairros, estacoes, aoDigitar, onLinha, onBairro, 
       </label>
       {total > 0 && (
         <ul className="bv-busca__lista">
-          {r.linhas.slice(0, 4).map(([codigo, nome]) => (
+          {r.linhas.slice(0, 4).map(([codigo, nome, , tipo]) => (
             <li key={`l${codigo}`}>
-              <button type="button" onClick={() => onLinha(codigo)}><strong>{codigo}</strong><span>Linha · {nome}</span></button>
+              <button type="button" onClick={() => onLinha(codigo)}><strong>{codigo}</strong><span>{rotuloDaLinha(tipo)} · {nome}</span></button>
             </li>
           ))}
           {r.bairros.slice(0, 3).map((b) => (

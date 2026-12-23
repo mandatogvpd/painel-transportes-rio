@@ -319,6 +319,43 @@
   gap: 4px;
   font-size: 0.9rem;
 }
+/* Espera de uma faixa por vez, com o alternador discreto 6h–9h | 9h–12h (23/12/2026). */
+.mvl-espera-bloco {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+.mvl-faixa-espera {
+  display: inline-flex;
+  margin-left: -8px;
+}
+.mvl-faixa-espera button {
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: var(--cinza);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.mvl-faixa-espera button + button {
+  background: linear-gradient(var(--borda-forte), var(--borda-forte)) no-repeat left center / 1px 14px;
+}
+.mvl-faixa-espera button[aria-pressed="true"] {
+  color: var(--marinho);
+  text-decoration: underline;
+  text-decoration-color: var(--azul);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+}
+.mvl-faixa-espera button:hover {
+  color: var(--marinho);
+}
 .mvl-faixas summary {
   cursor: pointer;
   min-height: 32px;

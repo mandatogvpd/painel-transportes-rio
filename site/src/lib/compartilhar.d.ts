@@ -12,7 +12,7 @@ export declare function imagemLinha(dados: {
   faixa: ItemDaFaixa[];
 }): Uint8Array<ArrayBuffer>;
 export declare function imagemGeral(dados: {
-  /** Rótulo amarelo da capa (padrão: "Mapa de Transportes do Rio"). */
+  /** Rótulo amarelo da capa (padrão: "No Ponto Rio"). */
   rotulo?: string;
   titulo: string;
   subtitulo: string;

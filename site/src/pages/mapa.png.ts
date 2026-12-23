@@ -1,4 +1,4 @@
-// Imagem de compartilhamento do mapa ao vivo (/mapa/). Antes o mapa usava a do painel, que dizia "Painel de Transportes do Rio".
+// Imagem de compartilhamento do mapa ao vivo (/mapa/). Antes o mapa usava a do painel, que falava só do painel.
 import type { APIRoute } from "astro";
 import { imagemGeral } from "../lib/compartilhar.js";
 
