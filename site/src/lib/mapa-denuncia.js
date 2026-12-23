@@ -2,11 +2,12 @@
 //
 // Canais (conferidos em 19/12/2026; nada de número inventado):
 // - Mobilização do mandato: WhatsApp da equipe, só quando a variável pública PUBLIC_WHATSAPP_MOBILIZACAO existir no build
-//   (decisão 6 do plano: o número vem depois). Vazia: o botão só avisa que o canal entra em breve, sem mandar para outro
+//   (decisão 6 do plano: número definido em 23/12/2026, cadastrado nas variáveis do repositório). Vazia: o botão só avisa que o canal entra em breve, sem mandar para outro
 //   lugar (decisão de 22/12/2026: nenhum canal concorrente no site, para o contato chegar à equipe).
 // - Roubo/furto: 190 (Polícia Militar, emergência) e a Delegacia Online da Polícia Civil do RJ (endereço do menu
 //   "Delegacia Online" do site oficial policiacivil.rj.gov.br). O mapa NÃO substitui o registro de ocorrência.
-// Privacidade: a mensagem leva só linha, ponto e data/hora. Nada de nome, telefone ou posição de GPS da pessoa.
+// Privacidade: a mensagem leva linha, ponto e data/hora e, só se a pessoa preencher, o relato, o nome e o bairro. O site não guarda
+// nem envia nada disso: os campos só montam o texto do WhatsApp. Nunca telefone ou posição de GPS.
 
 import { NOME } from "./identidade.js";
 
@@ -43,16 +44,24 @@ export function dataHoraRio(agoraMs = Date.now()) {
   return `${partes.day}/${partes.month}/${partes.year} às ${doisDigitos(partes.hour)}:${doisDigitos(partes.minute)}`;
 }
 
+/** Tamanho máximo de cada campo da gaveta (o texto vai no endereço do wa.me, que não pode crescer sem limite). */
+export const LIMITES_DENUNCIA = { relato: 600, nome: 60, bairro: 60 };
+
+/** Uma linha só, sem espaços sobrando: cada item da mensagem ocupa a própria linha, para a equipe (e o robô dela) ler fácil. */
+const limpar = (v, max) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max).trim();
+
 /**
- * Texto já preenchido da denúncia: linha (com o nome, quando há), ponto (quando há) e data/hora. Termina com o espaço para a pessoa
- * contar o que aconteceu. Sem linha (cartão do ponto), pede para ela dizer qual era.
+ * Mensagem pronta da denúncia (formato combinado com a Mobilização em 23/12/2026; a 1ª frase identifica a origem). Ponto, nome e
+ * bairro só entram quando existem. Sem linha (cartão do ponto), pede para a pessoa dizer qual era. Mudou aqui? Avise a equipe do robô.
  */
-export function textoDenuncia({ linha = "", nomeLinha = "", ponto = "", agoraMs = Date.now() } = {}) {
-  const partes = [`Denúncia pelo ${NOME}`];
-  partes.push(linha ? `Linha: ${linha}${nomeLinha ? ` (${nomeLinha})` : ""}` : "Linha: (diga qual era)");
-  if (ponto) partes.push(`Ponto: ${ponto}`);
-  partes.push(`Quando: ${dataHoraRio(agoraMs)}`);
-  partes.push("O que aconteceu: ");
+export function textoDenuncia({ linha = "", nomeLinha = "", ponto = "", relato = "", nome = "", bairro = "", agoraMs = Date.now() } = {}) {
+  const partes = [`Olá! Vim pelo ${NOME} para registrar uma denúncia.`, ""];
+  partes.push(`• Linha: ${linha ? `${linha}${nomeLinha ? ` (${nomeLinha})` : ""}` : "(diga qual era)"}`);
+  if (ponto) partes.push(`• Ponto: ${ponto}`);
+  partes.push(`• Data/hora: ${dataHoraRio(agoraMs)}`);
+  partes.push(`• O que aconteceu: ${limpar(relato, LIMITES_DENUNCIA.relato)}`);
+  const pessoa = [["Nome", limpar(nome, LIMITES_DENUNCIA.nome)], ["Bairro", limpar(bairro, LIMITES_DENUNCIA.bairro)]].filter(([, v]) => v);
+  if (pessoa.length) partes.push("", ...pessoa.map(([r, v]) => `• ${r}: ${v}`));
   return partes.join("\n");
 }
 

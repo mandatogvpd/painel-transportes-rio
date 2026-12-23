@@ -4,7 +4,7 @@
 // "← Voltar" para o Menu; só "Painel de dados" e a página inicial levam a outra página. Abre só quando a pessoa toca em "Menu".
 import { useEffect, useState } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { Analytics01Icon, ArrowLeft01Icon, ArrowRight01Icon, Bus01Icon, Calculator01Icon, Flag01Icon, Home01Icon, InformationCircleIcon, Navigation03Icon, Location01Icon, MapsIcon, PlayCircleIcon, ShieldKeyIcon, Sorting05Icon, SmartPhone01Icon, Train01Icon, File01Icon } from '@hugeicons/core-free-icons';
+import { Analytics01Icon, ArrowLeft01Icon, ArrowRight01Icon, Bus01Icon, Calculator01Icon, Flag01Icon, Home01Icon, InformationCircleIcon, Navigation03Icon, Location01Icon, MapsIcon, PlayCircleIcon, ShieldKeyIcon, Sorting05Icon, SmartPhone01Icon, Train01Icon } from '@hugeicons/core-free-icons';
 import { PASSOS_IOS, estadoDoNavegador, modoDeInstalar } from '../../lib/instalar-app.js';
 import { ASSINATURA, INSTAGRAM_PEDRO } from '../../lib/identidade.js';
 import MeusGastos from './MeusGastos.jsx';
@@ -65,8 +65,7 @@ function InstalarApp() {
 
 const PAGINAS = {
   sobre: { caminho: '/sobre-os-dados/', titulo: 'Sobre os dados' },
-  privacidade: { caminho: '/privacidade/', titulo: 'Privacidade e permissões' },
-  termos: { caminho: '/termos/', titulo: 'Termos de Uso' },
+  privacidade: { caminho: '/privacidade/', titulo: 'Privacidade e Termos' },
 };
 
 export default function MenuRapido({
@@ -190,8 +189,7 @@ export default function MenuRapido({
         <InstalarApp />
         <Atalho icone={PlayCircleIcon} titulo="Ver apresentação" nota="O passo a passo de boas-vindas" onClick={onApresentacao} />
         <Atalho icone={InformationCircleIcon} titulo="Sobre os dados" nota="De onde vem cada número" onClick={() => setTela('sobre')} />
-        <Atalho icone={ShieldKeyIcon} titulo="Privacidade e permissões" nota="Sua localização fica no aparelho" onClick={() => setTela('privacidade')} />
-        <Atalho icone={File01Icon} titulo="Termos de Uso" nota="Regras e limites das informações" onClick={() => setTela('termos')} />
+        <Atalho icone={ShieldKeyIcon} titulo="Privacidade e Termos" nota="Seus dados, regras e limites" onClick={() => setTela('privacidade')} />
       </div>
       {/* Assinatura (o mapa não tem rodapé): logo do Pedro Duarte, que leva ao Instagram, em arquivo oficial gerado no build (/marca/). As duas versões vêm no HTML e o CSS mostra a do tema (mapa.css, .mv-menu__assinatura). */}
       <footer className="mv-menu__assinatura">

@@ -1,217 +1,205 @@
 ---
-// Moldura da landing desde o polimento da Rodada C (19/12/2026): layouts/LeituraLanding.astro.
-// Política de Privacidade. Descreve exatamente o que o site coleta e guarda (conferido no código em 22/12/2026).
-// Atualizada em 22/12/2026, com visto jurídico pendente: a assessoria jurídica do gabinete precisa revisar antes da publicação (CLAUDE.md).
+// Privacidade e Termos de Uso numa página só (23/12/2026). /termos/ redireciona para /privacidade/#termos (public/_redirects).
+// A Política vem primeiro porque é o endereço pedido pela Play Store e pela App Store. O texto descreve o que o código faz
+// (conferido em 23/12/2026); os nomes técnicos (chaves, rotas, buscadores) ficam em docs/OPERACAO.md, "Privacidade e Termos".
+// Visto da assessoria jurídica do gabinete pendente (CLAUDE.md).
 import LeituraLanding from "../layouts/LeituraLanding.astro";
 import { NOME } from "../lib/identidade.js";
 import { contatoLgpd } from "../lib/contato-lgpd";
 ---
 
 <LeituraLanding
-  titulo="Política de Privacidade"
-  descricao={`O que o ${NOME} guarda sobre você: quase nada. Entenda o cadastro opcional, a localização que fica no seu aparelho e como pedir a exclusão dos seus dados.`}
+  titulo="Privacidade e Termos de Uso"
+  descricao={`O que o ${NOME} guarda sobre você (quase nada), como pedir a exclusão dos seus dados e as regras de uso do site.`}
 >
-  <p><strong>Última atualização: 22 de dezembro de 2026.</strong></p>
+  <nav class="leitura__indice" aria-label="Nesta página">
+    <a href="#privacidade">Privacidade</a>
+    <span aria-hidden="true">·</span>
+    <a href="#termos">Termos de Uso</a>
+  </nav>
+  <p><strong>Última atualização: 23 de dezembro de 2026.</strong></p>
   <p>
-    O {NOME} é uma iniciativa do Gabinete do Vereador Pedro Duarte (o
-    “Gabinete”). Esta página explica, em linguagem simples, quais dados o site usa, para quê, e como você
-    controla cada um (Lei Geral de Proteção de Dados, LGPD, Lei 13.709/2018).
+    O {NOME} (a “Plataforma”) é uma iniciativa do Gabinete do Vereador Pedro Duarte (o “Gabinete”). Os dados pessoais são
+    tratados conforme a Lei Geral de Proteção de Dados (LGPD, Lei 13.709/2018).
   </p>
 
-  <h2 id="resumo">Em resumo</h2>
+  <h2 id="privacidade">Política de Privacidade</h2>
+
+  <h3 id="resumo">Em resumo</h3>
   <ul>
-    <li>Para ler o painel e usar o mapa, <strong>você não precisa se cadastrar nem informar nada</strong>.</li>
-    <li>O site <strong>não usa cookies</strong> de rastreamento, de publicidade ou de perfil.</li>
-    <li>Suas linhas e pontos favoritos, seus lugares e seus gastos <strong>ficam guardados só no seu aparelho</strong>.</li>
-    <li>O Gabinete <strong>não recebe nem guarda a sua localização</strong>. Só para calcular o caminho a pé, coordenadas arredondadas vão a um serviço de rotas (veja a seção 3).</li>
-    <li>O Gabinete só recebe dados que identificam você se <strong>você escolher enviar</strong>: no cadastro opcional ou numa mensagem de WhatsApp pelo “Denuncie aqui!”.</li>
+    <li><strong>Você não precisa se cadastrar</strong> para usar o mapa e o painel.</li>
+    <li>O site <strong>não usa cookies</strong> nem cria perfil seu.</li>
+    <li>Favoritos, configurações e gastos <strong>ficam só no seu aparelho</strong>. O Gabinete não recebe a sua localização.</li>
+    <li>O Gabinete só recebe dados que identificam você se <strong>você escolher enviar</strong>.</li>
   </ul>
 
-  <h2 id="cadastro">1. Cadastro opcional (“Acompanhe os próximos painéis”)</h2>
+  <h3 id="cadastro">1. O que o Gabinete recebe</h3>
   <p>
-    Se você quiser receber avisos sobre novas atualizações do painel e novos levantamentos de dados do mandato,
-    pode deixar o seu contato no cartão “Acompanhe os próximos painéis” ou na janela que aparece depois de
-    compartilhar. Nesse caso, e <strong>somente se você marcar a autorização</strong>, o Gabinete guarda:
+    <strong>Cadastro opcional.</strong> Se você quiser receber avisos sobre atualizações do painel e novos levantamentos do
+    mandato, e <strong>marcar a autorização</strong>, guardamos: nome, WhatsApp, e-mail (se informar), data e hora, onde o
+    cadastro foi feito, a linha que você estava vendo e a versão da autorização aceita. A base legal é o seu consentimento
+    (LGPD, art. 7º, I), que pode ser retirado a qualquer momento. Os dados ficam em local privado do Gabinete e não são
+    vendidos, compartilhados nem publicados. O formulário pode usar um teste anti-robô da Cloudflare. Para evitar abusos, o
+    endereço IP vira um código embaralhado, que some em até uma hora.
+  </p>
+  <p id="denuncie-aqui">
+    <strong>“Denuncie aqui!”.</strong> O botão abre o WhatsApp da equipe de Mobilização do Gabinete com uma mensagem pronta:
+    linha, ponto, data e hora. Você pode acrescentar o que aconteceu, seu nome e seu bairro. O site <strong>não guarda</strong> o
+    que você escreve ali, e nada chega ao Gabinete até você tocar em enviar no WhatsApp. Se enviar, a equipe recebe a
+    mensagem, o seu número e o nome do seu perfil, e usa esses dados para tratar a denúncia.
+  </p>
+
+  <h3 id="aparelho">2. O que fica só no seu aparelho</h3>
+  <ul>
+    <li><strong>Favoritos e lugares:</strong> suas linhas, seus pontos, Casa e Trabalho.</li>
+    <li><strong>Configurações:</strong> tema, opções do mapa, cores e avisos de chegada. Os avisos são calculados no próprio aparelho.</li>
+    <li><strong>Meus gastos:</strong> valores, trajetos e dias que você lançar.</li>
+    <li><strong>Relatos recentes:</strong> os que você fez na última hora, para poder desfazer.</li>
+    <li>
+      <strong>Uso sem internet:</strong> cópias das últimas páginas visitadas, com o site instalado como aplicativo ou não.
+      Posição dos ônibus, buscas, relatos e cadastro nunca entram nessas cópias.
+    </li>
+  </ul>
+  <p>Para apagar tudo, limpe os dados do site no navegador.</p>
+
+  <h3 id="localizacao">3. Localização e buscas</h3>
+  <p>
+    O mapa só usa a sua localização quando você pede (em “Perto de mim” ou “Tô no ponto!”, por exemplo) e o navegador
+    autoriza. A busca do que está perto é feita no aparelho. Você pode revogar a permissão quando quiser.
   </p>
   <ul>
-    <li>seu <strong>nome</strong> e seu <strong>WhatsApp</strong> (obrigatórios para o cadastro);</li>
-    <li>seu <strong>e-mail</strong>, se você quiser informar (opcional);</li>
-    <li>a <strong>data e a hora</strong> do cadastro e <strong>onde ele foi feito</strong> (cartão da página ou janela de compartilhamento);</li>
-    <li>o <strong>número da linha</strong> que você estava vendo, quando o cadastro é feito na página de uma linha;</li>
-    <li>a versão do texto de autorização que você viu (para comprovar o seu consentimento).</li>
+    <li>
+      <strong>Caminho a pé:</strong> para calcular a distância até o ponto, enviamos a um serviço de rotas só as coordenadas
+      arredondadas (cerca de 11 metros), que podem ser as da sua posição.
+    </li>
+    <li><strong>Busca de endereço:</strong> só o texto digitado vai aos serviços públicos de endereços, sem a sua localização.</li>
   </ul>
   <p>
-    <strong>Para que usamos:</strong> avisar você sobre atualizações do painel e novos levantamentos de dados do
-    mandato. O Gabinete não vende nem compartilha esses dados e não os publica. O site não envia e-mails de
-    confirmação. <strong>Base legal:</strong> o seu consentimento (LGPD, art. 7º, I), que você pode retirar a qualquer momento.
-  </p>
-  <p>
-    <strong>Onde ficam:</strong> em uma planilha ou banco de dados privado do Gabinete, fora do repositório
-    do projeto. O endereço IP de quem envia o formulário não é guardado: ele só vira um código
-    embaralhado (hash) por até uma hora, para limitar envios repetidos e abusos, e depois desaparece sozinho.
-    O formulário também pode usar o <em>Cloudflare Turnstile</em>, um teste anti-robô que não pede para você
-    resolver quebra-cabeças e não usa cookies de publicidade.
+    Nos dois casos, o pedido passa pelo nosso servidor, sem identificar você e sem histórico de quem pediu. O resultado pode
+    ficar guardado por até um dia, para responder mais rápido. Na busca, o endereço IP vira um código embaralhado temporário,
+    para limitar abusos.
   </p>
 
-  <h2 id="aparelho">2. O que fica só no seu aparelho</h2>
+  <h3 id="relatos">4. Relatos sobre as linhas</h3>
   <p>
-    Algumas escolhas ficam guardadas no próprio navegador (<code>localStorage</code>), para o site lembrar de
-    você na próxima visita. O conteúdo guardado ali <strong>não é enviado ao servidor</strong>, e você pode apagá-lo
-    limpando os dados do site no navegador. São eles:
+    Os relatos (“Lotado”, “Não passou” etc.) são anônimos. Guardamos a linha, o tipo, a hora e um código embaralhado feito a
+    partir do endereço IP, que muda todo dia e serve para contar <strong>um voto por hora</strong> de cada tipo por linha. Não
+    guardamos o IP nem o seu nome. O relato vale por uma hora e é apagado, junto com o código, no uso seguinte do serviço. Fica
+    só a contagem diária por linha, sem nada sobre quem avisou.
   </p>
+  <p id="roubo-furto">
+    <strong>Roubo ou furto:</strong> o atalho mostra o <strong>190</strong> e o link da <strong>Delegacia Online</strong>. O site não
+    registra a ocorrência nem guarda que você abriu o atalho. “Avisar quem espera esta linha” vira um relato, com as regras acima.
+  </p>
+
+  <h3 id="cookies">5. Cookies e medição de visitas</h3>
+  <p>
+    O site <strong>não grava cookies</strong>. Podemos medir as visitas com uma ferramenta da Cloudflare que mostra só números
+    somados, sem cookies, sem perfil e sem guardar o seu IP. Se isso mudar, pediremos o seu consentimento antes.
+  </p>
+
+  <h3 id="terceiros">6. Serviços de terceiros</h3>
   <ul>
-    <li><strong>Tema</strong> claro ou escuro e a barra lateral aberta ou recolhida;</li>
-    <li><strong>Preferências do mapa</strong>: camadas ligadas, mapa 2D ou 3D, ônibus simples, pílula ou realista (3D), e se você já viu a apresentação de boas-vindas;</li>
-    <li><strong>Avisos de chegada (🔔)</strong> que você ligar, a opção de som ligado ou mudo e a <strong>cor</strong> que você escolher para o traçado de cada linha;</li>
-    <li><strong>Suas linhas favoritas</strong> e os lugares <strong>Casa</strong> e <strong>Trabalho</strong> que você marcar no mapa;</li>
-    <li><strong>Seus pontos favoritos</strong>: o código, a área do mapa e o nome de até 12 pontos (chave <code>painel-mapa-pontos-favoritos</code>);</li>
-    <li><strong>Os relatos que você fez</strong> na última hora, para o botão ficar marcado e você poder desfazer;</li>
-    <li><strong>Meus gastos</strong>: os valores que você lançar, seus combos de trajetos (ida, volta e extras) e os dias de uso (chaves <code>meus-gastos:lancamentos</code>, <code>meus-gastos:combos</code> e <code>meus-gastos:dias</code>). Ficam só neste aparelho: a plataforma não envia esses dados para lugar nenhum.</li>
-  </ul>
-
-  <h3 id="aplicativo">Aplicativo instalável e uso sem internet</h3>
-  <p>
-    Você pode instalar o site na tela do celular, como um aplicativo. Instalado ou não, o navegador guarda no seu
-    aparelho cópias das últimas páginas visitadas e dos arquivos que montam o site (por meio de um
-    <em>service worker</em>), para abrir mais rápido e mostrar a última versão quando faltar internet. Ele
-    <strong>nunca guarda</strong> as respostas dos nossos serviços (<code>/api/*</code>), como a posição dos ônibus, a busca de
-    endereço, os relatos e o cadastro. Para apagar as cópias, limpe os dados do site no navegador.
-  </p>
-
-  <h2 id="localizacao">3. Localização (GPS)</h2>
-  <p>
-    O mapa só pede a sua localização quando você toca em “Encontrar minha localização”, “Perto de mim” ou “Tô no
-    ponto!”, e o navegador pergunta se você permite. A busca dos pontos e ônibus perto de você é feita
-    <strong>no seu aparelho</strong>. <strong>O Gabinete não recebe nem grava a sua posição.</strong> A única conta
-    feita fora do aparelho é a do caminho a pé, com coordenadas arredondadas, explicada abaixo. Você pode negar ou revogar a permissão quando quiser, nas configurações do navegador.
-  </p>
-
-  <h3 id="to-no-ponto">“Tô no ponto!”</h3>
-  <p>
-    Um toque usa o GPS uma vez, acha o ponto de ônibus mais perto, abre o cartão dele e liga os avisos de chegada
-    das linhas que passam ali. O site não registra em que ponto você está, e os avisos ficam só no seu aparelho.
-  </p>
-
-  <h3 id="caminho-a-pe">Caminho a pé (OpenStreetMap)</h3>
-  <p>
-    Para mostrar a distância e o tempo reais a pé até um ponto de ônibus, o site envia o trajeto ao serviço de
-    rotas a pé do <strong>OpenStreetMap (OSRM)</strong>, por meio de um serviço próprio (<code>/api/caminho-pe</code>).
-    Vão <strong>apenas coordenadas arredondadas</strong> (cerca de 11 metros de precisão) da origem e do ponto, sem
-    histórico, sem identificação pessoal e sem gravar quem pediu. Quando você usa o GPS, a origem é a sua posição
-    arredondada. O resultado pode ficar guardado por até um dia, sem ligação com quem pediu, para responder mais rápido. Se o serviço estiver fora do ar, o mapa mostra a
-    distância em linha reta.
-  </p>
-
-  <h3 id="endereco-casa-trabalho">Busca de endereço (busca principal, Casa e Trabalho)</h3>
-  <p>
-    Vale para a busca principal do mapa e para os campos de Casa e Trabalho. Quando você digita algo com cara de endereço (rua e número, ou CEP) e faz uma pausa, ou toca em “Buscar endereço completo”, <strong>apenas o texto digitado</strong> vai ao
-    nosso serviço (<code>/api/enderecos</code>), que o consulta na base oficial de endereços da Prefeitura do Rio (IPP),
-    no ViaCEP e em buscadores com dados do OpenStreetMap (Photon e Nominatim). Não enviamos a sua localização, nem
-    identificação, nem histórico, e não gravamos quem pesquisou. A resposta pode ficar guardada por até um dia, só pelo
-    texto pesquisado. Para limitar abusos, o endereço IP vira um código embaralhado (hash) que expira sozinho. Casa e
-    Trabalho, quando você escolhe, ficam salvos <strong>só neste aparelho</strong>.
-  </p>
-
-  <h3 id="relatos">Relatos sobre as linhas (“Como tá a linha?”)</h3>
-  <p>
-    Se você tocar em um relato (“Tudo certo”, “Lotado”, “Não passou” etc.), o site guarda <strong>a linha, o tipo
-    do relato, a hora e um código embaralhado (hash)</strong> feito a partir do endereço IP, que muda todo dia. Não
-    guardamos o seu nome nem o próprio IP. O código serve para contar <strong>um voto por hora</strong> de cada tipo em cada
-    linha e para limitar abusos. Um segundo toque <strong>desmarca</strong> o voto e tira o relato da conta.
-  </p>
-  <p>
-    O relato vale por 1 hora. Depois disso, deixa de aparecer e é apagado, junto com o código, na próxima vez que o
-    serviço de relatos for usado. O que pode continuar guardado é a <strong>contagem diária anônima</strong>: quantos relatos de
-    cada tipo cada linha recebeu no dia, sem código, hora ou qualquer dado de quem avisou. Se o serviço estiver
-    fora do ar, o relato fica só no seu aparelho.
-  </p>
-
-  <h3 id="denuncie-aqui">“Denuncie aqui!”</h3>
-  <p>
-    O botão é o canal da equipe de Mobilização do Gabinete, pelo WhatsApp. Enquanto o número não estiver ativo, o site
-    só avisa que o canal entra em breve. Com ele ativo, o botão abre o WhatsApp com uma mensagem pronta, que leva
-    <strong>só a linha, o ponto (quando houver), a data e a hora</strong>. Nada é enviado até você tocar em enviar no WhatsApp. Se enviar,
-    a equipe recebe o seu número, o nome do seu perfil e o que você escrever, e usa esses dados para tratar a denúncia.
-    Você pode pedir a exclusão pelo canal da seção 6.
-  </p>
-
-  <h3 id="roubo-furto">Roubo ou furto</h3>
-  <p>
-    O atalho mostra o telefone <strong>190</strong> (Polícia Militar) e o link da <strong>Delegacia Online</strong> da Polícia Civil.
-    O site não registra a ocorrência nem guarda que você abriu o atalho. A ligação e o registro seguem as regras de
-    cada órgão. Se você tocar em “Avisar quem espera esta linha”, isso vira um relato, com as regras acima.
-  </p>
-
-  <h3 id="avisos-aparelho">Avisos de chegada (sino)</h3>
-  <p>
-    O aviso de “ônibus chegando perto” é calculado <strong>no seu aparelho</strong>, a cada atualização das posições
-    dos ônibus. O navegador pode pedir permissão para mostrar notificações; se você negar, o aviso aparece só na
-    tela e com som. Nada disso envia a sua localização para o Gabinete.
-  </p>
-
-  <h2 id="cookies">4. Cookies e medição de visitas</h2>
-  <p>
-    O site <strong>não grava cookies</strong> e, por isso, não mostra aviso de cookies. Para saber, de forma
-    agregada, quantas pessoas visitam cada página, o Gabinete pode usar o <em>Cloudflare Web Analytics</em>, uma
-    medição que <strong>não usa cookies, não cria perfil de pessoas e não guarda o seu endereço IP</strong>. Ela
-    traz apenas números somados (páginas vistas, tipo de aparelho, país). Se, no futuro, alguma ferramenta usar
-    cookies, esta página será atualizada e o site pedirá o seu consentimento antes.
-  </p>
-
-  <h2 id="terceiros">5. Serviços de terceiros que o site usa</h2>
-  <ul>
+    <li><strong>Cloudflare:</strong> hospeda o site e registra dados técnicos de acesso, como o IP, por segurança.</li>
+    <li><strong>OpenFreeMap:</strong> fornece as imagens do mapa e, por isso, recebe o seu IP e a região vista.</li>
+    <li><strong>WhatsApp:</strong> segue as regras próprias quando você compartilha algo ou envia uma denúncia.</li>
     <li>
-      <strong>Cloudflare</strong> hospeda o site e, como qualquer hospedagem, registra dados técnicos de acesso
-      (como o endereço IP) por segurança e funcionamento.
-    </li>
-    <li>
-      <strong>OpenFreeMap</strong> fornece as imagens do mapa. O seu navegador pede os pedaços do mapa
-      diretamente a ela, o que revela o endereço IP e a região vista, como em qualquer mapa na internet.
-    </li>
-    <li>
-      <strong>Dados abertos da Prefeitura</strong> (posição dos ônibus, linhas e notas) chegam ao site por um
-      serviço próprio com cache: o seu navegador <strong>nunca</strong> consulta a Prefeitura diretamente.
-    </li>
-    <li>Ao tocar em “Compartilhar no WhatsApp”, você sai do site e passa a seguir as regras do WhatsApp. O mesmo vale para o “Denuncie aqui!”.</li>
-    <li>
-      <strong>Busca de endereço e caminho a pé</strong>: Prefeitura (IPP), ViaCEP, Photon, Nominatim e OSRM recebem o pedido
-      pelo nosso serviço, sem o seu endereço IP.
+      <strong>Órgãos públicos e serviços abertos de mapas:</strong> recebem as buscas de endereço e de caminho pelo nosso
+      servidor, sem o seu IP. Os dados dos ônibus também chegam por ele.
     </li>
   </ul>
 
-  <h2 id="direitos">6. Seus direitos e como exercê-los</h2>
+  <h3 id="direitos">7. Seus direitos e segurança</h3>
   <p>
-    Você pode, a qualquer momento: confirmar se guardamos dados seus, ter <strong>acesso</strong> a eles,
-    pedir <strong>correção</strong>, pedir a <strong>exclusão</strong> dos dados do cadastro e <strong>retirar o consentimento</strong>.
-    Para isso, fale com o Gabinete informando o nome e o WhatsApp usados no cadastro.
+    Você pode confirmar se temos dados seus, pedir <strong>acesso</strong>, <strong>correção</strong> ou
+    <strong>exclusão</strong> e <strong>retirar o consentimento</strong>. Isso vale para o cadastro e para as mensagens do “Denuncie
+    aqui!”. Informe o nome e o WhatsApp usados.
   </p>
   {
     contatoLgpd ? (
       <p>
-        <strong>Canal para pedidos de privacidade:</strong> <a href={contatoLgpd.href}>{contatoLgpd.texto}</a>
+        <strong>Canal para pedidos de privacidade e exclusão:</strong> <a href={contatoLgpd.href}>{contatoLgpd.texto}</a>
       </p>
     ) : (
       <p>
-        <strong>Canal para pedidos de privacidade:</strong> procure o Gabinete do Vereador Pedro Duarte pelos
-        canais oficiais de atendimento divulgados nas redes do mandato, citando “{NOME}”.
+        <strong>Canal para pedidos de privacidade e exclusão:</strong> procure o Gabinete do Vereador Pedro Duarte pelos
+        canais oficiais divulgados nas redes do mandato, citando “{NOME}”.
       </p>
     )
   }
-  <p>
-    Dados de crianças e adolescentes não são solicitados. Se você acha que um menor deixou o contato, avise o
-    Gabinete para excluirmos.
+  <p id="seguranca">
+    A conexão é criptografada (HTTPS), e só a equipe autorizada acessa os cadastros. Não pedimos dados de crianças e
+    adolescentes: se um menor tiver enviado o contato, avise para excluirmos.
   </p>
 
-  <h2 id="seguranca">7. Segurança</h2>
+  <h2 id="termos">Termos de Uso</h2>
+  <p>Ao usar a Plataforma, você concorda com estas regras e com a Política de Privacidade acima.</p>
+
+  <h3 id="natureza">1. Para que serve</h3>
   <p>
-    O site usa conexão criptografada (HTTPS). O formulário só aceita envios vindos do próprio site e tem proteções
-    contra robôs. Os cadastros ficam em local de acesso restrito à equipe do Gabinete. Nenhuma senha ou chave de
-    acesso fica no site.
+    A Plataforma é um <strong>serviço de informação</strong> que reúne e explica dados abertos da Prefeitura do Rio. Não é um canal
+    oficial da Prefeitura, dos consórcios ou das empresas de transporte, e não vende nem contrata serviços.
   </p>
 
-  <h2 id="mudancas">8. Mudanças nesta política</h2>
+  <h3 id="licencas">2. Fontes e licenças</h3>
+  <ul>
+    <li>
+      <strong>Dados originais:</strong> vêm das fontes listadas em <a href="/sobre-os-dados/">De onde vêm os dados</a>. A posição dos
+      veículos e os horários programados são publicados pela Prefeitura em CC BY 4.0: ao reutilizar, cite “Dados: SMTR/Prefeitura
+      do Rio”.
+    </li>
+    <li><strong>Código da Plataforma:</strong> licença <a href="https://opensource.org/license/mit">MIT</a>.</li>
+    <li>
+      <strong>Dados tratados e textos:</strong> licença
+      <a href="https://creativecommons.org/licenses/by/4.0/deed.pt-br">CC BY 4.0</a>. Pode copiar, adaptar e usar, até com fins
+      comerciais, com o crédito: “Fonte: {NOME}, do mandato do vereador Pedro Duarte, a partir de dados abertos da
+      Prefeitura do Rio de Janeiro (SMTR). Licença CC BY 4.0”.
+    </li>
+    <li>
+      <strong>Marcas reservadas:</strong> o nome e a logo do Gabinete e do vereador Pedro Duarte e a logo do Diário do Rio, que
+      pertence ao jornal, não podem ser reutilizados sem autorização. Você pode compartilhar links e as imagens geradas pelo site.
+    </li>
+    <li>
+      <strong>Mapas:</strong> © colaboradores do OpenStreetMap, com imagens do OpenFreeMap. Materiais de terceiros seguem as
+      licenças de origem.
+    </li>
+  </ul>
+
+  <h3 id="limites">3. Limites das informações</h3>
+  <ul>
+    <li><strong>Posição ao vivo:</strong> vem do GPS dos veículos e pode atrasar, falhar ou sumir.</li>
+    <li>
+      <strong>Estimativas:</strong> “a X min daqui” e os ônibus previstos usam horários programados. Não consideram o trânsito do
+      momento nem garantem que o ônibus vai passar.
+    </li>
+    <li><strong>Notas oficiais, como o IQT:</strong> são calculadas pela SMTR, que pode corrigi-las depois.</li>
+    <li>
+      <strong>Tarifas do Meus gastos:</strong> são referências de fontes públicas e atos oficiais vigentes à época do cadastro. Podem
+      estar desatualizadas, e você pode editá-las. Confira o valor oficial.
+    </li>
+    <li><strong>Relatos:</strong> são de quem usa a Plataforma e <strong>não são verificados pelo Gabinete</strong>.</li>
+    <li>
+      <strong>Roubo ou furto:</strong> o atalho só orienta e <strong>não substitui a ligação para o 190 nem o boletim de
+      ocorrência</strong>.
+    </li>
+  </ul>
   <p>
-    Quando algo mudar, a data de atualização no topo da página muda também. Veja ainda os
-    <a href="/termos/">Termos de Uso</a> e <a href="/sobre-os-dados/#privacidade">como os dados da plataforma são tratados</a>.
+    A Plataforma é oferecida <strong>“como está”</strong>, sem garantia de funcionar sem erros ou interrupções. O Gabinete não responde
+    por atrasos, perdas ou danos decorrentes do uso das informações nem pelo conteúdo de outros sites, como os da Prefeitura, de
+    jornais e do WhatsApp. Não a use como única fonte em situações de risco. Se achar um erro, avise o Gabinete.
+  </p>
+
+  <h3 id="uso">4. Regras de uso</h3>
+  <ul>
+    <li>Use o site dentro da lei e sem prejudicar outras pessoas.</li>
+    <li>Não burle proteções, não faça envios automáticos em massa e não sobrecarregue o servidor.</li>
+    <li>Não envie dados de outras pessoas sem autorização.</li>
+    <li>Para baixar grandes volumes, use as fontes abertas originais.</li>
+  </ul>
+
+  <h3 id="mudancas">5. Mudanças e foro</h3>
+  <p>
+    Podemos atualizar esta página; a data no topo mostra a última versão. Valem as leis do Brasil e o foro da Comarca da Capital do
+    Rio de Janeiro, sem prejudicar os direitos do consumidor.
   </p>
 </LeituraLanding>

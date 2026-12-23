@@ -1,9 +1,8 @@
 // Páginas "Sobre" (revisão de 22/12/2026): os textos precisam acompanhar o que o código faz e o que o gabinete decidiu.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
-import { CHAVES } from "../src/lib/mapa-gastos-armazem.js";
-import { LINK_DELEGACIA_ONLINE, TELEFONE_EMERGENCIA } from "../src/lib/mapa-denuncia.js";
+import { TELEFONE_EMERGENCIA } from "../src/lib/mapa-denuncia.js";
 
 const ler = (c) => readFileSync(new URL(`../${c}`, import.meta.url), "utf-8").replace(/\r\n/g, "\n");
 const pagina = (n) => ler(`src/pages/${n}.astro`).replace(/\s+/g, " ");
@@ -31,16 +30,28 @@ test("fonte do IQT: página oficial da SMTR, sem link para o repositório (que v
   }
 });
 
-test("privacidade: cita todas as chaves do Meus gastos em uso e os recursos que tratam dados", () => {
+test("privacidade e termos: uma página só, privacidade primeiro, índice no topo e /termos/ redirecionando", () => {
   const t = pagina("privacidade");
-  for (const chave of Object.values(CHAVES)) assert.ok(t.includes(chave), chave);
-  assert.doesNotMatch(t, /meus-gastos:rotina|O que tá rolando|1746|Feed de Denúncias/);
-  for (const r of [/painel-mapa-pontos-favoritos/, /service worker/, /nunca guarda/, /Tô no ponto!/, /busca principal/, /Como tá a linha\?/, /um voto por hora/, /contagem diária anônima/, /Denuncie aqui!/, /Delegacia Online/]) assert.match(t, r);
-  assert.ok(t.includes(TELEFONE_EMERGENCIA) && LINK_DELEGACIA_ONLINE);
+  assert.match(t, /titulo="Privacidade e Termos de Uso"/);
+  assert.match(t, /Última atualização: 23 de dezembro de 2026/);
+  assert.ok(t.indexOf('id="privacidade"') > 0 && t.indexOf('id="privacidade"') < t.indexOf('id="termos"'));
+  assert.match(t, /href="#privacidade">Privacidade<.*href="#termos">Termos de Uso</);
+  assert.ok(!existsSync(new URL("../src/pages/termos.astro", import.meta.url)));
+  const r = ler("public/_redirects");
+  assert.match(r, /^\/termos {2}\/privacidade\/#termos {2}301$/m);
+  assert.match(r, /^\/termos\/ {2}\/privacidade\/#termos {2}301$/m);
+  for (const c of ["src/components/landing/Rodape.astro", "src/layouts/Base.astro"]) assert.match(ler(c), /<a href="\/privacidade\/">Privacidade e Termos<\/a>/, c);
 });
 
-test("termos: licenças decididas, estimativas, relatos e 190", () => {
-  const t = pagina("termos");
+test("privacidade: diz o que o Gabinete recebe, o que fica no aparelho e os direitos, sem jargão técnico", () => {
+  const t = pagina("privacidade").split("---").slice(2).join("---");
+  assert.doesNotMatch(t, /localStorage|\/api\/|Photon|Nominatim|OSRM|service worker|meus-gastos:|painel-mapa|hash|1746|entra em breve|não estiver ativo/i);
+  for (const r of [/consentimento/, /art\. 7º, I/, /Denuncie aqui!/, /seu nome e seu bairro/, /tocar em enviar no WhatsApp/, /Meus gastos/, /Favoritos/, /sem internet/, /Tô no ponto!/, /cerca de 11 metros/, /só o texto digitado/, /um voto por hora/, /contagem diária/, /Delegacia Online/, /não grava cookies/, /Cloudflare/, /OpenFreeMap/, /exclusão/, /menor/]) assert.match(t, r);
+  assert.ok(t.includes(TELEFONE_EMERGENCIA));
+});
+
+test("termos: licenças decididas, estimativas, tarifas, relatos, 190 e foro", () => {
+  const t = pagina("privacidade").split('id="termos"')[1];
   assert.doesNotMatch(t, /sem previsão de chegada|referências de reportagens|1746/);
-  for (const r of [/>MIT</, /CC BY 4\.0/, /logo do Diário do Rio pertence ao jornal/, /a X min daqui/, /fontes públicas e atos oficiais vigentes à época do cadastro/, /não são verificados pelo Gabinete/, /não substitui a ligação para o 190 nem o boletim de ocorrência/]) assert.match(t, r);
+  for (const r of [/>MIT</, /CC BY 4\.0/, /logo do Diário do Rio, que pertence ao jornal/, /a X min daqui/, /IQT/, /fontes públicas e atos oficiais vigentes à época do cadastro/, /não são verificados pelo Gabinete/, /não substitui a ligação para o 190 nem o boletim de ocorrência/, /foro da Comarca da Capital/]) assert.match(t, r);
 });

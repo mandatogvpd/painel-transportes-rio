@@ -131,15 +131,9 @@ export const grupos: Grupo[] = [
         pronta: true,
       },
       {
-        rotulo: "Política de Privacidade",
+        rotulo: "Privacidade e Termos",
         href: "/privacidade/",
-        resumo: "O que o site guarda sobre você (quase nada), o cadastro opcional e como pedir a exclusão.",
-        pronta: true,
-      },
-      {
-        rotulo: "Termos de Uso",
-        href: "/termos/",
-        resumo: "Regras simples de uso, a licença dos dados abertos e os limites das informações.",
+        resumo: "O que o site guarda sobre você (quase nada), como pedir a exclusão e as regras de uso.",
         pronta: true,
       },
     ],

@@ -1,5 +1,5 @@
-// Mostra dentro da janela do mapa o texto de uma página do site (Sobre os dados, Privacidade e permissões, Termos de
-// Uso) sem sair do mapa. O texto continua morando só nas páginas /sobre-os-dados/, /privacidade/ e /termos/ (que seguem
+// Mostra dentro da janela do mapa o texto de uma página do site (Sobre os dados, Privacidade e Termos de Uso)
+// sem sair do mapa. O texto continua morando só nas páginas /sobre-os-dados/ e /privacidade/ (que seguem
 // existindo para busca e para o rodapé das outras páginas): aqui a página é baixada, o miolo é extraído (sem cabeçalho,
 // rodapé e scripts) e exibido com o estilo do mapa. Se o download falhar, aparece um link para a página inteira.
 import { useEffect, useState } from 'react';
@@ -7,7 +7,7 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowLeft01Icon } from '@hugeicons/core-free-icons';
 
 const memoria = new Map();
-const INTERNAS = { '/sobre-os-dados/': 'sobre', '/privacidade/': 'privacidade', '/termos/': 'termos' };
+const INTERNAS = { '/sobre-os-dados/': 'sobre', '/privacidade/': 'privacidade' };
 
 /** Miolo da página em HTML: só o texto do conteúdo (a página é do próprio site, então o HTML é de confiança). */
 export function extrairMiolo(html) {
@@ -15,7 +15,11 @@ export function extrairMiolo(html) {
   const principal = doc.querySelector('main#conteudo, main.conteudo, main');
   if (!principal) return null;
   principal.querySelectorAll('.cabecalho-pagina, footer, script, style, astro-island, [data-nao-janela]').forEach((n) => n.remove());
-  principal.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'));
+  // Os ids saem para não repetir os do mapa; a âncora fica em data-ancora, para o índice da página funcionar aqui dentro.
+  principal.querySelectorAll('[id]').forEach((n) => {
+    n.dataset.ancora = n.id;
+    n.removeAttribute('id');
+  });
   const miolo = principal.innerHTML.trim();
   return miolo || null;
 }
@@ -49,7 +53,13 @@ export default function PaginaNaJanela({ caminho, titulo, onVoltar, onIrPara }) 
   const aoClicar = (ev) => {
     const a = ev.target.closest?.('a[href]');
     if (!a) return;
-    const alvo = INTERNAS[new URL(a.getAttribute('href'), location.origin).pathname];
+    const href = a.getAttribute('href');
+    if (href.startsWith('#')) {
+      ev.preventDefault();
+      ev.currentTarget.querySelector(`[data-ancora="${CSS.escape(href.slice(1))}"]`)?.scrollIntoView({ block: 'start' });
+      return;
+    }
+    const alvo = INTERNAS[new URL(href, location.origin).pathname];
     if (alvo && onIrPara) {
       ev.preventDefault();
       onIrPara(alvo);

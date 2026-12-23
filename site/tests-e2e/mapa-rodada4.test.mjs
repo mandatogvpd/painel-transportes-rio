@@ -243,7 +243,7 @@ test('rodapé da landing ("/") no computador: 4 colunas (marca, parceria, Navega
     assert.equal(colunas, 4);
     const logo = await rodape.locator('.lp-rodape__parceiro img').boundingBox();
     assert.ok(logo.height >= 56, `logo do parceiro com altura digna (${logo.height})`);
-    assert.deepEqual(await rodape.locator('.lp-rodape__links--dados a').allTextContents(), ['Como calculamos', 'Nossa Missão', 'De onde vêm os dados', 'Privacidade', 'Termos de Uso']);
+    assert.deepEqual(await rodape.locator('.lp-rodape__links--dados a').allTextContents(), ['Como calculamos', 'Nossa Missão', 'De onde vêm os dados', 'Privacidade e Termos']);
   } finally {
     await ctx.close();
   }

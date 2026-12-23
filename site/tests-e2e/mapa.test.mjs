@@ -641,7 +641,7 @@ test('Menu rápido: atalhos e o Meus gastos (lançar R$ 5,00, persiste ao recarr
     await pagina.getByRole('region', { name: 'Painel do mapa' }).getByRole('button', { name: /^Menu$/ }).click();
     const menu = pagina.getByRole('navigation', { name: 'Menu rápido' });
     await menu.waitFor();
-    for (const t of ['Meus gastos', 'Todas as linhas', 'Bairros', 'BRT', 'Sobre os dados', 'Privacidade e permissões']) await menu.getByText(t, { exact: true }).waitFor();
+    for (const t of ['Meus gastos', 'Todas as linhas', 'Bairros', 'BRT', 'Sobre os dados', 'Privacidade e Termos']) await menu.getByText(t, { exact: true }).waitFor();
     await menu.getByText('Meus gastos', { exact: true }).click();
     await pagina.getByRole('heading', { name: 'Meus gastos' }).waitFor();
     const total = pagina.locator('.mg-resumo__total');

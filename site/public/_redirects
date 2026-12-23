@@ -2,3 +2,6 @@
 # A landing "Como está a sua linha?" saiu de /inicio/ e virou a página principal "/" (decisão de 17/12/2026).
 /inicio  /  301
 /inicio/  /  301
+# Termos de Uso viraram parte da página de Privacidade (23/12/2026).
+/termos  /privacidade/#termos  301
+/termos/  /privacidade/#termos  301

@@ -868,7 +868,14 @@ em tela cheia (marinho `#0E2C4F` + amarelo `#FFDA00`, pontos que faltam e metros
 Auditoria completa antes do merge na `main`. O que mudou e como conferir (testes em `site/tests/pre-lancamento.test.mjs`,
 que lê o `site/dist`; verificador de links em `npm --prefix site run links`).
 
-**Páginas novas.** `/privacidade/` (Política de Privacidade) e `/termos/` (Termos de Uso), nas abas "Entenda os dados", no rodapé
+**Privacidade e Termos (23/12/2026).** As duas páginas viraram uma: `/privacidade/`, com a Política no alto (endereço pedido pela Play Store
+e pela App Store) e os Termos em `#termos`; `/termos/` redireciona (`site/public/_redirects`). O texto público não traz nomes técnicos. Eles
+ficam aqui, para a revisão jurídica: chaves do aparelho `painel-tema`, `painel:lateral`, `mapa-opcoes`, `mapa-boas-vindas`,
+`painel-mapa-lugares`, `painel-mapa-favoritas`, `painel-mapa-pontos-favoritos`, `meus-gastos:lancamentos`, `meus-gastos:combos` e
+`meus-gastos:dias`; caminho a pé por `/api/caminho-pe` (OSRM); endereços por `/api/enderecos` (IPP, ViaCEP, Photon e Nominatim); uso sem
+internet por `public/sw.js`, que nunca guarda `/api/*`. Visto jurídico pendente.
+
+**Páginas novas (09/12/2026, texto da época).** `/privacidade/` (Política de Privacidade) e `/termos/` (Termos de Uso), nas abas "Entenda os dados", no rodapé
 do painel, no rodapé da landing e das páginas de linha e no "Menu" do mapa. São **rascunho**: a assessoria jurídica precisa revisar
 (CLAUDE.md). A política lista exatamente o que o código faz: cadastro (nome, WhatsApp, e-mail opcional, data/hora, origem, linha vista,
 versão do consentimento), IP só como hash por até 1 h, `localStorage` (chaves `painel-tema`, `painel:lateral`, `mapa-opcoes`,
@@ -1256,7 +1263,7 @@ Pendências para o gabinete: conferir as tarifas e os atos (nada foi verificado 
 - **Navbar:** Nosso Projeto · Mapa ao vivo · Painel de dados. No Menu: os mesmos três, o cartão azul-marinho "Meus gastos",
   Todas as linhas / Rankings / Bairros / BRT e, separado no rodapé, Ver apresentação, Sobre os dados, Privacidade e
   permissões e Termos de Uso. Sobre, Privacidade e Termos abrem na janela do mapa (`PaginaNaJanela.jsx`, com "← Voltar");
-  as rotas `/privacidade/` e `/termos/` continuam existindo.
+  as rotas `/privacidade/` e `/termos/` continuam existindo (desde 23/12/2026, uma página só: `/termos/` redireciona para `/privacidade/#termos`).
 - **Bairros e BRT na janela:** índice `public/dados/mapa/bairros-linhas.json` (gerado no build por
   `scripts/gerar-indice-bairros.mjs`) e `public/dados/vivo/brt.json` (gerado pelo robô, `mapa.py`). O horário do BRT vem
   do `frequencies.txt` do GTFS público; sem ele (cópia do BigQuery), o horário é omitido.
@@ -2062,12 +2069,26 @@ Itens de código das Etapas 3, 4 e 6 que não dependem do painel da Cloudflare (
   dos outros) se a pessoa tocar em "Avisar quem espera esta linha". No cartão do ponto, que não tem relatos, o atalho
   "Roubo ou furto?" abre a mesma orientação, sem gravar nada.
 - **"Denuncie aqui!"** (botão amarelo com texto marinho, 11,5:1) nos cartões da linha e do ponto
-  (`components/ilhas/DenuncieAqui.jsx`, regras em `lib/mapa-denuncia.js`). O texto pronto leva só **linha, ponto (quando há) e
-  data/hora do Rio**; nada sobre a pessoa.
+  (`components/ilhas/DenuncieAqui.jsx`, regras em `lib/mapa-denuncia.js`). O texto pronto leva **linha, ponto (quando há) e
+  data/hora do Rio** e, desde 23/12/2026, o que a pessoa quiser preencher na gaveta: o que aconteceu, nome e bairro, todos
+  opcionais. O site não guarda nem envia esses campos: eles só montam a mensagem. Formato (combinado com a Mobilização; a 1ª frase
+  identifica a origem e o nome da plataforma vem de `identidade.js`; se mudar, avisar quem cuida do robô de atendimento):
+
+  ```
+  Olá! Vim pelo <nome da plataforma> para registrar uma denúncia.
+
+  • Linha: <linha>
+  • Ponto: <ponto, se houver>
+  • Data/hora: <data e hora>
+  • O que aconteceu: <relato>
+
+  • Nome: <se preenchido>
+  • Bairro: <se preenchido>
+  ```
 - **Variáveis públicas do build** (variáveis do repositório no GitHub, já repassadas em `.github/workflows/publicar.yml`; não são
   segredos, porque o número aparece no site):
   - `PUBLIC_WHATSAPP_MOBILIZACAO`: WhatsApp da equipe de Mobilização, com DDD (ex.: `21 9xxxx-xxxx`; o código lê só os dígitos
-    e põe o 55). **Vazia hoje (decisão 6 do plano):** o botão só diz "O canal direto da equipe de Mobilização entra em breve",
+    e põe o 55). **Preenchida desde 23/12/2026 (decisão 6 do plano).** Vazia: o botão só diz "O canal direto da equipe de Mobilização entra em breve",
     sem mandar para outro lugar. Preenchida: o botão abre o WhatsApp da equipe com a mensagem pronta. Número com tamanho errado
     é ignorado (volta o aviso), para nunca gerar link quebrado. O 1746 saiu do site inteiro em 22/12/2026, por decisão do gabinete.
   - Para testar localmente: `PUBLIC_WHATSAPP_MOBILIZACAO=21999990000 npm --prefix site run build` (número fictício só no

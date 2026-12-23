@@ -4066,6 +4066,18 @@ html:not(.js) .lp-rota .parada {
 .leitura__corpo > :first-child {
   margin-top: 0;
 }
+.leitura__indice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+.leitura__indice a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 700;
+}
 .leitura__corpo p,
 .leitura__corpo li {
   text-wrap: pretty;
