@@ -70,7 +70,7 @@ BRT e vans, alimentado por um robô que lê as fontes oficiais.
 - Lançamento em 12/01/2027. Nome, assinatura e Instagram ficam só em `site/src/lib/identidade.js`. Desde 22/12/2026 o site
   não mostra a logo da Comissão de Assuntos Urbanos: ela aparece só em texto, na assinatura aprovada ("Idealizado pelo mandato do
   vereador Pedro Duarte, presidente da Comissão de Assuntos Urbanos"). Slogan aprovado: "De olho no transporte", guardado no mesmo
-  arquivo; desde 23/12/2026, **em teste** na barra do topo (900 px ou mais), no lugar da logo do Pedro, que segue acima de
+  arquivo; desde 23/12/2026, **em teste** na barra do topo (também no tablet e, na página inicial, no celular; larguras em `docs/OPERACAO.md`), no lugar da logo do Pedro, que segue acima de
   "Como está a sua linha?" e no rodapé.
 - O repositório vai ser **fechado** (privado), com licença MIT no código e CC BY 4.0 nos dados e textos. Antes de
   fechar, conferir a cota de minutos do GitHub Actions. Até lá, ele segue público e tudo aqui pode ser lido por

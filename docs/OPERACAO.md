@@ -2300,8 +2300,10 @@ Código em `pipeline/src/painel/dossie.py`, testes em `pipeline/tests/test_dossi
   Ao receber o arquivo da Comunicação, troque a caixa, as letras e o ponto nesse arquivo.
 - **Mouse nas logos:** crescem 3% e um brilho passa uma vez só dentro das letras (`.logo-brilho`, máscara com o próprio SVG), sem
   caixa atrás. Teclado: anel de foco padrão. Com "reduzir movimento", nada se mexe.
-- **Slogan na barra (em teste):** "De olho no transporte" ao lado da logo a partir de 900 px (`SloganBarra.astro`), no lugar da
-  logo do Pedro, que segue acima de "Como está a sua linha?" e no rodapé.
+- **Slogan na barra (em teste):** "De olho no transporte" ao lado da logo (`SloganBarra.astro`), no lugar da logo do Pedro, que
+  segue acima de "Como está a sua linha?" e no rodapé. Na página inicial: uma linha a partir de 600 px, duas linhas de 12 px de 340 a
+  599 px e fora abaixo de 340 px. No mapa: uma linha a partir de 768 px (no celular o mapa não tem barra). No painel: uma linha acima
+  de 960 px e, de 744 a 960 px, a logo volta à barra com o slogan em duas linhas; abaixo disso ficam só as abas.
 - **Busca do mapa:** junta as linhas do painel (`landing/indice.json`) com a lista do mapa (`mapa/lista-linhas.json`). O BRT, os
   frescões e o VLT só estão na segunda, e por isso não apareciam. "BRT" lista todas as linhas do BRT. O Radar segue só com a primeira.
 - **"Como costuma ser":** uma faixa por vez (6h–9h), com alternador para 9h–12h só quando há medição.

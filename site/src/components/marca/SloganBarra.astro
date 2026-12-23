@@ -1,7 +1,10 @@
 ---
-// Slogan do projeto na barra do topo, depois da logo e de um fio (23/12/2026). Só a partir de 900 px: abaixo disso a barra fica com a
-// logo e os links. A logo do Pedro saiu da barra e continua acima de "Como está a sua linha?" e no rodapé. Estilo em global.css.
+// Slogan do projeto na barra do topo, depois da logo e de um fio (23/12/2026). Em uma linha no computador e no tablet; em duas linhas
+// pequenas no celular (página inicial) e no painel em tablet, onde o espaço é menor. As larguras estão em global.css. A logo do Pedro saiu da barra e continua acima de "Como está a sua linha?" e no rodapé.
 import { SLOGAN } from "../../lib/identidade.js";
+
+// A última palavra vai sozinha para a segunda linha quando o slogan quebra.
+const corte = SLOGAN.lastIndexOf(" ");
 ---
 
-<p class="slogan-barra">{SLOGAN}</p>
+<p class="slogan-barra"><span class="slogan-barra__texto">{SLOGAN.slice(0, corte)} <span class="slogan-barra__fim">{SLOGAN.slice(corte + 1)}</span></span></p>

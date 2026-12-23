@@ -643,31 +643,43 @@ html:not(.js) .split-parent {
   }
 }
 
-/* Slogan na barra do topo (SloganBarra.astro), depois de um fio: texto discreto, só de 900 px para cima. */
+/* Slogan na barra do topo (SloganBarra.astro), depois de um fio: texto discreto. Uma linha a partir de 600 px;
+   duas linhas pequenas abaixo disso e no painel em tablet (744 a 960 px). Some abaixo de 340 px, onde encostaria nos links. */
 .slogan-barra {
-  display: none;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 14px;
+  margin: 0;
+  color: var(--cinza);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: 0.005em;
+  white-space: nowrap;
 }
 
-@media (min-width: 900px) {
+.slogan-barra::before {
+  content: "";
+  width: 1px;
+  height: 24px;
+  background: var(--borda-forte);
+}
+
+@media (max-width: 599px) {
   .slogan-barra {
-    display: flex;
-    flex-shrink: 0;
-    align-items: center;
-    gap: 14px;
-    margin: 0;
-    color: var(--cinza);
-    font-size: 0.875rem;
-    font-weight: 500;
-    line-height: 1.2;
-    letter-spacing: 0.005em;
-    white-space: nowrap;
+    gap: 9px;
+    font-size: 0.75rem;
   }
 
-  .slogan-barra::before {
-    content: "";
-    width: 1px;
-    height: 24px;
-    background: var(--borda-forte);
+  .slogan-barra__fim {
+    display: block;
+  }
+}
+
+@media (max-width: 339px) {
+  .slogan-barra {
+    display: none;
   }
 }
 
@@ -4549,6 +4561,14 @@ a.ranking__item {
   }
 }
 
+/* Painel abaixo de 744 px: a barra fica só com o menu; a logo e o slogan não cabem junto das abas. */
+@media (max-width: 743px) {
+  .barra-topo .marca,
+  .barra-topo .slogan-barra {
+    display: none;
+  }
+}
+
 /* Celular: o campo de busca sai da barra do topo (o menu fica com o espaço que sobra e o botão do tema
    segue no canto). Ctrl K e "/" continuam abrindo a busca de abas para quem usa teclado. */
 @media (max-width: 639px) {
@@ -4607,9 +4627,14 @@ a.ranking__item {
     backdrop-filter: blur(2px);
   }
 
-  .marca,
+  /* Tablet: a logo e o slogan (em duas linhas) cabem antes das abas; as abas rolam para o lado se faltar espaço. */
   .barra-topo .slogan-barra {
-    display: none;
+    gap: 9px;
+    font-size: 0.75rem;
+  }
+
+  .barra-topo .slogan-barra__fim {
+    display: block;
   }
 
   /* A faixa do menu rola para o lado; a borda direita some aos poucos (indica que há mais abas) e
