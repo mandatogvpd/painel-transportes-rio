@@ -104,7 +104,7 @@ html.js .lp[data-com-mapa] .barra-progresso {
   padding: 0 16px;
 }
 
-/* Nome do projeto (leva ao início) e, a partir de 900 px, o slogan (SloganBarra.astro). */
+/* Nome do projeto (leva ao início) e, ao lado, o slogan (SloganBarra.astro). */
 .lp-topo__marcas {
   display: flex;
   align-items: center;
@@ -162,6 +162,10 @@ html:not(.js) .lp-topo__tema {
   .lp-topo__dentro {
     gap: 8px;
     padding-inline: 12px;
+  }
+
+  .lp-topo__marcas {
+    gap: 10px;
   }
 
   .lp-topo__acoes {
