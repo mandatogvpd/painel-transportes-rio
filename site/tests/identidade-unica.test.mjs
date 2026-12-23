@@ -47,23 +47,24 @@ test("a assinatura só está escrita em identidade.js, e a Comissão de Assuntos
   assert.deepEqual(comTexto(/comissao-(marinho|branca)|LogoComissao/), []);
 });
 
-test("slogan aprovado guardado em identidade.js, ainda fora das telas (entra com a logo do projeto)", () => {
+test("slogan escrito só em identidade.js e usado só pela barra do topo", () => {
   assert.equal(SLOGAN, "De olho no transporte");
-  assert.deepEqual(comTexto(new RegExp(`${SLOGAN}|\\bSLOGAN\\b`)).filter((p) => !p.endsWith(".d.ts")), ["lib/identidade.js"]);
+  assert.deepEqual(comTexto(new RegExp(SLOGAN)), ["lib/identidade.js"]);
+  assert.deepEqual(comTexto(/\bSLOGAN\b/).filter((p) => !p.endsWith(".d.ts")), ["components/marca/SloganBarra.astro", "lib/identidade.js"]);
 });
 
 test("nenhuma tela fala do 1746", () => {
   assert.deepEqual(comTexto(/(^|\D)1746(\D|$)/m), []);
 });
 
-test("a logo do Pedro leva ao Instagram e nenhuma barra tem mais 'Nossa Plataforma'", () => {
+test("a logo do Pedro (acima da pergunta e no rodapé) leva ao Instagram, e nenhuma barra tem mais 'Nossa Plataforma'", () => {
   assert.equal(INSTAGRAM_PEDRO, "https://www.instagram.com/pedroduarterio/");
   const logo = readFileSync(join(raiz, "components/marca/LogoPedro.astro"), "utf8");
   assert.match(logo, /href=\{INSTAGRAM_PEDRO\} target="_blank" rel="noopener noreferrer"/);
   assert.deepEqual(comTexto(/Nossa Plataforma/), []);
   for (const l of ["Landing", "Mapa", "Base"]) {
     const t = readFileSync(join(raiz, `layouts/${l}.astro`), "utf8");
-    assert.match(t, /<LogoPedro /, l);
+    assert.match(t, /<SloganBarra \/>/, `${l}: slogan na barra`);
     assert.match(t, /class="(lp-topo__inicio|mapa-topo__inicio|marca) logo-link" href="\/"/, `${l}: a logo do projeto leva ao início`);
     assert.match(t, /<LogoNoPonto \/>/, `${l}: logo do projeto na barra`);
   }

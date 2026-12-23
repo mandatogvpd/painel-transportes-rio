@@ -581,66 +581,93 @@ html:not(.js) .split-parent {
   text-decoration: none;
 }
 
-/* Mouse, teclado e toque nas duas logos que são link (a do projeto e a do Pedro; 23/12/2026): a logo sobe 2 px e um fundo suave
-   aparece atrás dela, no mesmo tempo e curva dos botões. O fundo é do link: o desenho da logo não muda de cor nem ganha sombra. */
-.logo-pedro,
-.logo-link {
+/* Mouse nas duas logos que são link (23/12/2026): a logo cresce 3% e um brilho passa uma vez da esquerda para a direita, só dentro
+   das letras (a máscara é o próprio SVG da logo; nunca aparece um retângulo atrás). Teclado: só o anel de foco padrão do site
+   (:focus-visible). Com "reduzir movimento", nada se mexe. O brilho é claro sobre letra escura e ciano sobre letra branca. */
+.logo-brilho {
   position: relative;
-  isolation: isolate;
-  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  display: block;
+  flex-shrink: 0;
+  --brilho: rgb(255 255 255 / 52%);
 }
 
-.logo-pedro::before,
-.logo-link::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 0 -9px;
-  border-radius: 12px;
-  background: var(--logo-realce, rgb(0 90 145 / 11%));
-  opacity: 0;
-  transform: scale(0.94);
-  transition:
-    opacity 0.2s ease,
-    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+.logo-brilho--noponto {
+  --mascara: url("/marca/no-ponto-rio-fundo-claro.svg");
 }
 
-:root[data-theme="dark"] :is(.logo-pedro, .logo-link)::before {
-  background: rgb(255 255 255 / 13%);
+.logo-brilho--pedro {
+  --mascara: url("/marca/pd2027-preta.svg");
 }
 
-@media (hover: hover) {
-  :is(.logo-pedro, .logo-link):hover {
-    transform: translateY(-2px);
-  }
-
-  :is(.logo-pedro, .logo-link):hover::before {
-    opacity: 1;
-    transform: none;
-  }
+.logo-brilho--escuro,
+:root[data-theme="dark"] .logo-brilho {
+  --brilho: rgb(0 188 232 / 62%);
 }
 
-:is(.logo-pedro, .logo-link):focus-visible {
+.logo-link:focus-visible,
+.logo-pedro:focus-visible {
   outline-offset: 5px;
-  border-radius: 8px;
 }
 
-:is(.logo-pedro, .logo-link):focus-visible::before,
-:is(.logo-pedro, .logo-link):active::before {
-  opacity: 1;
-  transform: none;
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .logo-brilho {
+    transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .logo-brilho::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(105deg, transparent 42%, var(--brilho) 50%, transparent 58%) 100% 0 / 300% 100% no-repeat;
+    -webkit-mask: var(--mascara) 0 0 / 100% 100% no-repeat;
+    mask: var(--mascara) 0 0 / 100% 100% no-repeat;
+  }
+
+  :is(.logo-link, .logo-pedro):hover .logo-brilho {
+    transform: scale(1.03);
+  }
+
+  :is(.logo-link, .logo-pedro):hover .logo-brilho::after {
+    animation: logo-brilho 0.8s ease-in-out;
+  }
 }
 
-:is(.logo-pedro, .logo-link):active {
-  transform: scale(0.98);
+@keyframes logo-brilho {
+  from {
+    background-position: 100% 0;
+  }
+
+  to {
+    background-position: 0 0;
+  }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  :is(.logo-pedro, .logo-link),
-  :is(.logo-pedro, .logo-link):is(:hover, :active),
-  :is(.logo-pedro, .logo-link)::before {
-    transform: none;
-    transition: none;
+/* Slogan na barra do topo (SloganBarra.astro), depois de um fio: texto discreto, só de 900 px para cima. */
+.slogan-barra {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  .slogan-barra {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 14px;
+    margin: 0;
+    color: var(--cinza);
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: 0.005em;
+    white-space: nowrap;
+  }
+
+  .slogan-barra::before {
+    content: "";
+    width: 1px;
+    height: 24px;
+    background: var(--borda-forte);
   }
 }
 
@@ -676,17 +703,6 @@ html:not(.js) .split-parent {
 .assinatura-pedro {
   --logo-pedro-altura: 28px;
   margin-bottom: 0.5rem;
-}
-
-.marca__pedro {
-  --logo-pedro-altura: 20px;
-}
-
-.marca__divisor {
-  flex-shrink: 0;
-  width: 1px;
-  height: 26px;
-  background: var(--borda);
 }
 
 .barra-topo__divisor {
@@ -4528,8 +4544,6 @@ a.ranking__item {
 }
 
 @media (max-width: 1240px) {
-  .marca__pedro,
-  .marca__divisor,
   .barra-topo__divisor {
     display: none;
   }
@@ -4593,7 +4607,8 @@ a.ranking__item {
     backdrop-filter: blur(2px);
   }
 
-  .marca {
+  .marca,
+  .barra-topo .slogan-barra {
     display: none;
   }
 

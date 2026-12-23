@@ -18,7 +18,7 @@ test("logo: as páginas usam o nome com o ano (pd2027-*) e o nome antigo continu
   assert.match(menu, /pd2027-branca\.svg/);
   // barra do topo do painel (Base.astro): logo oficial, não o nome do gabinete digitado
   const base = ler("../src/layouts/Base.astro");
-  assert.match(base, /<LogoPedro class="marca__pedro"/);
+  assert.match(base, /<SloganBarra /);
   assert.doesNotMatch(base, /marca__gabinete/);
   const rota = ler("../src/pages/marca/[arquivo].svg.ts");
   assert.match(rota, /pedroduarte-\$\{variante\}/, "nome antigo ainda gerado (links e caches antigos recebem a logo nova)");

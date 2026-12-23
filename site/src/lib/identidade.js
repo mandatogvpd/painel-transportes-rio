@@ -6,7 +6,7 @@ export const NOME = "No Ponto Rio";
 /** Nome curto embaixo do ícone do app instalado (até 15 letras). */
 export const NOME_CURTO = "No Ponto Rio";
 export const GABINETE = "Gabinete do Vereador Pedro Duarte";
-/** Slogan aprovado em 22/12/2026. Ainda não aparece em nenhuma tela: entra na barra do topo ("Logo | Slogan") junto com a logo definitiva da Comunicação. */
+/** Slogan aprovado em 22/12/2026. Aparece na barra do topo, ao lado da logo do projeto (components/marca/SloganBarra.astro). */
 export const SLOGAN = "De olho no transporte";
 /** Frase de quem faz, aprovada em 22/12/2026, igual no site, no relatório e no cartão de Stories. A Comissão de Assuntos Urbanos
  *  aparece só aqui, em texto, como cargo do Pedro: sem logo. */

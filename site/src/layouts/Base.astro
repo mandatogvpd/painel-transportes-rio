@@ -14,6 +14,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Bus01Icon, Search01Icon, DatabaseIcon, SidebarLeftIcon, Moon02Icon, Sun03Icon } from "@hugeicons/core-free-icons";
 import LogoNoPonto from "../components/marca/LogoNoPonto.astro";
 import LogoPedro from "../components/marca/LogoPedro.astro";
+import SloganBarra from "../components/marca/SloganBarra.astro";
 import { ASSINATURA, GABINETE, NOME } from "../lib/identidade.js";
 import CabecaComum from "../components/CabecaComum.astro";
 import { grupos, abaAtual, todasAsAbas } from "../lib/navegacao";
@@ -118,8 +119,7 @@ const irmas = ehInicio
       <a class="marca logo-link" href="/">
         <LogoNoPonto />
       </a>
-      <span class="marca__divisor" aria-hidden="true"></span>
-      <LogoPedro class="marca__pedro" />
+      <SloganBarra />
 
       <span class="barra-topo__divisor" aria-hidden="true"></span>
       <MenuNavegacao client:load grupos={gruposMenu} atual={atual?.href ?? null} />

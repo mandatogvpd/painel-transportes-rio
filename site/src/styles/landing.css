@@ -104,7 +104,7 @@ html.js .lp[data-com-mapa] .barra-progresso {
   padding: 0 16px;
 }
 
-/* Nome do projeto (leva ao início) e, depois do fio, a logo do Pedro em tamanho menor (leva ao Instagram). */
+/* Nome do projeto (leva ao início) e, a partir de 900 px, o slogan (SloganBarra.astro). */
 .lp-topo__marcas {
   display: flex;
   align-items: center;
@@ -119,17 +119,6 @@ html.js .lp[data-com-mapa] .barra-progresso {
   min-height: 44px;
   color: var(--marinho);
   text-decoration: none;
-}
-
-.lp-topo__divisor {
-  flex-shrink: 0;
-  width: 1px;
-  height: 24px;
-  background: var(--borda-forte);
-}
-
-.lp-topo__pedro {
-  --logo-pedro-altura: 20px;
 }
 
 .lp-topo__acoes {
@@ -153,15 +142,6 @@ html:not(.js) .lp-topo__tema {
 
 :root[data-theme="dark"] .lp-topo__sol {
   display: block;
-}
-
-/* Celular: a logo do projeto é o caminho para o início. A logo do Pedro sai da barra (não cabe ao lado dos
-   botões) e aparece logo abaixo, em cima de "Como está a sua linha?", e no rodapé. */
-@media (max-width: 599px) {
-  .lp-topo__divisor,
-  .lp-topo__pedro {
-    display: none;
-  }
 }
 
 @media (max-width: 599px) {

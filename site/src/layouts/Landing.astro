@@ -24,7 +24,7 @@ import "../styles/landing.css";
 import "../styles/acoes.css";
 import "../styles/relatorio.css";
 import LogoNoPonto from "../components/marca/LogoNoPonto.astro";
-import LogoPedro from "../components/marca/LogoPedro.astro";
+import SloganBarra from "../components/marca/SloganBarra.astro";
 import { NOME } from "../lib/identidade.js";
 import CabecaComum from "../components/CabecaComum.astro";
 import BarraProgresso from "../components/ilhas/BarraProgresso.jsx";
@@ -94,13 +94,12 @@ const imagemAbsoluta = new URL(imagem, Astro.site);
 
     <header class="lp-topo">
       <div class="lp-topo__dentro">
-        <!-- A logo do projeto (provisória) é o caminho para o início; a logo do Pedro leva ao Instagram. -->
+        <!-- A logo do projeto (provisória) é o caminho para o início; ao lado, o slogan (900 px ou mais). -->
         <div class="lp-topo__marcas">
           <a class="lp-topo__inicio logo-link" href="/" aria-current={Astro.url.pathname === "/" ? "page" : undefined}>
             <LogoNoPonto />
           </a>
-          <span class="lp-topo__divisor" aria-hidden="true"></span>
-          <LogoPedro class="lp-topo__pedro" />
+          <SloganBarra />
         </div>
         <div class="lp-topo__acoes">
           <nav class="topo-nav lp-topo__nav" aria-label="Seções do site">

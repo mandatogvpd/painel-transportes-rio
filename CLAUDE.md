@@ -62,15 +62,16 @@ BRT e vans, alimentado por um robô que lê as fontes oficiais.
   com o sistema), não mais "dois públicos com peso igual".
 - Endereços: **`/` é a landing**, **`/mapa/` é o mapa ao vivo**, `/inicio/` redireciona para `/` (`site/public/_redirects`)
   e links antigos do mapa na raiz (`/?linha=`, `/?ponto=`) seguem para `/mapa/` (script no `<head>` de `index.astro`).
-  Sem Hub. Barra do topo: o nome do projeto leva a `/` (sem "Nossa Plataforma" desde 22/12/2026), a logo do Pedro leva ao
-  Instagram dele, e os links são Mapa ao vivo, Painel de dados e Nossa Missão (`/nossa-missao/`).
+  Sem Hub. Barra do topo: a logo do projeto leva a `/` (sem "Nossa Plataforma" desde 22/12/2026), com o slogan ao lado,
+  e os links são Mapa ao vivo, Painel de dados e Nossa Missão (`/nossa-missao/`).
 - **Nome decidido em 23/12/2026: No Ponto Rio, em `noponto.rio`** (compra e apontamento em 28/12). Não trocar `mapatransportes.com`
   no código antes da compra. O nome já está nas telas (`identidade.js`). A logo do projeto é **provisória** (vetorizada da imagem do
   gabinete, `lib/logo-no-ponto.js` e `components/marca/LogoNoPonto.astro`), até a Comunicação mandar o arquivo final.
 - Lançamento em 12/01/2027. Nome, assinatura e Instagram ficam só em `site/src/lib/identidade.js`. Desde 22/12/2026 o site
   não mostra a logo da Comissão de Assuntos Urbanos: ela aparece só em texto, na assinatura aprovada ("Idealizado pelo mandato do
   vereador Pedro Duarte, presidente da Comissão de Assuntos Urbanos"). Slogan aprovado: "De olho no transporte", guardado no mesmo
-  arquivo e fora das telas até a logo do projeto chegar (barra `Logo | Slogan`).
+  arquivo; desde 23/12/2026, **em teste** na barra do topo (900 px ou mais), no lugar da logo do Pedro, que segue acima de
+  "Como está a sua linha?" e no rodapé.
 - O repositório vai ser **fechado** (privado), com licença MIT no código e CC BY 4.0 nos dados e textos. Antes de
   fechar, conferir a cota de minutos do GitHub Actions. Até lá, ele segue público e tudo aqui pode ser lido por
   qualquer pessoa.

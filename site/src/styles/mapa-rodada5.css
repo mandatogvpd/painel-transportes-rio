@@ -100,15 +100,6 @@
   color: var(--marinho);
   text-decoration: none;
 }
-.mapa-topo__pedro {
-  --logo-pedro-altura: 20px;
-}
-.mapa-topo__divisor {
-  flex-shrink: 0;
-  width: 1px;
-  height: 24px;
-  background: var(--borda-forte);
-}
 .mapa-corpo .mapa-topo__tema {
   margin-left: 0;
 }
