@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
+import { EMAIL_OFICIAL } from "../src/lib/identidade.js";
 import { TELEFONE_EMERGENCIA } from "../src/lib/mapa-denuncia.js";
 
 const ler = (c) => readFileSync(new URL(`../${c}`, import.meta.url), "utf-8").replace(/\r\n/g, "\n");
@@ -33,7 +34,11 @@ test("fonte do IQT: página oficial da SMTR, sem link para o repositório (que v
 test("privacidade e termos: uma página só, privacidade primeiro, índice no topo e /termos/ redirecionando", () => {
   const t = pagina("privacidade");
   assert.match(t, /titulo="Privacidade e Termos de Uso"/);
-  assert.match(t, /Última atualização: 23 de dezembro de 2026/);
+  assert.match(t, /Atualizado em 23\/12\/2026 · \{GABINETE\} · LGPD \(Lei 13\.709\/2018\)/);
+  assert.match(t, /mostrarResumo=\{false\}/, "sem subtítulo embaixo do título");
+  assert.equal(EMAIL_OFICIAL, "falecomigo@pedroduarte.rio");
+  assert.equal(t.split("mailto:${EMAIL_OFICIAL}").length - 1, 2, "e-mail oficial na Privacidade e nos Termos");
+  assert.doesNotMatch(t, /canais oficiais divulgados|Plataforma|funcionar erros/);
   assert.ok(t.indexOf('id="privacidade"') > 0 && t.indexOf('id="privacidade"') < t.indexOf('id="termos"'));
   assert.match(t, /href="#privacidade">Privacidade<.*href="#termos">Termos de Uso</);
   assert.ok(!existsSync(new URL("../src/pages/termos.astro", import.meta.url)));
@@ -46,7 +51,7 @@ test("privacidade e termos: uma página só, privacidade primeiro, índice no to
 test("privacidade: diz o que o Gabinete recebe, o que fica no aparelho e os direitos, sem jargão técnico", () => {
   const t = pagina("privacidade").split("---").slice(2).join("---");
   assert.doesNotMatch(t, /localStorage|\/api\/|Photon|Nominatim|OSRM|service worker|meus-gastos:|painel-mapa|hash|1746|entra em breve|não estiver ativo/i);
-  for (const r of [/consentimento/, /art\. 7º, I/, /Denuncie aqui!/, /seu nome e seu bairro/, /tocar em enviar no WhatsApp/, /Meus gastos/, /Favoritos/, /sem internet/, /Tô no ponto!/, /cerca de 11 metros/, /só o texto digitado/, /um voto por hora/, /contagem diária/, /Delegacia Online/, /não grava cookies/, /Cloudflare/, /OpenFreeMap/, /exclusão/, /menor/]) assert.match(t, r);
+  for (const r of [/consentimento/, /art\. 7º, I/, /Denuncie aqui!/, /seu nome e seu bairro/, /tocar em enviar no WhatsApp/, /só se você autorizar na conversa/, /atualizações e convites de eventos do mandato/, /Meus gastos/, /Favoritos/, /sem internet/, /Tô no ponto!/, /cerca de 11 metros/, /só o texto digitado/, /um voto por hora/, /contagem diária/, /Delegacia Online/, /não grava cookies/, /Cloudflare/, /OpenFreeMap/, /exclusão/, /menor/]) assert.match(t, r);
   assert.ok(t.includes(TELEFONE_EMERGENCIA));
 });
 

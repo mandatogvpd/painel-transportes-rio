@@ -102,7 +102,10 @@ test("telas: chip Roubo/furto no relato, Denuncie aqui! nos cartões da linha e 
   const relato = ler("../src/components/ilhas/RelatoLinha.jsx");
   assert.match(relato, /mvl-relato__chip--roubo/);
   assert.match(relato, /OrientacaoRoubo/);
-  assert.match(relato, /t\.orientacao \? onRoubo\(\)/, "na grade completa, roubo/furto abre a orientação em vez de enviar direto");
+  assert.match(relato, /t\.orientacao && !votados\.has\(t\.id\) \? onRoubo\(\)/, "na grade completa, roubo/furto abre a orientação em vez de enviar direto");
+  assert.match(relato, /\(roubo \|\| votados\.has\('roubo_furto'\)\) && \(/, "com o aviso dado, o 190 e a Delegacia Online continuam à mão");
+  assert.match(ler("../src/components/ilhas/DenuncieAqui.jsx"), /Desfazer meu aviso/);
+  assert.doesNotMatch(ler("../src/components/ilhas/CartaoLinha.jsx"), /Cobrar melhoria/, "o canal único é o Denuncie aqui!");
   // Polimento da Rodada C: o "Denuncie aqui!" é o rodapé do bloco de Participação (RelatoLinha), que recebe linha, nome e ponto.
   assert.match(ler("../src/components/ilhas/CartaoLinha.jsx"), /<RelatoLinha linha=\{linha\} rotuloLinha=\{rotulo\} nomeLinha=\{nomeLinha\} ponto=\{pontoSelecionado\?\.nome/);
   assert.match(relato, /<DenuncieAqui linha=\{linha\} nomeLinha=\{nomeLinha\} ponto=\{ponto\} aberto=\{denuncia\}/);
@@ -110,6 +113,7 @@ test("telas: chip Roubo/furto no relato, Denuncie aqui! nos cartões da linha e 
   assert.match(ler("../src/components/ilhas/PertoDeMim.jsx"), /<DenuncieAqui ponto=\{pontoSel\.nome\} comRoubo \/>/);
   const comp = ler("../src/components/ilhas/DenuncieAqui.jsx");
   assert.match(comp, /Denuncie aqui!/);
+  assert.match(comp, /Enviar denúncia no WhatsApp/);
   assert.match(comp, /O canal direto da equipe de Mobilização entra em breve/);
   assert.match(comp, /Seu nome <small>\(opcional\)/);
   assert.match(comp, /Seu bairro <small>\(opcional\)/);

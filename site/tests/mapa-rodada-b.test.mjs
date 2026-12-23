@@ -9,7 +9,7 @@ import { MAX_PONTOS_FAVORITOS, alternarPontoFavorito, ehPontoFavorito, lerPontos
 import { TODAS_AS_LINHAS, alertaDoPonto, alternarAlerta, chaveDoAlerta, conferirProximidade, ehAlertaDoPonto, nomeDoAlerta, textoDoAviso } from "../src/lib/mapa-sino.js";
 import { buscarPontos, montarIndiceDePontos } from "../src/lib/mapa-busca-pontos.js";
 import { PONTO_ESCOLHIDO } from "../src/components/ilhas/mapa-estilo.js";
-import { contraste } from "../src/lib/mapa-pilula.js";
+import { contraste, lerNomeDaImagem } from "../src/lib/mapa-pilula.js";
 import { FUNDO_DO_MAPA } from "../src/lib/mapa-tracado.js";
 
 const ler = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
@@ -167,11 +167,14 @@ test("busca de pontos pelo nome: sem acento, quem começa vem antes, bairro dist
   assert.deepEqual(buscarPontos(null, "uruguai"), []);
 });
 
-test("círculo do ponto escolhido: anel com contraste AA sobre o fundo do mapa nos dois temas e acima das pílulas", () => {
-  assert.ok(contraste(PONTO_ESCOLHIDO.claro.anel, FUNDO_DO_MAPA.claro) >= 4.5);
-  assert.ok(contraste(PONTO_ESCOLHIDO.escuro.anel, FUNDO_DO_MAPA.escuro) >= 4.5);
-  assert.ok(contraste(PONTO_ESCOLHIDO.claro.anel, PONTO_ESCOLHIDO.claro.miolo) >= 3);
-  assert.ok(contraste(PONTO_ESCOLHIDO.escuro.anel, PONTO_ESCOLHIDO.escuro.miolo) >= 3);
+test("ponto escolhido: disco amarelo com ícone marinho, visível no mapa dos dois temas e acima das pílulas", () => {
+  for (const t of ["claro", "escuro"]) {
+    assert.equal(PONTO_ESCOLHIDO[t].fundo, "#ffda00");
+    assert.ok(contraste(PONTO_ESCOLHIDO[t].icone, PONTO_ESCOLHIDO[t].fundo) >= 4.5, `${t}: ícone no amarelo`);
+  }
+  assert.ok(contraste(PONTO_ESCOLHIDO.claro.contorno, FUNDO_DO_MAPA.claro) >= 4.5, "no claro, o contorno separa o disco do mapa");
+  assert.ok(contraste(PONTO_ESCOLHIDO.escuro.fundo, FUNDO_DO_MAPA.escuro) >= 4.5, "no escuro, o próprio amarelo aparece");
+  assert.deepEqual(lerNomeDaImagem("psel|escuro"), { tipo: "psel", tema: "escuro" });
   const estilo = ler("../src/components/ilhas/mapa-estilo.js");
   assert.ok(estilo.indexOf("id: 'perto-sel'") > estilo.indexOf("destaque('v-dest-hover'"), "o ponto escolhido fica por cima das pílulas");
 });

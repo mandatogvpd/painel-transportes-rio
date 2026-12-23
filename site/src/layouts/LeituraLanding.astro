@@ -12,9 +12,11 @@ interface Props {
   descricao?: string;
   /** Rótulo pequeno acima do título (padrão: "Sobre o Mapa"). */
   rotulo?: string;
+  /** Mostra o resumo embaixo do título (padrão: sim). Sem ele, a descrição continua valendo para buscadores. */
+  mostrarResumo?: boolean;
 }
 
-const { titulo, descricao, rotulo = "Sobre o Mapa" } = Astro.props;
+const { titulo, descricao, rotulo = "Sobre o Mapa", mostrarResumo = true } = Astro.props;
 const aba = abaAtual(Astro.url.pathname);
 const resumo = aba?.resumo ?? descricao ?? "";
 ---
@@ -29,7 +31,7 @@ const resumo = aba?.resumo ?? descricao ?? "";
     <header class="leitura__abertura">
       <p class="leitura__rotulo">{rotulo}</p>
       <h1 class="leitura__titulo">{titulo}</h1>
-      {resumo && <p class="leitura__lide">{resumo}</p>}
+      {mostrarResumo && resumo && <p class="leitura__lide">{resumo}</p>}
     </header>
     <div class="leitura__corpo">
       <slot />

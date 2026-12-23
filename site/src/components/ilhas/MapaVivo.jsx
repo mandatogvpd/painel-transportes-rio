@@ -474,6 +474,12 @@ export default function MapaVivo() {
   const [ponto, setPonto] = useState(null); // { id, cel }
   const [pertoAberto, setPertoAberto] = useState(false);
   const [pertoGeo, setPertoGeo] = useState(null);
+  // O ponto tocado no traçado da linha ganha o mesmo marcador amarelo do ponto escolhido em "Perto de mim".
+  const pertoNoMapa = useMemo(() => {
+    if (!linha || pontoLinha?.lat == null) return pertoGeo;
+    const outras = (pertoGeo?.features ?? []).filter((f) => f.properties.tipo !== 'sel');
+    return { type: 'FeatureCollection', features: [...outras, { type: 'Feature', geometry: { type: 'Point', coordinates: [pontoLinha.lon, pontoLinha.lat] }, properties: { tipo: 'sel', nome: pontoLinha.nome } }] };
+  }, [pertoGeo, pontoLinha, linha]);
   const [favoritas, setFavoritas] = useState([]);
   const [pontosFavoritos, setPontosFavoritos] = useState([]); // [{ id, cel, nome }], só no aparelho
   const [toNoPonto, setToNoPonto] = useState({ estado: 'livre', texto: '' }); // botão "Tô no ponto!"
@@ -595,7 +601,7 @@ export default function MapaVivo() {
   realistaRef.current = realistaEfetivo;
   // Cor pessoal do traçado: vale sempre que for viva; se some no fundo, ganha o contorno forte e mais grosso (lib/mapa-tracado.js).
   const estiloTracado = linha ? estiloDoTracadoEscolhido(coresPessoais[linha], escuro ? 'escuro' : 'claro') : null;
-  estado.current = { barcas, vivo, linha, sentido, dadosLinha, deslocamentoS, perto: pertoGeo, camadas, trilhos, bairro: bairroSel, cores: coresLinhas, pontosVista: pontosVistaRef.current, opcoes, favoritas, foco, favTracados, radar: radarEstado, radarItens, corTracado: estiloTracado?.nucleo ?? null, contornoTracado: estiloTracado?.reforcado ? estiloTracado.contorno : null, frente };
+  estado.current = { barcas, vivo, linha, sentido, dadosLinha, deslocamentoS, perto: pertoNoMapa, camadas, trilhos, bairro: bairroSel, cores: coresLinhas, pontosVista: pontosVistaRef.current, opcoes, favoritas, foco, favTracados, radar: radarEstado, radarItens, corTracado: estiloTracado?.nucleo ?? null, contornoTracado: estiloTracado?.reforcado ? estiloTracado.contorno : null, frente };
 
   // --- anéis de destaque (veículo selecionado e veículo sob o mouse) -------------------------------
   // `animado` = quadro do movimento suave (posições intermediárias): é nele que a câmera acompanha o ônibus seguido.
@@ -1642,7 +1648,7 @@ export default function MapaVivo() {
     // Sem `isStyleLoaded()`: ele fica falso enquanto os tiles carregam e os dados se perderiam.
     // usarEstadoNoMapa ignora fontes que ainda não existem (troca de tema em andamento).
     if (mapaRef.current && mapaPronto) aplicarNoMapa();
-  }, [vivo, barcas, linha, sentido, dadosLinha, pertoGeo, mapaPronto, camadas, trilhos, bairroSel, coresLinhas, opcoes, favoritas, foco, favTracados, radarEstado, radarItens, coresPessoais, frente, aplicarNoMapa]);
+  }, [vivo, barcas, linha, sentido, dadosLinha, pertoNoMapa, mapaPronto, camadas, trilhos, bairroSel, coresLinhas, opcoes, favoritas, foco, favTracados, radarEstado, radarItens, coresPessoais, frente, aplicarNoMapa]);
 
   // Todos os pontos de ônibus da tela, em zoom próximo (>= 15): baixa só as células H3 que cobrem a tela, depois de
   // o mapa parar de mexer. A camada "Pontos de ônibus" liga e desliga. Com uma linha escolhida valem só os pontos dela.

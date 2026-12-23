@@ -880,9 +880,8 @@ do painel, no rodapé da landing e das páginas de linha e no "Menu" do mapa. S�
 (CLAUDE.md). A política lista exatamente o que o código faz: cadastro (nome, WhatsApp, e-mail opcional, data/hora, origem, linha vista,
 versão do consentimento), IP só como hash por até 1 h, `localStorage` (chaves `painel-tema`, `painel:lateral`, `mapa-opcoes`,
 `painel-mapa-lugares`, `painel-mapa-favoritas`), GPS só no aparelho, nenhum cookie.
-- **Canal de exclusão (LGPD):** em 04/12/2026 o gabinete pediu para não escrever o e-mail no site. Por isso o contato só aparece se a
-  variável `PUBLIC_CONTATO_LGPD` (e-mail ou endereço de página) estiver definida no build (`lib/contato-lgpd.ts`); sem ela a página manda
-  procurar o Gabinete pelos canais oficiais. **O gabinete precisa escolher o canal público antes de publicar.**
+- **Canal oficial e de exclusão (LGPD):** desde 23/12/2026 é `falecomigo@pedroduarte.rio`, na Privacidade e nos Termos (`EMAIL_OFICIAL`
+  em `lib/identidade.js`). Substitui a variável `PUBLIC_CONTATO_LGPD`, que saiu do código e do fluxo de publicação.
 
 **Cabeçalhos de segurança** (`site/public/_headers`): HSTS (2 anos), CSP (só o que o site usa: OpenFreeMap, Turnstile e o beacon da
 Cloudflare; `unsafe-inline` porque o Astro insere scripts e estilos das ilhas na página), `nosniff`, `X-Frame-Options`,
@@ -1294,7 +1293,7 @@ Telas novas dentro da janela flutuante do mapa. Tudo é rascunho até a revisão
 - **Relatos** (`/api/relatos-linha`, `functions/_lib/relatos.js`): guardados no Cloudflare D1 por 1 hora, sem dado pessoal (só um hash diário do IP, para limite de 10 por hora e dedupe de 10 min). **Para ligar em produção é preciso criar o banco D1, rodar `infra/relatos.sql` e ligar o binding `RELATOS` no projeto Pages.** Sem o binding a API responde 503 e o mapa guarda o relato só no aparelho (localStorage); é o que acontece no wrangler local.
 - **Como chegar** (Menu): 17 destinos em `lib/mapa-destinos.js` (coordenadas de referência, a conferir). Mostra linhas que deixam mais perto, estações e caminho a pé real (`/api/caminho-pe`, que envia só coordenadas arredondadas ao OSRM/OpenStreetMap).
 - **Sino com som** (`lib/mapa-sino.js`, `BotaoSino.jsx`, `AvisosSino.jsx`): avisa quando um ônibus fica a menos de 500 m do ponto ou a 2 pontos ou menos. Som sintetizado (Web Audio, liga por padrão, dá para silenciar e testar), notificação do navegador (se negada, segue só com toast) e selo de alertas ativos. Tudo no aparelho.
-- **Diferenciais**: selo ❄ nas linhas com 90% ou mais de ar-condicionado; "Melhor opção agora" no ponto (proximidade + IQT + ar, `lib/mapa-melhor-opcao.js`); "Cobrar melhoria desta linha" com texto contextualizado para WhatsApp (`lib/mapa-cobrar.js`).
+- **Diferenciais**: selo ❄ nas linhas com 90% ou mais de ar-condicionado; "Melhor opção agora" no ponto (proximidade + IQT + ar, `lib/mapa-melhor-opcao.js`). O "Cobrar melhoria desta linha" foi retirado em 23/12/2026: o canal único é o "Denuncie aqui!".
 - **LED** também no quadro de chegadas do ponto e no visor de "Meus gastos".
 - **Rodapé de `/inicio/`**: voltou ao formato anterior, só com espaços verticais reduzidos no computador.
 - **Privacidade** (`/privacidade/`): notas sobre caminho a pé, relatos e avisos do sino.
@@ -2159,7 +2158,7 @@ Ajustes de UX/UI pedidos na revisão da Rodada C, antes de publicar:
 - **Cartão da linha (`CartaoLinha.jsx`), nova ordem:** topo (LED, abas, contagem ao vivo) → **Ritmo da linha** (placar Previsto
   agora × Real registrado, interruptor dos previstos e "Como calculamos" recolhido) → **Avisos da linha** (título curto + uma
   frase + o método em letra menor; o "Possível comboio" entrou aqui) → ponto e linha do tempo → Qualidade e dados → Linhas
-  parecidas → **Participação** ("Como tá a XXX?" + "Denuncie aqui!" + "Cobrar melhoria") → Cor no seu mapa → ações finais.
+  parecidas → **Participação** ("Como tá a XXX?" + "Denuncie aqui!") → Cor no seu mapa → ações finais.
   O "Real registrado" é a mediana medida no GPS na mesma faixa de dia útil (6h–9h, 9h–12h, 15h–18h; `intervalo_tarde` passou a
   ir para o cartão do mapa). Fora dessas faixas o placar diz "Sem medição nesta hora".
 - **Relatos: um voto por tipo.** Cada aparelho vota uma vez por tipo e por linha na janela do relato (1 hora): o chip fica

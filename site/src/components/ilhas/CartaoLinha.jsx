@@ -1,5 +1,5 @@
 // Cartão da linha selecionada (painel do mapa): visor LED com número e destino, abas de sentido, relato colaborativo, linha do tempo do
-// trajeto com os ônibus ao vivo, horários, "como costuma ser", bairros, cor no mapa e "Cobrar melhoria". Direto e sem rodapé burocrático:
+// trajeto com os ônibus ao vivo, horários, "como costuma ser", bairros e cor no mapa. Direto e sem rodapé burocrático:
 // as explicações de método ficam recolhidas no ⓘ. Ordem desde o polimento da Rodada C (19/12/2026): topo, ritmo (Previsto × real),
 // avisos, ponto + linha do tempo, qualidade e dados, linhas parecidas, Participação (relato + Denuncie aqui!), cor e ações.
 // Fatos medidos; estimativas só com rótulo ("Previsto × real", "a X min daqui", decisão de 17/12/2026).
@@ -13,7 +13,6 @@ import { ehExecutivo, seloDeAr } from '../../lib/mapa-lista-linhas.js';
 import { nivelDoIqt } from '../../lib/mapa-iqt.js';
 import { TOLERANCIA_RITMO, comoCostumaSer, horariosDaLinha, intervaloCurto, placarNoGps, prepararSentido, realRegistradoAgora, saidasPorHora, textoEspera, textoHistoricoDaFaixa, textoRitmo } from '../../lib/mapa-linha.js';
 import { linkWhatsApp } from '../../lib/mapa-compartilhar.js';
-import { textoDeCobranca } from '../../lib/mapa-cobrar.js';
 import { rotuloDoVeiculo } from '../../lib/mapa-pilula.js';
 import { contarDaLinha, textoIdade } from '../../lib/mapa-vivo.js';
 import { trajetoComSeta } from '../../lib/mapa-menu-telas.js';
@@ -191,8 +190,6 @@ export default function CartaoLinha({
   }, [dadosLinha, sentido]);
   const [relatos, setRelatos] = useState(null);
   const [dia, setDia] = useState(() => tipoDeDiaRio(agora));
-  const [cobrando, setCobrando] = useState(false);
-  const [copiouTexto, setCopiouTexto] = useState(false);
   const [horarioBrt, setHorarioBrt] = useState(null);
   const [porBairro, setPorBairro] = useState(null);
 
@@ -233,17 +230,6 @@ export default function CartaoLinha({
   }, [porBairro, bairros, linha]);
   const [todosBairros, setTodosBairros] = useState(false);
   const bairrosMostrados = todosBairros ? bairrosDaLinha : bairrosDaLinha.slice(0, 10);
-
-  const cobranca = useMemo(() => textoDeCobranca({ linha, nome: nomeLinha, cartao, relatos, link: linkLinha }), [linha, nomeLinha, cartao, relatos, linkLinha]);
-  const copiarCobranca = async () => {
-    try {
-      await navigator.clipboard.writeText(cobranca.texto);
-      setCopiouTexto(true);
-      window.setTimeout(() => setCopiouTexto(false), 2500);
-    } catch {
-      /* sem acesso à área de transferência: o texto continua visível para copiar à mão */
-    }
-  };
 
   // Letreiro: o número fica parado; o resto alterna (destino, trajeto completo, tarifa, ar) e rola se for maior que o visor.
   const destinoLed = destinoEf || nomeLinha.split(' - ').pop() || '';
@@ -536,25 +522,12 @@ export default function CartaoLinha({
       <Parecidas linha={linha} nomeDe={nomeDe} onAbrir={onAbrirLinha} />
 
       {/* Participação (polimento da Rodada C): "Como tá a XXX?" + "Denuncie aqui!" num bloco só, depois de "Linhas parecidas" e
-          antes de "Cor no seu mapa". "Cobrar melhoria" fica junto, porque também é ação de quem usa a linha. */}
+          antes de "Cor no seu mapa". */}
       <RelatoLinha linha={linha} rotuloLinha={rotulo} nomeLinha={nomeLinha} ponto={pontoSelecionado?.nome ?? ''} onDados={setRelatos}>
         {LotacaoLinha && (
           <Suspense fallback={null}>
             <LotacaoLinha linha={linha} relatos={relatos} agora={agora} />
           </Suspense>
-        )}
-        <button type="button" className="mvl-cobrar" aria-expanded={cobrando} onClick={() => setCobrando((c) => !c)}>
-          Cobrar melhoria desta linha
-        </button>
-        {cobrando && (
-          <div className="mvl-cobrar__painel">
-            <p className="mvl-cobrar__texto">{cobranca.texto}</p>
-            <div className="mv-acoes">
-              <a className="mv-botao mv-botao--claro mv-whatsapp" href={linkWhatsApp(cobranca.texto)} target="_blank" rel="noopener noreferrer"><Icone icone={WhatsappIcon} tamanho={16} /> Enviar no WhatsApp</a>
-              <button type="button" className="mv-botao mv-botao--claro" onClick={copiarCobranca}>{copiouTexto ? 'Texto copiado' : 'Copiar texto'}</button>
-            </div>
-            <small className="mvl-bloco__nota">O texto usa só dados oficiais e relatos da última hora.</small>
-          </div>
         )}
       </RelatoLinha>
 

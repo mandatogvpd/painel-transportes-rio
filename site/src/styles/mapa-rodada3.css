@@ -408,37 +408,6 @@
   outline: 3px solid var(--azul);
   outline-offset: 3px;
 }
-.mvl-cobrar {
-  min-height: 44px;
-  padding: 0 16px;
-  border: 1px dashed var(--borda-forte);
-  border-radius: var(--raio-pilula);
-  background: transparent;
-  color: var(--marinho);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-:root[data-theme="dark"] .mvl-cobrar {
-  color: #ffda00;
-}
-.mvl-cobrar__painel {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.mvl-cobrar__texto {
-  margin: 0;
-  padding: 10px 12px;
-  border: 1px solid var(--borda);
-  border-radius: var(--raio-interno);
-  background: var(--realce-2);
-  font-size: 0.88rem;
-  line-height: 1.45;
-  white-space: pre-line;
-  overflow-wrap: anywhere;
-}
-
 /* ---------- relato colaborativo ---------- */
 .mvl-relato {
   display: flex;
@@ -1620,9 +1589,6 @@
 }
 .mvl-participa__rodape .mvd-botao {
   width: 100%;
-}
-.mvl-participa .mvl-cobrar {
-  align-self: flex-start;
 }
 .mvl-acoes-finais {
   margin-top: 4px;

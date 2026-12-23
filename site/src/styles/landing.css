@@ -4078,6 +4078,13 @@ html:not(.js) .lp-rota .parada {
   min-height: 44px;
   font-weight: 700;
 }
+.leitura__corpo .leitura__data {
+  max-width: none;
+  text-wrap: wrap;
+  margin: 0.25rem 0 0;
+  font-size: 0.88rem;
+  color: var(--cinza);
+}
 .leitura__corpo p,
 .leitura__corpo li {
   text-wrap: pretty;

@@ -1,7 +1,7 @@
 // Desenho (canvas) das imagens do mapa ao vivo: a pílula do veículo e a seta de rumo. O MapLibre pede a
 // imagem pelo nome quando precisa dela (resolvedor de imagem ausente do MapLibre); `criarImagem` lê o nome (ver
 // lib/mapa-pilula.js) e devolve o desenho. Medidas e cores vêm de lá: nada é decidido aqui.
-import { COR_PLACA_PONTO } from './mapa-estilo.js';
+import { COR_PLACA_PONTO, PONTO_ESCOLHIDO } from './mapa-estilo.js';
 import { ALTURA, MARGEM, RECUO_E, SELO, SETA_ALTURA, TEXTO_PX, corSobre, larguraDoTexto, larguraPilula, lerNomeDaImagem, usarMedidor } from '../../lib/mapa-pilula.js';
 
 const FONTE = `700 ${TEXTO_PX}px "Source Sans 3", system-ui, -apple-system, "Segoe UI", sans-serif`;
@@ -191,6 +191,42 @@ function desenharPonto({ tema }) {
   return { data: g.getImageData(0, 0, g.canvas.width, g.canvas.height), opcoes: { pixelRatio: PR } };
 }
 
+/** Ponto escolhido: disco amarelo com a placa de ponto de ônibus (placa + poste) em marinho. Cores em PONTO_ESCOLHIDO. */
+function desenharPontoEscolhido({ tema }) {
+  const c = PONTO_ESCOLHIDO[tema] ?? PONTO_ESCOLHIDO.claro;
+  const lado = 44;
+  const meio = lado / 2;
+  const g = novaTela(lado, lado);
+  g.save();
+  g.shadowColor = 'rgba(0,0,0,0.35)';
+  g.shadowBlur = 5;
+  g.shadowOffsetY = 1.5;
+  g.beginPath();
+  g.arc(meio, meio, 17, 0, Math.PI * 2);
+  g.fillStyle = c.fundo;
+  g.fill();
+  g.restore();
+  g.beginPath();
+  g.arc(meio, meio, 17, 0, Math.PI * 2);
+  g.lineWidth = 2.5;
+  g.strokeStyle = c.contorno;
+  g.stroke();
+  // poste e base
+  g.fillStyle = c.icone;
+  g.fillRect(meio - 1.1, meio + 3, 2.2, 8);
+  caminho(g, meio - 4.5, meio + 10, 9, 2, 1);
+  g.fill();
+  // placa com o ônibus recortado no amarelo
+  caminho(g, meio - 8.5, meio - 11.5, 17, 16, 3.6);
+  g.fill();
+  g.save();
+  g.translate(meio, meio - 3.7);
+  g.scale(0.98, 0.98);
+  desenharIcone(g, 'onibus', 0, 0, c.fundo, c.icone);
+  g.restore();
+  return { data: g.getImageData(0, 0, g.canvas.width, g.canvas.height), opcoes: { pixelRatio: PR } };
+}
+
 /** Seta pequena (aponta para a direita = sentido do traçado) para repetir ao longo da linha escolhida. */
 function desenharSetaTracado({ tema }) {
   const lado = 14;
@@ -216,6 +252,7 @@ export function criarImagem(nome) {
   const p = lerNomeDaImagem(nome);
   if (!p) return null;
   if (p.tipo === 'ponto') return desenharPonto(p);
+  if (p.tipo === 'psel') return desenharPontoEscolhido(p);
   if (p.tipo === 'tseta') return desenharSetaTracado(p);
   return p.tipo === 'pil' ? desenharPilula(p) : desenharSeta(p);
 }

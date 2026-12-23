@@ -5,7 +5,8 @@
 // que termina em "Outro assunto: Denuncie aqui!". Os relatos somem sozinhos em 1 hora e não guardam quem avisou (servidor D1, ou o
 // aparelho quando não há banco). Regras em lib/mapa-relatos.js.
 // Roubo/furto (Rodada C): abre a orientação (190, Delegacia Online, não substitui o boletim) e só vira relato se a pessoa tocar
-// em "Avisar quem espera esta linha".
+// em "Avisar quem espera esta linha". Com o aviso dado (23/12/2026), o chip fica marcado e o 2º toque desfaz, como nos outros; a
+// orientação continua aberta enquanto o aviso valer, para o 190 e a Delegacia Online ficarem à mão.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { HugeiconsIcon } from '@hugeicons/react';
@@ -45,7 +46,7 @@ function ModalRelato({ linha, votados, onEscolher, onRoubo, onDenunciar, onFecha
         <p>Seu aviso aparece para quem está esperando essa linha e some sozinho em até 1 hora. Não mostramos quem avisou.</p>
         <div className="mvl-modal__grade">
           {TIPOS_DE_RELATO.map((t) => (
-            <button key={t.id} type="button" className="mvl-modal__opcao" aria-pressed={!t.orientacao && votados.has(t.id) ? true : undefined} onClick={() => (t.orientacao ? onRoubo() : onEscolher(t.id))}>
+            <button key={t.id} type="button" className="mvl-modal__opcao" aria-pressed={votados.has(t.id) ? true : undefined} onClick={() => (t.orientacao && !votados.has(t.id) ? onRoubo() : onEscolher(t.id))}>
               <HugeiconsIcon icon={ICONES[t.id]} size={22} strokeWidth={1.8} aria-hidden="true" />
               <span>{t.rotulo}</span>
             </button>
@@ -62,7 +63,7 @@ function ModalRelato({ linha, votados, onEscolher, onRoubo, onDenunciar, onFecha
   );
 }
 
-/** `onDados({total, porTipo})` avisa o cartão (para o texto de "Cobrar melhoria"). `nomeLinha`/`ponto` vão para o texto da denúncia. */
+/** `onDados({total, porTipo})` avisa o cartão (para a lotação). `nomeLinha`/`ponto` vão para o texto da denúncia. */
 export default function RelatoLinha({ linha, rotuloLinha, nomeLinha = '', ponto = '', onDados, children }) {
   const [dados, setDados] = useState(null);
   const [modal, setModal] = useState(false);
@@ -83,14 +84,11 @@ export default function RelatoLinha({ linha, rotuloLinha, nomeLinha = '', ponto 
     }, 60_000);
     return () => window.clearInterval(t);
   }, [carregar, linha]);
-  // `alternar`: nos chips e na grade, o toque num voto já marcado desfaz o voto. No "Avisar quem espera" do roubo/furto, não.
-  const enviar = async (tipo, alternar = true) => {
+  // O toque num voto já marcado desfaz o voto (chips, grade completa e cartão de roubo/furto).
+  const enviar = async (tipo) => {
     setModal(false);
+    if (tipo === 'roubo_furto') setRoubo(true); // desfeito o aviso, a orientação continua na tela
     if (votados.has(tipo)) {
-      if (!alternar) {
-        setAviso(`Você já avisou “${rotuloDe(tipo)}” nesta hora. Seu aviso já está na conta.`);
-        return;
-      }
       const r = await cancelarRelato(linha, tipo);
       if (!r.ok && !r.nada) {
         setAviso('Não deu para desfazer agora. Seu aviso continua na conta; tente de novo daqui a pouco.');
@@ -121,7 +119,8 @@ export default function RelatoLinha({ linha, rotuloLinha, nomeLinha = '', ponto 
         </button>
       );
     }
-    if (id === 'roubo_furto') {
+    const ja = votados.has(id);
+    if (id === 'roubo_furto' && !ja) {
       return (
         <button key={id} type="button" className="mvl-relato__chip mvl-relato__chip--roubo" aria-expanded={roubo} onClick={() => setRoubo((v) => !v)}>
           <HugeiconsIcon icon={ICONES.roubo_furto} size={16} strokeWidth={1.8} aria-hidden="true" />
@@ -130,7 +129,6 @@ export default function RelatoLinha({ linha, rotuloLinha, nomeLinha = '', ponto 
         </button>
       );
     }
-    const ja = votados.has(id);
     return (
       <button key={id} type="button" className="mvl-relato__chip" aria-pressed={ja} onClick={() => enviar(id)} title={ja ? 'Você avisou nesta hora · toque de novo para desfazer' : undefined}>
         <HugeiconsIcon icon={ICONES[id]} size={16} strokeWidth={1.8} aria-hidden="true" />
@@ -144,10 +142,11 @@ export default function RelatoLinha({ linha, rotuloLinha, nomeLinha = '', ponto 
       <h3 className="mvl-relato__titulo">Como tá a {rotuloLinha}?</h3>
       <p className="mvl-relato__sub">Um toque avisa quem está esperando · toque de novo para desfazer</p>
       <div className="mvl-relato__chips">{CHIPS_DO_RELATO.map(chip)}</div>
-      {roubo && (
+      {(roubo || votados.has('roubo_furto')) && (
         <OrientacaoRoubo
           avisado={votados.has('roubo_furto')}
-          onAvisar={() => enviar('roubo_furto', false)}
+          onAvisar={() => enviar('roubo_furto')}
+          onDesfazer={() => enviar('roubo_furto')}
         />
       )}
       <p className="mvl-relato__total" role="status">{aviso || (dados ? textoDosRelatos(dados.total) : 'Carregando os relatos…')}</p>

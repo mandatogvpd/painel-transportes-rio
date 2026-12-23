@@ -64,6 +64,8 @@ BRT e vans, alimentado por um robô que lê as fontes oficiais.
   e links antigos do mapa na raiz (`/?linha=`, `/?ponto=`) seguem para `/mapa/` (script no `<head>` de `index.astro`).
   Sem Hub. Barra do topo: o nome do projeto leva a `/` (sem "Nossa Plataforma" desde 22/12/2026), a logo do Pedro leva ao
   Instagram dele, e os links são Mapa ao vivo, Painel de dados e Nossa Missão (`/nossa-missao/`).
+- **Nome decidido em 23/12/2026: No Ponto Rio, em `noponto.rio`** (compra e apontamento em 28/12). Não trocar `mapatransportes.com`
+  no código antes da compra; o nome nas telas (`identidade.js`) espera a escolha do Delage.
 - Lançamento em 12/01/2027. Nome, assinatura e Instagram ficam só em `site/src/lib/identidade.js`. Desde 22/12/2026 o site
   não mostra a logo da Comissão de Assuntos Urbanos: ela aparece só em texto, na assinatura aprovada ("Idealizado pelo mandato do
   vereador Pedro Duarte, presidente da Comissão de Assuntos Urbanos"). Slogan aprovado: "De olho no transporte", guardado no mesmo
@@ -163,7 +165,7 @@ BRT e vans, alimentado por um robô que lê as fontes oficiais.
   "Pular" sempre visível, "Ver apresentação" no Menu). Ônibus têm três aparências (Simples, **Pílula** = padrão, Realista em 3D; o
   Realista cai para pílula com "reduzir movimento" ou aparelho fraco). Rankings, **Radar de atrasos e lentidão** (só fatos medidos;
   regras em `docs/METODOLOGIA-MAPA.md`) e **Meus gastos** (100% no aparelho, chaves `meus-gastos:`; tarifas 2026 informadas pelo
-  gabinete e **ainda não conferidas nos atos oficiais**) vivem dentro do mapa. Regra do Jaé: uma tarifa por trajeto (ida ou volta,
+  gabinete, **conferidas e aprovadas por ele em 23/12/2026**) vivem dentro do mapa. Regra do Jaé: uma tarifa por trajeto (ida ou volta,
   janela de 3 h) cobre até 2 viagens municipais, ou 3 com BRT; a regra antiga "1 tarifa a cada 4 viagens" foi removida. Detalhes
   em `docs/OPERACAO.md` ("Mapa ao vivo: rodada de 10/12/2026").
 - Os componentes ficam em `site/src/components/rb/` (cópia do React Bits, com as adaptações
@@ -224,9 +226,8 @@ BRT e vans, alimentado por um robô que lê as fontes oficiais.
   compartilhar), sem recolorir nem mudar a proporção.
 - Formulário de contatos (Fase 3), decisões de 01/12/2026: **não haverá envio de e-mails**, só a
   captação dos contatos (sem confirmação por e-mail); e-mail volta a ser opcional; o contato para
-  pedidos de acesso e exclusão de dados (LGPD) é `equipemob.pd2026@gmail.com`, a confirmar pela
-  assessoria jurídica; em 04/12/2026 o gabinete pediu para **tirar esse e-mail do texto do site** (o contato
-  segue anotado aqui só para a assessoria). Campos desde 04/12/2026: Nome e WhatsApp obrigatórios, e-mail
+  dúvidas, demandas e pedidos de acesso e exclusão de dados (LGPD) é `falecomigo@pedroduarte.rio` (decisão de 23/12/2026, na
+  página de Privacidade e Termos; fica em `identidade.js`). Campos desde 04/12/2026: Nome e WhatsApp obrigatórios, e-mail
   opcional; o cadastro guarda também data/hora, origem e a linha vista (revisão jurídica pendente).
 
 - Página da linha (`/linha/<código>/`): leitura rápida, **sem** a seção "Como andam os ônibus do Rio" e sem
