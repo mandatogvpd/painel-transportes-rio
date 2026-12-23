@@ -17,16 +17,14 @@ import "@fontsource/source-sans-3/400.css";
 import "@fontsource/source-sans-3/500.css";
 import "@fontsource/source-sans-3/600.css";
 import "@fontsource/source-sans-3/700.css";
-// Poppins (só os caracteres latinos, 600): é só o nome "Mapa de Transportes do Rio" na barra do topo, que
-// voltou ao visual de antes da rodada de identidade (pedido do gabinete, 03/12/2026).
-import "@fontsource/poppins/latin-600.css";
 // Archivo variável: só o relatório executivo e o cartão de compartilhar usam (baixa quando abrem).
 import "@fontsource-variable/archivo/standard.css";
 import "../styles/global.css";
 import "../styles/landing.css";
 import "../styles/acoes.css";
 import "../styles/relatorio.css";
-import LogoPedro from "../components/marca/LogoPedro.astro";
+import LogoNoPonto from "../components/marca/LogoNoPonto.astro";
+import SloganBarra from "../components/marca/SloganBarra.astro";
 import { NOME } from "../lib/identidade.js";
 import CabecaComum from "../components/CabecaComum.astro";
 import BarraProgresso from "../components/ilhas/BarraProgresso.jsx";
@@ -96,13 +94,12 @@ const imagemAbsoluta = new URL(imagem, Astro.site);
 
     <header class="lp-topo">
       <div class="lp-topo__dentro">
-        <!-- O nome do projeto é o caminho para o início (dá lugar à logo dele quando sair); a logo do Pedro leva ao Instagram. -->
+        <!-- A logo do projeto (provisória) é o caminho para o início; ao lado, o slogan (900 px ou mais). -->
         <div class="lp-topo__marcas">
-          <a class="lp-topo__inicio" href="/" aria-current={Astro.url.pathname === "/" ? "page" : undefined}>
-            <span class="lp-topo__nome">{NOME}</span>
+          <a class="lp-topo__inicio logo-link" href="/" aria-current={Astro.url.pathname === "/" ? "page" : undefined}>
+            <LogoNoPonto />
           </a>
-          <span class="lp-topo__divisor" aria-hidden="true"></span>
-          <LogoPedro class="lp-topo__pedro" />
+          <SloganBarra />
         </div>
         <div class="lp-topo__acoes">
           <nav class="topo-nav lp-topo__nav" aria-label="Seções do site">

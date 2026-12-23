@@ -2,7 +2,7 @@
   "name": "painel-transportes-rio",
   "private": true,
   "type": "module",
-  "description": "Painel de Transportes do Rio — site estático (Astro)",
+  "description": "No Ponto Rio — site estático (Astro)",
   "engines": {
     "node": ">=22"
   },

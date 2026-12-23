@@ -1,4 +1,4 @@
-# Painel de Transportes do Rio
+# No Ponto Rio
 
 Painel público do **Gabinete do Vereador Pedro Duarte** com os dados abertos da Prefeitura do Rio
 sobre ônibus, BRT e vans: a nota de qualidade de cada linha (IQT), onde e quando as pessoas

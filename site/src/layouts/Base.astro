@@ -9,13 +9,12 @@ import "@fontsource/source-sans-3/400.css";
 import "@fontsource/source-sans-3/500.css";
 import "@fontsource/source-sans-3/600.css";
 import "@fontsource/source-sans-3/700.css";
-// Poppins (só os caracteres latinos, 700): é só o nome "Mapa de Transportes do Rio" na barra do topo, que
-// voltou ao visual de antes da rodada de identidade (pedido do gabinete, 03/12/2026).
-import "@fontsource/poppins/latin-700.css";
 import "../styles/global.css";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Bus01Icon, Search01Icon, DatabaseIcon, SidebarLeftIcon, Moon02Icon, Sun03Icon } from "@hugeicons/core-free-icons";
+import LogoNoPonto from "../components/marca/LogoNoPonto.astro";
 import LogoPedro from "../components/marca/LogoPedro.astro";
+import SloganBarra from "../components/marca/SloganBarra.astro";
 import { ASSINATURA, GABINETE, NOME } from "../lib/identidade.js";
 import CabecaComum from "../components/CabecaComum.astro";
 import { grupos, abaAtual, todasAsAbas } from "../lib/navegacao";
@@ -24,7 +23,6 @@ import MenuNavegacao from "../components/ilhas/MenuNavegacao.jsx";
 import BarraProgresso from "../components/ilhas/BarraProgresso.jsx";
 import SplitText from "../components/rb/SplitText.jsx";
 import BlurText from "../components/rb/BlurText.jsx";
-import GradientText from "../components/rb/GradientText.jsx";
 
 interface Props {
   titulo: string;
@@ -54,7 +52,6 @@ const gruposMenu = grupos.map((g) => ({
   abas: g.abas.map((a) => ({ href: a.href, rotulo: a.rotulo, resumo: a.resumo })),
 }));
 // Variáveis do tema: no modo escuro, marinho e azul viram tons claros (global.css).
-const CORES_MARCA = ["var(--marinho)", "var(--azul)", "var(--ciano)", "var(--azul)"];
 // Na lateral: as outras abas do grupo atual (no início, a primeira aba de cada grupo).
 const irmas = ehInicio
   ? grupos.filter((g) => g.titulo !== "Início").map((g) => g.abas[0])
@@ -119,15 +116,10 @@ const irmas = ehInicio
         <HugeiconsIcon icon={SidebarLeftIcon} size={20} strokeWidth={1.8} />
       </button>
 
-      <a class="marca" href="/">
-        <span class="marca__titulo">
-          <GradientText client:idle colors={CORES_MARCA} animationSpeed={10} variant="flow" scale={2}>
-            {nomeSite}
-          </GradientText>
-        </span>
+      <a class="marca logo-link" href="/">
+        <LogoNoPonto />
       </a>
-      <span class="marca__divisor" aria-hidden="true"></span>
-      <LogoPedro class="marca__pedro" />
+      <SloganBarra />
 
       <span class="barra-topo__divisor" aria-hidden="true"></span>
       <MenuNavegacao client:load grupos={gruposMenu} atual={atual?.href ?? null} />

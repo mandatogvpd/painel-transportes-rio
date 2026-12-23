@@ -1,4 +1,4 @@
-/* Mapa de Transportes do Rio: padrão de painel (dashboard) no estilo "papel e linhas finas"
+/* No Ponto Rio: padrão de painel (dashboard) no estilo "papel e linhas finas"
    (WEBSITE-REFERENCIAS.md) com a identidade do Gabinete do Vereador Pedro Duarte, alinhada às Notas
    Técnicas do gabinete (relatorio.css, decisão de 03/12/2026): marinho, o azul e o ciano da Nota Técnica
    (ciano só em detalhes, sem contraste para texto sobre branco), títulos em Archivo condensada e caixa
@@ -96,7 +96,7 @@
      números grandes. */
   --fonte: "Source Sans 3", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
   --fonte-titulo: "Archivo Condensada", "Archivo Variable", "Arial Narrow", "Segoe UI", system-ui, sans-serif;
-  /* Só o nome "Mapa de Transportes do Rio" na barra do topo (voltou ao visual anterior, 03/12/2026). */
+  /* Só o nome do projeto na abertura das boas-vindas do mapa; na barra do topo, desde 23/12/2026, fica a logo. */
   --fonte-marca: "Poppins", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   /* Source Sans 3 tem o "x" baixo (0,486 da letra): o navegador a aumenta até o "x" ter 0,53 da letra,
      e os tamanhos do site (pensados para letras largas) continuam legíveis. */
@@ -579,11 +579,110 @@ html:not(.js) .split-parent {
   align-items: center;
   min-height: 44px;
   text-decoration: none;
-  transition: opacity 0.2s ease;
 }
 
-.logo-pedro:hover {
-  opacity: 0.72;
+/* Mouse nas duas logos que são link (23/12/2026): a logo cresce 3% e um brilho passa uma vez da esquerda para a direita, só dentro
+   das letras (a máscara é o próprio SVG da logo; nunca aparece um retângulo atrás). Teclado: só o anel de foco padrão do site
+   (:focus-visible). Com "reduzir movimento", nada se mexe. O brilho é claro sobre letra escura e ciano sobre letra branca. */
+.logo-brilho {
+  position: relative;
+  display: block;
+  flex-shrink: 0;
+  --brilho: rgb(255 255 255 / 52%);
+}
+
+.logo-brilho--noponto {
+  --mascara: url("/marca/no-ponto-rio-fundo-claro.svg");
+}
+
+.logo-brilho--pedro {
+  --mascara: url("/marca/pd2027-preta.svg");
+}
+
+.logo-brilho--escuro,
+:root[data-theme="dark"] .logo-brilho {
+  --brilho: rgb(0 188 232 / 62%);
+}
+
+.logo-link:focus-visible,
+.logo-pedro:focus-visible {
+  outline-offset: 5px;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .logo-brilho {
+    transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .logo-brilho::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(105deg, transparent 42%, var(--brilho) 50%, transparent 58%) 100% 0 / 300% 100% no-repeat;
+    -webkit-mask: var(--mascara) 0 0 / 100% 100% no-repeat;
+    mask: var(--mascara) 0 0 / 100% 100% no-repeat;
+  }
+
+  :is(.logo-link, .logo-pedro):hover .logo-brilho {
+    transform: scale(1.03);
+  }
+
+  :is(.logo-link, .logo-pedro):hover .logo-brilho::after {
+    animation: logo-brilho 0.8s ease-in-out;
+  }
+}
+
+@keyframes logo-brilho {
+  from {
+    background-position: 100% 0;
+  }
+
+  to {
+    background-position: 0 0;
+  }
+}
+
+/* Slogan na barra do topo (SloganBarra.astro), depois de um fio: texto discreto, só de 900 px para cima. */
+.slogan-barra {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  .slogan-barra {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 14px;
+    margin: 0;
+    color: var(--cinza);
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: 0.005em;
+    white-space: nowrap;
+  }
+
+  .slogan-barra::before {
+    content: "";
+    width: 1px;
+    height: 24px;
+    background: var(--borda-forte);
+  }
+}
+
+/* Logo do projeto (LogoNoPonto.astro): marinho no claro, branca no escuro. */
+.logo-noponto {
+  display: block;
+  flex-shrink: 0;
+  width: auto;
+  height: var(--logo-noponto-altura, 46px);
+  aspect-ratio: 456 / 387;
+  color: #081b45;
+}
+
+:root[data-theme="dark"] .logo-noponto {
+  color: #fff;
 }
 
 .logo-pedro__img {
@@ -604,35 +703,6 @@ html:not(.js) .split-parent {
 .assinatura-pedro {
   --logo-pedro-altura: 28px;
   margin-bottom: 0.5rem;
-}
-
-.marca__pedro {
-  --logo-pedro-altura: 20px;
-}
-
-.marca__divisor {
-  flex-shrink: 0;
-  width: 1px;
-  height: 26px;
-  background: var(--borda);
-}
-
-/* Nome do painel na barra do topo: o visual de antes da rodada de identidade (Poppins 700, caixa mista, o
-   mesmo tamanho e espaçamento), por pedido do gabinete em 03/12/2026. Só este texto usa a Poppins; o ajuste
-   de tamanho do corpo (feito para a Source Sans 3) fica desligado aqui. */
-.marca__titulo {
-  font-family: var(--fonte-marca);
-  font-size: 1.02rem;
-  font-size-adjust: none;
-  font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: -0.02em;
-  color: var(--marinho);
-  white-space: nowrap;
-}
-
-.marca .gradient-text {
-  display: inline;
 }
 
 .barra-topo__divisor {
@@ -4474,8 +4544,6 @@ a.ranking__item {
 }
 
 @media (max-width: 1240px) {
-  .marca__pedro,
-  .marca__divisor,
   .barra-topo__divisor {
     display: none;
   }
@@ -4539,7 +4607,8 @@ a.ranking__item {
     backdrop-filter: blur(2px);
   }
 
-  .marca {
+  .marca,
+  .barra-topo .slogan-barra {
     display: none;
   }
 

@@ -93,10 +93,6 @@
   flex-wrap: wrap;
   gap: 8px;
 }
-.mvd-acoes .mv-botao[disabled] {
-  opacity: 0.7;
-  cursor: default;
-}
 .mvd-botao-190 {
   border-color: var(--g-alerta, #b42318);
   background: #b42318;
@@ -104,6 +100,12 @@
 }
 .mvd-zap {
   align-self: flex-start;
+}
+/* No escuro, o hover preenche o botão: amarelo com texto e ícone marinho (11,5:1). O seletor longo vence o hover geral dos .mv-botao. */
+:root[data-theme="dark"] .mapa-corpo .mv-botao.mvd-zap:hover:not(:disabled):not([aria-pressed="true"]) {
+  border-color: #ffda00;
+  background: #ffda00;
+  color: #0e2c4f;
 }
 /* Campos opcionais da gaveta (23/12/2026). 16px no texto: abaixo disso o iPhone dá zoom sozinho ao tocar no campo. */
 .mvd-campos {

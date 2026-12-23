@@ -4,68 +4,63 @@
 // (conferido em 23/12/2026); os nomes técnicos (chaves, rotas, buscadores) ficam em docs/OPERACAO.md, "Privacidade e Termos".
 // Visto da assessoria jurídica do gabinete pendente (CLAUDE.md).
 import LeituraLanding from "../layouts/LeituraLanding.astro";
-import { NOME } from "../lib/identidade.js";
-import { contatoLgpd } from "../lib/contato-lgpd";
+import { EMAIL_OFICIAL, GABINETE, NOME } from "../lib/identidade.js";
 ---
 
 <LeituraLanding
   titulo="Privacidade e Termos de Uso"
-  descricao={`O que o ${NOME} guarda sobre você (quase nada), como pedir a exclusão dos seus dados e as regras de uso do site.`}
+  descricao={`O que a plataforma ${NOME} guarda sobre você (quase nada), como pedir a exclusão dos seus dados e as regras de uso do site.`}
+  mostrarResumo={false}
 >
   <nav class="leitura__indice" aria-label="Nesta página">
     <a href="#privacidade">Privacidade</a>
     <span aria-hidden="true">·</span>
     <a href="#termos">Termos de Uso</a>
   </nav>
-  <p><strong>Última atualização: 23 de dezembro de 2026.</strong></p>
-  <p>
-    O {NOME} (a “Plataforma”) é uma iniciativa do Gabinete do Vereador Pedro Duarte (o “Gabinete”). Os dados pessoais são
-    tratados conforme a Lei Geral de Proteção de Dados (LGPD, Lei 13.709/2018).
-  </p>
+  <p class="leitura__data">Atualizado em 23/12/2026 · {GABINETE} · LGPD (Lei 13.709/2018)</p>
 
   <h2 id="privacidade">Política de Privacidade</h2>
 
   <h3 id="resumo">Em resumo</h3>
   <ul>
-    <li><strong>Você não precisa se cadastrar</strong> para usar o mapa e o painel.</li>
-    <li>O site <strong>não usa cookies</strong> nem cria perfil seu.</li>
-    <li>Favoritos, configurações e gastos <strong>ficam só no seu aparelho</strong>. O Gabinete não recebe a sua localização.</li>
+    <li>Você <strong>não precisa se cadastrar</strong>, e o site <strong>não usa cookies</strong> nem cria perfil seu.</li>
+    <li>Favoritos, configurações e gastos <strong>ficam só no seu aparelho</strong>.</li>
     <li>O Gabinete só recebe dados que identificam você se <strong>você escolher enviar</strong>.</li>
   </ul>
 
   <h3 id="cadastro">1. O que o Gabinete recebe</h3>
   <p>
-    <strong>Cadastro opcional.</strong> Se você quiser receber avisos sobre atualizações do painel e novos levantamentos do
-    mandato, e <strong>marcar a autorização</strong>, guardamos: nome, WhatsApp, e-mail (se informar), data e hora, onde o
-    cadastro foi feito, a linha que você estava vendo e a versão da autorização aceita. A base legal é o seu consentimento
-    (LGPD, art. 7º, I), que pode ser retirado a qualquer momento. Os dados ficam em local privado do Gabinete e não são
-    vendidos, compartilhados nem publicados. O formulário pode usar um teste anti-robô da Cloudflare. Para evitar abusos, o
-    endereço IP vira um código embaralhado, que some em até uma hora.
+    <strong>Cadastro opcional.</strong> Se você <strong>marcar a autorização</strong> para receber avisos do painel e novos
+    levantamentos do mandato, guardamos: nome, WhatsApp, e-mail (se informar), data e hora, onde o cadastro foi feito, a linha que
+    você estava vendo e a versão da autorização aceita. A base legal é o seu consentimento (LGPD, art. 7º, I), que pode ser
+    retirado a qualquer momento. Os dados ficam em local privado e não são vendidos, compartilhados nem publicados. O formulário
+    pode usar um teste anti-robô da Cloudflare e, contra abusos, o endereço IP vira um código embaralhado que some em até uma hora.
   </p>
   <p id="denuncie-aqui">
-    <strong>“Denuncie aqui!”.</strong> O botão abre o WhatsApp da equipe de Mobilização do Gabinete com uma mensagem pronta:
-    linha, ponto, data e hora. Você pode acrescentar o que aconteceu, seu nome e seu bairro. O site <strong>não guarda</strong> o
-    que você escreve ali, e nada chega ao Gabinete até você tocar em enviar no WhatsApp. Se enviar, a equipe recebe a
-    mensagem, o seu número e o nome do seu perfil, e usa esses dados para tratar a denúncia.
+    <strong>“Denuncie aqui!”.</strong> O botão abre o WhatsApp da equipe de Mobilização com uma mensagem pronta: linha, ponto, data e
+    hora e, se você quiser, o que aconteceu, seu nome e seu bairro. O site <strong>não guarda</strong> o que você escreve ali, e nada
+    chega ao Gabinete até você tocar em enviar no WhatsApp. Se enviar, a equipe recebe a mensagem, o seu número e o nome do seu
+    perfil. Esses dados são usados para <strong>tratar a denúncia</strong> e, <strong>só se você autorizar na conversa</strong>, para
+    enviar atualizações e convites de eventos do mandato. A denúncia é tratada mesmo sem essa autorização, que você pode retirar
+    quando quiser.
   </p>
 
   <h3 id="aparelho">2. O que fica só no seu aparelho</h3>
   <ul>
     <li><strong>Favoritos e lugares:</strong> suas linhas, seus pontos, Casa e Trabalho.</li>
-    <li><strong>Configurações:</strong> tema, opções do mapa, cores e avisos de chegada. Os avisos são calculados no próprio aparelho.</li>
+    <li><strong>Configurações:</strong> tema, opções do mapa, cores e avisos de chegada.</li>
     <li><strong>Meus gastos:</strong> valores, trajetos e dias que você lançar.</li>
     <li><strong>Relatos recentes:</strong> os que você fez na última hora, para poder desfazer.</li>
     <li>
-      <strong>Uso sem internet:</strong> cópias das últimas páginas visitadas, com o site instalado como aplicativo ou não.
-      Posição dos ônibus, buscas, relatos e cadastro nunca entram nessas cópias.
+      <strong>Uso sem internet:</strong> cópias das últimas páginas visitadas, sem posição dos ônibus, buscas, relatos ou cadastro.
     </li>
   </ul>
   <p>Para apagar tudo, limpe os dados do site no navegador.</p>
 
   <h3 id="localizacao">3. Localização e buscas</h3>
   <p>
-    O mapa só usa a sua localização quando você pede (em “Perto de mim” ou “Tô no ponto!”, por exemplo) e o navegador
-    autoriza. A busca do que está perto é feita no aparelho. Você pode revogar a permissão quando quiser.
+    O mapa só usa a sua localização quando você pede (em “Perto de mim” ou “Tô no ponto!”, por exemplo) e autoriza no navegador. A
+    busca do que está perto é feita no aparelho.
   </p>
   <ul>
     <li>
@@ -75,17 +70,16 @@ import { contatoLgpd } from "../lib/contato-lgpd";
     <li><strong>Busca de endereço:</strong> só o texto digitado vai aos serviços públicos de endereços, sem a sua localização.</li>
   </ul>
   <p>
-    Nos dois casos, o pedido passa pelo nosso servidor, sem identificar você e sem histórico de quem pediu. O resultado pode
-    ficar guardado por até um dia, para responder mais rápido. Na busca, o endereço IP vira um código embaralhado temporário,
-    para limitar abusos.
+    Os dois pedidos passam pelo nosso servidor, sem histórico de quem pediu. O resultado pode ficar guardado por até um dia. Na
+    busca, o endereço IP vira um código embaralhado temporário, para limitar abusos.
   </p>
 
   <h3 id="relatos">4. Relatos sobre as linhas</h3>
   <p>
     Os relatos (“Lotado”, “Não passou” etc.) são anônimos. Guardamos a linha, o tipo, a hora e um código embaralhado feito a
     partir do endereço IP, que muda todo dia e serve para contar <strong>um voto por hora</strong> de cada tipo por linha. Não
-    guardamos o IP nem o seu nome. O relato vale por uma hora e é apagado, junto com o código, no uso seguinte do serviço. Fica
-    só a contagem diária por linha, sem nada sobre quem avisou.
+    guardamos o IP nem o seu nome. O relato vale por uma hora e é apagado, junto com o código, no uso seguinte do serviço. Você
+    pode desfazê-lo antes. Fica só a contagem diária por linha.
   </p>
   <p id="roubo-furto">
     <strong>Roubo ou furto:</strong> o atalho mostra o <strong>190</strong> e o link da <strong>Delegacia Online</strong>. O site não
@@ -112,33 +106,22 @@ import { contatoLgpd } from "../lib/contato-lgpd";
   <h3 id="direitos">7. Seus direitos e segurança</h3>
   <p>
     Você pode confirmar se temos dados seus, pedir <strong>acesso</strong>, <strong>correção</strong> ou
-    <strong>exclusão</strong> e <strong>retirar o consentimento</strong>. Isso vale para o cadastro e para as mensagens do “Denuncie
-    aqui!”. Informe o nome e o WhatsApp usados.
+    <strong>exclusão</strong> e <strong>retirar o consentimento</strong>, tanto no cadastro quanto no “Denuncie aqui!”. Escreva para
+    <a href={`mailto:${EMAIL_OFICIAL}`}>{EMAIL_OFICIAL}</a> com o nome e o WhatsApp usados. É também o canal oficial para dúvidas,
+    demandas e sugestões.
   </p>
-  {
-    contatoLgpd ? (
-      <p>
-        <strong>Canal para pedidos de privacidade e exclusão:</strong> <a href={contatoLgpd.href}>{contatoLgpd.texto}</a>
-      </p>
-    ) : (
-      <p>
-        <strong>Canal para pedidos de privacidade e exclusão:</strong> procure o Gabinete do Vereador Pedro Duarte pelos
-        canais oficiais divulgados nas redes do mandato, citando “{NOME}”.
-      </p>
-    )
-  }
   <p id="seguranca">
     A conexão é criptografada (HTTPS), e só a equipe autorizada acessa os cadastros. Não pedimos dados de crianças e
     adolescentes: se um menor tiver enviado o contato, avise para excluirmos.
   </p>
 
   <h2 id="termos">Termos de Uso</h2>
-  <p>Ao usar a Plataforma, você concorda com estas regras e com a Política de Privacidade acima.</p>
+  <p>Ao usar o site, você concorda com estas regras e com a Política de Privacidade acima.</p>
 
   <h3 id="natureza">1. Para que serve</h3>
   <p>
-    A Plataforma é um <strong>serviço de informação</strong> que reúne e explica dados abertos da Prefeitura do Rio. Não é um canal
-    oficial da Prefeitura, dos consórcios ou das empresas de transporte, e não vende nem contrata serviços.
+    A plataforma {NOME} é um <strong>serviço de informação</strong> do {GABINETE}, feito com dados abertos da Prefeitura do Rio. Não é
+    um canal oficial da Prefeitura, dos consórcios ou das empresas de transporte, e não vende nem contrata serviços.
   </p>
 
   <h3 id="licencas">2. Fontes e licenças</h3>
@@ -148,7 +131,7 @@ import { contatoLgpd } from "../lib/contato-lgpd";
       veículos e os horários programados são publicados pela Prefeitura em CC BY 4.0: ao reutilizar, cite “Dados: SMTR/Prefeitura
       do Rio”.
     </li>
-    <li><strong>Código da Plataforma:</strong> licença <a href="https://opensource.org/license/mit">MIT</a>.</li>
+    <li><strong>Código do site:</strong> licença <a href="https://opensource.org/license/mit">MIT</a>.</li>
     <li>
       <strong>Dados tratados e textos:</strong> licença
       <a href="https://creativecommons.org/licenses/by/4.0/deed.pt-br">CC BY 4.0</a>. Pode copiar, adaptar e usar, até com fins
@@ -169,24 +152,24 @@ import { contatoLgpd } from "../lib/contato-lgpd";
   <ul>
     <li><strong>Posição ao vivo:</strong> vem do GPS dos veículos e pode atrasar, falhar ou sumir.</li>
     <li>
-      <strong>Estimativas:</strong> “a X min daqui” e os ônibus previstos usam horários programados. Não consideram o trânsito do
-      momento nem garantem que o ônibus vai passar.
+      <strong>Estimativas:</strong> “a X min daqui” e os ônibus previstos usam horários programados. Não garantem que o ônibus
+      vai passar.
     </li>
     <li><strong>Notas oficiais, como o IQT:</strong> são calculadas pela SMTR, que pode corrigi-las depois.</li>
     <li>
       <strong>Tarifas do Meus gastos:</strong> são referências de fontes públicas e atos oficiais vigentes à época do cadastro. Podem
       estar desatualizadas, e você pode editá-las. Confira o valor oficial.
     </li>
-    <li><strong>Relatos:</strong> são de quem usa a Plataforma e <strong>não são verificados pelo Gabinete</strong>.</li>
+    <li><strong>Relatos:</strong> são de quem usa o site e <strong>não são verificados pelo Gabinete</strong>.</li>
     <li>
       <strong>Roubo ou furto:</strong> o atalho só orienta e <strong>não substitui a ligação para o 190 nem o boletim de
       ocorrência</strong>.
     </li>
   </ul>
   <p>
-    A Plataforma é oferecida <strong>“como está”</strong>, sem garantia de funcionar sem erros ou interrupções. O Gabinete não responde
+    O site é oferecido <strong>“como está”</strong>, sem garantia de funcionar sem erros ou interrupções. O Gabinete não responde
     por atrasos, perdas ou danos decorrentes do uso das informações nem pelo conteúdo de outros sites, como os da Prefeitura, de
-    jornais e do WhatsApp. Não a use como única fonte em situações de risco. Se achar um erro, avise o Gabinete.
+    jornais e do WhatsApp. Não o use como única fonte em situações de risco.
   </p>
 
   <h3 id="uso">4. Regras de uso</h3>
@@ -197,7 +180,10 @@ import { contatoLgpd } from "../lib/contato-lgpd";
     <li>Para baixar grandes volumes, use as fontes abertas originais.</li>
   </ul>
 
-  <h3 id="mudancas">5. Mudanças e foro</h3>
+  <h3 id="mudancas">5. Contato, mudanças e foro</h3>
+  <p>
+    Dúvidas, demandas, sugestões ou erros no site: <a href={`mailto:${EMAIL_OFICIAL}`}>{EMAIL_OFICIAL}</a>.
+  </p>
   <p>
     Podemos atualizar esta página; a data no topo mostra a última versão. Valem as leis do Brasil e o foro da Comarca da Capital do
     Rio de Janeiro, sem prejudicar os direitos do consumidor.

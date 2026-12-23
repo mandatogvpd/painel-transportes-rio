@@ -9,7 +9,6 @@ import { RAIO_AVISO_M, alternarAlerta, chaveDoAlerta, conferirProximidade, texto
 import { contarRelatos, relatoDominante, textoDosRelatos, tipoValido } from "../src/lib/mapa-relatos.js";
 import { DESTINOS, estacoesPerto, filtrarDestinos } from "../src/lib/mapa-destinos.js";
 import { melhorOpcao } from "../src/lib/mapa-melhor-opcao.js";
-import { textoDeCobranca } from "../src/lib/mapa-cobrar.js";
 import { distanciaReta } from "../src/lib/mapa-pontos.js";
 
 // --- letreiro LED com o alfabeto ---
@@ -192,18 +191,6 @@ test("melhor opção: precisa de 2 linhas; mais perto + melhor nota + ar; sem de
   // linha sem dado nunca ganha por falta de dado
   const sem = melhorOpcao([{ codigo: "A", metros: 100, nota: null, ar: null }, { codigo: "B", metros: 400, nota: 0.9, ar: 0.99 }]);
   assert.ok(sem === null || ["A", "B"].includes(sem.codigo));
-});
-
-// --- cobrar melhoria ---
-test("cobrança usa só dados do painel: IQT, ar, espera e relatos", () => {
-  const t = textoDeCobranca({ linha: "474", nome: "Jacaré - Copacabana", cartao: { nota: { nota: 0.58 }, ar: { pct_com_ar: 0.62 }, intervalo: CARTAO.intervalo }, relatos: { total: 3, porTipo: { nao_passou: 2, lotado: 1 } }, link: "https://x.test/?linha=474" });
-  assert.match(t.texto, /Cobro melhoria na linha 474 \(Jacaré - Copacabana\)\./);
-  assert.match(t.texto, /nota IQT 0,58 de 0 a 1 \(baixa\)/);
-  assert.match(t.texto, /ar-condicionado em 62,0% das viagens/);
-  assert.match(t.texto, /3 relatos de passageiros na última hora \(1 "lotado", 2 "não passou"\)/);
-  assert.match(t.texto, /https:\/\/x.test/);
-  const vazio = textoDeCobranca({ linha: "1", cartao: null });
-  assert.match(vazio.texto, /Peço que a Prefeitura/);
 });
 
 import { LINHAS_VLT, sentidoDoVlt, trajetoDoVlt } from "../src/lib/mapa-vlt.js";

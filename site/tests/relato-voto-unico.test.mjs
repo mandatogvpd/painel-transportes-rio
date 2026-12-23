@@ -119,3 +119,20 @@ test("votos guardados no formato antigo (só a hora) continuam valendo", () => {
   guardado.set("mapa-relatos-meus:474", JSON.stringify({ lotado: 1000 }));
   assert.ok(meusVotos("474", 2000).has("lotado"));
 });
+
+test("roubo/furto desfaz como os outros: aparelho e servidor perdem 1 da conta", async () => {
+  guardado.clear();
+  const t0 = 1_700_000_000_000;
+  await enviarRelato("474", "roubo_furto", semBanco, t0);
+  assert.deepEqual(await cancelarRelato("474", "roubo_furto", semBanco, t0 + 1000), { ok: true, origem: "aparelho", descontado: true });
+  assert.equal(contarRelatos(lerRelatosLocais("474", t0 + 2000), t0 + 2000).total, 0);
+  const metodos = [];
+  const banco = async (url, op) => {
+    metodos.push(`${op.method} ${JSON.parse(op.body).tipo}`);
+    return new Response(JSON.stringify({ ok: true, removido: op.method === "DELETE" }), { status: 200 });
+  };
+  await enviarRelato("474", "roubo_furto", banco, t0 + 3000);
+  assert.deepEqual(await cancelarRelato("474", "roubo_furto", banco, t0 + 4000), { ok: true, origem: "servidor", descontado: true });
+  assert.deepEqual(metodos, ["POST roubo_furto", "DELETE roubo_furto"]);
+  assert.ok(!meusVotos("474", t0 + 5000).has("roubo_furto"));
+});

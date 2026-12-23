@@ -28,11 +28,12 @@ export const COR_PLACA_PONTO = '#008db3';
 
 export const COR_RADAR = { retencao: '#e5322d', critico: '#ff9f0a' };
 
-// Ponto de ônibus escolhido, por tema. Claro: anel marinho #0E2C4F com miolo amarelo #FFDA00 e aro branco (anel 13:1 sobre o
-// fundo do mapa). Escuro: anel amarelo #FFDA00 com miolo marinho e aro escuro (anel 13:1 sobre #07101E). Halo translúcido.
+// Ponto de ônibus escolhido (23/12/2026), igual nos dois temas: disco amarelo #FFDA00 com a placa de ponto em marinho #0E2C4F (11,5:1).
+// O contorno é o que separa o disco do mapa: marinho no claro (13:1 sobre o fundo) e quase preto no escuro, onde o próprio amarelo
+// já se destaca (13:1 sobre #07101E). O desenho está em mapa-imagens.js (desenharPontoEscolhido).
 export const PONTO_ESCOLHIDO = {
-  claro: { anel: '#0e2c4f', miolo: '#ffda00', aro: '#ffffff', halo: 'rgba(0, 90, 145, 0.22)' },
-  escuro: { anel: '#ffda00', miolo: '#0e2c4f', aro: '#07101e', halo: 'rgba(255, 218, 0, 0.24)' },
+  claro: { fundo: '#ffda00', icone: '#0e2c4f', contorno: '#0e2c4f', halo: 'rgba(0, 90, 145, 0.22)' },
+  escuro: { fundo: '#ffda00', icone: '#0e2c4f', contorno: '#07101e', halo: 'rgba(255, 218, 0, 0.24)' },
 };
 
 // Cores do mapa por tema. O escuro é azul-marinho profundo (o estilo base é tingido em mapa-tema-escuro.js).
@@ -417,13 +418,12 @@ export function instalarCamadas(map, cores, opcoes = {}) {
   for (const [id, tipo, largura] of [['v-dest-sel', 'sel', 2.5], ['v-dest-hover', 'hover', 2]]) {
     map.addLayer({ id, type: 'circle', source: 'v-dest', maxzoom: 12, filter: ['==', ['get', 'tipo'], tipo], paint: { 'circle-radius': 9, 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-color': cores.destaque, 'circle-stroke-width': largura } });
   }
-  // Ponto de ônibus escolhido (Rodada B, 18/12/2026): halo + disco + anel grosso + miolo, POR CIMA das pílulas dos ônibus (não
-  // some atrás delas). É um alvo redondo, bem diferente da bolinha azul "você está aqui" (marcador HTML com halo azul).
+  // Ponto de ônibus escolhido: halo + disco amarelo com a placa de ponto, POR CIMA das pílulas dos ônibus (não some atrás delas).
+  // Bem diferente da bolinha azul "você está aqui" (marcador HTML com halo azul).
   const sel = PONTO_ESCOLHIDO[cores.tema] ?? PONTO_ESCOLHIDO.claro;
   const soSel = ['==', ['get', 'tipo'], 'sel'];
-  map.addLayer({ id: 'perto-sel-halo', type: 'circle', source: 'perto', filter: soSel, paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 12, 16, 17, 26], 'circle-color': sel.halo, 'circle-blur': 0.35 } });
-  map.addLayer({ id: 'perto-sel', type: 'circle', source: 'perto', filter: soSel, paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 12, 8, 17, 11], 'circle-color': sel.miolo, 'circle-stroke-color': sel.anel, 'circle-stroke-width': 4 } });
-  map.addLayer({ id: 'perto-sel-aro', type: 'circle', source: 'perto', filter: soSel, paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 12, 13, 17, 16], 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-color': sel.aro, 'circle-stroke-width': 2 } });
+  map.addLayer({ id: 'perto-sel-halo', type: 'circle', source: 'perto', filter: soSel, paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 12, 20, 17, 28], 'circle-color': sel.halo, 'circle-blur': 0.35 } });
+  map.addLayer({ id: 'perto-sel', type: 'symbol', source: 'perto', filter: soSel, layout: { 'icon-image': `psel|${cores.tema}`, 'icon-size': ['interpolate', ['linear'], ['zoom'], 12, 0.8, 17, 1], 'icon-allow-overlap': true, 'icon-ignore-placement': true } });
   // Pontas das linhas de metrô e trem (Uruguai, Pavuna, Central do Brasil, Japeri…): marcador próprio, acima das estações comuns.
   instalarTerminais(map, cores);
   // Radar de atrasos e lentidão: pontos desenhados no canvas (radar-nativo.js), por cima de tudo; os dados chegam por aplicarRadarNoMapa.

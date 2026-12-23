@@ -12,7 +12,9 @@ const { class: classe = "", soBranca = false } = Astro.props;
 ---
 
 <a class:list={["logo-pedro", classe]} href={INSTAGRAM_PEDRO} target="_blank" rel="noopener noreferrer">
-  {!soBranca && <Logo variante="azul" class="logo-pedro__img logo-pedro__img--claro" />}
-  <Logo variante="branca" class:list={["logo-pedro__img", !soBranca && "logo-pedro__img--escuro"]} />
+  <span class:list={["logo-brilho logo-brilho--pedro", soBranca && "logo-brilho--escuro"]}>
+    {!soBranca && <Logo variante="azul" class="logo-pedro__img logo-pedro__img--claro" />}
+    <Logo variante="branca" class:list={["logo-pedro__img", !soBranca && "logo-pedro__img--escuro"]} />
+  </span>
   <span class="visualmente-oculto">(abre o Instagram em outra aba)</span>
 </a>

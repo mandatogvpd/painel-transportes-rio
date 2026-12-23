@@ -104,8 +104,7 @@ html.js .lp[data-com-mapa] .barra-progresso {
   padding: 0 16px;
 }
 
-/* Nome do projeto (leva ao início) e, depois do fio, a logo do Pedro em tamanho menor (leva ao Instagram). O nome fica no
-   lugar em que a logo do projeto vai entrar (22/12/2026). */
+/* Nome do projeto (leva ao início) e, a partir de 900 px, o slogan (SloganBarra.astro). */
 .lp-topo__marcas {
   display: flex;
   align-items: center;
@@ -120,28 +119,6 @@ html.js .lp[data-com-mapa] .barra-progresso {
   min-height: 44px;
   color: var(--marinho);
   text-decoration: none;
-}
-
-.lp-topo__divisor {
-  flex-shrink: 0;
-  width: 1px;
-  height: 24px;
-  background: var(--borda-forte);
-}
-
-.lp-topo__pedro {
-  --logo-pedro-altura: 20px;
-}
-
-/* Nome do projeto na barra do topo: o visual de antes da rodada de identidade (Poppins 600, caixa mista), por
-   pedido do gabinete em 03/12/2026. Só este texto usa a Poppins. */
-.lp-topo__nome {
-  font-family: var(--fonte-marca);
-  font-size: 0.95rem;
-  font-size-adjust: none;
-  font-weight: 600;
-  line-height: 1.15;
-  text-wrap: balance;
 }
 
 .lp-topo__acoes {
@@ -165,19 +142,6 @@ html:not(.js) .lp-topo__tema {
 
 :root[data-theme="dark"] .lp-topo__sol {
   display: block;
-}
-
-/* Celular: o nome do projeto fica em duas linhas e é o caminho para o início. A logo do Pedro sai da barra (não cabe ao lado dos
-   botões) e aparece logo abaixo, em cima de "Como está a sua linha?", e no rodapé. */
-@media (max-width: 599px) {
-  .lp-topo__divisor,
-  .lp-topo__pedro {
-    display: none;
-  }
-
-  .lp-topo__nome {
-    font-size: 0.86rem;
-  }
 }
 
 @media (max-width: 599px) {
@@ -204,10 +168,6 @@ html:not(.js) .lp-topo__tema {
     gap: 4px;
   }
 
-  .lp-topo__nome {
-    font-size: 0.8rem;
-  }
-
   .lp-topo__nav a {
     padding-inline: 9px;
   }
@@ -217,10 +177,6 @@ html:not(.js) .lp-topo__tema {
 @media (max-width: 359px) {
   .lp-topo__acoes {
     gap: 2px;
-  }
-
-  .lp-topo__nome {
-    font-size: 0.72rem;
   }
 
   .lp-topo__nav a {
@@ -4077,6 +4033,13 @@ html:not(.js) .lp-rota .parada {
   align-items: center;
   min-height: 44px;
   font-weight: 700;
+}
+.leitura__corpo .leitura__data {
+  max-width: none;
+  text-wrap: wrap;
+  margin: 0.25rem 0 0;
+  font-size: 0.88rem;
+  color: var(--cinza);
 }
 .leitura__corpo p,
 .leitura__corpo li {

@@ -18,7 +18,7 @@ test("cartão de Stories: chamada aponta para onde o QR leva (landing ou página
   assert.match(ler("../src/pages/index.astro"), /chamada: "Busque a sua linha no Mapa"/);
   assert.match(ler("../src/pages/linha/[codigo].astro"), /chamada: "Veja a linha completa"/);
   const stories = ler("../src/lib/cartao-stories.js");
-  assert.match(stories, /import \{ ASSINATURA \} from "\.\/identidade\.js";/);
+  assert.match(stories, /import \{ ASSINATURA, NOME \} from "\.\/identidade\.js";/);
   assert.match(stories, /"Archivo Variable"/, "títulos em Archivo (decisão de 17/12/2026)");
   assert.match(stories, /"Source Sans 3"/);
   assert.doesNotMatch(stories, /Comfortaa|Tusker|Arturm/);

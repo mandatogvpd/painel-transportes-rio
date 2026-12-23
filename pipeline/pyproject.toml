@@ -1,7 +1,7 @@
 [project]
 name = "painel"
 version = "0.1.0"
-description = "Robô de dados do Painel de Transportes do Rio (Gabinete do Vereador Pedro Duarte)"
+description = "Robô de dados do No Ponto Rio (Gabinete do Vereador Pedro Duarte)"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [

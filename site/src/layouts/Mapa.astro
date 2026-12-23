@@ -14,7 +14,8 @@ import "@fontsource/poppins/latin-700.css";
 import "../styles/global.css";
 import "../styles/mapa.css";
 import "../styles/mapa-rodada5.css";
-import LogoPedro from "../components/marca/LogoPedro.astro";
+import LogoNoPonto from "../components/marca/LogoNoPonto.astro";
+import SloganBarra from "../components/marca/SloganBarra.astro";
 import { GABINETE, NOME } from "../lib/identidade.js";
 import CabecaComum from "../components/CabecaComum.astro";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -70,11 +71,10 @@ const imagemDoLink = new URL("/mapa.png", Astro.site);
         <span>Painel</span>
       </a>
       <div class="mapa-topo__marcas">
-        <a class="mapa-topo__inicio" href="/">
-          <span class="mapa-topo__nome">{nomeSite}</span>
+        <a class="mapa-topo__inicio logo-link" href="/">
+          <LogoNoPonto />
         </a>
-        <span class="mapa-topo__divisor" aria-hidden="true"></span>
-        <LogoPedro class="mapa-topo__pedro" />
+        <SloganBarra />
       </div>
       <nav class="topo-nav mapa-topo__nav" aria-label="Seções do site">
         <a href="/mapa/" aria-current="page" data-caminho="mapa"><span class="selo-vivo" aria-hidden="true"></span>Mapa ao vivo</a>

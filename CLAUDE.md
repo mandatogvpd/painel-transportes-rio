@@ -54,20 +54,24 @@ Este arquivo é lido pelo Claude no início de cada sessão. Vale para todos os 
 
 ## Específico deste projeto
 
-**Mapa de Transportes do Rio** (antes "Painel de Transportes do Rio"; nome provisório até o gabinete escolher a
-marca definitiva), do Gabinete do Vereador Pedro Duarte. Site público com dados abertos da Prefeitura sobre ônibus,
+**No Ponto Rio** (nome oficial desde 23/12/2026, sempre com espaços; antes "Mapa de Transportes do Rio" e "Painel de
+Transportes do Rio"), do Gabinete do Vereador Pedro Duarte. Site público com dados abertos da Prefeitura sobre ônibus,
 BRT e vans, alimentado por um robô que lê as fontes oficiais.
 **Decisões de 17/12/2026** (plano de ajustes da reunião de 15/12; elas prevalecem sobre regras mais antigas deste arquivo):
 - Público-alvo: o **usuário recorrente** (mesmas 2 ou 3 linhas, mesmo ponto, 3 a 5 vezes por semana, insatisfeito
   com o sistema), não mais "dois públicos com peso igual".
 - Endereços: **`/` é a landing**, **`/mapa/` é o mapa ao vivo**, `/inicio/` redireciona para `/` (`site/public/_redirects`)
   e links antigos do mapa na raiz (`/?linha=`, `/?ponto=`) seguem para `/mapa/` (script no `<head>` de `index.astro`).
-  Sem Hub. Barra do topo: o nome do projeto leva a `/` (sem "Nossa Plataforma" desde 22/12/2026), a logo do Pedro leva ao
-  Instagram dele, e os links são Mapa ao vivo, Painel de dados e Nossa Missão (`/nossa-missao/`).
+  Sem Hub. Barra do topo: a logo do projeto leva a `/` (sem "Nossa Plataforma" desde 22/12/2026), com o slogan ao lado,
+  e os links são Mapa ao vivo, Painel de dados e Nossa Missão (`/nossa-missao/`).
+- **Nome decidido em 23/12/2026: No Ponto Rio, em `noponto.rio`** (compra e apontamento em 28/12). Não trocar `mapatransportes.com`
+  no código antes da compra. O nome já está nas telas (`identidade.js`). A logo do projeto é **provisória** (vetorizada da imagem do
+  gabinete, `lib/logo-no-ponto.js` e `components/marca/LogoNoPonto.astro`), até a Comunicação mandar o arquivo final.
 - Lançamento em 12/01/2027. Nome, assinatura e Instagram ficam só em `site/src/lib/identidade.js`. Desde 22/12/2026 o site
   não mostra a logo da Comissão de Assuntos Urbanos: ela aparece só em texto, na assinatura aprovada ("Idealizado pelo mandato do
   vereador Pedro Duarte, presidente da Comissão de Assuntos Urbanos"). Slogan aprovado: "De olho no transporte", guardado no mesmo
-  arquivo e fora das telas até a logo do projeto chegar (barra `Logo | Slogan`).
+  arquivo; desde 23/12/2026, **em teste** na barra do topo (900 px ou mais), no lugar da logo do Pedro, que segue acima de
+  "Como está a sua linha?" e no rodapé.
 - O repositório vai ser **fechado** (privado), com licença MIT no código e CC BY 4.0 nos dados e textos. Antes de
   fechar, conferir a cota de minutos do GitHub Actions. Até lá, ele segue público e tudo aqui pode ser lido por
   qualquer pessoa.
@@ -127,7 +131,7 @@ BRT e vans, alimentado por um robô que lê as fontes oficiais.
   (sem anel nem borda grossa); no painel escuro, os botões do cartão de abertura ficam brancos e viram
   amarelo ao passar o mouse. Títulos e números grandes
   em Archivo condensada, caixa alta (`--fonte-titulo`, arquivo em `site/src/fontes/`), e texto em
-  Source Sans 3. A Poppins fica só no nome "Mapa de Transportes do Rio" da barra do topo
+  Source Sans 3. A Poppins fica só no nome do projeto na abertura das boas-vindas do mapa (na barra do topo entrou a logo)
   (`--fonte-marca`). Detalhes em `docs/OPERACAO.md` ("Identidade visual do site", inclusive os botões
   do alto, os cartões finais em vidro translúcido com Border Glow e o gráfico em ciano).
   Toda animação nova respeita `prefers-reduced-motion`. No celular (decisão de 03/12/2026): o rodapé da landing
@@ -163,7 +167,7 @@ BRT e vans, alimentado por um robô que lê as fontes oficiais.
   "Pular" sempre visível, "Ver apresentação" no Menu). Ônibus têm três aparências (Simples, **Pílula** = padrão, Realista em 3D; o
   Realista cai para pílula com "reduzir movimento" ou aparelho fraco). Rankings, **Radar de atrasos e lentidão** (só fatos medidos;
   regras em `docs/METODOLOGIA-MAPA.md`) e **Meus gastos** (100% no aparelho, chaves `meus-gastos:`; tarifas 2026 informadas pelo
-  gabinete e **ainda não conferidas nos atos oficiais**) vivem dentro do mapa. Regra do Jaé: uma tarifa por trajeto (ida ou volta,
+  gabinete, **conferidas e aprovadas por ele em 23/12/2026**) vivem dentro do mapa. Regra do Jaé: uma tarifa por trajeto (ida ou volta,
   janela de 3 h) cobre até 2 viagens municipais, ou 3 com BRT; a regra antiga "1 tarifa a cada 4 viagens" foi removida. Detalhes
   em `docs/OPERACAO.md` ("Mapa ao vivo: rodada de 10/12/2026").
 - Os componentes ficam em `site/src/components/rb/` (cópia do React Bits, com as adaptações
@@ -224,9 +228,8 @@ BRT e vans, alimentado por um robô que lê as fontes oficiais.
   compartilhar), sem recolorir nem mudar a proporção.
 - Formulário de contatos (Fase 3), decisões de 01/12/2026: **não haverá envio de e-mails**, só a
   captação dos contatos (sem confirmação por e-mail); e-mail volta a ser opcional; o contato para
-  pedidos de acesso e exclusão de dados (LGPD) é `equipemob.pd2026@gmail.com`, a confirmar pela
-  assessoria jurídica; em 04/12/2026 o gabinete pediu para **tirar esse e-mail do texto do site** (o contato
-  segue anotado aqui só para a assessoria). Campos desde 04/12/2026: Nome e WhatsApp obrigatórios, e-mail
+  dúvidas, demandas e pedidos de acesso e exclusão de dados (LGPD) é `falecomigo@pedroduarte.rio` (decisão de 23/12/2026, na
+  página de Privacidade e Termos; fica em `identidade.js`). Campos desde 04/12/2026: Nome e WhatsApp obrigatórios, e-mail
   opcional; o cadastro guarda também data/hora, origem e a linha vista (revisão jurídica pendente).
 
 - Página da linha (`/linha/<código>/`): leitura rápida, **sem** a seção "Como andam os ônibus do Rio" e sem

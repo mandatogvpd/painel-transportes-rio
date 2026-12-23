@@ -18,7 +18,7 @@ test("logo: as páginas usam o nome com o ano (pd2027-*) e o nome antigo continu
   assert.match(menu, /pd2027-branca\.svg/);
   // barra do topo do painel (Base.astro): logo oficial, não o nome do gabinete digitado
   const base = ler("../src/layouts/Base.astro");
-  assert.match(base, /<LogoPedro class="marca__pedro"/);
+  assert.match(base, /<SloganBarra /);
   assert.doesNotMatch(base, /marca__gabinete/);
   const rota = ler("../src/pages/marca/[arquivo].svg.ts");
   assert.match(rota, /pedroduarte-\$\{variante\}/, "nome antigo ainda gerado (links e caches antigos recebem a logo nova)");
@@ -110,10 +110,10 @@ test("favicon: as páginas pedem o ícone com ?v= e o cache dos ícones é curto
   }
 });
 
-test("landing no celular: até 599 px os links ficam curtos e o nome do projeto encolhe, para não encostar nos botões", () => {
+test("landing no celular: até 599 px os links ficam curtos e se juntam, para não encostar nos botões", () => {
   const css = ler("../src/styles/landing.css");
   assert.match(css, /@media \(max-width: 599px\)[\s\S]*?\.lp-topo__painel-mais/, "'ao vivo' e 'de dados' escondidos até 599 px");
-  for (const largura of [399, 359]) assert.match(css, new RegExp(`@media \\(max-width: ${largura}px\\) \\{[\\s\\S]*?\\.lp-topo__nome`), `faixa de ${largura} px`);
+  for (const largura of [399, 359]) assert.match(css, new RegExp(`@media \\(max-width: ${largura}px\\) \\{[\\s\\S]*?\\.lp-topo__nav a`), `faixa de ${largura} px`);
 });
 
 test("ponto guardado: o símbolo é um pino de traço (não o ônibus nem a estrela), sem herdar o amarelo da estrela", () => {

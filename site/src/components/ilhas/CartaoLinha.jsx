@@ -1,5 +1,5 @@
 // Cartão da linha selecionada (painel do mapa): visor LED com número e destino, abas de sentido, relato colaborativo, linha do tempo do
-// trajeto com os ônibus ao vivo, horários, "como costuma ser", bairros, cor no mapa e "Cobrar melhoria". Direto e sem rodapé burocrático:
+// trajeto com os ônibus ao vivo, horários, "como costuma ser", bairros e cor no mapa. Direto e sem rodapé burocrático:
 // as explicações de método ficam recolhidas no ⓘ. Ordem desde o polimento da Rodada C (19/12/2026): topo, ritmo (Previsto × real),
 // avisos, ponto + linha do tempo, qualidade e dados, linhas parecidas, Participação (relato + Denuncie aqui!), cor e ações.
 // Fatos medidos; estimativas só com rótulo ("Previsto × real", "a X min daqui", decisão de 17/12/2026).
@@ -13,7 +13,6 @@ import { ehExecutivo, seloDeAr } from '../../lib/mapa-lista-linhas.js';
 import { nivelDoIqt } from '../../lib/mapa-iqt.js';
 import { TOLERANCIA_RITMO, comoCostumaSer, horariosDaLinha, intervaloCurto, placarNoGps, prepararSentido, realRegistradoAgora, saidasPorHora, textoEspera, textoHistoricoDaFaixa, textoRitmo } from '../../lib/mapa-linha.js';
 import { linkWhatsApp } from '../../lib/mapa-compartilhar.js';
-import { textoDeCobranca } from '../../lib/mapa-cobrar.js';
 import { rotuloDoVeiculo } from '../../lib/mapa-pilula.js';
 import { contarDaLinha, textoIdade } from '../../lib/mapa-vivo.js';
 import { trajetoComSeta } from '../../lib/mapa-menu-telas.js';
@@ -191,8 +190,6 @@ export default function CartaoLinha({
   }, [dadosLinha, sentido]);
   const [relatos, setRelatos] = useState(null);
   const [dia, setDia] = useState(() => tipoDeDiaRio(agora));
-  const [cobrando, setCobrando] = useState(false);
-  const [copiouTexto, setCopiouTexto] = useState(false);
   const [horarioBrt, setHorarioBrt] = useState(null);
   const [porBairro, setPorBairro] = useState(null);
 
@@ -222,6 +219,10 @@ export default function CartaoLinha({
 
   const horarios = useMemo(() => horariosDaLinha(cartao, horarioBrt), [cartao, horarioBrt]);
   const costuma = useMemo(() => comoCostumaSer(cartao, dia), [cartao, dia]);
+  // "Como costuma ser": uma faixa de cada vez (23/12/2026). Abre em 6h–9h; o pós-pico só entra pelo alternador, quando há medição.
+  const [posPico, setPosPico] = useState(false);
+  const noPosPico = Boolean(costuma.esperaPosPico) && (posPico || !costuma.espera);
+  const esperaNaTela = noPosPico ? costuma.esperaPosPico : costuma.espera;
   const saidasAgora = useMemo(() => {
     const f = partidasPlanejadasAgora(cartao?.planejado, tipoDeDiaRio(agora), minutosRio(agora));
     return f ? Object.values(f).reduce((t, x) => t + x.partidas, 0) : null;
@@ -233,17 +234,6 @@ export default function CartaoLinha({
   }, [porBairro, bairros, linha]);
   const [todosBairros, setTodosBairros] = useState(false);
   const bairrosMostrados = todosBairros ? bairrosDaLinha : bairrosDaLinha.slice(0, 10);
-
-  const cobranca = useMemo(() => textoDeCobranca({ linha, nome: nomeLinha, cartao, relatos, link: linkLinha }), [linha, nomeLinha, cartao, relatos, linkLinha]);
-  const copiarCobranca = async () => {
-    try {
-      await navigator.clipboard.writeText(cobranca.texto);
-      setCopiouTexto(true);
-      window.setTimeout(() => setCopiouTexto(false), 2500);
-    } catch {
-      /* sem acesso à área de transferência: o texto continua visível para copiar à mão */
-    }
-  };
 
   // Letreiro: o número fica parado; o resto alterna (destino, trajeto completo, tarifa, ar) e rola se for maior que o visor.
   const destinoLed = destinoEf || nomeLinha.split(' - ').pop() || '';
@@ -339,7 +329,7 @@ export default function CartaoLinha({
               <>
                 <dd className="mvl-ritmo__valor">{intervaloCurto(previsto.intervaloMin)}</dd>
                 <dd className="mvl-ritmo__sub">
-                  {previsto.duracaoMin ? <>Viagem prevista: <span className="mvl-ritmo__hora">{numero(previsto.duracaoMin)} min</span></> : 'Sem tempo de viagem no GTFS'}
+                  {previsto.duracaoMin ? <>Duração do trajeto: <span className="mvl-ritmo__hora">~{numero(previsto.duracaoMin)} min</span></> : 'Sem tempo de viagem no GTFS'}
                 </dd>
               </>
             ) : (
@@ -390,7 +380,7 @@ export default function CartaoLinha({
               {previsto.fonte === 'quadro'
                 ? `quadro oficial de saídas, faixa das ${previsto.faixa.inicio} às ${previsto.faixa.fim} (${numero(previsto.partidas)} ${previsto.partidas === 1 ? 'saída' : 'saídas'} neste sentido).`
                 : `intervalo do GTFS da Prefeitura, faixa das ${previsto.faixa.inicio} às ${previsto.faixa.fim}.`}
-              {previsto.duracaoMin ? ` Viagem de cerca de ${numero(previsto.duracaoMin)} min (GTFS). "Previstos" é estimativa: média de ônibus rodando ao mesmo tempo neste sentido.` : ' Sem duração de viagem no GTFS: não dá para estimar os ônibus previstos.'}
+              {previsto.duracaoMin ? ` Duração do trajeto: cerca de ${numero(previsto.duracaoMin)} min do primeiro ao último ponto, só neste sentido (GTFS). "Previstos" é estimativa: média de ônibus rodando ao mesmo tempo neste sentido.` : ' Sem duração de viagem no GTFS: não dá para estimar os ônibus previstos.'}
             </p>
           )}
           <p>
@@ -439,21 +429,22 @@ export default function CartaoLinha({
             </button>
           ))}
         </div>
-        {costuma.espera ? (
-          <ul className="mvl-espera" aria-label="Pico da manhã, 6h às 8h59">
-            {costuma.espera.map((e) => (
-              <li key={e.sentido}><strong>{e.sentido === 'ida' ? 'Ida' : 'Volta'}</strong> {textoEspera(e)}{costuma.esperaPosPico ? ' (6h às 9h)' : ''}</li>
-            ))}
-          </ul>
+        {esperaNaTela ? (
+          <div className="mvl-espera-bloco">
+            <ul className="mvl-espera" aria-label={noPosPico ? 'Das 9h às 12h' : 'Das 6h às 9h'} aria-live="polite">
+              {esperaNaTela.map((e) => (
+                <li key={e.sentido}><strong>{e.sentido === 'ida' ? 'Ida' : 'Volta'}</strong> {textoEspera(e)}</li>
+              ))}
+            </ul>
+            {costuma.espera && costuma.esperaPosPico && (
+              <div className="mvl-faixa-espera" role="group" aria-label="Horário da espera">
+                <button type="button" aria-pressed={!noPosPico} onClick={() => setPosPico(false)}>6h–9h</button>
+                <button type="button" aria-pressed={noPosPico} onClick={() => setPosPico(true)}>9h–12h</button>
+              </div>
+            )}
+          </div>
         ) : (
           dia === 'dia_util' && cartao && <p className="mv-nota">Sem medição de espera para esta linha no período.</p>
-        )}
-        {costuma.esperaPosPico && (
-          <ul className="mvl-espera" aria-label="Pós-pico, 9h às 11h59">
-            {costuma.esperaPosPico.map((e) => (
-              <li key={e.sentido}><strong>{e.sentido === 'ida' ? 'Ida' : 'Volta'}</strong> {textoEspera(e)} (9h às 12h)</li>
-            ))}
-          </ul>
         )}
         {dia === 'dia_util' && cartao?.comboio?.recorrente && (
           <p className="mv-nota mvl-comboio-historico">
@@ -472,7 +463,7 @@ export default function CartaoLinha({
               <span>{grafico.horas[Math.floor(grafico.horas.length / 2)].hora} h</span>
               <span>{grafico.horas[grafico.horas.length - 1].hora} h</span>
             </div>
-            <figcaption>Saídas previstas por hora (média de cada faixa do quadro oficial){dia === tipoDeDiaRio(agora) ? '. Hora de agora em destaque' : ''}.</figcaption>
+            <figcaption>Saídas previstas por hora, no quadro oficial</figcaption>
           </figure>
         )}
         {costuma.faixas.length > 0 ? (
@@ -536,25 +527,12 @@ export default function CartaoLinha({
       <Parecidas linha={linha} nomeDe={nomeDe} onAbrir={onAbrirLinha} />
 
       {/* Participação (polimento da Rodada C): "Como tá a XXX?" + "Denuncie aqui!" num bloco só, depois de "Linhas parecidas" e
-          antes de "Cor no seu mapa". "Cobrar melhoria" fica junto, porque também é ação de quem usa a linha. */}
+          antes de "Cor no seu mapa". */}
       <RelatoLinha linha={linha} rotuloLinha={rotulo} nomeLinha={nomeLinha} ponto={pontoSelecionado?.nome ?? ''} onDados={setRelatos}>
         {LotacaoLinha && (
           <Suspense fallback={null}>
             <LotacaoLinha linha={linha} relatos={relatos} agora={agora} />
           </Suspense>
-        )}
-        <button type="button" className="mvl-cobrar" aria-expanded={cobrando} onClick={() => setCobrando((c) => !c)}>
-          Cobrar melhoria desta linha
-        </button>
-        {cobrando && (
-          <div className="mvl-cobrar__painel">
-            <p className="mvl-cobrar__texto">{cobranca.texto}</p>
-            <div className="mv-acoes">
-              <a className="mv-botao mv-botao--claro mv-whatsapp" href={linkWhatsApp(cobranca.texto)} target="_blank" rel="noopener noreferrer"><Icone icone={WhatsappIcon} tamanho={16} /> Enviar no WhatsApp</a>
-              <button type="button" className="mv-botao mv-botao--claro" onClick={copiarCobranca}>{copiouTexto ? 'Texto copiado' : 'Copiar texto'}</button>
-            </div>
-            <small className="mvl-bloco__nota">O texto usa só dados oficiais e relatos da última hora.</small>
-          </div>
         )}
       </RelatoLinha>
 

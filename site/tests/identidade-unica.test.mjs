@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { ASSINATURA, INSTAGRAM_PEDRO, NOME, NOME_CURTO, SLOGAN } from "../src/lib/identidade.js";
+import { logoNoPontoSvg } from "../src/lib/logo-no-ponto.js";
 
 const raiz = fileURLToPath(new URL("../src/", import.meta.url));
 const arquivos = [];
@@ -28,6 +29,17 @@ test("o nome do projeto só está escrito em identidade.js (e no sw.js, igual)",
   assert.ok(NOME_CURTO.length <= 15);
 });
 
+test("nome oficial 'No Ponto Rio', com espaços, e nada do nome antigo no site", () => {
+  assert.equal(NOME, "No Ponto Rio");
+  assert.deepEqual(comTexto(/(Mapa|Painel) de Transportes do Rio|NoPonto Rio|No PontoRio/i), []);
+  assert.doesNotMatch(readFileSync(new URL("../public/sw.js", import.meta.url), "utf8"), /Transportes do Rio/);
+});
+
+test("logo provisória: letras marinho no claro e brancas no escuro, ponto ciano nas duas", () => {
+  assert.match(logoNoPontoSvg("fundo-claro"), /fill="#081b45"[\s\S]*fill="#00bce8"/);
+  assert.match(logoNoPontoSvg("fundo-escuro"), /fill="#ffffff"[\s\S]*fill="#00bce8"/);
+});
+
 test("a assinatura só está escrita em identidade.js, e a Comissão de Assuntos Urbanos só aparece nela, em texto (sem logo)", () => {
   assert.deepEqual(comTexto(new RegExp(ASSINATURA)), ["lib/identidade.js"]);
   assert.equal(ASSINATURA, "Idealizado pelo mandato do vereador Pedro Duarte, presidente da Comissão de Assuntos Urbanos");
@@ -35,23 +47,25 @@ test("a assinatura só está escrita em identidade.js, e a Comissão de Assuntos
   assert.deepEqual(comTexto(/comissao-(marinho|branca)|LogoComissao/), []);
 });
 
-test("slogan aprovado guardado em identidade.js, ainda fora das telas (entra com a logo do projeto)", () => {
+test("slogan escrito só em identidade.js e usado só pela barra do topo", () => {
   assert.equal(SLOGAN, "De olho no transporte");
-  assert.deepEqual(comTexto(new RegExp(`${SLOGAN}|\\bSLOGAN\\b`)).filter((p) => !p.endsWith(".d.ts")), ["lib/identidade.js"]);
+  assert.deepEqual(comTexto(new RegExp(SLOGAN)), ["lib/identidade.js"]);
+  assert.deepEqual(comTexto(/\bSLOGAN\b/).filter((p) => !p.endsWith(".d.ts")), ["components/marca/SloganBarra.astro", "lib/identidade.js"]);
 });
 
 test("nenhuma tela fala do 1746", () => {
   assert.deepEqual(comTexto(/(^|\D)1746(\D|$)/m), []);
 });
 
-test("a logo do Pedro leva ao Instagram e nenhuma barra tem mais 'Nossa Plataforma'", () => {
+test("a logo do Pedro (acima da pergunta e no rodapé) leva ao Instagram, e nenhuma barra tem mais 'Nossa Plataforma'", () => {
   assert.equal(INSTAGRAM_PEDRO, "https://www.instagram.com/pedroduarterio/");
   const logo = readFileSync(join(raiz, "components/marca/LogoPedro.astro"), "utf8");
   assert.match(logo, /href=\{INSTAGRAM_PEDRO\} target="_blank" rel="noopener noreferrer"/);
   assert.deepEqual(comTexto(/Nossa Plataforma/), []);
   for (const l of ["Landing", "Mapa", "Base"]) {
     const t = readFileSync(join(raiz, `layouts/${l}.astro`), "utf8");
-    assert.match(t, /<LogoPedro /, l);
-    assert.match(t, /class="(lp-topo__inicio|mapa-topo__inicio|marca)" href="\/"/, `${l}: o nome leva ao início`);
+    assert.match(t, /<SloganBarra \/>/, `${l}: slogan na barra`);
+    assert.match(t, /class="(lp-topo__inicio|mapa-topo__inicio|marca) logo-link" href="\/"/, `${l}: a logo do projeto leva ao início`);
+    assert.match(t, /<LogoNoPonto \/>/, `${l}: logo do projeto na barra`);
   }
 });

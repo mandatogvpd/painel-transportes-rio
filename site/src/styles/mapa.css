@@ -37,16 +37,6 @@
   font-size: 0.9rem;
   text-decoration: none;
 }
-.mapa-topo__nome {
-  display: block;
-  font-family: var(--fonte-marca);
-  font-weight: 700;
-  font-size: 0.95rem;
-  color: var(--marinho);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 
 .mapa-main {
   position: relative;
@@ -1862,11 +1852,6 @@ p.mv-status--aviso {
 .mapa-topo {
   gap: 12px;
   padding: 0 14px;
-}
-.mapa-topo__nome {
-  flex: none;
-  display: inline;
-  font-size: 1rem;
 }
 .mapa-topo__tema {
   margin-left: auto;

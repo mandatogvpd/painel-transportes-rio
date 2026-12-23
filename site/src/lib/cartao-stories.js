@@ -8,7 +8,7 @@
 // Roda só no navegador; o QR vem de "qrcode-generator" (carregado só na hora de montar o cartão). As fontes
 // são as mesmas do relatório (importadas em layouts/Landing.astro).
 
-import { ASSINATURA } from "./identidade.js";
+import { ASSINATURA, NOME } from "./identidade.js";
 
 export const LARGURA = 1080;
 export const ALTURA = 1920;
@@ -166,7 +166,7 @@ function capa(ctx, spec, logo, linhasDoNome) {
 
   ctx.textBaseline = "alphabetic";
   ctx.fillStyle = AMARELO;
-  const rotulo = "MAPA DE TRANSPORTES DO RIO";
+  const rotulo = NOME.toUpperCase();
   const espacoDoRotulo = LARGURA - 2 * MARGEM - (logo ? LARGURA_LOGO + 36 : 0);
   let t = 24;
   texto(ctx, 700, t);

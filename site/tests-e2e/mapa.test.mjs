@@ -519,15 +519,14 @@ const erros404 = (pagina) => {
   return lista;
 };
 
-test('barra do topo: nome do projeto primeiro (leva ao início), depois a logo do Pedro (leva ao Instagram), links e tema no canto direito', async () => {
+test('barra do topo: logo do projeto primeiro (leva ao início), depois o slogan, links e tema no canto direito', async () => {
   const { ctx, pagina } = await abrirMapa(navegador, { largura: 1280, altura: 800, tema: 'claro' });
   try {
     const topo = pagina.locator('.mapa-topo');
-    await topo.getByText('Mapa de Transportes do Rio').waitFor({ state: 'visible' });
-    await topo.locator('img[alt^="Pedro Duarte" i], svg[aria-label^="Pedro Duarte" i], [aria-label^="Pedro Duarte" i]').first().waitFor({ state: 'visible' });
-    const [xLogo, xNome] = await Promise.all([topo.locator('.mapa-topo__pedro').first().boundingBox(), topo.getByText('Mapa de Transportes do Rio').first().boundingBox()]);
-    assert.ok(xNome.x + xNome.width <= xLogo.x, 'o nome do projeto vem antes da logo do Pedro');
-    assert.equal(await topo.locator('.mapa-topo__pedro').getAttribute('href'), 'https://www.instagram.com/pedroduarterio/');
+    await topo.locator('.logo-noponto').waitFor({ state: 'visible' });
+    const [slogan, logo] = await Promise.all([topo.getByText('De olho no transporte').boundingBox(), topo.locator('.logo-noponto').boundingBox()]);
+    assert.ok(logo.x + logo.width <= slogan.x, 'a logo do projeto vem antes do slogan');
+    assert.equal(await topo.locator('.logo-pedro').count(), 0, 'a logo do Pedro fica acima da pergunta da página inicial e no rodapé');
     const botao = pagina.locator('.mapa-topo [data-alternar-tema]');
     const caixa = await botao.boundingBox();
     assert.ok(caixa.x + caixa.width > 1280 - 24, 'o botão de tema fica no canto direito da barra');

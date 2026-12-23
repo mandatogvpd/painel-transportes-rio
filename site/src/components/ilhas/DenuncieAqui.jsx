@@ -14,8 +14,8 @@ const FeedDenuncias = EXIBIR_FEED_DENUNCIAS ? lazy(() => import('./FeedDenuncias
 
 const Icone = ({ icone, tamanho = 16 }) => <HugeiconsIcon icon={icone} size={tamanho} strokeWidth={1.8} aria-hidden="true" />;
 
-/** Orientação objetiva de roubo/furto. `onAvisar` (opcional): registra o relato "Roubo/furto" da linha. */
-export function OrientacaoRoubo({ onAvisar, avisado = false }) {
+/** Orientação objetiva de roubo/furto. `onAvisar`/`onDesfazer` (opcionais): registra e desfaz o relato "Roubo/furto" da linha. */
+export function OrientacaoRoubo({ onAvisar, onDesfazer, avisado = false }) {
   return (
     <div className="mvd-roubo" role="note" aria-label={ORIENTACAO_ROUBO.titulo}>
       <p className="mvd-roubo__titulo">
@@ -31,8 +31,8 @@ export function OrientacaoRoubo({ onAvisar, avisado = false }) {
           Delegacia Online
         </a>
         {onAvisar && (
-          <button type="button" className="mv-botao mv-botao--claro" onClick={onAvisar} disabled={avisado}>
-            {avisado ? 'Aviso enviado' : 'Avisar quem espera esta linha'}
+          <button type="button" className="mv-botao mv-botao--claro" onClick={avisado ? onDesfazer : onAvisar}>
+            {avisado ? 'Desfazer meu aviso' : 'Avisar quem espera esta linha'}
           </button>
         )}
       </div>
@@ -122,7 +122,7 @@ export default function DenuncieAqui({ linha = '', nomeLinha = '', ponto = '', c
               </div>
               <small className="mvd-nota">O site não guarda nada do que você escreve aqui: só preenche a mensagem no WhatsApp.</small>
               <a className="mv-botao mvd-zap" href={canais.mobilizacao.href} target="_blank" rel="noopener noreferrer">
-                <Icone icone={WhatsappIcon} /> Abrir o WhatsApp da Mobilização
+                <Icone icone={WhatsappIcon} /> Enviar denúncia no WhatsApp
               </a>
               <p className="mvd-texto" aria-label="Texto pronto da denúncia">{texto}</p>
               <small className="mvd-nota">A mensagem só chega à equipe quando você tocar em enviar no WhatsApp. Em caso de crime, registre também na polícia.</small>

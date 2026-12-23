@@ -319,6 +319,43 @@
   gap: 4px;
   font-size: 0.9rem;
 }
+/* Espera de uma faixa por vez, com o alternador discreto 6h–9h | 9h–12h (23/12/2026). */
+.mvl-espera-bloco {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+.mvl-faixa-espera {
+  display: inline-flex;
+  margin-left: -8px;
+}
+.mvl-faixa-espera button {
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: var(--cinza);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.mvl-faixa-espera button + button {
+  background: linear-gradient(var(--borda-forte), var(--borda-forte)) no-repeat left center / 1px 14px;
+}
+.mvl-faixa-espera button[aria-pressed="true"] {
+  color: var(--marinho);
+  text-decoration: underline;
+  text-decoration-color: var(--azul);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+}
+.mvl-faixa-espera button:hover {
+  color: var(--marinho);
+}
 .mvl-faixas summary {
   cursor: pointer;
   min-height: 32px;
@@ -408,37 +445,6 @@
   outline: 3px solid var(--azul);
   outline-offset: 3px;
 }
-.mvl-cobrar {
-  min-height: 44px;
-  padding: 0 16px;
-  border: 1px dashed var(--borda-forte);
-  border-radius: var(--raio-pilula);
-  background: transparent;
-  color: var(--marinho);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-:root[data-theme="dark"] .mvl-cobrar {
-  color: #ffda00;
-}
-.mvl-cobrar__painel {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.mvl-cobrar__texto {
-  margin: 0;
-  padding: 10px 12px;
-  border: 1px solid var(--borda);
-  border-radius: var(--raio-interno);
-  background: var(--realce-2);
-  font-size: 0.88rem;
-  line-height: 1.45;
-  white-space: pre-line;
-  overflow-wrap: anywhere;
-}
-
 /* ---------- relato colaborativo ---------- */
 .mvl-relato {
   display: flex;
@@ -1620,9 +1626,6 @@
 }
 .mvl-participa__rodape .mvd-botao {
   width: 100%;
-}
-.mvl-participa .mvl-cobrar {
-  align-self: flex-start;
 }
 .mvl-acoes-finais {
   margin-top: 4px;
