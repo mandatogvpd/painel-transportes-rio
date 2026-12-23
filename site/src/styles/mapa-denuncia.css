@@ -105,6 +105,47 @@
 .mvd-zap {
   align-self: flex-start;
 }
+/* Campos opcionais da gaveta (23/12/2026). 16px no texto: abaixo disso o iPhone dá zoom sozinho ao tocar no campo. */
+.mvd-campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 10px;
+}
+.mvd-campo {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  font-weight: 700;
+}
+.mvd-campo--inteiro {
+  grid-column: 1 / -1;
+}
+.mvd-campo small {
+  font-weight: 400;
+  color: var(--cinza);
+}
+.mvd-campo input,
+.mvd-campo textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 9px 14px;
+  border: 1px solid var(--borda-forte);
+  border-radius: 18px;
+  background: var(--papel);
+  color: var(--tinta);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 400;
+}
+.mvd-campo textarea {
+  resize: vertical;
+}
+.mvd-campo input:focus-visible,
+.mvd-campo textarea:focus-visible {
+  outline: 2px solid var(--azul);
+  outline-offset: 1px;
+}
 .mvd-texto {
   padding: 10px 12px;
   border: 1px solid var(--borda);

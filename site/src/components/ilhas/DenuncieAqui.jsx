@@ -1,10 +1,11 @@
 // "Denuncie aqui!" (cartões da linha e do ponto) e a orientação de roubo/furto. Regras e canais em lib/mapa-denuncia.js.
-// Com PUBLIC_WHATSAPP_MOBILIZACAO no build, abre o WhatsApp da equipe de Mobilização com linha, ponto e hora; sem ela, só avisa
+// Com PUBLIC_WHATSAPP_MOBILIZACAO no build, abre o WhatsApp da equipe de Mobilização com linha, ponto, hora e o que a pessoa
+// preencher (relato, nome e bairro, todos opcionais, que ficam só na memória da página); sem ela, só avisa
 // que o canal entra em breve (nada de link quebrado, número fictício ou canal concorrente).
 import { Suspense, lazy, useEffect, useId, useRef, useState } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Alert02Icon, Call02Icon, Cancel01Icon, Megaphone01Icon, WhatsappIcon } from '@hugeicons/core-free-icons';
-import { LINK_DELEGACIA_ONLINE, ORIENTACAO_ROUBO, TELEFONE_EMERGENCIA, canaisDeDenuncia, textoDenuncia } from '../../lib/mapa-denuncia.js';
+import { LIMITES_DENUNCIA, LINK_DELEGACIA_ONLINE, ORIENTACAO_ROUBO, TELEFONE_EMERGENCIA, canaisDeDenuncia, textoDenuncia } from '../../lib/mapa-denuncia.js';
 import { EXIBIR_FEED_DENUNCIAS } from '../../lib/denuncias-feed.js';
 import '../../styles/mapa-denuncia.css';
 
@@ -51,6 +52,8 @@ export default function DenuncieAqui({ linha = '', nomeLinha = '', ponto = '', c
   const aberto = abertoFora ?? abertoDentro;
   const mudar = (v) => (onAberto ? onAberto(v) : setAbertoDentro(v));
   const [roubo, setRoubo] = useState(false);
+  const [campos, setCampos] = useState({ relato: '', nome: '', bairro: '' });
+  const campo = (chave) => ({ value: campos[chave], maxLength: LIMITES_DENUNCIA[chave], onChange: (e) => setCampos((c) => ({ ...c, [chave]: e.target.value })) });
   const id = useId();
   const dialogo = useRef(null);
   // O texto leva a hora do toque: gerado ao abrir, não no carregamento do cartão.
@@ -64,7 +67,7 @@ export default function DenuncieAqui({ linha = '', nomeLinha = '', ponto = '', c
       else d.setAttribute('open', '');
     } else if (!aberto && d.open) d.close();
   }, [aberto]);
-  const texto = textoDenuncia({ linha, nomeLinha, ponto, agoraMs });
+  const texto = textoDenuncia({ linha, nomeLinha, ponto, ...campos, agoraMs });
   const opcoes = { texto };
   if (numeroMobilizacao !== undefined) opcoes.numeroMobilizacao = numeroMobilizacao;
   const canais = canaisDeDenuncia(opcoes);
@@ -103,11 +106,26 @@ export default function DenuncieAqui({ linha = '', nomeLinha = '', ponto = '', c
           {canais.mobilizacao ? (
             <>
               <p>Conte o que aconteceu para a equipe de Mobilização do mandato. A mensagem já vai com {linha ? `a linha ${linha}` : 'o ponto'}{linha && ponto ? ', o ponto' : ''} e a hora.</p>
+              <div className="mvd-campos">
+                <label className="mvd-campo mvd-campo--inteiro">
+                  <span>O que aconteceu <small>(opcional)</small></span>
+                  <textarea rows={3} {...campo('relato')} />
+                </label>
+                <label className="mvd-campo">
+                  <span>Seu nome <small>(opcional)</small></span>
+                  <input type="text" autoComplete="name" {...campo('nome')} />
+                </label>
+                <label className="mvd-campo">
+                  <span>Seu bairro <small>(opcional)</small></span>
+                  <input type="text" autoComplete="off" {...campo('bairro')} />
+                </label>
+              </div>
+              <small className="mvd-nota">O site não guarda nada do que você escreve aqui: só preenche a mensagem no WhatsApp.</small>
               <a className="mv-botao mvd-zap" href={canais.mobilizacao.href} target="_blank" rel="noopener noreferrer">
                 <Icone icone={WhatsappIcon} /> Abrir o WhatsApp da Mobilização
               </a>
               <p className="mvd-texto" aria-label="Texto pronto da denúncia">{texto}</p>
-              <small className="mvd-nota">A mensagem leva só a linha, o ponto e a hora: nada sobre você. Em caso de crime, registre também na polícia.</small>
+              <small className="mvd-nota">A mensagem só chega à equipe quando você tocar em enviar no WhatsApp. Em caso de crime, registre também na polícia.</small>
             </>
           ) : (
             <>

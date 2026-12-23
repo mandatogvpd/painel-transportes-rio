@@ -42,7 +42,7 @@ test("todas as páginas têm lang pt-BR, título, descrição e (menos a 404) en
 });
 
 test("páginas principais têm og:title/description/url/image, twitter:card e imagem 1200x630 que existe", opcoes, () => {
-  const principais = ["/", "/painel/", "/mapa/", "/linha/369/", "/privacidade/", "/termos/", "/sobre-os-dados/", "/linhas/"];
+  const principais = ["/", "/painel/", "/mapa/", "/linha/369/", "/privacidade/", "/sobre-os-dados/", "/linhas/"];
   for (const r of principais) {
     const html = fs.readFileSync(path.join(dist, r, "index.html"), "utf-8");
     for (const chave of ["og:title", "og:description", "og:url", "og:image", "twitter:card", "twitter:image"]) {
@@ -79,7 +79,7 @@ test("ícones: favicon svg/ico, apple-touch-icon, manifesto e theme-color dos do
 
 test("sitemap.xml e robots.txt: URLs de produção, /mapa/, /painel/, linhas, sem 404 nem /api/", opcoes, () => {
   const sitemap = fs.readFileSync(path.join(dist, "sitemap.xml"), "utf-8");
-  for (const u of ["/", "/mapa/", "/painel/", "/privacidade/", "/termos/", "/linha/369/", "/linhas/"]) {
+  for (const u of ["/", "/mapa/", "/painel/", "/privacidade/", "/linha/369/", "/linhas/"]) {
     assert.ok(sitemap.includes(`<loc>https://mapatransportes.com${u}</loc>`), `sitemap sem ${u}`);
   }
   assert.ok(!sitemap.includes("404.html") && !sitemap.includes("mapatransportes.com/404/"), "sitemap lista a 404");
@@ -122,11 +122,11 @@ test("imagens: todo <img> tem alt (vazio só nas decorativas) e nenhuma imagem d
   }
 });
 
-test("rodapés e menu do mapa levam à Política de Privacidade e aos Termos; a 404 tem os três atalhos", opcoes, () => {
+test("rodapés e menu do mapa levam à página de Privacidade e Termos, sem link para a rota antiga; a 404 tem os três atalhos", opcoes, () => {
   for (const r of ["/", "/mapa/", "/linha/369/", "/painel/", "/sobre-os-dados/"]) {
     const html = fs.readFileSync(path.join(dist, r, "index.html"), "utf-8");
     assert.match(html, /href=["']?\/privacidade\//, `${r}: sem link para a privacidade`);
-    assert.match(html, /href=["']?\/termos\//, `${r}: sem link para os termos`);
+    assert.doesNotMatch(html, /href=["']?\/termos\//, `${r}: link para a rota antiga`);
   }
   const quatroZeroQuatro = fs.readFileSync(path.join(dist, "404.html"), "utf-8");
   for (const destino of [/href=["']?\/["'\s>]/, /href=["']?\/painel\/["'\s>]/, /href=["']?\/mapa\/["'\s>]/]) assert.match(quatroZeroQuatro, destino, `404 sem ${destino}`);

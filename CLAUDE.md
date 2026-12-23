@@ -85,7 +85,7 @@ BRT e vans, alimentado por um robô que lê as fontes oficiais.
   oficial; sem a amostra mínima, a linha fica sem posição (nunca uma posição estimada). O app instalável (PWA) tem
   service worker em `public/sw.js`, que **nunca** guarda `/api/*` (detalhes em `docs/OPERACAO.md`, "Rodada B").
 - **Rodada C (19/12/2026, na `main` e publicada):** "Denuncie aqui!" e atalho de roubo/furto (WhatsApp da Mobilização pela
-  variável pública `PUBLIC_WHATSAPP_MOBILIZACAO`; vazia = só o aviso "entra em breve"; nunca número fictício; **nenhuma referência ao 1746 no site**, decisão de 22/12/2026); comboio ao vivo e
+  variável pública `PUBLIC_WHATSAPP_MOBILIZACAO`, preenchida desde 23/12/2026; nome, bairro e relato opcionais só montam a mensagem; vazia = só o aviso "entra em breve"; nunca número fictício; **nenhuma referência ao 1746 no site**, decisão de 22/12/2026); comboio ao vivo e
   indício recorrente (critério em `docs/METODOLOGIA-MAPA.md`), faixa 9h–12h, subsídio × desempenho; **lotação só como estudo
   interno** (`docs/ESTUDO-LOTACAO.md`), com o componente atrás de `PUBLIC_EXIBIR_LOTACAO` desligada até a validação da equipe;
   resumo diário em off em `dados/historico/resumos-diarios/` e histórico agregado no D1 `HISTORICO` (`infra/historico-diario.sql`),

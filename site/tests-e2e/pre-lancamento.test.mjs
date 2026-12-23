@@ -15,7 +15,7 @@ after(async () => {
   await navegador?.close();
 });
 
-const ROTAS = ['/', '/painel/', '/linha/369/', '/mapa/', '/privacidade/', '/termos/', '/rota-que-nao-existe/'];
+const ROTAS = ['/', '/painel/', '/linha/369/', '/mapa/', '/privacidade/', '/rota-que-nao-existe/'];
 // Elementos que o próprio teste ignora de propósito (documentado em docs/OPERACAO.md, "Pré-lançamento").
 const ehMapa = (r) => r === '/mapa/';
 const EXCECOES_TOQUE = ['mv-aba', 'maplibregl-ctrl-attrib-button'];
@@ -83,7 +83,7 @@ for (const largura of [390, 768]) {
 }
 
 for (const tema of ['light', 'dark']) {
-  for (const rota of ['/', '/mapa/', '/painel/', '/linha/369/', '/privacidade/', '/termos/', '/rota-que-nao-existe/']) {
+  for (const rota of ['/', '/mapa/', '/painel/', '/linha/369/', '/privacidade/', '/rota-que-nao-existe/']) {
     test(`${rota} no tema ${tema}: todo texto visível passa no contraste AA`, async () => {
       const { ctx, pagina } = await abrir(rota, { largura: 390, tema });
       try {

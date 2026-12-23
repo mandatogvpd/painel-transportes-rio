@@ -14,6 +14,7 @@ import {
   normalizarWhatsApp,
   textoDenuncia,
 } from "../src/lib/mapa-denuncia.js";
+import { NOME } from "../src/lib/identidade.js";
 import { IDS_DE_RELATO, TIPOS_DE_RELATO, contarRelatos } from "../src/lib/mapa-relatos.js";
 import { gravarRelato, lerRelatos } from "../../functions/_lib/relatos.js";
 
@@ -22,6 +23,7 @@ const T = Date.parse("2026-12-19T14:05:00-03:00");
 
 test("WhatsApp: só dígitos, ganha o 55 com DDD + número; tamanho fora do padrão vira vazio (sem link quebrado)", () => {
   assert.equal(normalizarWhatsApp("(21) 99999-0000"), "5521999990000");
+  assert.equal(normalizarWhatsApp("5521999990000"), "5521999990000", "já com o 55: fica como está");
   assert.equal(normalizarWhatsApp("+55 21 3333-0000"), "552133330000");
   assert.equal(normalizarWhatsApp(""), "");
   assert.equal(normalizarWhatsApp(undefined), "");
@@ -29,15 +31,28 @@ test("WhatsApp: só dígitos, ganha o 55 com DDD + número; tamanho fora do padr
   assert.equal(WHATSAPP_MOBILIZACAO, "", "nos testes não há variável do build: o canal fica desligado");
 });
 
-test("texto pronto leva linha, ponto (quando há) e data/hora do Rio; nada sobre a pessoa", () => {
+test("mensagem pronta no formato combinado com a Mobilização; nome e bairro só quando preenchidos", () => {
   assert.equal(dataHoraRio(T), "19/12/2026 às 14:05");
-  const t = textoDenuncia({ linha: "474", nomeLinha: "Jacaré ↔ Copacabana", ponto: "Rua X, 10", agoraMs: T });
-  assert.match(t, /Linha: 474 \(Jacaré ↔ Copacabana\)/);
-  assert.match(t, /Ponto: Rua X, 10/);
-  assert.match(t, /Quando: 19\/12\/2026 às 14:05/);
-  assert.match(t, /O que aconteceu: $/);
-  const semPonto = textoDenuncia({ linha: "474", agoraMs: T });
-  assert.doesNotMatch(semPonto, /Ponto:/);
+  const cheio = textoDenuncia({ linha: "474", nomeLinha: "Jacaré ↔ Copacabana", ponto: "Rua X, 10", relato: " Não parou\n no ponto ", nome: "Fulana ", bairro: "Méier", agoraMs: T });
+  assert.equal(
+    cheio,
+    [
+      `Olá! Vim pelo ${NOME} para registrar uma denúncia.`,
+      "",
+      "• Linha: 474 (Jacaré ↔ Copacabana)",
+      "• Ponto: Rua X, 10",
+      "• Data/hora: 19/12/2026 às 14:05",
+      "• O que aconteceu: Não parou no ponto",
+      "",
+      "• Nome: Fulana",
+      "• Bairro: Méier",
+    ].join("\n"),
+  );
+  const minimo = textoDenuncia({ linha: "474", nome: "  ", agoraMs: T });
+  assert.match(minimo, /• O que aconteceu: $/);
+  assert.doesNotMatch(minimo, /Ponto:|Nome:|Bairro:/);
+  assert.match(textoDenuncia({ linha: "474", bairro: "Méier", agoraMs: T }), /\n\n• Bairro: Méier$/);
+  assert.ok(textoDenuncia({ linha: "474", relato: "a".repeat(5000), agoraMs: T }).length < 900, "relato longo é cortado: o link não cresce sem limite");
   assert.match(textoDenuncia({ ponto: "Terminal", agoraMs: T }), /Linha: \(diga qual era\)/, "cartão do ponto pede a linha");
 });
 
@@ -96,6 +111,10 @@ test("telas: chip Roubo/furto no relato, Denuncie aqui! nos cartões da linha e 
   const comp = ler("../src/components/ilhas/DenuncieAqui.jsx");
   assert.match(comp, /Denuncie aqui!/);
   assert.match(comp, /O canal direto da equipe de Mobilização entra em breve/);
+  assert.match(comp, /Seu nome <small>\(opcional\)/);
+  assert.match(comp, /Seu bairro <small>\(opcional\)/);
+  assert.match(comp, /O site não guarda nada do que você escreve aqui/);
+  assert.doesNotMatch(comp, /localStorage|sessionStorage|fetch\(/, "os campos não são guardados nem enviados pelo site");
   for (const arq of ["../src/components/ilhas/DenuncieAqui.jsx", "../src/lib/mapa-denuncia.js"]) {
     assert.doesNotMatch(ler(arq), /wa\.me\/\d/, `${arq}: número de WhatsApp digitado no código`);
   }
