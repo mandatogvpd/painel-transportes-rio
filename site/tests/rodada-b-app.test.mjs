@@ -25,20 +25,21 @@ test("manifesto: standalone, abre no mapa, cores, ícones 192/512 comuns e maska
   const icones = (proposito) => m.icons.filter((i) => i.purpose === proposito).map((i) => i.sizes).sort();
   assert.deepEqual(icones("any"), ["192x192", "512x512"]);
   assert.deepEqual(icones("maskable"), ["192x192", "512x512"]);
-  for (const i of m.icons) assert.ok(i.src.startsWith("/icone-") && i.src.endsWith(".png"));
+  for (const i of m.icons) assert.ok(i.src.startsWith("/icone-") && i.src.endsWith(".png?v=noponto"));
   assert.deepEqual(m.shortcuts.map((s) => [s.short_name, s.url]), [["Mapa", "/mapa/"], ["Painel", "/painel/"]]);
   // Os arquivos dos ícones existem como rotas do build.
   for (const n of ["icone-192", "icone-512", "icone-mascaravel-192", "icone-mascaravel-512"]) ler(`../src/pages/${n}.png.ts`);
 });
 
 test("ícone maskable: quadrado cheio, sem canto, marca menor (zona segura)", async () => {
-  const { iconeSvg } = await import("../src/lib/marca.js");
+  const { iconeSvg } = await import("../src/lib/logo-no-ponto.js");
   const comum = iconeSvg(64);
-  const mascaravel = iconeSvg(64, { mascaravel: true });
+  const mascaravel = iconeSvg(64, { formato: "mascaravel" });
   assert.ok(Number(comum.match(/rx="(\d+)"/)[1]) > 0, "ícone comum com canto arredondado");
   assert.match(mascaravel, /rx="0"/);
   const escala = (s) => Number(s.match(/scale\(([\d.]+)\)/)[1]);
   assert.ok(escala(mascaravel) / escala(comum) < 0.8, "a marca cabe no círculo de 80%");
+  assert.match(iconeSvg(64, { formato: "cheio" }), /rx="0"/, "iPhone: sem canto transparente (ficaria preto)");
 });
 
 // Carrega o sw.js num contexto falso e devolve a função que decide a estratégia.

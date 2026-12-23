@@ -1,14 +1,14 @@
 // Cartão vertical (1080×1920) para Stories e Status do WhatsApp, desenhado no navegador com Canvas.
 // Segue, em escala menor, a identidade do relatório executivo (padrão Nota Técnica do Gabinete, ver
-// relatorio.css): capa azul com fio ciano, rótulo e nome em amarelo, título e números em Archivo
-// condensada, texto em Source Sans 3 e uma faixa de dados (consórcio, data e fonte). No alto fica a logo do
-// Gabinete (arquivo oficial 2027, versão branca) e, no rodapé, o QR Code que leva à página da linha, a logo do Diário do Rio
-// (parceiro) numa placa branca e a assinatura oficial. Sai em PNG. Só cores do guia
+// relatorio.css): capa azul com fio ciano, nome da linha em amarelo, título e números em Archivo
+// condensada, texto em Source Sans 3 e uma faixa de dados (consórcio, data e fonte). No alto fica a logo do No Ponto Rio (a marca do
+// produto) e, embaixo, a assinatura oficial ao lado da logo do Pedro Duarte (arquivo de 2027, versão branca), o QR Code que leva à
+// página da linha e a logo do Diário do Rio (parceiro) numa placa branca. Sai em PNG. Só cores do guia
 // 2027 (corpo em azul escuro #003A5D, sem degradê), fixas e iguais no tema claro e no escuro.
 // Roda só no navegador; o QR vem de "qrcode-generator" (carregado só na hora de montar o cartão). As fontes
 // são as mesmas do relatório (importadas em layouts/Landing.astro).
 
-import { ASSINATURA, NOME } from "./identidade.js";
+import { ASSINATURA } from "./identidade.js";
 
 export const LARGURA = 1080;
 export const ALTURA = 1920;
@@ -29,8 +29,10 @@ const RAIO = 22;
 // barras de progresso; embaixo, o campo de resposta e os botões. Nada de texto, logo ou QR Code fora da faixa do meio.
 export const TOPO_SEGURO = 250;
 export const BASE_SEGURA = ALTURA - 250;
-// Logo do Gabinete maior que antes (270 px, 25% da largura), a pedido do gabinete.
-const LARGURA_LOGO = 360;
+// Logo do No Ponto Rio na capa e, menor, a do Pedro Duarte ao lado da assinatura. A do projeto fica a RESPIRO px do texto da capa.
+const LARGURA_LOGO = 264;
+const RESPIRO = 44;
+const LARGURA_LOGO_PEDRO = 280;
 
 /** Texto corrido e rótulos: Source Sans 3. */
 function texto(ctx, peso, tamanho) {
@@ -149,14 +151,14 @@ function fundo(ctx) {
 }
 
 /**
- * Capa (como a do relatório): faixa azul com o rótulo amarelo e a logo do Gabinete, "Como está a linha" em
- * caixa alta, o código bem grande e o nome em amarelo; embaixo, o fio ciano. Devolve onde ela termina.
+ * Capa (como a do relatório): faixa azul com "Como está a linha" em caixa alta, o código bem grande e o nome em amarelo; à direita,
+ * a logo do No Ponto Rio; embaixo, o fio ciano. Devolve onde ela termina.
  */
 function capa(ctx, spec, logo, linhasDoNome) {
   const grande = spec.titulo.length <= 5;
-  const linhaDoRotulo = TOPO_SEGURO + 46;
-  const linhaDaChamada = linhaDoRotulo + 92;
+  const linhaDaChamada = TOPO_SEGURO + 66;
   const base = linhaDaChamada + (grande ? 214 : 172);
+  const larguraDoTexto = LARGURA - 2 * MARGEM - (logo ? LARGURA_LOGO + RESPIRO : 0);
   const fim = base + 64 + (linhasDoNome.length - 1) * 50 + 18;
 
   ctx.fillStyle = AZUL;
@@ -165,17 +167,11 @@ function capa(ctx, spec, logo, linhasDoNome) {
   ctx.fillRect(0, fim, LARGURA, 8);
 
   ctx.textBaseline = "alphabetic";
-  ctx.fillStyle = AMARELO;
-  const rotulo = NOME.toUpperCase();
-  const espacoDoRotulo = LARGURA - 2 * MARGEM - (logo ? LARGURA_LOGO + 36 : 0);
-  let t = 24;
-  texto(ctx, 700, t);
-  while (t > 16 && ctx.measureText(rotulo).width + rotulo.length * 6 > espacoDoRotulo) texto(ctx, 700, (t -= 1));
-  textoEspacado(ctx, rotulo, MARGEM, linhaDoRotulo, 6);
-
   if (logo) {
+    // Centralizada na altura do bloco "chamada + código", para ficar longe do nome da linha.
     const altura = (logo.naturalHeight / logo.naturalWidth) * LARGURA_LOGO;
-    ctx.drawImage(logo, LARGURA - MARGEM - LARGURA_LOGO, linhaDoRotulo - altura / 2 - 8, LARGURA_LOGO, altura);
+    const topoDoBloco = linhaDaChamada - 42;
+    ctx.drawImage(logo, LARGURA - MARGEM - LARGURA_LOGO, Math.max(TOPO_SEGURO + 16, (topoDoBloco + base - altura) / 2), LARGURA_LOGO, altura);
   }
 
   ctx.fillStyle = BRANCO;
@@ -188,13 +184,13 @@ function capa(ctx, spec, logo, linhasDoNome) {
     },
     chamadaDaCapa,
     58,
-    LARGURA - 2 * MARGEM,
+    larguraDoTexto,
   );
   ctx.fillText(chamadaDaCapa, MARGEM, linhaDaChamada);
   if ("letterSpacing" in ctx) ctx.letterSpacing = "0px";
 
   const codigo = spec.titulo.toUpperCase();
-  caber(ctx, (t) => titulo(ctx, t), codigo, grande ? 260 : 190, LARGURA - 2 * MARGEM, 110);
+  caber(ctx, (t) => titulo(ctx, t), codigo, grande ? 260 : 190, larguraDoTexto, 80);
   ctx.fillText(codigo, MARGEM - 6, base);
 
   ctx.fillStyle = AMARELO;
@@ -316,15 +312,16 @@ async function desenharQr(ctx, url, x, y, lado) {
 /**
  * Desenha o cartão no canvas (1080×1920).
  * @param {HTMLCanvasElement} canvas
- * @param {{kicker:string, titulo:string, subtitulo?:string|null, meta?:{rotulo:string,valor:string}[], metricas:{rotulo:string,valor:string,unidade:string,posicao:string|null}[], url:string, urlCurta:string, chamada:string, logo:string, parceiro?:string}} spec
+ * @param {{kicker:string, titulo:string, subtitulo?:string|null, meta?:{rotulo:string,valor:string}[], metricas:{rotulo:string,valor:string,unidade:string,posicao:string|null}[], url:string, urlCurta:string, chamada:string, logo:string, logoPedro?:string, parceiro?:string}} spec
  */
 export async function desenharCartao(canvas, spec) {
   canvas.width = LARGURA;
   canvas.height = ALTURA;
   const ctx = canvas.getContext("2d");
   await carregarFontes();
-  const [logo, parceiro] = await Promise.all([
+  const [logo, logoPedro, parceiro] = await Promise.all([
     carregarImagem(spec.logo),
+    carregarImagem(spec.logoPedro),
     carregarImagem(spec.parceiro),
   ]);
   ctx.clearRect(0, 0, LARGURA, ALTURA);
@@ -383,12 +380,17 @@ export async function desenharCartao(canvas, spec) {
     ctx.textAlign = "left";
   }
 
-  // Assinatura, como o rodapé do site: fio e a frase oficial em até duas linhas.
+  // Assinatura do mandato: fio, a frase oficial em até duas linhas e, à direita, a logo do Pedro Duarte.
   ctx.fillStyle = "rgba(255, 255, 255, 0.22)";
   ctx.fillRect(MARGEM, yAssinatura - 20, LARGURA - 2 * MARGEM, 2);
   ctx.fillStyle = SUAVE;
   texto(ctx, 400, 25);
-  const linhasDaFrase = quebrar(ctx, ASSINATURA, LARGURA - 2 * MARGEM, 2);
+  const larguraDaFrase = LARGURA - 2 * MARGEM - (logoPedro ? LARGURA_LOGO_PEDRO + 40 : 0);
+  const linhasDaFrase = quebrar(ctx, ASSINATURA, larguraDaFrase, 2);
+  if (logoPedro) {
+    const h = (logoPedro.naturalHeight / logoPedro.naturalWidth) * LARGURA_LOGO_PEDRO;
+    ctx.drawImage(logoPedro, LARGURA - MARGEM - LARGURA_LOGO_PEDRO, yAssinatura + (alturaAssinatura - h) / 2, LARGURA_LOGO_PEDRO, h);
+  }
   const primeira = yAssinatura + alturaAssinatura / 2 + 9 - ((linhasDaFrase.length - 1) * 31) / 2;
   linhasDaFrase.forEach((l, i) => ctx.fillText(l, MARGEM, primeira + i * 31));
 }

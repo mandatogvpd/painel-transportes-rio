@@ -96,8 +96,6 @@
      números grandes. */
   --fonte: "Source Sans 3", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
   --fonte-titulo: "Archivo Condensada", "Archivo Variable", "Arial Narrow", "Segoe UI", system-ui, sans-serif;
-  /* Só o nome do projeto na abertura das boas-vindas do mapa; na barra do topo, desde 23/12/2026, fica a logo. */
-  --fonte-marca: "Poppins", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   /* Source Sans 3 tem o "x" baixo (0,486 da letra): o navegador a aumenta até o "x" ter 0,53 da letra,
      e os tamanhos do site (pensados para letras largas) continuam legíveis. */
   --ajuste-fonte: 0.53;
@@ -710,6 +708,23 @@ html:not(.js) .split-parent {
 
 :root[data-theme="dark"] .logo-pedro__img--escuro {
   display: block;
+}
+
+.rodape__marcas {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-bottom: 0.75rem;
+}
+
+.rodape__fio {
+  width: 1px;
+  height: 34px;
+  background: var(--borda-forte);
+}
+
+.rodape__marcas .assinatura-pedro {
+  margin-bottom: 0;
 }
 
 .assinatura-pedro {
@@ -4503,6 +4518,11 @@ a.ranking__item {
   font-size: 0.8rem;
 }
 
+/* Endereço escrito por extenso: quebra em qualquer letra para não passar da borda no celular. */
+.link-longo {
+  overflow-wrap: anywhere;
+}
+
 .rodape p {
   margin: 0.2rem 0;
   max-width: none;
@@ -4561,10 +4581,24 @@ a.ranking__item {
   }
 }
 
-/* Painel abaixo de 744 px: a barra fica só com o menu; a logo e o slogan não cabem junto das abas. */
+/* Painel abaixo de 744 px: o slogan sai e a logo do projeto fica, menor, antes das abas (que rolam para o lado). Abaixo de
+   360 px não cabe nem ela: aí a marca aparece só no rodapé. */
 @media (max-width: 743px) {
-  .barra-topo .marca,
   .barra-topo .slogan-barra {
+    display: none;
+  }
+
+  .barra-topo .marca {
+    --logo-noponto-altura: 38px;
+
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 359px) {
+  .barra-topo .marca {
     display: none;
   }
 }

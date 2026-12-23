@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Analytics01Icon, ArrowLeft01Icon, ArrowRight01Icon, Bus01Icon, Calculator01Icon, Flag01Icon, Home01Icon, InformationCircleIcon, Navigation03Icon, Location01Icon, MapsIcon, PlayCircleIcon, ShieldKeyIcon, Sorting05Icon, SmartPhone01Icon, Train01Icon } from '@hugeicons/core-free-icons';
 import { PASSOS_IOS, estadoDoNavegador, modoDeInstalar } from '../../lib/instalar-app.js';
-import { ASSINATURA, INSTAGRAM_PEDRO } from '../../lib/identidade.js';
+import { ASSINATURA, INSTAGRAM_PEDRO, NOME } from '../../lib/identidade.js';
 import MeusGastos from './MeusGastos.jsx';
 import PaginaNaJanela from './PaginaNaJanela.jsx';
 import TelaBairros from './TelaBairros.jsx';
@@ -191,13 +191,21 @@ export default function MenuRapido({
         <Atalho icone={InformationCircleIcon} titulo="Sobre os dados" nota="De onde vem cada número" onClick={() => setTela('sobre')} />
         <Atalho icone={ShieldKeyIcon} titulo="Privacidade e Termos" nota="Seus dados, regras e limites" onClick={() => setTela('privacidade')} />
       </div>
-      {/* Assinatura (o mapa não tem rodapé): logo do Pedro Duarte, que leva ao Instagram, em arquivo oficial gerado no build (/marca/). As duas versões vêm no HTML e o CSS mostra a do tema (mapa.css, .mv-menu__assinatura). */}
+      {/* Assinatura (o mapa não tem rodapé e, no celular, nem barra com a marca): logo do No Ponto Rio, que volta ao início, e a do Pedro Duarte, que leva ao Instagram, em arquivo oficial gerado no build (/marca/). As duas versões vêm no HTML e o CSS mostra a do tema (mapa.css, .mv-menu__assinatura). */}
       <footer className="mv-menu__assinatura">
-        <a className="mv-menu__logos" href={INSTAGRAM_PEDRO} target="_blank" rel="noopener noreferrer">
-          <img className="mv-menu__logo-pd mv-menu__logo--claro" src="/marca/pd2027-preta.svg" alt="" aria-hidden="true" width="1666" height="269" />
-          <img className="mv-menu__logo-pd mv-menu__logo--escuro" src="/marca/pd2027-branca.svg" alt="" aria-hidden="true" width="1666" height="269" />
-          <span className="visualmente-oculto">Pedro Duarte no Instagram (abre em outra aba)</span>
-        </a>
+        <div className="mv-menu__marcas">
+          <a className="mv-menu__logos" href="/">
+            <img className="mv-menu__logo-npr mv-menu__logo--claro" src="/marca/no-ponto-rio-fundo-claro.svg" alt="" aria-hidden="true" width="456" height="387" />
+            <img className="mv-menu__logo-npr mv-menu__logo--escuro" src="/marca/no-ponto-rio-fundo-escuro.svg" alt="" aria-hidden="true" width="456" height="387" />
+            <span className="visualmente-oculto">{NOME}, página inicial</span>
+          </a>
+          <span className="mv-menu__fio" aria-hidden="true" />
+          <a className="mv-menu__logos" href={INSTAGRAM_PEDRO} target="_blank" rel="noopener noreferrer">
+            <img className="mv-menu__logo-pd mv-menu__logo--claro" src="/marca/pd2027-preta.svg" alt="" aria-hidden="true" width="1666" height="269" />
+            <img className="mv-menu__logo-pd mv-menu__logo--escuro" src="/marca/pd2027-branca.svg" alt="" aria-hidden="true" width="1666" height="269" />
+            <span className="visualmente-oculto">Pedro Duarte no Instagram (abre em outra aba)</span>
+          </a>
+        </div>
         <p>{ASSINATURA}.</p>
       </footer>
     </nav>

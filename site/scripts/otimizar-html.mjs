@@ -83,9 +83,7 @@ function fontesCriticas(html, ehMapa) {
   const quero = [
     achar(/\/_astro\/source-sans-3-latin-400-normal\.[\w-]+\.woff2/),
     achar(/\/_astro\/source-sans-3-latin-600-normal\.[\w-]+\.woff2/),
-    ehMapa
-      ? achar(/\/_astro\/poppins-latin-700-normal\.[\w-]+\.woff2/)
-      : achar(/\/_astro\/archivo-condensada-900\.[\w-]+\.woff2/),
+    ehMapa ? null : achar(/\/_astro\/archivo-condensada-900\.[\w-]+\.woff2/),
   ].filter(Boolean);
   return quero.slice(0, 3);
 }

@@ -64,7 +64,7 @@ test("ícones: favicon svg/ico, apple-touch-icon, manifesto e theme-color dos do
   }
   const ico = fs.readFileSync(path.join(dist, "favicon.ico"));
   assert.equal(ico.readUInt16LE(2), 1, "favicon.ico: tipo");
-  assert.equal(ico.readUInt32BE(22 + 1 - 1 + 0) >>> 0, 0x89504e47, "favicon.ico: PNG embutido");
+  assert.equal(ico.readUInt32BE(ico.readUInt32LE(18)), 0x89504e47, "favicon.ico: PNG embutido");
   // Rodada B (PWA): 192 e 512 px, cada um em versão comum ("any") e recortável pelo Android ("maskable").
   const icones = JSON.parse(fs.readFileSync(path.join(dist, "site.webmanifest"), "utf-8")).icons;
   assert.equal(icones.length, 4);

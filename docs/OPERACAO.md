@@ -2031,7 +2031,7 @@ Branch nova a partir da `main` (`12f7808` + `8fdd759`), só local, sem envio. Na
   #00BCE8. Testes: `site/tests/identidade-2027.test.mjs`.
 - **Verde (decisão de 19/12/2026):** `--verde-guia` **continua #51CE00 por enquanto**, por decisão do gabinete, embora o guia
   revisado use #53AE4C (e o restrinja à Comissão). A troca fica pendente.
-- **Ícone "PD" (decisão de 19/12/2026):** a proposta (P e D da logo oficial sobre #005A91) vai ao ar para tirar a Comfortaa
+- **Ícone "PD" (decisão de 19/12/2026; substituído em 23/12/2026 pelo ícone do No Ponto Rio):** a proposta (P e D da logo oficial sobre #005A91) vai ao ar para tirar a Comfortaa
   do site e fica pendente de aval da Comunicação.
 - **Envio:** com aprovação do gabinete em 19/12/2026, a `fix-pos-main` entrou na `main` por merge (avanço direto, os 5 commits
   como estão), depois de checagem de tipos, testes rápidos, robô, build e links.
@@ -2053,7 +2053,7 @@ Branch nova a partir da `main` (`12f7808` + `8fdd759`), só local, sem envio. Na
 
 ### Ajustes menores (19/12/2026)
 - **Ponto guardado:** o símbolo na lista "Seus pontos" é agora um pino de traço em círculo azul-claro (#005A91 sobre #E8EEF6 no claro; #8EC5FF sobre azul translúcido no escuro), que vira azul cheio ao passar o mouse ou quando o ponto está aberto. A estrela do cartão do ponto segue o padrão da estrela da linha.
-- **Favicon antigo:** o navegador guarda o favicon por endereço, por muito tempo. As páginas passaram a pedir `/favicon.svg?v=2027`, `/favicon.ico?v=2027` e `/apple-touch-icon.png?v=2027`, e os ícones têm cache de 1 hora. **Ao trocar o ícone outra vez, mude o número do `?v=` em `CabecaComum.astro`.** Quem instalou o app na tela inicial pode precisar reinstalar para o ícone do atalho mudar (isso é do aparelho).
+- **Favicon antigo:** o navegador guarda o favicon por endereço, por muito tempo. As páginas passaram a pedir `/favicon.svg?v=2027`, `/favicon.ico?v=2027` e `/apple-touch-icon.png?v=2027`, e os ícones têm cache de 1 hora. (Desde 23/12/2026 o final é `?v=noponto`.) **Ao trocar o ícone outra vez, mude o `?v=` em `CabecaComum.astro`.** Quem instalou o app na tela inicial pode precisar reinstalar para o ícone do atalho mudar (isso é do aparelho).
 - **Landing no celular:** até 599 px os links ficam "Mapa" e "Painel" e a logo encolhe por faixas (320 a 439 px). Folga mínima de 9 px entre a logo e os botões, medida de 320 a 768 px.
 ## Rodada C (19/12/2026; na `main` e publicada em 19/12/2026, commit 8daf898)
 
@@ -2305,7 +2305,13 @@ Código em `pipeline/src/painel/dossie.py`, testes em `pipeline/tests/test_dossi
 - **Slogan na barra (em teste):** "De olho no transporte" ao lado da logo (`SloganBarra.astro`), no lugar da logo do Pedro, que
   segue acima de "Como está a sua linha?" e no rodapé. Na página inicial: uma linha a partir de 600 px, duas linhas de 12 px de 340 a
   599 px e fora abaixo de 340 px. No mapa: uma linha a partir de 768 px (no celular o mapa não tem barra). No painel: uma linha acima
-  de 960 px e, de 744 a 960 px, a logo volta à barra com o slogan em duas linhas; abaixo disso ficam só as abas.
+  de 960 px e, de 744 a 960 px, a logo volta à barra com o slogan em duas linhas; de 360 a 743 px fica só a logo (38 px de altura, área de toque de 44 px) antes das abas.
+- **Ícone do site e do app (provisório):** o pino do "O" de RIO, branco com miolo ciano, em quadrado marinho `#0E2C4F` (`iconeSvg` em
+  `logo-no-ponto.js`). Substitui o ícone "PD". Gera favicon SVG e ICO (16, 32 e 48 px), Apple e os maskable de 192 e 512 px. As páginas pedem
+  os favicons com `?v=noponto`; ao trocar o ícone outra vez, mude esse texto em `CabecaComum.astro` e em `site.webmanifest.ts`.
+- **Hierarquia das marcas nas peças geradas:** No Ponto Rio é a marca do produto; a logo do Pedro Duarte é a assinatura do mandato; o Diário do
+  Rio fica só onde já estava combinado; sem logo da Comissão. Vale para as imagens de compartilhar, o Stories, o relatório executivo, as
+  boas-vindas e o Menu do mapa e o rodapé do painel. A Poppins saiu do site: o nome é sempre a logo em curvas.
 - **Busca do mapa:** junta as linhas do painel (`landing/indice.json`) com a lista do mapa (`mapa/lista-linhas.json`). O BRT, os
   frescões e o VLT só estão na segunda, e por isso não apareciam. "BRT" lista todas as linhas do BRT. O Radar segue só com a primeira.
 - **"Como costuma ser":** uma faixa por vez (6h–9h), com alternador para 9h–12h só quando há medição.

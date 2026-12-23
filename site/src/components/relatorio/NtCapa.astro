@@ -1,7 +1,9 @@
 ---
 // Capa do relatório (página 1), como a da Nota Técnica: bloco azul com o selo em amarelo, o título em caixa alta,
-// o subtítulo em amarelo e a marca do mandato à direita; fio ciano embaixo. A logo vem do componente oficial.
-import Logo from "../marca/Logo.astro";
+// o subtítulo em amarelo, a assinatura aprovada e, à direita, a logo do No Ponto Rio; fio ciano embaixo. A logo do Pedro Duarte fica no
+// rodapé de todas as folhas (lib/relatorio-paginas.ts).
+import { ASSINATURA, NOME } from "../../lib/identidade.js";
+import { CAIXA_LOGO } from "../../lib/logo-no-ponto.js";
 
 interface Props {
   rotulo: string;
@@ -17,8 +19,9 @@ const { rotulo, titulo, subtitulo } = Astro.props;
     <!-- p com papel de título (nível 2): o h1 da página é só o título da própria página; esta capa vive escondida, no relatório. -->
     <p class="nt-capa__titulo" role="heading" aria-level="2">{titulo.map((l) => <span class="nt-capa__linha">{l}</span>)}</p>
     {subtitulo && <p class="nt-capa__sub">{subtitulo}</p>}
+    <p class="nt-capa__assinatura">{ASSINATURA}</p>
   </div>
   <div class="nt-capa__marca">
-    <Logo variante="branca" class="nt-capa__logo" />
+    <img class="nt-capa__logo" src="/marca/no-ponto-rio-fundo-escuro.svg" alt={NOME} width={CAIXA_LOGO.largura} height={CAIXA_LOGO.altura} />
   </div>
 </header>

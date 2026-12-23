@@ -64,7 +64,8 @@ test('boas-vindas: abrem só na primeira visita, têm "Pular", guiam capa → 2 
     await bv.waitFor({ state: 'visible', timeout: 10_000 });
     assert.equal(await bv.getAttribute('data-boas-vindas'), 'capa');
     assert.ok(await pagina.getByRole('button', { name: /Pular/ }).isVisible(), '"Pular" sempre à vista');
-    for (const t of ['No Ponto Rio', 'Gabinete do Vereador Pedro Duarte', 'Ônibus, BRT e VLT ao vivo, com metrô, trem e barcas no mesmo mapa', 'Painel de Dados', 'Página inicial', 'Ir direto para o mapa']) {
+    assert.ok(await bv.getByRole('heading', { name: 'No Ponto Rio' }).isVisible(), 'a capa mostra a logo "No Ponto Rio"');
+    for (const t of ['Gabinete do Vereador Pedro Duarte', 'Ônibus, BRT e VLT ao vivo, com metrô, trem e barcas no mesmo mapa', 'Painel de Dados', 'Página inicial', 'Ir direto para o mapa']) {
       assert.ok((await bv.textContent()).replace(/\s+/g, ' ').includes(t), `a capa mostra "${t}"`);
     }
     await bv.getByPlaceholder('Linha, bairro ou estação').waitFor();
