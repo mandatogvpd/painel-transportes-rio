@@ -2361,9 +2361,29 @@ a.posicao:focus-visible {
   gap: 1rem;
 }
 
+.lp-rodape__logos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+}
+
+/* Fio entre as duas logos, como o da barra do topo entre a logo e o slogan. */
+.lp-rodape__fio {
+  width: 1px;
+  height: 40px;
+  background: rgb(255 255 255 / 45%);
+}
+
 .lp-rodape__pedro {
   --logo-pedro-altura: 34px;
-  justify-self: start;
+}
+
+/* Logo da Câmara do Rio: mais alta por ser quase quadrada, mas com menos área e largura que a do Pedro. */
+.lp-rodape__camara {
+  display: block;
+  width: auto;
+  height: 56px;
 }
 
 .lp-rodape__marca p {
@@ -3336,9 +3356,21 @@ html:not(.js) .lp-rota .parada {
     gap: 0.6rem;
   }
 
+  .lp-rodape__logos {
+    justify-content: center;
+    column-gap: 14px;
+  }
+
+  .lp-rodape__fio {
+    height: 34px;
+  }
+
   .lp-rodape__pedro {
     --logo-pedro-altura: 28px;
-    justify-self: center;
+  }
+
+  .lp-rodape__camara {
+    height: 48px;
   }
 
   .lp-rodape__marca p {
@@ -4137,5 +4169,24 @@ html:not(.js) .lp-rota .parada {
   .leitura__corpo .tabela-empilha:not(.tabela-fontes) thead th:nth-child(3),
   .leitura__corpo .tabela-empilha:not(.tabela-fontes) thead th:nth-child(4) {
     width: 20%;
+  }
+}
+
+/* Tablet: a coluna da marca é estreita; as duas logos encolhem juntas para ficar na mesma linha. */
+@media (min-width: 768px) and (max-width: 999px) {
+  .lp-rodape__logos {
+    column-gap: 12px;
+  }
+
+  .lp-rodape__fio {
+    height: 34px;
+  }
+
+  .lp-rodape__pedro {
+    --logo-pedro-altura: 24px;
+  }
+
+  .lp-rodape__camara {
+    height: 46px;
   }
 }

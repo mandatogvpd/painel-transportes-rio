@@ -2285,7 +2285,9 @@ Código em `pipeline/src/painel/dossie.py`, testes em `pipeline/tests/test_dossi
   No mapa do celular, que não tem barra, o caminho é "Página inicial", no Menu.
 - **Assinatura aprovada:** "Idealizado pelo mandato do vereador Pedro Duarte, presidente da Comissão de Assuntos Urbanos". A
   Comissão aparece só nesse texto, como cargo do Pedro; a logo dela saiu do site, do relatório, do cartão de Stories e das imagens
-  de compartilhar. No lugar, o rodapé recebe a **logo da Câmara do Rio**, menor que a do Pedro, **pendente** até o arquivo chegar.
+  de compartilhar. No lugar, o rodapé recebe a **logo da Câmara do Rio**, menor que a do Pedro. Entrou em 23/12/2026
+  no rodapé da landing (`components/marca/LogoCamara.astro`, imagem em `src/assets/marca/CMRJ_BRANCA.webp`, reduzida do PNG do
+  gabinete). Só há a versão branca: o rodapé do painel, claro no modo claro, espera a versão escura.
 - **Slogan aprovado:** "De olho no transporte", guardado em `identidade.js` (`SLOGAN`) e ainda fora das telas. Entra na barra do
   topo, no formato `Logo | Slogan`, junto com a logo do projeto; até lá, a barra não muda.
 - **Rodapé da landing:** "Mais do painel" virou "Navegar" e "Painel completo" virou "Painel de dados", como na barra.

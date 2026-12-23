@@ -1,0 +1,20 @@
+---
+// Logo da Câmara Municipal do Rio de Janeiro, só na versão branca (arquivo do gabinete, 23/12/2026): use apenas sobre fundo escuro.
+// Imagem reduzida do PNG original, sem mudar cor nem proporção. A altura vem do CSS da classe.
+import logo from "../../assets/marca/CMRJ_BRANCA.webp";
+
+interface Props {
+  class?: string;
+}
+const { class: classe = "" } = Astro.props;
+---
+
+<img
+  class={classe}
+  src={logo.src}
+  alt="Câmara Municipal do Rio de Janeiro"
+  width={logo.width}
+  height={logo.height}
+  loading="lazy"
+  decoding="async"
+/>
