@@ -60,7 +60,7 @@ jobs:
           else
             echo "Coletor do IQT no Windows: pulado, nenhum arquivo do coletor mudou." >> "$GITHUB_STEP_SUMMARY"
           fi
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
       - name: Instalar
@@ -91,7 +91,7 @@ jobs:
         working-directory: pipeline
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
       - name: Instalar
@@ -121,7 +121,7 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: site/package-lock.json
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
       - name: Construir o site com os dados do histórico
