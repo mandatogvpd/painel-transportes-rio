@@ -35,7 +35,8 @@ interface Dados {
   };
 }
 
-const LOGO = "/marca/pd2027-branca.svg";
+const LOGO = "/marca/no-ponto-rio-fundo-escuro.svg";
+const LOGO_PEDRO = "/marca/pd2027-branca.svg";
 const PARCEIRO = "/parceiros/diario-do-rio.png";
 let convitePendente = true; // some depois de dispensado ou enviado, até recarregar a página
 
@@ -164,7 +165,7 @@ function ligarRelatorio(dados: Dados) {
 // ------------------------------------------------------------------ compartilhar
 
 function nomeDoArquivo(dados: Dados) {
-  return dados.tipo === "linha" ? `linha-${dados.codigo}-painel-transportes-rio.png` : "onibus-do-rio-painel-transportes-rio.png";
+  return dados.tipo === "linha" ? `linha-${dados.codigo}-no-ponto-rio.png` : "onibus-do-rio-no-ponto-rio.png";
 }
 
 async function copiarTexto(texto: string) {
@@ -207,7 +208,7 @@ function ligarCompartilhar(dados: Dados) {
   const montar = () => {
     montado ??= (async () => {
       const { desenharCartao } = await import("./cartao-stories.js");
-      await desenharCartao(canvas, { ...dados.cartao, url: dados.url, urlCurta: dados.urlCurta, logo: LOGO, parceiro: PARCEIRO });
+      await desenharCartao(canvas, { ...dados.cartao, url: dados.url, urlCurta: dados.urlCurta, logo: LOGO, logoPedro: LOGO_PEDRO, parceiro: PARCEIRO });
       carregando.hidden = true;
     })().catch(() => {
       carregando.textContent = "Não foi possível montar a imagem agora. O texto e o link continuam funcionando.";

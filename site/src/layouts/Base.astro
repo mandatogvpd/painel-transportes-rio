@@ -231,7 +231,11 @@ const irmas = ehInicio
         <slot />
 
         <footer class="rodape">
-          <LogoPedro class="assinatura-pedro" />
+          <div class="rodape__marcas">
+            <a class="logo-link" href="/"><LogoNoPonto /></a>
+            <span class="rodape__fio" aria-hidden="true"></span>
+            <LogoPedro class="assinatura-pedro" />
+          </div>
           <p><strong>{NOME}</strong> · {ASSINATURA}</p>
           <p>
             Dados abertos da Prefeitura do Rio (SMTR e Escritório de Dados). Veja de onde vem cada

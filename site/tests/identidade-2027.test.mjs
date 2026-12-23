@@ -1,11 +1,10 @@
-// Identidade 2027 (pente-fino de 18/12/2026): logo com nome novo (sem cache da antiga), ícones com as letras oficiais,
+// Identidade 2027 (pente-fino de 18/12/2026): logo com nome novo (sem cache da antiga), ícone do No Ponto Rio,
 // imagens de compartilhar e cartão de Stories na paleta do guia, assinatura aprovada e nada do manual antigo.
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import sharp from "sharp";
-import { NOME } from "../src/lib/identidade.js";
 
 const ler = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
 
@@ -25,15 +24,23 @@ test("logo: as páginas usam o nome com o ano (pd2027-*) e o nome antigo continu
   assert.match(rota, /pd2027-/);
 });
 
-test("ícone PD: letras P e D do arquivo oficial, em branco sobre o azul #005A91, sem fonte digitada", async () => {
-  const { iconeSvg, AZUL_ICONE } = await import("../src/lib/marca.js");
-  const oficial = ler("../src/assets/marca/PD_PRETO.svg");
-  const caminhos = [...oficial.matchAll(/ d="([^"]+)"/g)].map((m) => m[1]);
+test("ícone do No Ponto Rio: o pino da logo em branco, miolo ciano e quadrado marinho, sem fonte digitada nem o PD antigo", async () => {
+  const { iconeSvg, LETRAS_LOGO, PINO_LOGO } = await import("../src/lib/logo-no-ponto.js");
+  assert.ok(LETRAS_LOGO.endsWith(PINO_LOGO), "o pino é o mesmo desenho do O de RIO");
   const svg = iconeSvg(64);
-  assert.equal(AZUL_ICONE, "#005A91");
-  assert.ok(svg.includes(caminhos[0]) && svg.includes(caminhos[5]), "P e D vêm do desenho oficial");
-  assert.match(svg, /fill="#005A91"/);
-  assert.doesNotMatch(svg, /<text|font-family|Comfortaa/i);
+  assert.ok(svg.includes(PINO_LOGO));
+  assert.match(svg, /<rect[^>]*fill="#0E2C4F"\/><g[\s\S]*<path fill="#FFFFFF"[\s\S]*<circle[^>]*fill="#00BCE8"/);
+  assert.doesNotMatch(svg, /<text|font-family/i);
+  assert.doesNotMatch(ler("../src/lib/marca.js"), /iconeSvg|AZUL_ICONE/, "o ícone PD saiu do código");
+});
+
+test("favicon.ico: 16, 32 e 48 px, com as cores do ícone novo", async () => {
+  const { iconePng } = await import("../src/lib/compartilhar.js");
+  const png = iconePng(48);
+  assert.equal(await corEm(png, 24, 2), "#0e2c4f", "fundo marinho");
+  assert.equal(await corEm(png, 24, 19), "#00bce8", "miolo ciano");
+  assert.equal(await corEm(png, 24, 36), "#ffffff", "pino branco");
+  assert.match(ler("../src/pages/favicon.ico.ts"), /TAMANHOS = \[16, 32, 48\]/);
 });
 
 const corEm = async (png, x, y) => {
@@ -45,7 +52,7 @@ const corEm = async (png, x, y) => {
 test("imagens de compartilhar: capa azul #005A91, faixa azul escuro #003A5D e pé branco (sem degradê)", async () => {
   const { imagemGeral, imagemLinha } = await import("../src/lib/compartilhar.js");
   const faixa = [{ rotulo: "Dados até", valor: "16/12/2026" }, { rotulo: "Fonte", valor: "Prefeitura do Rio" }];
-  for (const png of [imagemGeral({ rotulo: NOME, titulo: "Teste", subtitulo: "Resumo de teste", faixa }), imagemLinha({ codigo: "000", nome: "Linha de teste", faixa })]) {
+  for (const png of [imagemGeral({ titulo: "Teste", subtitulo: "Resumo de teste", faixa }), imagemLinha({ codigo: "000", nome: "Linha de teste", faixa })]) {
     const { width, height } = await sharp(Buffer.from(png)).metadata();
     assert.deepEqual([width, height], [1200, 630]);
     assert.equal(await corEm(png, 5, 5), "#005a91", "capa");
@@ -67,7 +74,8 @@ test("Stories: assinatura do site, áreas seguras de 250 px e paleta 2027", asyn
   assert.match(fonte, /quebrar\(ctx, ASSINATURA/);
   assert.match(fonte, /#003a5d/i);
   const acoes = ler("../src/lib/acoes.ts");
-  assert.match(acoes, /pd2027-branca\.svg/);
+  assert.match(acoes, /LOGO = "\/marca\/no-ponto-rio-fundo-escuro\.svg"/, "logo do projeto na capa");
+  assert.match(acoes, /LOGO_PEDRO = "\/marca\/pd2027-branca\.svg"/, "logo do Pedro na assinatura");
 });
 
 test("relatório executivo: rodapé com logo preta, assinatura e número da página em azul", () => {
@@ -99,9 +107,9 @@ test("nada do manual antigo no código do site (Comfortaa, VEREADOR DO RIO, pale
 
 test("favicon: as páginas pedem o ícone com ?v= e o cache dos ícones é curto (quem já visitou recebe o novo)", () => {
   const cabeca = ler("../src/components/CabecaComum.astro");
-  assert.match(cabeca, /href="\/favicon\.svg\?v=\d+"/);
-  assert.match(cabeca, /href="\/favicon\.ico\?v=\d+"/);
-  assert.match(cabeca, /href="\/apple-touch-icon\.png\?v=\d+"/);
+  assert.match(cabeca, /href="\/favicon\.svg\?v=noponto"/);
+  assert.match(cabeca, /href="\/favicon\.ico\?v=noponto"/);
+  assert.match(cabeca, /href="\/apple-touch-icon\.png\?v=noponto"/);
   const headers = ler("../public/_headers");
   for (const rota of ["/favicon.*", "/icone-*.png", "/apple-touch-icon.png"]) {
     const bloco = headers.split(/\r?\n/).slice(headers.split(/\r?\n/).indexOf(rota) + 1)[0];

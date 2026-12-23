@@ -70,7 +70,7 @@
   font-size: 0.78rem;
 }
 
-/* assinatura no fim do Menu (o mapa não tem rodapé): logo do Pedro Duarte (leva ao Instagram) e a
+/* assinatura no fim do Menu (o mapa não tem rodapé): logo do No Ponto Rio (volta ao início), logo do Pedro Duarte (leva ao Instagram) e a
    frase de quem faz. Logo preta no claro e branca no escuro. A margem em volta
    das logos (14 px ou mais) passa a altura da linha "O VEREADOR DA CIDADE", que é a margem mínima do guia 2027. */
 .mv-menu__assinatura {
@@ -85,6 +85,21 @@
   min-height: 44px;
   align-items: center;
   gap: 14px;
+}
+.mv-menu__marcas {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.mv-menu__fio {
+  width: 1px;
+  height: 34px;
+  background: var(--borda-forte);
+}
+.mv-menu__logo-npr {
+  display: block;
+  width: auto;
+  height: 52px;
 }
 .mv-menu__logo-pd {
   display: block;

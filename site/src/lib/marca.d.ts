@@ -1,5 +1,4 @@
 // Tipos de marca.js (logo oficial 2027 lida do arquivo do gabinete, no build).
-export declare const AZUL_ICONE: string;
 export declare function lerArquivoDeFonte(relativo: string): unknown;
 export declare function lerFonte(pacote: string, arquivo: string): unknown;
 export declare function escrever(
@@ -20,4 +19,3 @@ export declare function logoSvg(opcoes?: {
   alinhar?: "esquerda" | "centro";
   classe?: string;
 }): string;
-export declare function iconeSvg(lado?: number, opcoes?: { mascaravel?: boolean }): string;

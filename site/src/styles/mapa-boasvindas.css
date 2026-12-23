@@ -78,8 +78,7 @@
   color: #fff;
 }
 .bv-capa__assinatura {
-  margin: 0 0 10px;
-  max-width: calc(100% - 96px);
+  margin: 0 0 18px;
   color: #ffda00;
   font-size: 0.8rem;
   font-weight: 700;
@@ -88,15 +87,15 @@
 }
 .bv-capa__titulo {
   margin: 0;
-  max-width: calc(100% - 4px);
-  color: #fff;
-  font-family: var(--fonte-marca);
-  font-weight: 700;
-  font-size: clamp(1.5rem, 5vw, 1.85rem);
-  line-height: 1.15;
+  line-height: 0;
+}
+.bv-capa__logo {
+  display: block;
+  width: auto;
+  height: clamp(84px, 22vw, 104px);
 }
 .bv-capa__sub {
-  margin: 10px 0 18px;
+  margin: 14px 0 8px;
   color: #d6e2f2;
   font-size: 0.98rem;
   line-height: 1.4;

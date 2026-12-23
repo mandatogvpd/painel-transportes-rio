@@ -185,9 +185,11 @@ export default function BoasVindas({ aberto, onFechar, onPedirLocalizacao, geo, 
         {tela === 'capa' && (
           <>
             <header className="bv-capa">
-              <p className="bv-capa__assinatura">{GABINETE}</p>
-              <h1 id="bv-titulo" className="bv-capa__titulo">{NOME}</h1>
+              <h1 id="bv-titulo" className="bv-capa__titulo">
+                <img className="bv-capa__logo" src="/marca/no-ponto-rio-fundo-escuro.svg" alt={NOME} width="456" height="387" />
+              </h1>
               <p className="bv-capa__sub">Ônibus, BRT e VLT ao vivo, com metrô, trem e barcas no mesmo mapa</p>
+              <p className="bv-capa__assinatura">{GABINETE}</p>
               <ul className="bv-modais" aria-label="O que aparece no mapa">
                 {MODAIS.map((m) => (
                   <li key={m.id}>

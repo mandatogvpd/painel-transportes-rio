@@ -17,7 +17,7 @@
 // Cada folha ganha o cabeçalho corrente (a partir da 2ª) e o rodapé institucional com o número da página, como
 // na Nota Técnica. A medida é toda em mm/pt, então o que se vê na janela é o que sai no PDF.
 
-import { ASSINATURA, GABINETE } from "./identidade.js";
+import { ASSINATURA, GABINETE, NOME } from "./identidade.js";
 
 // Rodapé do guia 2027: a logo (arquivo oficial) e a assinatura do site.
 const RODAPE_CASA = `${GABINETE} · Câmara Municipal do Rio de Janeiro`;
@@ -231,7 +231,7 @@ function decorar(folhas: Folha[], cabecalho: string) {
       const cab = document.createElement("p");
       cab.className = "nt-cab-corrente";
       const texto = document.createElement("span");
-      texto.textContent = cabecalho;
+      texto.textContent = `${NOME} · ${cabecalho}`;
       cab.append(texto);
       pagina.append(cab);
     }

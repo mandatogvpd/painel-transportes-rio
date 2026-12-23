@@ -1,4 +1,6 @@
 // Tipos de compartilhar.js (imagens de compartilhamento do link, geradas no build).
+import type { FormatoDoIcone } from "./logo-no-ponto.js";
+
 /** Um item da faixa de dados da imagem: rótulo em caixa alta, valor e, opcional, um detalhe ao lado do valor. */
 export interface ItemDaFaixa {
   rotulo: string;
@@ -12,10 +14,8 @@ export declare function imagemLinha(dados: {
   faixa: ItemDaFaixa[];
 }): Uint8Array<ArrayBuffer>;
 export declare function imagemGeral(dados: {
-  /** Rótulo amarelo da capa (padrão: "No Ponto Rio"). */
-  rotulo?: string;
   titulo: string;
   subtitulo: string;
   faixa: ItemDaFaixa[];
 }): Uint8Array<ArrayBuffer>;
-export declare function iconePng(lado?: number, opcoes?: { mascaravel?: boolean }): Uint8Array<ArrayBuffer>;
+export declare function iconePng(lado?: number, opcoes?: { formato?: FormatoDoIcone }): Uint8Array<ArrayBuffer>;

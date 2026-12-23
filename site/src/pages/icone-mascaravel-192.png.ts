@@ -2,4 +2,4 @@
 import type { APIRoute } from "astro";
 import { iconePng } from "../lib/compartilhar.js";
 
-export const GET: APIRoute = () => new Response(iconePng(192, { mascaravel: true }), { headers: { "Content-Type": "image/png" } });
+export const GET: APIRoute = () => new Response(iconePng(192, { formato: "mascaravel" }), { headers: { "Content-Type": "image/png" } });

@@ -92,37 +92,3 @@ export function logoSvg({ variante = "azul", alinhar = "esquerda", classe = "" }
     `aria-label="Pedro Duarte, o vereador da cidade">${caminhosMarca(variante, alinhar)}</svg>`
   );
 }
-
-// Ícone do site (favicon, ícones do app): o guia 2027 não tem símbolo e a logo inteira não se lê em 16 px. A forma reduzida
-// usa as próprias letras do arquivo oficial, sem redesenhar: o "P" de PEDRO (caminho 0) e o "D" de DUARTE (caminho 5),
-// em branco sobre o azul #005A91 da paleta (7,3:1), lado a lado com o mesmo respiro da logo. Proposta para a aba do
-// navegador, a confirmar com a Comunicação (ponto em aberto do guia: tamanho mínimo da logo).
-export const AZUL_ICONE = "#005A91";
-const LETRAS_ICONE = [0, 5];
-
-/**
- * Ícone "PD" em SVG. `mascaravel` (PWA): quadrado cheio, sem canto arredondado, com as letras dentro da zona segura
- * (círculo de 80% do lado), porque o Android recorta o ícone no formato do aparelho.
- */
-export function iconeSvg(lado = 64, { mascaravel = false } = {}) {
-  const { caminhos } = lerLogoOficial();
-  // Caixas das duas letras no desenho oficial (viewBox 1665,68 × 269,12): P em x 0–136,1 e D em x 805,8–943,8, ambas
-  // de y 3,3 a 170,4. O D é trazido para logo depois do P, com o mesmo vão entre letras da logo (8,8 unidades).
-  const P = { x: 0, larg: 136.1 };
-  const D = { x: 805.8, larg: 138.0 };
-  const vao = 8.8;
-  const larg = P.larg + vao + D.larg;
-  const y0 = 3.3;
-  const alt = 167.1;
-  const escala = (lado * (mascaravel ? 0.5 : 0.76)) / larg;
-  const tx = (lado - larg * escala) / 2;
-  const ty = (lado - alt * escala) / 2 - y0 * escala;
-  const r = mascaravel ? 0 : Math.round(lado * 0.16);
-  const dx = P.larg + vao - D.x;
-  return (
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${lado} ${lado}">` +
-    `<rect width="${lado}" height="${lado}" rx="${r}" fill="${AZUL_ICONE}"/>` +
-    `<g fill="#FFFFFF" transform="translate(${tx.toFixed(2)} ${ty.toFixed(2)}) scale(${escala.toFixed(5)})">` +
-    `<path d="${caminhos[LETRAS_ICONE[0]]}"/><path transform="translate(${dx.toFixed(2)} 0)" d="${caminhos[LETRAS_ICONE[1]]}"/></g></svg>`
-  );
-}
