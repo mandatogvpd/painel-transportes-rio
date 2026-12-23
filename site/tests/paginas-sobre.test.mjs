@@ -23,6 +23,14 @@ test("sobre-os-dados: sem jargão interno, com o Sistema RIO no relatório do IQ
   assert.doesNotMatch(ler("../pipeline/src/painel/fontes.py"), /\(landing\)/);
 });
 
+test("fonte do IQT: página oficial da SMTR, sem link para o repositório (que vai ser fechado)", () => {
+  for (const n of ["sobre-os-dados", "consorcios", "qualidade"]) {
+    const t = pagina(n);
+    assert.doesNotMatch(t, /github\.com/, n);
+    assert.match(t, /https:\/\/transportes\.prefeitura\.rio\/indicequalidadesppo\//, n);
+  }
+});
+
 test("privacidade: cita todas as chaves do Meus gastos em uso e os recursos que tratam dados", () => {
   const t = pagina("privacidade");
   for (const chave of Object.values(CHAVES)) assert.ok(t.includes(chave), chave);
@@ -34,5 +42,5 @@ test("privacidade: cita todas as chaves do Meus gastos em uso e os recursos que 
 test("termos: licenças decididas, estimativas, relatos e 190", () => {
   const t = pagina("termos");
   assert.doesNotMatch(t, /sem previsão de chegada|referências de reportagens|1746/);
-  for (const r of [/>MIT</, /CC BY 4\.0/, /logo do Diário do Rio pertence ao jornal/, /a X min daqui/, /atos oficiais e fontes públicas/, /não são verificados pelo Gabinete/, /não substitui a ligação para o 190 nem o boletim de ocorrência/]) assert.match(t, r);
+  for (const r of [/>MIT</, /CC BY 4\.0/, /logo do Diário do Rio pertence ao jornal/, /a X min daqui/, /fontes públicas e atos oficiais vigentes à época do cadastro/, /não são verificados pelo Gabinete/, /não substitui a ligação para o 190 nem o boletim de ocorrência/]) assert.match(t, r);
 });

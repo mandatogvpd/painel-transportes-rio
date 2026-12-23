@@ -22,11 +22,10 @@ const fontes = meta?.fontes ?? [];
       embarques do Jaé, o cadastro das linhas, a apuração do subsídio, as multas e as viagens.
     </li>
     <li>
-      <strong>Relatórios do IQT</strong>: publicados pela SMTR em PDF a cada trimestre, na página
+      <strong>Relatórios do IQT</strong>: publicados pela SMTR em PDF a cada trimestre. Os originais, inclusive a nota técnica,
+      estão na página oficial:
       <a href="https://transportes.prefeitura.rio/indicequalidadesppo/">transportes.prefeitura.rio/indicequalidadesppo</a>.
-      Todos os PDFs da página, inclusive a nota técnica, ficam guardados sem alteração no
-      <a href="https://github.com/mandatogvpd/painel-transportes-rio/tree/main/dados/fontes/iqt">repositório</a>,
-      com o registro de quando cada um foi baixado. O robô confere cada nota antes de usar e confere a
+      O projeto guarda uma cópia sem alteração de cada PDF, com o registro de quando foi baixado. O robô confere cada nota antes de usar e confere a
       nota de cada consórcio contra a média dos serviços. A SMTR pode publicar ou corrigir um relatório
       até 60 dias depois do fim do trimestre; o painel usa sempre a versão mais nova. Os valores são
       mantidos exatamente como a SMTR publicou, mesmo os raros acima de 1,00. O consórcio de cada serviço
