@@ -12,7 +12,7 @@ const fontes = meta?.fontes ?? [];
 <LeituraLanding titulo="Sobre os dados">
   <h2 id="origem">De onde vêm</h2>
   <p>
-    Todos os números deste painel vêm de fontes oficiais e públicas da Prefeitura do Rio. Nada é
+    Todos os números desta plataforma vêm de fontes oficiais e públicas da Prefeitura do Rio. Nada é
     digitado à mão: um programa (o "robô") busca os dados, confere e guarda.
   </p>
   <ul>
@@ -36,7 +36,7 @@ const fontes = meta?.fontes ?? [];
 
   {
     fontes.length > 0 && (
-      <div class="tabela-rolagem" style="margin-top: 1rem">
+      <div class="tabela-rolagem tabela-empilha tabela-fontes">
         <table>
           <caption>Tabelas usadas e frequência de atualização</caption>
           <thead>
@@ -52,17 +52,16 @@ const fontes = meta?.fontes ?? [];
                 <th scope="row">
                   {f.descricao}
                   {f.observacoes.length > 0 && (
-                    <div style="font-weight: 400; color: var(--cinza); font-size: 0.85rem">
-                      {f.observacoes.join(" ")}
-                    </div>
+                    <div class="tabela-fontes__obs">{f.observacoes.join(" ")}</div>
                   )}
                 </th>
-                <td>
+                <td data-rotulo="Tabela de origem">
                   {f.tabelas_origem.map((t) => (
-                    <code style="display:block">{t}</code>
+                    // <wbr>: o nome técnico só quebra depois de ponto ou sublinhado, nunca no meio da palavra.
+                    <code>{t.split(/(?<=[._])/).map((parte) => (<Fragment>{parte}<wbr /></Fragment>))}</code>
                   ))}
                 </td>
-                <td>{f.frequencia}</td>
+                <td data-rotulo="Atualização">{f.frequencia}</td>
               </tr>
             ))}
           </tbody>
@@ -90,7 +89,7 @@ const fontes = meta?.fontes ?? [];
   <h2 id="guarda">Como os dados são guardados</h2>
   <p>
     Cada dia de cada fonte vira um arquivo, e nada é apagado. Quando a Prefeitura corrige um dado,
-    a versão nova é gravada e a anterior continua no histórico público do repositório. Se uma
+    a versão nova é gravada e a anterior continua no histórico de versões do projeto. Se uma
     fonte chega vazia ou com números muito fora do normal, o robô não publica aquele dia e abre um
     aviso para a equipe conferir. Todo mês, uma cópia completa dos dados é arquivada à parte.
   </p>
@@ -103,20 +102,23 @@ const fontes = meta?.fontes ?? [];
     embarques no dia não aparecem.
   </p>
   <p>
-    A única exceção é o cadastro opcional de quem quer acompanhar as atualizações do painel e os novos
+    O principal dado pessoal que o Gabinete recebe é o do cadastro opcional de quem quer acompanhar as atualizações do painel e os novos
     levantamentos de dados do mandato. Nesse cadastro, e só com a autorização marcada pela própria pessoa, o
     Gabinete do Vereador Pedro Duarte guarda: nome, WhatsApp, e-mail (se a pessoa informar), a data e a hora do
     cadastro, onde ele foi feito (no cartão "Acompanhe os próximos painéis" ou ao compartilhar) e, quando foi feito
     na página de uma linha, o número dessa linha. Esses dados não aparecem no painel nem são publicados. A pessoa
     pode pedir ao Gabinete o acesso, a correção ou a exclusão deles a qualquer momento.
+    Quem escolher falar com a equipe pelo botão “Denuncie aqui!” também passa a conversar com o Gabinete pelo
+    WhatsApp. Os detalhes estão na <a href="/privacidade/">Política de Privacidade</a>.
   </p>
 
   <h2 id="limites">Limites importantes</h2>
   <ul>
     <li>Embarque é uma validação no Jaé, não uma pessoa.</li>
     <li>
-      O IQT avalia as linhas do sistema atual (SPPO). As linhas que passam para o Sistema Rio
-      serão avaliadas pelo IDT, cujos resultados ainda não foram publicados.
+      O relatório do IQT já inclui linhas do Sistema RIO, agrupadas sob o Consórcio Santa Cruz: por isso, a nota
+      desse consórcio mistura linhas de operadores diferentes. O índice próprio do Sistema RIO, o IDT, ainda não
+      teve resultados publicados.
     </li>
     <li>
       A tabela de viagens é de monitoramento interno da SMTR e, segundo a própria secretaria, não

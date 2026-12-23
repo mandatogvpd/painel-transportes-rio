@@ -4867,13 +4867,14 @@ a.ranking__item {
 
 /* ================================================================== polimento de 04/12/2026 (crítica visual) */
 
-/* Tabela que vira blocos no celular (SituacaoDados): cada linha é um bloco, o nome da fonte em cima e, embaixo,
+/* Tabela que vira blocos quando falta largura (Sobre os dados, inclusive na janela do mapa): cada linha é um bloco, o nome da fonte em cima e, embaixo,
    "Desde / Até / Atualização" com o rótulo de cada um (data-rotulo). Nada é cortado nem escondido. */
-@media (max-width: 639px) {
-  .tabela-empilha {
-    overflow-x: visible;
-  }
+.tabela-empilha {
+  container-type: inline-size;
+}
 
+/* A medida é a largura da própria tabela (e não a da tela): vale também na janela estreita do mapa, no computador. */
+@container (max-width: 600px) {
   .tabela-empilha .realce {
     display: none;
   }

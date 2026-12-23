@@ -2,7 +2,7 @@
 
 Padrões aprovados pelo gabinete na Fase 0 (01/12/2026), dados na Fase 1 e páginas na Fase 2, na
 branch `landing-diario-do-rio`. Nada disto está no site publicado ainda. Os limites marcados com
-*(proposta)* são escolhas, não dados, e os rankings ainda pedem aprovação final antes de publicar.
+*(proposta)* são escolhas, não dados: o gabinete confirmou todos eles em 22/12/2026, e a página pública não usa mais essa marca.
 Detalhes de cada fonte em [FONTES.md](FONTES.md); código em `pipeline/src/painel/landing.py`
 (indicadores do histórico), `functions/_lib/agora.js` (ônibus agora) e
 `site/src/lib/landing-comum.js` (regras de exibição). Para o público, a mesma explicação em

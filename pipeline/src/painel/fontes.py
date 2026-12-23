@@ -195,7 +195,7 @@ FONTES: tuple[Fonte, ...] = (
         nome="regularidade_servico_dia",
         descricao=(
             "Partidas planejadas e registradas e intervalo entre elas, por linha, sentido, "
-            "faixa horária e dia (landing)"
+            "faixa horária e dia"
         ),
         tipo="diaria",
         tabelas_origem=(
@@ -245,7 +245,7 @@ FONTES: tuple[Fonte, ...] = (
         nome="viagens_tipo_servico_dia",
         descricao=(
             "Viagens apuradas por linha, dia e tipo (com ou sem ar-condicionado, entre outros), "
-            "pela classificação do subsídio (landing)"
+            "pela classificação do subsídio"
         ),
         tipo="diaria",
         tabelas_origem=("rj-smtr.dashboard_subsidio_sppo.viagens_remuneradas",),

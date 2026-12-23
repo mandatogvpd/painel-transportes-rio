@@ -4104,8 +4104,59 @@ html:not(.js) .lp-rota .parada {
 :root[data-theme="dark"] .leitura__corpo a {
   color: #9ecbf7;
 }
-/* Tabelas da página "Sobre os dados": podem passar da coluna de texto e rolam dentro do próprio cartão. */
-.leitura__corpo .tabela-rolagem,
-.leitura__corpo table {
+/* Tabelas da página "Sobre os dados" (22/12/2026): ocupam a moldura inteira (820px), não só a coluna de 70 caracteres do
+   texto, com larguras fixas por coluna para nada ser espremido nem cortado. Com menos de 600px viram blocos (.tabela-empilha). */
+.leitura__corpo:has(.tabela-rolagem) {
+  max-width: none;
+}
+.leitura__corpo:has(.tabela-rolagem) > :not(.tabela-rolagem, section),
+.leitura__corpo:has(.tabela-rolagem) > section > :not(.tabela-rolagem) {
+  max-width: 70ch;
+}
+.leitura__corpo:has(.tabela-rolagem) > h2,
+.leitura__corpo:has(.tabela-rolagem) > section > h2 {
+  max-width: none;
+}
+.leitura__corpo .tabela-rolagem {
   max-width: 100%;
+  margin-top: 1rem;
+}
+.leitura__corpo .tabela-rolagem th,
+.leitura__corpo .tabela-rolagem td {
+  line-height: 1.45;
+}
+.leitura__corpo tbody th {
+  font-weight: 600;
+}
+.tabela-fontes__obs {
+  margin-top: 0.25rem;
+  font-size: 0.85em;
+  font-weight: 400;
+  color: var(--cinza);
+}
+.tabela-fontes code {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+}
+.tabela-fontes code + code {
+  margin-top: 0.3rem;
+}
+@media (min-width: 640px) {
+  .leitura__corpo .tabela-empilha table {
+    table-layout: fixed;
+  }
+  .leitura__corpo .tabela-fontes th:nth-child(2) {
+    width: 38%;
+  }
+  .leitura__corpo .tabela-fontes th:nth-child(3) {
+    width: 19%;
+  }
+  .leitura__corpo .tabela-empilha:not(.tabela-fontes) thead th:nth-child(2) {
+    width: 18%;
+  }
+  .leitura__corpo .tabela-empilha:not(.tabela-fontes) thead th:nth-child(3),
+  .leitura__corpo .tabela-empilha:not(.tabela-fontes) thead th:nth-child(4) {
+    width: 20%;
+  }
 }

@@ -1,7 +1,7 @@
 ---
 // Moldura da landing desde o polimento da Rodada C (19/12/2026): layouts/LeituraLanding.astro.
-// Política de Privacidade. Descreve exatamente o que o site coleta e guarda (conferido no código em 09/12/2026).
-// Rascunho: a assessoria jurídica do gabinete precisa revisar antes da publicação (CLAUDE.md).
+// Política de Privacidade. Descreve exatamente o que o site coleta e guarda (conferido no código em 22/12/2026).
+// Atualizada em 22/12/2026, com visto jurídico pendente: a assessoria jurídica do gabinete precisa revisar antes da publicação (CLAUDE.md).
 import LeituraLanding from "../layouts/LeituraLanding.astro";
 import { NOME } from "../lib/identidade.js";
 import { contatoLgpd } from "../lib/contato-lgpd";
@@ -11,7 +11,7 @@ import { contatoLgpd } from "../lib/contato-lgpd";
   titulo="Política de Privacidade"
   descricao={`O que o ${NOME} guarda sobre você: quase nada. Entenda o cadastro opcional, a localização que fica no seu aparelho e como pedir a exclusão dos seus dados.`}
 >
-  <p><strong>Última atualização: 10 de dezembro de 2026.</strong></p>
+  <p><strong>Última atualização: 22 de dezembro de 2026.</strong></p>
   <p>
     O {NOME} é uma iniciativa do Gabinete do Vereador Pedro Duarte (o
     “Gabinete”). Esta página explica, em linguagem simples, quais dados o site usa, para quê, e como você
@@ -22,8 +22,9 @@ import { contatoLgpd } from "../lib/contato-lgpd";
   <ul>
     <li>Para ler o painel e usar o mapa, <strong>você não precisa se cadastrar nem informar nada</strong>.</li>
     <li>O site <strong>não usa cookies</strong> de rastreamento, de publicidade ou de perfil.</li>
-    <li>Sua localização, suas linhas favoritas e seus lugares <strong>ficam só no seu aparelho</strong>.</li>
-    <li>O único dado pessoal que o Gabinete recebe é o do <strong>cadastro opcional</strong>, com a sua autorização.</li>
+    <li>Suas linhas e pontos favoritos, seus lugares e seus gastos <strong>ficam guardados só no seu aparelho</strong>.</li>
+    <li>O Gabinete <strong>não recebe nem guarda a sua localização</strong>. Só para calcular o caminho a pé, coordenadas arredondadas vão a um serviço de rotas (veja a seção 3).</li>
+    <li>O Gabinete só recebe dados que identificam você se <strong>você escolher enviar</strong>: no cadastro opcional ou numa mensagem de WhatsApp pelo “Denuncie aqui!”.</li>
   </ul>
 
   <h2 id="cadastro">1. Cadastro opcional (“Acompanhe os próximos painéis”)</h2>
@@ -46,7 +47,7 @@ import { contatoLgpd } from "../lib/contato-lgpd";
   </p>
   <p>
     <strong>Onde ficam:</strong> em uma planilha ou banco de dados privado do Gabinete, fora do repositório
-    público do projeto. O endereço IP de quem envia o formulário não é guardado: ele só vira um código
+    do projeto. O endereço IP de quem envia o formulário não é guardado: ele só vira um código
     embaralhado (hash) por até uma hora, para limitar envios repetidos e abusos, e depois desaparece sozinho.
     O formulário também pode usar o <em>Cloudflare Turnstile</em>, um teste anti-robô que não pede para você
     resolver quebra-cabeças e não usa cookies de publicidade.
@@ -55,7 +56,7 @@ import { contatoLgpd } from "../lib/contato-lgpd";
   <h2 id="aparelho">2. O que fica só no seu aparelho</h2>
   <p>
     Algumas escolhas ficam guardadas no próprio navegador (<code>localStorage</code>), para o site lembrar de
-    você na próxima visita. Esses dados <strong>não são enviados ao servidor</strong> e você pode apagá-los
+    você na próxima visita. O conteúdo guardado ali <strong>não é enviado ao servidor</strong>, e você pode apagá-lo
     limpando os dados do site no navegador. São eles:
   </p>
   <ul>
@@ -63,15 +64,32 @@ import { contatoLgpd } from "../lib/contato-lgpd";
     <li><strong>Preferências do mapa</strong>: camadas ligadas, mapa 2D ou 3D, ônibus simples, pílula ou realista (3D), e se você já viu a apresentação de boas-vindas;</li>
     <li><strong>Avisos de chegada (🔔)</strong> que você ligar, a opção de som ligado ou mudo e a <strong>cor</strong> que você escolher para o traçado de cada linha;</li>
     <li><strong>Suas linhas favoritas</strong> e os lugares <strong>Casa</strong> e <strong>Trabalho</strong> que você marcar no mapa;</li>
-    <li><strong>Meus gastos</strong>: os valores que você lançar, sua rotina de trajetos e os dias de uso (chaves <code>meus-gastos:lancamentos</code>, <code>meus-gastos:rotina</code> e <code>meus-gastos:dias</code>). Ficam só neste aparelho: o Painel não envia esses dados para lugar nenhum.</li>
+    <li><strong>Seus pontos favoritos</strong>: o código, a área do mapa e o nome de até 12 pontos (chave <code>painel-mapa-pontos-favoritos</code>);</li>
+    <li><strong>Os relatos que você fez</strong> na última hora, para o botão ficar marcado e você poder desfazer;</li>
+    <li><strong>Meus gastos</strong>: os valores que você lançar, seus combos de trajetos (ida, volta e extras) e os dias de uso (chaves <code>meus-gastos:lancamentos</code>, <code>meus-gastos:combos</code> e <code>meus-gastos:dias</code>). Ficam só neste aparelho: a plataforma não envia esses dados para lugar nenhum.</li>
   </ul>
+
+  <h3 id="aplicativo">Aplicativo instalável e uso sem internet</h3>
+  <p>
+    Você pode instalar o site na tela do celular, como um aplicativo. Instalado ou não, o navegador guarda no seu
+    aparelho cópias das últimas páginas visitadas e dos arquivos que montam o site (por meio de um
+    <em>service worker</em>), para abrir mais rápido e mostrar a última versão quando faltar internet. Ele
+    <strong>nunca guarda</strong> as respostas dos nossos serviços (<code>/api/*</code>), como a posição dos ônibus, a busca de
+    endereço, os relatos e o cadastro. Para apagar as cópias, limpe os dados do site no navegador.
+  </p>
 
   <h2 id="localizacao">3. Localização (GPS)</h2>
   <p>
-    O mapa só pede a sua localização quando você toca em “Encontrar minha localização” ou em “Perto de mim”, e o
-    navegador pergunta se você permite. A posição é usada <strong>apenas no seu aparelho</strong>, para mostrar os
-    pontos e ônibus perto de você. <strong>Ela não é enviada, gravada nem compartilhada</strong> com o Gabinete
-    nem com terceiros. Você pode negar ou revogar a permissão quando quiser, nas configurações do navegador.
+    O mapa só pede a sua localização quando você toca em “Encontrar minha localização”, “Perto de mim” ou “Tô no
+    ponto!”, e o navegador pergunta se você permite. A busca dos pontos e ônibus perto de você é feita
+    <strong>no seu aparelho</strong>. <strong>O Gabinete não recebe nem grava a sua posição.</strong> A única conta
+    feita fora do aparelho é a do caminho a pé, com coordenadas arredondadas, explicada abaixo. Você pode negar ou revogar a permissão quando quiser, nas configurações do navegador.
+  </p>
+
+  <h3 id="to-no-ponto">“Tô no ponto!”</h3>
+  <p>
+    Um toque usa o GPS uma vez, acha o ponto de ônibus mais perto, abre o cartão dele e liga os avisos de chegada
+    das linhas que passam ali. O site não registra em que ponto você está, e os avisos ficam só no seu aparelho.
   </p>
 
   <h3 id="caminho-a-pe">Caminho a pé (OpenStreetMap)</h3>
@@ -79,24 +97,49 @@ import { contatoLgpd } from "../lib/contato-lgpd";
     Para mostrar a distância e o tempo reais a pé até um ponto de ônibus, o site envia o trajeto ao serviço de
     rotas a pé do <strong>OpenStreetMap (OSRM)</strong>, por meio de um serviço próprio (<code>/api/caminho-pe</code>).
     Vão <strong>apenas coordenadas arredondadas</strong> (cerca de 11 metros de precisão) da origem e do ponto, sem
-    histórico, sem identificação pessoal e sem gravar quem pediu. Se o serviço estiver fora do ar, o mapa mostra a
+    histórico, sem identificação pessoal e sem gravar quem pediu. Quando você usa o GPS, a origem é a sua posição
+    arredondada. O resultado pode ficar guardado por até um dia, sem ligação com quem pediu, para responder mais rápido. Se o serviço estiver fora do ar, o mapa mostra a
     distância em linha reta.
   </p>
 
-  <h3 id="endereco-casa-trabalho">Endereço de Casa e Trabalho</h3>
+  <h3 id="endereco-casa-trabalho">Busca de endereço (busca principal, Casa e Trabalho)</h3>
   <p>
-    Quando você digita algo com cara de endereço (rua e número, ou CEP) e faz uma pausa, ou toca em “Buscar endereço completo”, <strong>apenas o texto digitado</strong> vai ao
+    Vale para a busca principal do mapa e para os campos de Casa e Trabalho. Quando você digita algo com cara de endereço (rua e número, ou CEP) e faz uma pausa, ou toca em “Buscar endereço completo”, <strong>apenas o texto digitado</strong> vai ao
     nosso serviço (<code>/api/enderecos</code>), que o consulta na base oficial de endereços da Prefeitura do Rio (IPP),
-    no ViaCEP e, se não achar, no OpenStreetMap. Não enviamos a sua localização, nem identificação, nem histórico, e não
-    gravamos quem pesquisou. O lugar que você escolhe fica salvo <strong>só neste aparelho</strong>.
+    no ViaCEP e em buscadores com dados do OpenStreetMap (Photon e Nominatim). Não enviamos a sua localização, nem
+    identificação, nem histórico, e não gravamos quem pesquisou. A resposta pode ficar guardada por até um dia, só pelo
+    texto pesquisado. Para limitar abusos, o endereço IP vira um código embaralhado (hash) que expira sozinho. Casa e
+    Trabalho, quando você escolhe, ficam salvos <strong>só neste aparelho</strong>.
   </p>
 
-  <h3 id="relatos">Relatos sobre as linhas (“O que tá rolando com o 12?”)</h3>
+  <h3 id="relatos">Relatos sobre as linhas (“Como tá a linha?”)</h3>
   <p>
-    Se você tocar em um relato (“Tudo certo”, “Lotado”, “Não passou” etc.), o site guarda <strong>só a linha, o tipo
-    do relato e a hora</strong>, por no máximo 1 hora. Não guardamos quem avisou: para limitar abuso, o endereço IP vira
-    um código embaralhado (hash) que também expira sozinho. Sem o serviço de relatos disponível, o relato fica só
-    no seu aparelho.
+    Se você tocar em um relato (“Tudo certo”, “Lotado”, “Não passou” etc.), o site guarda <strong>a linha, o tipo
+    do relato, a hora e um código embaralhado (hash)</strong> feito a partir do endereço IP, que muda todo dia. Não
+    guardamos o seu nome nem o próprio IP. O código serve para contar <strong>um voto por hora</strong> de cada tipo em cada
+    linha e para limitar abusos. Um segundo toque <strong>desmarca</strong> o voto e tira o relato da conta.
+  </p>
+  <p>
+    O relato vale por 1 hora. Depois disso, deixa de aparecer e é apagado, junto com o código, na próxima vez que o
+    serviço de relatos for usado. O que pode continuar guardado é a <strong>contagem diária anônima</strong>: quantos relatos de
+    cada tipo cada linha recebeu no dia, sem código, hora ou qualquer dado de quem avisou. Se o serviço estiver
+    fora do ar, o relato fica só no seu aparelho.
+  </p>
+
+  <h3 id="denuncie-aqui">“Denuncie aqui!”</h3>
+  <p>
+    O botão é o canal da equipe de Mobilização do Gabinete, pelo WhatsApp. Enquanto o número não estiver ativo, o site
+    só avisa que o canal entra em breve. Com ele ativo, o botão abre o WhatsApp com uma mensagem pronta, que leva
+    <strong>só a linha, o ponto (quando houver), a data e a hora</strong>. Nada é enviado até você tocar em enviar no WhatsApp. Se enviar,
+    a equipe recebe o seu número, o nome do seu perfil e o que você escrever, e usa esses dados para tratar a denúncia.
+    Você pode pedir a exclusão pelo canal da seção 6.
+  </p>
+
+  <h3 id="roubo-furto">Roubo ou furto</h3>
+  <p>
+    O atalho mostra o telefone <strong>190</strong> (Polícia Militar) e o link da <strong>Delegacia Online</strong> da Polícia Civil.
+    O site não registra a ocorrência nem guarda que você abriu o atalho. A ligação e o registro seguem as regras de
+    cada órgão. Se você tocar em “Avisar quem espera esta linha”, isso vira um relato, com as regras acima.
   </p>
 
   <h3 id="avisos-aparelho">Avisos de chegada (sino)</h3>
@@ -129,7 +172,11 @@ import { contatoLgpd } from "../lib/contato-lgpd";
       <strong>Dados abertos da Prefeitura</strong> (posição dos ônibus, linhas e notas) chegam ao site por um
       serviço próprio com cache: o seu navegador <strong>nunca</strong> consulta a Prefeitura diretamente.
     </li>
-    <li>Ao tocar em “Compartilhar no WhatsApp”, você sai do site e passa a seguir as regras do WhatsApp.</li>
+    <li>Ao tocar em “Compartilhar no WhatsApp”, você sai do site e passa a seguir as regras do WhatsApp. O mesmo vale para o “Denuncie aqui!”.</li>
+    <li>
+      <strong>Busca de endereço e caminho a pé</strong>: Prefeitura (IPP), ViaCEP, Photon, Nominatim e OSRM recebem o pedido
+      pelo nosso serviço, sem o seu endereço IP.
+    </li>
   </ul>
 
   <h2 id="direitos">6. Seus direitos e como exercê-los</h2>
@@ -165,6 +212,6 @@ import { contatoLgpd } from "../lib/contato-lgpd";
   <h2 id="mudancas">8. Mudanças nesta política</h2>
   <p>
     Quando algo mudar, a data de atualização no topo da página muda também. Veja ainda os
-    <a href="/termos/">Termos de Uso</a> e <a href="/sobre-os-dados/#privacidade">como os dados do painel são tratados</a>.
+    <a href="/termos/">Termos de Uso</a> e <a href="/sobre-os-dados/#privacidade">como os dados da plataforma são tratados</a>.
   </p>
 </LeituraLanding>

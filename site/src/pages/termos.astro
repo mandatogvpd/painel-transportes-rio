@@ -1,6 +1,6 @@
 ---
 // Moldura da landing desde o polimento da Rodada C (19/12/2026): layouts/LeituraLanding.astro.
-// Termos de Uso. Rascunho: a assessoria jurídica do gabinete precisa revisar antes da publicação (CLAUDE.md).
+// Termos de Uso. Atualizados em 22/12/2026, com visto jurídico pendente: a assessoria jurídica do gabinete precisa revisar antes da publicação (CLAUDE.md).
 import LeituraLanding from "../layouts/LeituraLanding.astro";
 import { NOME } from "../lib/identidade.js";
 ---
@@ -9,7 +9,7 @@ import { NOME } from "../lib/identidade.js";
   titulo="Termos de Uso"
   descricao={`Regras simples para usar o ${NOME}: informação com dados abertos da Prefeitura, sem garantia de horário, e com a fonte sempre citada.`}
 >
-  <p><strong>Última atualização: 9 de dezembro de 2026.</strong></p>
+  <p><strong>Última atualização: 22 de dezembro de 2026.</strong></p>
   <p>
     Ao usar o {NOME} (a “Plataforma”), iniciativa do Gabinete do Vereador Pedro Duarte (o
     “Gabinete”), você concorda com estas regras. Elas são curtas de propósito.
@@ -33,8 +33,22 @@ import { NOME } from "../lib/identidade.js";
     OpenStreetMap, © colaboradores do OpenStreetMap, e imagens do OpenFreeMap.
   </p>
   <p>
-    Os textos, os gráficos e a marca da Plataforma e do Gabinete pertencem ao Gabinete. Você pode compartilhar links e
-    imagens geradas pelo próprio site, citando a Plataforma como fonte. A logo do Diário do Rio pertence ao jornal.
+    O que a Plataforma produz tem duas licenças:
+  </p>
+  <ul>
+    <li><strong>Código</strong>: licença <a href="https://opensource.org/license/mit">MIT</a>.</li>
+    <li>
+      <strong>Dados tratados e textos</strong>: licença
+      <a href="https://creativecommons.org/licenses/by/4.0/deed.pt-br">CC BY 4.0</a>. Você pode copiar, adaptar e usar, inclusive
+      com fins comerciais, desde que dê o crédito: “Fonte: {NOME}, do mandato do vereador Pedro Duarte, a partir de
+      dados abertos da Prefeitura do Rio de Janeiro (SMTR). Licença CC BY 4.0”.
+    </li>
+  </ul>
+  <p>
+    <strong>As marcas ficam fora dessas licenças.</strong> O nome e a logo do Gabinete e do vereador Pedro Duarte pertencem ao
+    Gabinete, e a logo do Diário do Rio pertence ao jornal. Nenhuma delas pode ser reutilizada sem autorização. Você
+    pode compartilhar links e as imagens geradas pelo próprio site, como elas são. Componentes, fontes e materiais de
+    terceiros seguem as licenças de origem.
   </p>
 
   <h2 id="limites">3. Limites e isenção de responsabilidade</h2>
@@ -42,15 +56,28 @@ import { NOME } from "../lib/identidade.js";
     <li>
       <strong>Posição dos ônibus ao vivo</strong>: vem do GPS informado pelos veículos e pode atrasar, falhar,
       saltar ou sumir por problemas dos aparelhos, da rede ou dos feeds oficiais. A Plataforma mostra o que a
-      Prefeitura publica, <strong>sem previsão de chegada</strong>.
+      Prefeitura publica.
+    </li>
+    <li>
+      <strong>Estimativas</strong>: o tempo “a X min daqui” e os ônibus previstos no mapa são <strong>estimativas</strong>,
+      calculadas com horários e tempos de viagem programados. Não consideram o trânsito do momento e não garantem que o
+      ônibus vai passar naquele horário.
     </li>
     <li>
       <strong>Notas e indicadores</strong> (como o IQT) são calculados pela SMTR e repetidos aqui como foram
       publicados. Podem ser corrigidos pela Prefeitura depois.
     </li>
     <li>
-      <strong>Tarifas e valores</strong> do Meus gastos (no mapa) são referências de reportagens e fontes públicas,
+      <strong>Tarifas e valores</strong> do Meus gastos (no mapa) são referências de atos oficiais e fontes públicas,
       podem estar desatualizados e podem ser editados por você. Confira sempre o valor oficial.
+    </li>
+    <li>
+      <strong>Relatos sobre as linhas</strong> são enviados por quem usa a Plataforma e <strong>não são verificados pelo
+      Gabinete</strong>. Não são dados oficiais.
+    </li>
+    <li>
+      <strong>Roubo ou furto</strong>: o atalho do mapa só orienta. Ele <strong>não substitui a ligação para o 190 nem o boletim de
+      ocorrência</strong> na Polícia Civil.
     </li>
     <li>
       A Plataforma é oferecida <strong>“como está”</strong>, sem garantia de funcionar sem interrupções ou sem erros.

@@ -5,7 +5,7 @@
 //
 // Nada é calculado aqui: as datas saem do período gravado em cada resumo (site/public/dados/<aba>/*.json)
 // e do meta.json do robô (o mesmo do quadro "Situação dos dados"). Sem a data, o campo some.
-import { lerMeta, dataBR, type Meta } from "./meta";
+import { lerMeta, dataBR, trimestreBR, type Meta } from "./meta";
 import { trimestreCurto } from "./linhas";
 
 export interface Universo {
@@ -150,7 +150,7 @@ export function datasPorFonte(): { fonte: string; ate: string; frequencia: strin
     if (datas.length === 0) continue;
     saida.push({ fonte: g.fonte, ate: dataBR(datas[datas.length - 1]), frequencia: fontes[0].frequencia });
   }
-  if (m.iqt.ultimo) saida.push({ fonte: "Nota das linhas (IQT)", ate: trimestreCurto(m.iqt.ultimo), frequencia: "trimestral" });
+  if (m.iqt.ultimo) saida.push({ fonte: "Nota das linhas (IQT)", ate: trimestreBR(m.iqt.ultimo), frequencia: "trimestral" });
   return saida;
 }
 
