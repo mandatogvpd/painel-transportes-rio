@@ -69,3 +69,9 @@ test("a logo do Pedro (acima da pergunta e no rodapé) leva ao Instagram, e nenh
     assert.match(t, /<LogoNoPonto \/>/, `${l}: logo do projeto na barra`);
   }
 });
+
+test("rodapé da landing: logo da Câmara do Rio ao lado da do Pedro, só na versão branca e sobre fundo escuro", () => {
+  const rodape = readFileSync(join(raiz, "components/landing/Rodape.astro"), "utf8");
+  assert.match(rodape, /<LogoPedro soBranca[^>]*\/>\s*<span class="lp-rodape__fio" aria-hidden="true"><\/span>\s*<LogoCamara /);
+  assert.deepEqual(comTexto(/<LogoCamara /), ["components/landing/Rodape.astro"]);
+});

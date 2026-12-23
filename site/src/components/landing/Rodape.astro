@@ -1,5 +1,5 @@
 ---
-// Rodapé da landing: a logo do Gabinete (versão branca, sobre o marinho) com a descrição, a
+// Rodapé da landing: as logos do Pedro e, menor, da Câmara do Rio (versões brancas, sobre o marinho) com a descrição, a
 // parceria com o Diário do Rio, os caminhos para o painel e, separada por um fio, a faixa com as
 // fontes dos dados. Ocupa a mesma largura das seções: no computador, marca e descrição à esquerda
 // e, ao lado, a parceria e duas colunas curtas de links (4 colunas no total, a partir de 768 px); no celular, compacto.
@@ -8,6 +8,7 @@
 // (o rodapé é marinho nos dois). Não mexer nas cores nem na proporção da logo. A placa é um link para o
 // site do jornal (abre em outra aba).
 // Celular: uma coluna centralizada e baixa (logos, descrição, parceria em linha, links em fileiras, fontes).
+import LogoCamara from "../marca/LogoCamara.astro";
 import LogoPedro from "../marca/LogoPedro.astro";
 import { ASSINATURA, NOME } from "../../lib/identidade.js";
 
@@ -24,7 +25,11 @@ const ano = new Date().getFullYear();
   <div class="lp-rodape__dentro">
     <div class="lp-rodape__corpo">
       <div class="lp-rodape__marca">
-        <LogoPedro soBranca class="lp-rodape__pedro" />
+        <div class="lp-rodape__logos">
+          <LogoPedro soBranca class="lp-rodape__pedro" />
+          <span class="lp-rodape__fio" aria-hidden="true"></span>
+          <LogoCamara class="lp-rodape__camara" />
+        </div>
         <p>{ASSINATURA}. Dados abertos da Prefeitura do Rio.</p>
       </div>
 
