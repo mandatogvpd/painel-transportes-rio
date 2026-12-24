@@ -110,6 +110,27 @@ export function registrarMovimentos(memoria, vivo) {
   for (const chave of memoria.keys()) if (!vistos.has(chave)) memoria.delete(chave);
 }
 
+/** Quantos ônibus têm medida que ainda vale: leitura recente E andou (acima de 5 km/h) ou já ficou lento nos intervalos seguidos da regra. */
+export function medidosAgora(memoria, agoraMs = Date.now()) {
+  let n = 0;
+  for (const m of memoria.values()) {
+    if (!m.par || agoraMs - m.ts > IDADE_MAX_S * 1000) continue;
+    if (m.par.kmh >= VELOCIDADE_RETIDO_KMH || (m.lentas ?? 0) >= LEITURAS_LENTAS_MIN) n += 1;
+  }
+  return n;
+}
+
+/**
+ * O GPS parou para todos? Devolve há quantos segundos chegou a leitura mais nova quando ela já passou de IDADE_MAX_S; senão null
+ * (há leitura recente, ou ainda não chegou nenhuma). Sem isto o painel ficava em "Medindo…" para sempre com o GPS congelado.
+ */
+export function gpsParadoHaS(memoria, agoraMs = Date.now()) {
+  let nova = -Infinity;
+  for (const m of memoria.values()) if (m.ts > nova) nova = m.ts;
+  const idadeS = (agoraMs - nova) / 1000;
+  return Number.isFinite(idadeS) && idadeS > IDADE_MAX_S ? idadeS : null;
+}
+
 /**
  * Trechos com retenção medida agora. Devolve [{ lat, lon, veiculos, linhas: [código], medidos, raioM }] do maior
  * para o menor. `agoraMs`: para descartar leitura velha.

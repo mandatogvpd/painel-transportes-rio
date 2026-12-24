@@ -3,7 +3,7 @@
 // Rodar:  npm run e2e   (BASE_URL padrão http://127.0.0.1:8788 = wrangler pages dev site/dist)
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { BASE, abrirMapa, abrirNavegador, controlarVivo } from './ajudas.mjs';
+import { BASE, abrirMapa, abrirNavegador, controlarVivo, linhasParaRadar } from './ajudas.mjs';
 
 let navegador;
 before(async () => {
@@ -28,6 +28,7 @@ test('Radar: o ponto de retenção continua exatamente sobre a coordenada ao apr
     await mapaPronto(pagina);
     const real = await controle.real();
     const T0 = Date.parse(real.gerado_em);
+    const doRadar = await linhasParaRadar(real, 3, [-43.2, -22.9]);
     const retrato = (deslocamento, extra) => ({
       ...real,
       ant: [], // o 'ant' do retrato real aponta para outros veículos: estes são fictícios
@@ -35,7 +36,7 @@ test('Radar: o ponto de retenção continua exatamente sobre a coordenada ao apr
       retrato_de: undefined,
       leitura_recusada: undefined,
       gerado_em: new Date(T0 + extra).toISOString(),
-      v: [0, 1, 2, 3, 4, 5].map((k) => [k % 3, k % 2, -22.9 + (k * 8) / 110540 + deslocamento / 110540, -43.2, 0, 5, `RADAR${k}`]),
+      v: [0, 1, 2, 3, 4, 5].map((k) => [doRadar[k % 3], k % 2, -22.9 + (k * 8) / 110540 + deslocamento / 110540, -43.2, 0, 5, `RADAR${k}`]),
     });
     // Etapa 5 (18/12/2026): com o Radar desligado o mapa pede só clusters ou a caixa da tela; o Radar mede a cidade inteira a partir
     // do momento em que é ligado. Por isso ele é ligado antes das três leituras.
@@ -43,7 +44,7 @@ test('Radar: o ponto de retenção continua exatamente sobre a coordenada ao apr
     for (const [desl, ms] of [[0, 0], [4, 60_000], [8, 120_000]]) {
       controle.definir(retrato(desl, ms));
       await controle.buscar();
-      await pagina.waitForTimeout(600); // deixa o Radar registrar cada leitura antes da próxima
+      await controle.chegouInteiro(); // o Radar registra cada leitura antes da próxima
     }
     // Com a máquina ocupada (teste completo) a última leitura pode demorar a ser registrada: repete a busca, como em mapa-rodada.test.mjs.
     const parados = pagina.getByRole('region', { name: 'Radar de trânsito' }).getByText(/6 ônibus quase parados/);

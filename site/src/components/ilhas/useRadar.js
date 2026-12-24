@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { tracadosPreparados } from '../../lib/mapa-alertas.js';
 import { avisoDoFeed } from '../../lib/mapa-vivo.js';
-import { VELOCIDADE_RETIDO_KMH, LEITURAS_LENTAS_MIN, codigosCriticos, novaMemoriaDeMovimento, ordenarCriticas, registrarMovimentos, retencoesMedidas, situacaoCriticaDaLinha } from '../../lib/mapa-radar.js';
+import { codigosCriticos, gpsParadoHaS, medidosAgora, novaMemoriaDeMovimento, ordenarCriticas, registrarMovimentos, retencoesMedidas, situacaoCriticaDaLinha } from '../../lib/mapa-radar.js';
 
 const SIMULTANEOS = 6;
 // Cache da sessão: código -> { dados, tracados } ou null (linha sem arquivo).
@@ -38,7 +38,7 @@ export function useRadar({ ligado, vivo, indice, agora, calendario }) {
     import('../../lib/mapa-comboio.js').then((m) => setComboioDaLinha(() => m.comboioDaLinha)).catch(() => {});
   }, [ligado, comboioDaLinha]);
 
-  // Guarda as leituras de cada retrato novo (mesmo com o Radar desligado, para ele já abrir com medidas).
+  // Guarda as leituras de cada retrato novo (com o Radar desligado o mapa pede só clusters ou a caixa da tela: a cidade inteira só é medida depois de ligar).
   useEffect(() => {
     if (!vivo) return;
     registrarMovimentos(memoria.current, vivo);
@@ -100,15 +100,13 @@ export function useRadar({ ligado, vivo, indice, agora, calendario }) {
   // exigirTracado: sem o traçado da linha não dá para provar que o ônibus está fora de terminal/ponto final, então ele não entra.
   // Sem teto de itens: toda retenção que passa nas regras aparece (docs/METODOLOGIA-MAPA.md).
   const retencoes = useMemo(() => (ligado ? retencoesMedidas(memoria.current, agora, { tracadoDe, exigirTracado: true }) : []), [ligado, versaoMedidas, agora, carregadas]);
-  const medidos = useMemo(() => {
-    let n = 0;
-    // medido de verdade = andou (acima de 5 km/h) ou já ficou lento nos intervalos seguidos que a regra pede
-    for (const m of memoria.current.values()) if (m.par && (m.par.kmh >= VELOCIDADE_RETIDO_KMH || (m.lentas ?? 0) >= LEITURAS_LENTAS_MIN)) n += 1;
-    return n;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [versaoMedidas]);
+  // Só medida que ainda vale: com o GPS congelado o painel não pode dizer "os ônibus estão andando" com leitura velha.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const medidos = useMemo(() => medidosAgora(memoria.current, agora), [versaoMedidas, agora]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const gpsParadoS = useMemo(() => gpsParadoHaS(memoria.current, agora), [versaoMedidas, agora]);
   const codigosCrit = useMemo(() => codigosCriticos(criticas), [criticas]);
   const analisadas = codigos.filter((c) => arquivos.get(c)).length;
 
-  return { criticas, retencoes, codigosCriticos: codigosCrit, medidos, analisadas, totalDeLinhas: codigos.length, carregando: ligado && arquivos.size < codigos.length };
+  return { criticas, retencoes, codigosCriticos: codigosCrit, medidos, gpsParadoS, analisadas, totalDeLinhas: codigos.length, carregando: ligado && arquivos.size < codigos.length };
 }

@@ -136,7 +136,8 @@ Mede **onde vários ônibus em viagem andaram quase nada em dois intervalos segu
    têm de ser **60% ou mais** dos ônibus medidos ali (rua cheia de ônibus andando normalmente não é retenção). Isso evita confundir
    uma parada de ponto com engarrafamento.
 6. **Quando mostra.** A primeira medida aparece depois de **três leituras do mesmo ônibus** (cerca de 2 minutos depois de abrir o mapa);
-   antes disso o painel diz "Medindo…".
+   antes disso o painel diz "Medindo…". Medida com leitura de mais de 2 minutos deixa de valer; se nenhum ônibus tem leitura mais
+   nova que isso (GPS da Prefeitura congelado), o painel diz há quanto tempo não vem leitura, em vez de "Medindo…" (23/12/2026).
 
 **Limitação conhecida:** o GPS não diz se o ônibus está parado por ordem ou por engarrafamento. Os primeiros e últimos **200 m** do traçado
 (terminais, pontos reguladores) ficam fora da conta, mas uma garagem sem traçado conhecido ainda pode aparecer. O painel mostra o número de

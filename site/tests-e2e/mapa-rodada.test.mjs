@@ -3,7 +3,7 @@
 // Rodar:  npm run e2e   (BASE_URL padrão http://127.0.0.1:8788 = wrangler pages dev site/dist)
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { abrirMapa, abrirNavegador, BASE, controlarVivo, redirecionarApi } from './ajudas.mjs';
+import { abrirMapa, abrirNavegador, BASE, controlarVivo, linhasParaRadar, redirecionarApi } from './ajudas.mjs';
 
 let navegador;
 before(async () => {
@@ -211,6 +211,7 @@ test('Radar: botão na régua (aria-pressed), painel com linhas críticas, reten
     // seis ônibus de três linhas quase parados no mesmo cruzamento, medidos em três leituras do GPS, 60 s uma da outra (dois intervalos seguidos abaixo de 5 km/h)
     const real = await controle.real();
     const T0 = Date.parse(real.gerado_em);
+    const doRadar = await linhasParaRadar(real, 3, [-43.2, -22.9]);
     const retrato = (deslocamento, extra) => ({
       ...real,
       ant: [], // o 'ant' do retrato real aponta para outros veículos: estes são fictícios
@@ -218,7 +219,7 @@ test('Radar: botão na régua (aria-pressed), painel com linhas críticas, reten
       retrato_de: undefined,
       leitura_recusada: undefined,
       gerado_em: new Date(T0 + extra).toISOString(),
-      v: [0, 1, 2, 3, 4, 5].map((k) => [k % 3, k % 2, -22.9 + (k * 8) / 110540 + deslocamento / 110540, -43.2, 0, 5, `RADAR${k}`]),
+      v: [0, 1, 2, 3, 4, 5].map((k) => [doRadar[k % 3], k % 2, -22.9 + (k * 8) / 110540 + deslocamento / 110540, -43.2, 0, 5, `RADAR${k}`]),
     });
     controle.definir(retrato(0, 0));
     await controle.buscar();
@@ -228,10 +229,12 @@ test('Radar: botão na régua (aria-pressed), painel com linhas críticas, reten
     const radar = pagina.getByRole('region', { name: 'Radar de trânsito' });
     await radar.waitFor({ timeout: 10_000 });
     assert.match(await radar.textContent(), /GPS da Prefeitura/);
+    // Com o Radar desligado o mapa pede só clusters: a primeira leitura inteira sai um instante DEPOIS de ligar.
+    await controle.chegouInteiro();
     assert.match(await radar.textContent(), /Medindo/, 'com uma leitura só ainda não dá para medir retenção');
     controle.definir(retrato(4, 60_000));
     await controle.buscar();
-    await pagina.waitForTimeout(600);
+    await controle.chegouInteiro();
     assert.match(await radar.textContent(), /Medindo/, 'um só intervalo lento ainda não basta');
     controle.definir(retrato(8, 120_000));
     await controle.buscar();
@@ -261,6 +264,25 @@ test('Radar: botão na régua (aria-pressed), painel com linhas críticas, reten
     await radar.waitFor();
     await botao.click();
     await radar.waitFor({ state: 'detached' });
+  } finally {
+    await ctx.close();
+  }
+});
+
+test('Radar: com o GPS da Prefeitura congelado, avisa há quanto tempo não vem leitura (não fica em "Medindo…" nem diz que os ônibus andam)', async () => {
+  const ctx = await navegador.newContext({ viewport: { width: 1280, height: 800 } });
+  const pagina = await ctx.newPage();
+  const controle = await controlarVivo(pagina);
+  try {
+    await pagina.goto(BASE + '/mapa/');
+    await mapaPronto(pagina);
+    const real = await controle.real();
+    controle.definir({ ...real, gerado_em: new Date(Date.now() - 10 * 60_000).toISOString() });
+    await pagina.locator('button.mv-controle--radar').click();
+    await controle.chegouInteiro();
+    const radar = pagina.getByRole('region', { name: 'Radar de trânsito' });
+    await radar.getByText(/Sem leitura nova do GPS há .*O Radar volta a medir/).waitFor({ timeout: 10_000 });
+    assert.doesNotMatch(await radar.textContent(), /Medindo|estão andando/);
   } finally {
     await ctx.close();
   }

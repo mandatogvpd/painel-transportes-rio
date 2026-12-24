@@ -10,7 +10,9 @@ import {
   PONTA_DO_TRACADO_M,
   VELOCIDADE_RETIDO_KMH,
   codigosCriticos,
+  gpsParadoHaS,
   marcarRadar,
+  medidosAgora,
   novaMemoriaDeMovimento,
   ordenarCriticas,
   registrarMovimentos,
@@ -45,6 +47,23 @@ function engarrafamento(anda) {
   registrarMovimentos(memoria, retrato(T0 + 120_000, bus.map((b) => ({ ...b, lat: b.lat + (2 * anda) / MLAT }))));
   return memoria;
 }
+
+test("radar: medida velha deixa de valer e GPS congelado é avisado (não fica 'Medindo' nem 'andando')", () => {
+  const vazia = novaMemoriaDeMovimento();
+  assert.equal(medidosAgora(vazia, T0), 0);
+  assert.equal(gpsParadoHaS(vazia, T0), null, "sem nenhuma leitura ainda está medindo");
+  const memoria = engarrafamento(500); // andando; última leitura do GPS em T0 + 115 s
+  assert.equal(medidosAgora(memoria, T0 + 121_000), 6);
+  assert.equal(gpsParadoHaS(memoria, T0 + 121_000), null);
+  assert.equal(medidosAgora(memoria, T0 + 115_000 + 121_000), 0, "leitura de mais de 2 minutos não conta como medida de agora");
+  assert.equal(gpsParadoHaS(memoria, T0 + 115_000 + 121_000), 121);
+  // uma leitura só, que nunca muda: antes ficava "Medindo…" para sempre
+  const parada = novaMemoriaDeMovimento();
+  for (let k = 0; k < 20; k++) registrarMovimentos(parada, { ...retrato(T0, [{ linha: "100", ordem: "A", lat: -22.9, lon: -43.2 }]) });
+  assert.equal(medidosAgora(parada, T0 + 60_000), 0);
+  assert.equal(gpsParadoHaS(parada, T0 + 60_000), null);
+  assert.ok(gpsParadoHaS(parada, T0 + 300_000) > 120);
+});
 
 test("radar: seis ônibus de três linhas quase parados no mesmo trecho viram uma retenção medida", () => {
   const r = retencoesMedidas(engarrafamento(5), T0 + 121_000);
