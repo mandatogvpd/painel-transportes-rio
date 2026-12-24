@@ -18,7 +18,8 @@ const abas = grupos
 // Números do alto da página, todos lidos dos dados do build (nada digitado à mão): sem o dado, o item some.
 const { cidade } = lerLanding();
 const meta = lerMeta();
-const fontes = meta ? (meta.iqt.ultimo ? 1 : 0) + meta.fontes.filter((f) => f.ultima_data || f.versao_de).length : 0;
+// O arquivo do pico é um recorte da mesma tabela da operação por faixa horária: não conta como fonte a mais.
+const fontes = meta ? (meta.iqt.ultimo ? 1 : 0) + meta.fontes.filter((f) => (f.ultima_data || f.versao_de) && f.nome !== "subsidio_pico_servico_dia").length : 0;
 const indicadores = [
   cidade?.total_de_linhas ? { valor: String(cidade.total_de_linhas), rotulo: "linhas de ônibus acompanhadas" } : null,
   meta?.gerado_em ? { valor: dataBR(meta.gerado_em), rotulo: "última atualização dos dados" } : null,

@@ -98,7 +98,7 @@ export const grupos: Grupo[] = [
       {
         rotulo: "Subsídio",
         href: "/subsidio/",
-        resumo: "Quanto foi apurado de subsídio para cada linha, a quilometragem rodada e as viagens fora do limite.",
+        resumo: "Quanto foi apurado de subsídio para cada linha, quanto rodou nos horários de pico e as viagens fora do limite.",
         pronta: true,
       },
       {

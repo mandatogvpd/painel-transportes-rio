@@ -46,6 +46,7 @@ export type NomeFonte =
   | "jae_receita_dia"
   | "subsidio_operacao_servico_dia"
   | "subsidio_valor_servico_dia"
+  | "subsidio_pico_servico_dia"
   | "autuacoes_servico_dia"
   | "viagens_servico_dia"
   | "regularidade_servico_dia"

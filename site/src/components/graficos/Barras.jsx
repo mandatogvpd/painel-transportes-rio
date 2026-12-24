@@ -85,7 +85,9 @@ export default function Barras({
   linhaGuia = false,
   parciais = [],
   // Horizontais: em quantas linhas um nome comprido pode quebrar.
-  linhasNome = 3
+  linhasNome = 3,
+  // Horizontais com séries lado a lado: um valor por barra, numa coluna à direita (nunca sobre a barra ou a referência).
+  valorCadaSerie = false
 }) {
   const hachura = `parcial${useId().replace(/[^A-Za-z0-9]/g, '')}`;
   const [ref, visto] = useEntrada();
@@ -124,16 +126,22 @@ export default function Barras({
     const larguraNome = Math.min(Math.max(120, L * fracaoNomes),Math.max(...rotulos.map(r => String(r).length)) * 7 + 16);
     const cabem = Math.max(6, Math.floor((larguraNome - 16) / 6.6));
     const nomes = rotulos.map(r => quebrarNome(r, cabem, linhasNome));
-    const minimaLinha = Math.max(30, Math.max(...nomes.map(q => q.length)) * 14 + 8);
-    const naturalA = Math.max(altura ?? 0, n * minimaLinha + 24);
+    const cadaValor = valorCadaSerie && ns > 1 && !empilhado;
+    const topoRef = referencia ? 20 : 0;
+    const minimaLinha = Math.max(30, Math.max(...nomes.map(q => q.length)) * 14 + 8, cadaValor ? ns * 20 + 16 : 0);
+    const naturalA = Math.max(altura ?? 0, n * minimaLinha + 24 + topoRef);
     const A = Math.max(naturalA, livre);
     // Sobrou altura (cartão esticado pela grade): as linhas se afastam um pouco, até 46px, em vez de deixar vão embaixo.
-    const linha = Math.max(minimaLinha, Math.min(46, (A - 24) / Math.max(n, 1)));
+    const linha = Math.max(minimaLinha, Math.min(46, (A - 24 - topoRef) / Math.max(n, 1)));
     const maiorValor = Math.max(...rotulos.map((_, i) => larguraTexto(formatar(ns === 1 ? series[0].valores[i] : totais[i], formato))), 0);
-    const m = { esq: larguraNome, dir: rotuloValor ? maiorValor + 22 : 16, topo: 8 };
+    const larguraValores = cadaValor ? Math.max(...series.flatMap(s => s.valores.map(v => larguraTexto(formatar(v, formato))))) : maiorValor;
+    const m = { esq: larguraNome, dir: rotuloValor ? larguraValores + (cadaValor ? 10 : 22) : 16, topo: 8 + topoRef };
     const w = L - m.esq - m.dir;
-    const xs = v => (v / fim) * w;
-    const alt = Math.min(18 + Math.max(0, linha - minimaLinha) * 0.8, linha - 8, 30);
+    // Com valor por barra não há eixo: a escala vai só até o maior valor, e as diferenças aparecem melhor.
+    const ate = cadaValor ? maximo * 1.01 : fim;
+    const xs = v => (v / ate) * w;
+    const alt = cadaValor ? ns * 20 : Math.min(18 + Math.max(0, linha - minimaLinha) * 0.8, linha - 8, 30);
+    const xRef = referencia ? m.esq + xs(referencia.valor) : 0;
     return (
       <div className="grafico-ilha" ref={caixa}>
         <Legenda series={series.map((s, k) => ({ nome: s.nome, cor: viaTema(s.cor) ?? cor(k) }))} />
@@ -163,7 +171,7 @@ export default function Barras({
                   const larg = xs(v);
                   const x0 = m.esq + (empilhado ? xs(acum) : 0);
                   const yy = empilhado || ns === 1 ? yb : yb + (k * alt) / ns;
-                  const hh = empilhado || ns === 1 ? alt : alt / ns;
+                  const hh = empilhado || ns === 1 ? alt : alt / ns - (cadaValor ? 3 : 0);
                   acum += v;
                   const ultima = !empilhado || k === ns - 1;
                   return (
@@ -177,7 +185,12 @@ export default function Barras({
                   );
                 })}
                 </motion.g>
-                {rotuloValor && (
+                {rotuloValor && cadaValor && series.map((s, k) => (
+                  <text key={`v${k}`} x={L - 2} y={yb + (k * alt) / ns + 12.5} textAnchor="end" className="grafico__eixo grafico__eixo--valor">
+                    {formatar(s.valores[i], formato)}
+                  </text>
+                ))}
+                {rotuloValor && !cadaValor && (
                   <motion.text
                     x={m.esq + xs(empilhado ? series.reduce((s, _, k) => s + val(k, i), 0) : Math.max(...series.map((_, k) => val(k, i)))) + 8}
                     y={yb + alt / 2 + 4}
@@ -192,6 +205,14 @@ export default function Barras({
               </g>
             );
           })}
+          {referencia && (
+            <g aria-hidden="true">
+              <line x1={xRef} x2={xRef} y1={m.topo - 4} y2={m.topo + n * linha} className="grafico__referencia" />
+              <text x={Math.min(xRef + larguraTexto(referencia.rotulo) / 2, L - 2)} y={14} textAnchor="end" className="grafico__eixo grafico__eixo--forte">
+                {referencia.rotulo}
+              </text>
+            </g>
+          )}
         </svg>
         </div>
         <Dica dica={dica} />

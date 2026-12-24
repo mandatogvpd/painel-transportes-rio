@@ -2102,7 +2102,7 @@ Itens de código das Etapas 3, 4 e 6 que não dependem do painel da Cloudflare (
 - **Faixa 9h–12h:** campo `intervalo_pos_pico` por linha; troca "Manhã | 9h às 12h | Tarde" na página da linha; comparativo
   "pico × pós-pico × contrato" (cidade e consórcio) em `/qualidade/`.
 - **Subsídio × desempenho:** `landing/subsidio_desempenho.json` (último mês completo da apuração do subsídio: valor apurado,
-  viagens sem pagamento, glosa por tecnologia, km rodado ÷ planejado, faixas até 60 min), com período, "dados até" e fonte.
+  viagens sem pagamento, km rodado ÷ planejado, faixas até 60 min), com período, "dados até" e fonte.
   Aparece na página `/linha/<código>/` (bloco "Subsídio × desempenho") e em `/subsidio/` (tabela por linha). O arquivo só entra
   no build (não é baixado pelo navegador).
 - **Lotação:** estudo interno em `docs/ESTUDO-LOTACAO.md` (comando `painel estudo-lotacao`). O componente está atrás da variável
@@ -2318,3 +2318,14 @@ Código em `pipeline/src/painel/dossie.py`, testes em `pipeline/tests/test_dossi
 - **Duração do trajeto:** auditada no GTFS. É a chegada no último ponto menos a saída do primeiro, em um sentido só. Na 798, dia
   útil às 10h: 70 min na ida (Terminal Deodoro, 76 pontos, 33,8 km). Ida e volta nunca são somadas. A média de todas as linhas fica
   entre 14,5 e 30 km/h (90% dos 776 sentidos conferidos), sem nenhum caso fora de 9 a 45 km/h.
+
+## Cumprimento nos picos (24/12/2026)
+
+- **Onde aparece:** `/subsidio/#pico`. Dias úteis, 6h–9h e 15h–18h, por consórcio e no total.
+- **Conta:** km rodado ÷ km planejado, somando antes de dividir, sem limitar cada faixa ao previsto. O ranking de linhas limita, por isso
+  os números não são comparáveis com os dele.
+- **Período do cartão:** meses completos do ano mais recente. Em janeiro, continua o ano anterior até o mês fechar.
+- **Robô:** `subsidio_pico_servico_dia`, um arquivo por dia desde 01/10/2024, relendo 60 dias por rodada (cerca de 0,02 GB). Os picos só
+  existem como faixa própria desde 01/11/2024. O arquivo guarda todos os tipos de dia; o painel usa só "Dia Útil".
+- **Glosa por tecnologia:** saiu de `subsidio/linhas.json`, `subsidio/mensal_valor.json` e `landing/subsidio_desempenho.json`. Continua no
+  histórico (`subsidio_valor_servico_dia`), que tem valores de janeiro a março de 2025 e zero no resto.

@@ -11,6 +11,7 @@ import { compacto, decimal, inteiro, lerResumo, mesCurto, mesesParciais, percent
 import { FONTES, periodoDeMeses, universo } from "../lib/universo";
 import { lerSubsidioDesempenho } from "../lib/landing";
 import { dataBR } from "../lib/landing-comum.js";
+import { chegaramACem, cumprimento, mesesDoAno } from "../lib/pico.js";
 
 const mensalValor = lerResumo("subsidio/mensal_valor.json");
 const mensalOper = lerResumo("subsidio/mensal_operacao.json");
@@ -73,6 +74,29 @@ const subDesLinhas = subDes ? Object.entries(subDes.linhas).map(([codigo, l]) =>
 // "Dados até" do próprio arquivo (o mesmo da página da linha), não o da fonte inteira.
 const uSubDes = universo({ periodo: subDes?.periodo, ate: { texto: subDes ? dataBR(subDes.dados_ate.valor) : undefined }, fonte: FONTES.subsidio, conta: "linha no mês: viagens dentro e fora do limite e km rodado" });
 const uSubsidioLinha = universo({ periodo: mesRefTexto, ate: "subsidio_valor_servico_dia", fonte: FONTES.subsidio, conta: "linha (valor, viagens e km de cada uma no mês)" });
+
+// Cumprimento nos picos (dias úteis), só com meses completos: a mesma conta da Nota Técnica.
+const resumoPico = lerResumo("subsidio/pico.json");
+type MesPico = { mes: string; consorcio: string; dias_uteis: number; km_planejada: number };
+const picoTodos = registros<MesPico>(resumoPico);
+const mesesPicoTodos = [...new Set(picoTodos.map((r) => r.mes))].sort();
+const parciaisPico = new Set(mesesParciais(mesesPicoTodos, resumoPico?.periodo));
+const mesesPico = mesesPicoTodos.filter((_, i) => !parciaisPico.has(i));
+const anoPico = mesesDoAno(mesesPico);
+const picoAno = picoTodos.filter((r) => anoPico.includes(r.mes));
+const redePico = cumprimento(picoAno);
+const consorciosPico = [...new Set(picoAno.map((r) => r.consorcio))]
+  .map((c) => ({ nome: c, ...cumprimento(picoAno.filter((r) => r.consorcio === c)) }))
+  .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+const linhasPico = [{ nome: "Todos os consórcios", ...redePico }, ...consorciosPico];
+const mensalPico = mesesPico.map((m) => ({ mes: m, ...cumprimento(picoTodos.filter((r) => r.mes === m)) }));
+const cemNoAno = chegaramACem(picoAno);
+const cemAntes: { mes: string; consorcio: string }[] = chegaramACem(picoTodos.filter((r) => mesesPico.includes(r.mes) && !anoPico.includes(r.mes)));
+const pct = (v: number | null) => (v === null ? "—" : `${decimal(v * 100)}%`);
+const periodoPico = periodoDeMeses(anoPico);
+const contaPico = "quilômetro planejado e rodado em dia útil, por faixa horária";
+const uPico = universo({ periodo: periodoPico, ate: "subsidio_pico_servico_dia", fonte: FONTES.operacao, conta: contaPico });
+const uPicoMensal = universo({ periodo: periodoDeMeses(mesesPico), ate: "subsidio_pico_servico_dia", fonte: FONTES.operacao, conta: contaPico });
 ---
 
 <Base titulo="Subsídio">
@@ -118,6 +142,71 @@ const uSubsidioLinha = universo({ periodo: mesRefTexto, ate: "subsidio_valor_ser
         >
           <Barras client:visible rotulos={valores.map((v) => mesCurto(v.mes))} series={[{ nome: "Subsídio apurado", valores: valores.map((v) => v.valor_apurado) }]} formato="reais_compacto" rotulosTopo linhaGuia parciais={mesesParciais(meses, mensalValor?.periodo)} altura={300} />
         </CartaoGrafico>
+
+        {anoPico.length > 0 && (
+          <>
+            <h2 id="pico">Cumprimento nos horários de pico</h2>
+            <CartaoGrafico
+              titulo="De cada 100 km previstos, quantos rodaram no pico"
+              descricao={`Dias úteis. No pico da manhã (6h às 9h) rodou ${pct(redePico.manha)} do previsto; no da tarde (15h às 18h), ${pct(redePico.tarde)}. No dia inteiro, ${pct(redePico.dia)}.${cemNoAno.length === 0 ? " Nenhum consórcio chegou a 100% em nenhum dos dois picos, em nenhum mês do período." : ""}`}
+              tabela={{ colunas: ["Consórcio", "Manhã (6h–9h)", "Tarde (15h–18h)", "Fora do pico", "Dia inteiro"], linhas: linhasPico.map((c) => [c.nome, pct(c.manha), pct(c.tarde), pct(c.fora), pct(c.dia)]) }}
+              universo={uPico}
+            >
+              <Barras
+                client:visible
+                horizontal
+                valorCadaSerie
+                rotulos={linhasPico.map((c) => c.nome)}
+                series={[
+                  { nome: "Pico da manhã (6h–9h)", valores: linhasPico.map((c) => c.manha) },
+                  { nome: "Pico da tarde (15h–18h)", valores: linhasPico.map((c) => c.tarde) },
+                  { nome: "Dia inteiro", valores: linhasPico.map((c) => c.dia) },
+                ]}
+                formato="percentual"
+                referencia={{ valor: 1, rotulo: "100% do previsto" }}
+                fracaoNomes={0.28}
+              />
+            </CartaoGrafico>
+            {(redePico.dia ?? 0) > 1 && (redePico.fora ?? 0) > 1 && (
+              <Chamada rotulo="Por que o dia passa de 100% se falta ônibus no pico?">
+                <p slot="resumo">
+                  Porque o que sobra em outros horários cobre, na soma, o que faltou no pico. Fora dos dois picos rodou{" "}
+                  {pct(redePico.fora)} do previsto.
+                </p>
+                <p>
+                  Os dois picos somam {pct(redePico.partePico)} dos quilômetros previstos no dia. Neles rodou menos que o
+                  previsto; no resto do dia (meio do dia, noite e madrugada), mais. A conta do dia junta tudo e termina em{" "}
+                  {pct(redePico.dia)}, mas o ônibus a mais da noite não ajuda quem esperou às 7h.
+                </p>
+                <p>
+                  A mesma compensação acontece dentro de cada pico: a sobra de uma linha cobre a falta de outra. Por isso
+                  há linhas bem abaixo destas médias. Entram só os dias úteis comuns: ficam fora pontos facultativos e
+                  dias de operação especial. As linhas do Sistema RIO não estão nesta tabela da Prefeitura desde agosto
+                  de 2026. A Prefeitura revisa os números por até 60 dias.
+                </p>
+              </Chamada>
+            )}
+            <CartaoGrafico
+              titulo="O pico e o dia inteiro, mês a mês"
+              descricao={`Todos os consórcios, dias úteis, só meses completos. A Prefeitura mede os picos em faixas próprias desde novembro de 2024.${cemAntes.length > 0 ? ` Antes de ${anoPico[0].slice(0, 4)}, chegou a 100% num dos picos: ${cemAntes.map((r) => `${r.consorcio}, em ${mesCurto(r.mes)}`).join("; ")}.` : ""}`}
+              tabela={{ colunas: ["Mês", "Manhã (6h–9h)", "Tarde (15h–18h)", "Fora do pico", "Dia inteiro"], linhas: mensalPico.map((m) => [mesCurto(m.mes), pct(m.manha), pct(m.tarde), pct(m.fora), pct(m.dia)]) }}
+              universo={uPicoMensal}
+            >
+              <Linhas
+                client:visible
+                rotulos={mensalPico.map((m) => mesCurto(m.mes))}
+                series={[
+                  { nome: "Pico da manhã", valores: mensalPico.map((m) => m.manha) },
+                  { nome: "Pico da tarde", valores: mensalPico.map((m) => m.tarde) },
+                  { nome: "Dia inteiro", valores: mensalPico.map((m) => m.dia) },
+                ]}
+                formato="percentual"
+                referencia={{ valor: 1, rotulo: "100%" }}
+                ajustar
+              />
+            </CartaoGrafico>
+          </>
+        )}
 
         {consorciosMes.length > 0 && (
           <>
