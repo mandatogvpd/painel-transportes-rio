@@ -7,12 +7,13 @@ import Barras from "../components/graficos/Barras.jsx";
 import Rosca from "../components/graficos/Rosca.jsx";
 import TabelaInterativa from "../components/ilhas/TabelaInterativa.jsx";
 import { compacto, inteiro, lerResumo, mesCurto, percentual, periodoBR, reais, registros, somarPor } from "../lib/paineis";
+import { dataBR } from "../lib/meta";
 import { FONTES, periodoDeMeses, universo } from "../lib/universo";
 
 const mensal = lerResumo("fiscalizacao/autuacoes_mensal.json");
 const porServico = lerResumo("fiscalizacao/autuacoes_servico.json");
 const porInfracao = lerResumo("fiscalizacao/autuacoes_infracao.json");
-const lacres = lerResumo("fiscalizacao/lacres_mensal.json");
+const lacres = lerResumo("fiscalizacao/lacres_resumo.json") as unknown as ResumoLacres | null;
 
 type Mensal = { mes: string; situacao: string; autuacoes: number; valor: number; pagas: number };
 type Agregado = {
@@ -25,7 +26,8 @@ type Agregado = {
   valor: number;
   pagas: number;
 };
-type Lacre = { mes: string; consorcio: string; lacres: number; ativos: number };
+type ContaLacres = { registros: number; onibus: number; registros_sem_baixa: number; onibus_sem_baixa: number };
+type ResumoLacres = ContaLacres & { retrato: string };
 
 const regs = registros<Mensal>(mensal);
 const codMeses = [...new Set(regs.map((r) => r.mes))].sort();
@@ -43,10 +45,11 @@ const infracoes = registros<Agregado>(porInfracao);
 const total12 = servicos.reduce((s, x) => s + x.autuacoes, 0);
 const valor12 = servicos.reduce((s, x) => s + (x.valor ?? 0), 0);
 const pagas12 = servicos.reduce((s, x) => s + (x.pagas ?? 0), 0);
-const lac = registros<Lacre>(lacres);
-const lacMes = somarPor(lac, "mes", "lacres");
-const ativos = lac.reduce((s, x) => s + x.ativos, 0);
-const lacConsorcio = somarPor(lac, "consorcio", "lacres").sort((a, b) => b.valor - a.valor);
+const lacMes = registros<ContaLacres & { mes: string }>(lerResumo("fiscalizacao/lacres_mes.json"));
+const lacConsorcio = registros<ContaLacres & { consorcio: string }>(lerResumo("fiscalizacao/lacres_consorcio.json"))
+  .filter((c) => c.registros_sem_baixa > 0)
+  .sort((a, b) => b.onibus_sem_baixa - a.onibus_sem_baixa);
+const consorcioCurto = (c: string) => c.replace(/^Consórcio /, "").replace(/ de Transportes$/, "");
 const topInfracoes = infracoes.slice(0, 12);
 // Rótulo do gráfico: código + descrição (o nome inteiro aparece na dica ao passar o mouse).
 const rotuloInfracao = (i: Agregado) => `${i.infracao ?? "—"}${i.descricao ? ` · ${i.descricao}` : ""}`;
@@ -55,18 +58,23 @@ const cortadas = infracoes.filter((i) => i.descricao?.endsWith("…")).length;
 const topLinhas = servicos.filter((s) => s.servico && s.servico !== "(não informado)").slice(0, 12);
 
 // Universo de cada cartão. Autuações: cada número é um auto de infração (na versão mais recente).
-// Lacres: cada linha da tabela veiculo_fiscalizacao_lacre é UMA lacração (veículo + data de início + auto,
-// pipeline/src/painel/paineis.py soma 1 por registro): um ônibus lacrado duas vezes conta duas. Não é o
-// número de ônibus diferentes.
+// Lacres: cada linha da tabela veiculo_fiscalizacao_lacre é um REGISTRO (veículo + data de início + auto), não um
+// ônibus. O número principal é sempre o de ônibus diferentes, com o de registros ao lado (pipeline/src/painel/lacracoes.py).
+// Registro sem data de fim é "sem baixa": nunca escrever que o ônibus segue lacrado nem que roda lacrado.
 const uAutosTudo = universo({ periodo: mensal?.periodo, ate: "autuacoes_servico_dia", fonte: FONTES.autuacoes, conta: "auto de infração" });
 const uAutos12 = universo({ periodo: porServico?.periodo, ate: "autuacoes_servico_dia", fonte: FONTES.autuacoes, conta: "auto de infração" });
 const uAutosLinha = universo({ periodo: porServico?.periodo, ate: "autuacoes_servico_dia", fonte: FONTES.autuacoes, conta: "auto de infração, pela linha informada no auto" });
 const uInfracoes = universo({ periodo: porInfracao?.periodo, ate: "autuacoes_servico_dia", fonte: FONTES.autuacoes, conta: "auto de infração, pelo código da infração" });
-const uLacres = universo({
-  periodo: periodoDeMeses(lac.map((l) => l.mes)),
-  ate: "lacres",
+const uLacresMes = universo({
+  periodo: periodoDeMeses(lacMes.map((l) => l.mes)),
+  ate: { texto: lacres ? dataBR(lacres.retrato) : undefined },
   fonte: FONTES.lacres,
-  conta: "lacração (um ônibus lacrado duas vezes conta duas)",
+  conta: "ônibus diferente em cada mês; e registro de lacre (um por auto de infração)",
+});
+const uLacresAbertos = universo({
+  ate: { texto: lacres ? dataBR(lacres.retrato) : undefined },
+  fonte: FONTES.lacres,
+  conta: "ônibus diferente com registro de lacre sem data de fim; e registro (um por auto de infração)",
 });
 // Multa pelo ar-condicionado: o código da infração cuja descrição fala do ar (no cadastro de infrações).
 // É multa por ar quebrado ou sem funcionar, não viagem em ônibus sem ar (essa fica nos Rankings).
@@ -96,8 +104,11 @@ const infracoesAr = infracoes.filter((i) => /ar[ -]condicionado/i.test(i.descric
             diferente conforme o decreto: mostramos a mais frequente.
             {cortadas > 0 && `${cortadas} códigos seguem com o texto cortado (“…”) porque o decreto traz redação diferente do cadastro. `}
             {semDescricao > 0 && `${semDescricao} códigos recentes não têm descrição no cadastro e ficam com “—”. `}
-            <strong> Lacres</strong> são ônibus retirados de circulação pela fiscalização. Os gráficos de lacres contam
-            <strong>lacrações</strong>, não ônibus diferentes: um ônibus lacrado duas vezes conta duas. Fontes:
+            <strong> Lacres</strong> são ônibus retirados de circulação pela fiscalização. A Prefeitura guarda um
+            <strong>registro</strong> para cada auto de infração, então o mesmo ônibus pode ter vários. Aqui separamos os
+            <strong>ônibus diferentes</strong> dos registros. <strong>Sem baixa</strong> quer dizer que o registro não tem data de
+            fim. A baixa pode não ter sido lançada, então isso não prova que o ônibus siga lacrado nem que esteja rodando
+            lacrado. Fontes:
             <code>rj-smtr.monitoramento.autuacao_disciplinar_historico</code> e
             <code>rj-smtr.monitoramento.veiculo_fiscalizacao_lacre</code>.
           </p>
@@ -108,9 +119,9 @@ const infracoesAr = infracoes.filter((i) => /ar[ -]condicionado/i.test(i.descric
             { valor: compacto(total12), rotulo: `autuações ${periodoBR(porServico?.periodo)}` },
             { valor: `R$ ${compacto(valor12)}`, rotulo: `valor das autuações no mesmo período (${reais(valor12)})` },
             { valor: percentual(pagas12, total12), rotulo: "das autuações já foram pagas" },
-            ...(lacres ? [{ valor: inteiro(ativos), rotulo: "lacrações ainda sem data de fim (contadas por lacração, não por ônibus)" }] : []),
+            ...(lacres ? [{ valor: inteiro(lacres.onibus_sem_baixa), rotulo: `ônibus com lacre sem baixa no registro (${inteiro(lacres.registros_sem_baixa)} registros)` }] : []),
           ]}
-          universo={[{ sobre: "Autuações", ...uAutos12 }, ...(lacres ? [{ sobre: "Lacres", ...universo({ ate: "lacres", fonte: FONTES.lacres, conta: "lacração sem data de fim" }) }] : [])]}
+          universo={[{ sobre: "Autuações", ...uAutos12 }, ...(lacres ? [{ sobre: "Lacres", ...uLacresAbertos }] : [])]}
         />
 
         <h2 id="autuacoes">Autuações</h2>
@@ -177,20 +188,26 @@ const infracoesAr = infracoes.filter((i) => /ar[ -]condicionado/i.test(i.descric
             <h2 id="lacres">Ônibus lacrados</h2>
             <div class="grade-graficos">
               <CartaoGrafico
-                titulo="Lacrações por mês de início"
-                descricao="Cada lacração conta uma vez, no mês em que começou. Um ônibus lacrado duas vezes conta duas: não é o número de ônibus diferentes."
-                tabela={{ colunas: ["Mês", "Lacrações"], linhas: lacMes.map((m) => [mesCurto(m.chave), inteiro(m.valor)]) }}
-                universo={uLacres}
+                titulo="Ônibus lacrados por mês"
+                descricao="Mês em que o lacre começou. Cada ônibus conta uma vez por mês. Os registros são mais numerosos porque há um para cada auto de infração."
+                tabela={{ colunas: ["Mês", "Ônibus diferentes", "Registros de lacre"], linhas: lacMes.map((m) => [mesCurto(m.mes), inteiro(m.onibus), inteiro(m.registros)]) }}
+                universo={uLacresMes}
               >
-                <Barras client:visible rotulos={lacMes.map((m) => mesCurto(m.chave))} series={[{ nome: "Lacrações", valores: lacMes.map((m) => m.valor) }]} formato="inteiro" rotulosTopo linhaGuia />
+                <Barras client:visible rotulos={lacMes.map((m) => mesCurto(m.mes))} series={[{ nome: "Ônibus diferentes", valores: lacMes.map((m) => m.onibus) }]} formato="inteiro" rotulosTopo linhaGuia />
               </CartaoGrafico>
               <CartaoGrafico
-                titulo="Lacrações por consórcio (número de lacrações, não de ônibus)"
-                descricao="Soma das lacrações de cada consórcio no período. Um ônibus lacrado mais de uma vez entra uma vez para cada lacração."
-                tabela={{ colunas: ["Consórcio", "Lacrações"], linhas: lacConsorcio.map((c) => [c.chave, inteiro(c.valor)]) }}
-                universo={uLacres}
+                titulo="Lacres sem baixa, por consórcio"
+                descricao="Ônibus diferentes com registro sem data de fim (os registros estão em “Ver dados”). A baixa pode não ter sido lançada: não prova que o ônibus siga lacrado."
+                tabela={{ colunas: ["Consórcio", "Ônibus diferentes", "Registros de lacre"], linhas: lacConsorcio.map((c) => [c.consorcio, inteiro(c.onibus_sem_baixa), inteiro(c.registros_sem_baixa)]) }}
+                universo={uLacresAbertos}
               >
-                <Rosca client:visible dados={lacConsorcio.map((c) => ({ rotulo: c.chave.replace(/^Consórcio /, ""), valor: c.valor }))} rotuloTotal="lacrações" />
+                <Barras
+                  client:visible
+                  horizontal
+                  rotulos={lacConsorcio.map((c) => consorcioCurto(c.consorcio))}
+                  series={[{ nome: "Ônibus diferentes", valores: lacConsorcio.map((c) => c.onibus_sem_baixa) }]}
+                  formato="inteiro"
+                />
               </CartaoGrafico>
             </div>
           </>

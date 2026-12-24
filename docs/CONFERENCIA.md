@@ -1361,7 +1361,7 @@ SELECT COUNT(*) AS autuacoes,
 FROM autos;
 ```
 
-- [ ] **"ônibus lacrados ainda sem data de liberação"**: ver item 10.4.
+- [ ] **"ônibus com lacre sem baixa no registro"**: ver item 10.4.
 
 ### 10.2 Seção "Autuações"
 
@@ -1440,30 +1440,35 @@ ORDER BY autuacoes DESC;
 
 Base: [rj-smtr.monitoramento.veiculo_fiscalizacao_lacre](https://console.cloud.google.com/bigquery?p=rj-smtr&d=monitoramento&t=veiculo_fiscalizacao_lacre&page=table),
 retrato de 25/11/2026, lacres desde 01/10/2024.
-- **Atenção:** a tabela tem **uma linha por lacre e auto de infração**. O site conta linhas. Um
-  lacre ligado a dois autos conta duas vezes.
+- **Atenção:** a tabela tem **uma linha por lacre e auto de infração**. Desde 24/12/2026 o site separa
+  **ônibus diferentes** (número principal) de **registros** (linhas da tabela), em `pipeline/src/painel/lacracoes.py`.
+  O número do ônibus é comparado sem espaços, porque a fonte traz alguns com espaço na frente.
+- Registro sem data de fim é "sem baixa". Não prova que o ônibus siga lacrado nem que rode lacrado.
 - Em 25/11/2026 eram 2.297 linhas para 1.418 lacres diferentes (veículo + data de início).
 
-- [ ] **Gráfico "Lacres por mês de início"**, **rosca "Lacres por consórcio"** e **cartão "ônibus
-  lacrados ainda sem data de liberação"**
+- [ ] **Gráfico "Ônibus lacrados por mês"**, **barras "Lacres sem baixa, por consórcio"** e **cartão "ônibus com
+  lacre sem baixa no registro"**
   - **Conta:**
-    - Linhas por mês de início e por consórcio.
-    - O cartão conta as linhas sem data de fim.
+    - Ônibus diferentes por mês de início (registros em "Ver dados").
+    - Ônibus diferentes e registros sem data de fim, por consórcio e no total.
+    - Ônibus não se somam entre meses nem entre consórcios: o mesmo pode aparecer em mais de um.
+  - **Referência:** no retrato de 18/12/2026, 123 ônibus em 217 registros (Nota Técnica v2). O site usa o último retrato.
 
 ```sql
 SELECT FORMAT_DATE('%Y-%m', data_inicio_lacre) AS mes,
   COALESCE(consorcio, '(não informado)') AS consorcio,
-  COUNT(*) AS linhas_como_no_site,
-  COUNT(DISTINCT CONCAT(id_veiculo, '|', CAST(data_inicio_lacre AS STRING))) AS lacres_diferentes,
-  COUNTIF(data_fim_lacre IS NULL) AS sem_data_de_liberacao
+  COUNT(*) AS registros,
+  COUNT(DISTINCT TRIM(id_veiculo)) AS onibus,
+  COUNTIF(data_fim_lacre IS NULL) AS registros_sem_baixa,
+  COUNT(DISTINCT IF(data_fim_lacre IS NULL, TRIM(id_veiculo), NULL)) AS onibus_sem_baixa
 FROM `rj-smtr.monitoramento.veiculo_fiscalizacao_lacre`
 WHERE data_inicio_lacre >= '2024-10-01'
 GROUP BY mes, consorcio
 ORDER BY mes, consorcio;
 ```
 
-Some `linhas_como_no_site` por mês para o gráfico, por consórcio para a rosca, e
-`sem_data_de_liberacao` inteira para o cartão.
+Os registros podem ser somados. Os ônibus, não: para o gráfico por mês, tire o consórcio do `GROUP BY`; para as barras, tire o
+mês; para o cartão, tire os dois.
 
 ---
 
@@ -1610,9 +1615,8 @@ ORDER BY data;
 - [ ] **Autuações sem "modo":** 30 dias de autuações foram gravados antes de existir a coluna
   "modo" e ficam fora do site (Apêndice B). O robô pode reler esses dias pelo fluxo "Atualizar
   dados", com uma data de início.
-- [ ] **Lacres:** o site conta linhas da tabela (lacre + auto de infração), não lacres nem
-  ônibus: 2.297 linhas para 1.418 lacres. Decidir se os gráficos e o cartão passam a contar
-  lacres (ou ônibus) e corrigir o texto.
+- [x] **Lacres:** resolvido em 24/12/2026. O número principal passou a ser o de ônibus diferentes, com os
+  registros ao lado (item 10.4).
 - [ ] **Velocidade sem sábado:** o gráfico *Velocidade média por consórcio e tipo de dia* não
   mostra o sábado. Precisa de correção no site.
 - [ ] **"Abaixo de 60%":** a conta das faixas horárias inclui as de exatamente 60%. Decidir se o

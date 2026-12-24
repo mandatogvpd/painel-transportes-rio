@@ -7,7 +7,8 @@ cada bloco, só números que já estão no histórico oficial:
 
 - as 10 melhores e as 10 piores linhas em quilometragem rodada e em ar-condicionado;
 - ar-condicionado da cidade; multas aplicadas (transporte público) nos últimos 7 dias com dado;
-- lacres ativos e novos no último retrato; pico x pós-pico x contrato; indícios de comboio;
+- lacres sem baixa (ônibus e registros) e novos no último retrato;
+- pico x pós-pico x contrato; indícios de comboio;
 - pontos positivos (contagens de linhas que cumpriram 100%);
 - desde o polimento da Rodada C: a descrição oficial de cada infração
   (`dados/referencia/infracoes.json`, lida de `rj-smtr.veiculo.infracao`), o resumo do último IQT
@@ -24,7 +25,7 @@ from collections import Counter
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
-from painel import config, historico, infracoes, landing
+from painel import config, historico, infracoes, lacracoes, landing
 
 PASTA = "resumos-diarios"
 TAMANHO = 10
@@ -152,26 +153,38 @@ def subsidio_do_mes(sub: dict | None) -> dict | None:
 
 
 def lacres(base: Path) -> dict | None:
-    """Lacres ativos e novos no último retrato (só totais, sem veículo nem auto de infração)."""
+    """Lacres sem baixa e novos no último retrato (só totais, sem veículo nem auto de infração).
+
+    `ativos` e `lacres` contam registros da tabela; `onibus_sem_baixa` e `onibus`, ônibus
+    diferentes (ver lacracoes.py).
+    """
     retratos = historico.retratos("lacres", base)
     t = historico.ultimo_retrato("lacres", base)
     if not retratos or t is None or not t.num_rows:
         return None
     data_retrato = date.fromisoformat(retratos[-1].stem)
     desde = data_retrato - timedelta(days=DIAS_LACRES_NOVOS - 1)
-    ativos: Counter = Counter()
-    novos = 0
-    for r in t.select(["consorcio", "data_inicio_lacre", "data_fim_lacre"]).to_pylist():
-        if r["data_fim_lacre"] is None:
-            ativos[r["consorcio"] or "(não informado)"] += 1
-        if r["data_inicio_lacre"] and r["data_inicio_lacre"] >= desde:
-            novos += 1
+    registros = t.to_pylist()
+    ativos = lacracoes.contar_por(
+        filter(lacracoes.sem_baixa, registros), lambda r: r["consorcio"] or "(não informado)"
+    )
+    total = lacracoes.contar(registros)
+    novos = lacracoes.contar(
+        r for r in registros if r["data_inicio_lacre"] and r["data_inicio_lacre"] >= desde
+    )
     return {
         "retrato": data_retrato.isoformat(),
         "fonte": FONTES["lacres"],
-        "ativos": sum(ativos.values()),
-        "ativos_por_consorcio": dict(sorted(ativos.items())),
-        "novos_nos_ultimos_dias": {"dias": DIAS_LACRES_NOVOS, "lacres": novos},
+        "conta": "ativos e lacres = registros; onibus = ônibus diferentes",
+        "ativos": total["registros_sem_baixa"],
+        "onibus_sem_baixa": total["onibus_sem_baixa"],
+        "ativos_por_consorcio": {c: n["registros"] for c, n in ativos.items()},
+        "onibus_sem_baixa_por_consorcio": {c: n["onibus"] for c, n in ativos.items()},
+        "novos_nos_ultimos_dias": {
+            "dias": DIAS_LACRES_NOVOS,
+            "lacres": novos["registros"],
+            "onibus": novos["onibus"],
+        },
     }
 
 

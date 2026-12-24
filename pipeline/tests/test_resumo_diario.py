@@ -43,9 +43,11 @@ def _lacres(base):
             "data_fim_lacre": None,
         },
     ]
-    for r in linhas:
-        r["id_auto_infracao"] = "Z"
-    historico.gravar_retrato("lacres", FIM, pa.Table.from_pylist(linhas), ("id_veiculo",), base)
+    linhas.append({**linhas[-1]})  # o mesmo lacre do X3, com um segundo auto
+    for i, r in enumerate(linhas):
+        r["id_auto_infracao"] = f"Z{i}"
+    tabela = pa.Table.from_pylist(linhas)
+    historico.gravar_retrato("lacres", FIM, tabela, ("id_auto_infracao",), base)
 
 
 def test_extremos_melhores_e_piores():
@@ -73,8 +75,10 @@ def test_lacres_so_totais_sem_veiculo(tmp_path):
     assert resumo_diario.lacres(tmp_path) is None
     _lacres(tmp_path)
     lac = resumo_diario.lacres(tmp_path)
-    assert lac["ativos"] == 2 and lac["ativos_por_consorcio"] == {"A": 1, "B": 1}
-    assert lac["novos_nos_ultimos_dias"]["lacres"] == 1
+    assert lac["ativos"] == 3 and lac["ativos_por_consorcio"] == {"A": 1, "B": 2}
+    assert lac["onibus_sem_baixa"] == 2
+    assert lac["onibus_sem_baixa_por_consorcio"] == {"A": 1, "B": 1}
+    assert lac["novos_nos_ultimos_dias"] == {"dias": 7, "lacres": 1, "onibus": 1}
     assert "X1" not in json.dumps(lac)
 
 

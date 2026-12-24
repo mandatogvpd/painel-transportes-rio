@@ -15,7 +15,7 @@ from pathlib import Path
 import pyarrow as pa
 import pyarrow.compute as pc
 
-from painel import historico, infracoes
+from painel import historico, infracoes, lacracoes
 
 # Período "recente" mostrado por linha: os últimos 28 dias com dado (quatro semanas inteiras).
 DIAS_RECENTES = 28
@@ -487,19 +487,38 @@ def fiscalizacao(base: Path) -> dict[str, dict]:
             "periodo": _periodo(ini_ano, fim),
             **_colunar(por_infracao),
         }
-    lacres = historico.ultimo_retrato("lacres", base)
-    if lacres is not None and lacres.num_rows:
-        lacres = lacres.append_column(
-            "mes", pc.strftime(pc.cast(lacres["data_inicio_lacre"], pa.timestamp("s")), "%Y-%m")
-        )
-        lacres = lacres.append_column(
-            "ativos", pc.cast(pc.is_null(lacres["data_fim_lacre"]), pa.int64())
-        )
-        lacres = lacres.append_column("lacres", pa.array([1] * lacres.num_rows, pa.int64()))
-        saida["fiscalizacao/lacres_mensal.json"] = _colunar(
-            _soma(lacres, ["mes", "consorcio"], ["lacres", "ativos"])
-        )
+    saida.update(_lacres(base))
     return saida
+
+
+def _lacres(base: Path) -> dict[str, dict]:
+    """Lacres do último retrato: registros da tabela e ônibus diferentes (ver lacracoes.py)."""
+    retratos = historico.retratos("lacres", base)
+    t = historico.ultimo_retrato("lacres", base)
+    if not retratos or t is None or not t.num_rows:
+        return {}
+    registros = t.to_pylist()
+
+    def tabela(nome: str, grupos: dict[str, dict]) -> dict:
+        colunas = ["registros", "onibus", "registros_sem_baixa", "onibus_sem_baixa"]
+        return {
+            "colunas": [nome, *colunas],
+            "linhas": [[k, *(v[c] for c in colunas)] for k, v in grupos.items()],
+        }
+
+    return {
+        "fiscalizacao/lacres_resumo.json": {
+            "retrato": retratos[-1].stem,
+            **lacracoes.contar(registros),
+        },
+        "fiscalizacao/lacres_mes.json": tabela(
+            "mes", lacracoes.contar_por(registros, lambda r: f"{r['data_inicio_lacre']:%Y-%m}")
+        ),
+        "fiscalizacao/lacres_consorcio.json": tabela(
+            "consorcio",
+            lacracoes.contar_por(registros, lambda r: r["consorcio"] or "(não informado)"),
+        ),
+    }
 
 
 # ---------------------------------------------------------------- mapa de calor
