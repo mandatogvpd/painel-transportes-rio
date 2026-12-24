@@ -61,3 +61,8 @@ test("barras: linha só onde há sequência, com nome na legenda", () => {
   assert.match(b, /Linha: liga o topo das barras/);
   assert.doesNotMatch(ler("components/ilhas/CompararIQT.jsx"), /linhaGuia/);
 });
+
+test("a página do subsídio não carrega nem os campos crus de glosa", () => {
+  const t = ler("pages/subsidio.astro");
+  assert.doesNotMatch(t, /\.\.\.l\b/);
+});

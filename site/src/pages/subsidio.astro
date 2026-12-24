@@ -67,7 +67,9 @@ const uViagens = universo({ periodo: resumoViagens?.periodo, ate: "viagens_servi
 // Rodada C (19/12/2026): subsídio apurado, viagens fora do limite × desempenho da linha no último mês completo das duas fontes
 // (landing/subsidio_desempenho.json, o mesmo bloco da página de cada linha).
 const subDes = lerSubsidioDesempenho();
-const subDesLinhas = subDes ? Object.entries(subDes.linhas).map(([codigo, l]) => ({ codigo, ...l })) : [];
+// A página leva só os campos que as tabelas mostram.
+const soCampos = (l: Record<string, any>, campos: string[]) => Object.fromEntries(campos.map((c) => [c, l[c] ?? null]));
+const subDesLinhas = subDes ? Object.entries(subDes.linhas).map(([codigo, l]) => ({ codigo, ...soCampos(l, ["nome", "consorcio", "valor_apurado", "pct_viagens_nao_pagas", "pct_km", "pct_faixas_ate_60"]) })) : [];
 // "Dados até" do próprio arquivo (o mesmo da página da linha), não o da fonte inteira.
 const uSubDes = universo({ periodo: subDes?.periodo, ate: { texto: subDes ? dataBR(subDes.dados_ate.valor) : undefined }, fonte: FONTES.subsidio, conta: "linha no mês: viagens dentro e fora do limite e km rodado" });
 const uSubsidioLinha = universo({ periodo: mesRefTexto, ate: "subsidio_valor_servico_dia", fonte: FONTES.subsidio, conta: "linha (valor, viagens e km de cada uma no mês)" });
@@ -257,7 +259,7 @@ const uSubsidioLinha = universo({ periodo: mesRefTexto, ate: "subsidio_valor_ser
         <TabelaInterativa
           client:visible
           titulo={`Subsídio por linha em ${mesCurto(mesRef)}`}
-          linhas={linhasMes.map((l) => ({ ...l, rodada: l.km_planejada ? (l.km_apurada_faixas ?? 0) / l.km_planejada : null, faixasTexto: l.faixas === null ? "—" : `${inteiro(l.faixas_pof_ate_60)} de ${inteiro(l.faixas)}` }))}
+          linhas={linhasMes.map((l) => ({ ...soCampos(l, ["consorcio", "faixas_pof_ate_60", "km_remunerada", "servico", "valor_apurado", "viagens_remuneradas"]), rodada: l.km_planejada ? (l.km_apurada_faixas ?? 0) / l.km_planejada : null, faixasTexto: l.faixas === null ? "—" : `${inteiro(l.faixas_pof_ate_60)} de ${inteiro(l.faixas)}` }))}
           colunas={[
             { chave: "servico", rotulo: "Linha", tipo: "texto" },
             { chave: "consorcio", rotulo: "Consórcio", tipo: "texto" },
