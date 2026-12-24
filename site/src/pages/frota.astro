@@ -141,7 +141,7 @@ const uAutosFrota = universo({
             { valor: inteiro(frota.length), rotulo: `veículos licenciados em ${data(frota[0]?.data)}` },
             { valor: idadeMedia === null ? "—" : `${decimal(idadeMedia, 1)} anos`, rotulo: "idade média (pelo ano de fabricação)" },
             { valor: percentual(comAr, frota.length), rotulo: "com ar-condicionado no cadastro" },
-            { valor: inteiro(lacradosAgora), rotulo: "marcados como lacrados no cadastro" },
+            { valor: inteiro(lacradosAgora), rotulo: "constam como lacrados no cadastro" },
             { valor: compacto(autos.length), rotulo: `autos de infração ${periodoBR(rAutos?.periodo)}` },
             { valor: `R$ ${compacto(valorAutos)}`, rotulo: `valor desses autos (${reais(valorAutos)})` },
           ]}
@@ -171,7 +171,7 @@ const uAutosFrota = universo({
                 <th scope="col">Situação</th>
                 <th scope="col" class="num">Autos</th>
                 <th scope="col" class="num">Valor dos autos</th>
-                <th scope="col" class="num">Lacres</th>
+                <th scope="col" class="num">Registros de lacre</th>
                 <th scope="col" class="num">Viagens</th>
                 <th scope="col" class="num">Viagens c/ tecnologia diferente</th>
                 <th scope="col">Linhas principais</th>
@@ -190,7 +190,7 @@ const uAutosFrota = universo({
                     <td class="num">{v.ano_fabricacao ?? "—"}</td>
                     <td>{sim(v.indicador_ar_condicionado)}</td>
                     <td>{data(v.data_ultima_vistoria)}</td>
-                    <td>{v.indicador_veiculo_lacrado ? "⚠ Lacrado" : (v.status ?? "—")}</td>
+                    <td>{v.indicador_veiculo_lacrado ? "⚠ Consta como lacrado" : (v.status ?? "—")}</td>
                     <td class="num">{inteiro(s.autos)}</td>
                     <td class="num">{reais(s.valor)}</td>
                     <td class="num">{inteiro(s.lacres)}</td>
@@ -282,10 +282,14 @@ const uAutosFrota = universo({
         {lacres.length > 0 && (
           <>
             <h2 id="lacres">Lacres ({periodoBR(rLacres?.periodo)})</h2>
+            <p>
+              Cada linha é um registro, um por auto de infração: o mesmo ônibus pode aparecer várias vezes. “Sem baixa no registro” quer dizer que
+              não há data de fim. A baixa pode não ter sido lançada, então isso não prova que o ônibus siga lacrado.
+            </p>
             <BuscaTabela alvo="tabela-lacres" rotulo="Buscar placa, ônibus ou consórcio" exemplo="Ex.: Intersul" />
             <div class="tabela-rolagem tabela-alta">
               <table id="tabela-lacres" class="tabela-compacta">
-                <caption class="visualmente-oculto">Veículos lacrados</caption>
+                <caption class="visualmente-oculto">Registros de lacre, um por auto de infração</caption>
                 <thead>
                   <tr><th scope="col">Início</th><th scope="col">Fim</th><th scope="col">Placa</th><th scope="col">Nº do ônibus</th><th scope="col">Consórcio</th><th scope="col">Auto</th></tr>
                 </thead>
@@ -293,7 +297,7 @@ const uAutosFrota = universo({
                   {lacres.map((l) => (
                     <tr>
                       <td>{data(l.data_inicio_lacre)}</td>
-                      <td>{l.data_fim_lacre ? data(l.data_fim_lacre) : "⚠ ainda lacrado"}</td>
+                      <td>{l.data_fim_lacre ? data(l.data_fim_lacre) : "sem baixa no registro"}</td>
                       <th scope="row" class="sigla">{l.placa ?? "—"}</th>
                       <td>{l.id_veiculo}</td><td>{l.consorcio ?? "—"}</td><td>{l.id_auto_infracao ?? "—"}</td>
                     </tr>

@@ -2111,7 +2111,7 @@ Itens de código das Etapas 3, 4 e 6 que não dependem do painel da Cloudflare (
 ### C3: resumo diário em off e histórico diário no D1
 - **Resumo diário (em off, não publicado):** `python -m painel resumo-diario` (módulo `pipeline/src/painel/resumo_diario.py`)
   grava `dados/historico/resumos-diarios/AAAA-MM-DD.json` com as 10 melhores e as 10 piores linhas em quilometragem e em ar,
-  o ar da cidade, as multas de transporte público dos últimos 7 dias com dado, os lacres ativos e novos do último retrato, pico ×
+  o ar da cidade, as multas de transporte público dos últimos 7 dias com dado, os lacres sem baixa (ônibus diferentes e registros) e novos do último retrato, pico ×
   pós-pico × contrato, indícios de comboio e pontos positivos (contagens de linhas em 100%). Cada bloco traz período e fonte, e o
   arquivo avisa que a Prefeitura revisa os dados de 10 a 90 dias para trás. O fluxo "Atualizar dados" roda o comando depois de
   buscar os dados (passo "Resumo diário (em off)"; se falhar, só avisa). O arquivo não tem hora de geração: rodar de novo com os

@@ -22,7 +22,7 @@ from statistics import median
 
 import pyarrow.parquet as pq
 
-from painel import config, fontes, historico, infracoes, landing
+from painel import config, fontes, historico, infracoes, lacracoes, landing
 from painel.mapa import CACHE_GTFS, _escolher_viagens, _ler, _paradas_das_viagens, _versao
 
 PASTA_SAIDA = config.RAIZ / "dados-sensiveis" / "etapa-1b"  # fora do Git (ver .gitignore)
@@ -1162,24 +1162,31 @@ def pauta_multas(base: Path, uni: dict) -> dict:
     if ret is not None and lacres:
         rs = ret.to_pylist()
         data_ret = date.fromisoformat(lacres[-1].stem)
-        ativos = [r for r in rs if r["data_fim_lacre"] is None]
+        ativos = [r for r in rs if lacracoes.sem_baixa(r)]
+        conta = lacracoes.contar(rs)
         recentes = [
             r
             for r in rs
             if r["data_inicio_lacre"] and r["data_inicio_lacre"] >= data_ret - timedelta(days=29)
         ]
         numeros += [
-            [f"Lacres no retrato de {_data_br(data_ret)} (todos os registros)", _n(len(rs))],
-            ["Lacres ativos (sem data de fim)", _n(len(ativos))],
-            ["Lacres iniciados nos 30 dias até o retrato", _n(len(recentes))],
+            [f"Registros de lacre no retrato de {_data_br(data_ret)}", _n(len(rs))],
+            ["Ônibus com lacre sem baixa (sem data de fim)", _n(conta["onibus_sem_baixa"])],
+            ["Registros de lacre sem baixa", _n(conta["registros_sem_baixa"])],
+            ["Registros de lacre iniciados nos 30 dias até o retrato", _n(len(recentes))],
         ]
-        por_c = Counter(r["consorcio"] for r in ativos)
+        por_c = lacracoes.contar_por(ativos, lambda r: r["consorcio"] or "—")
         tabelas.append(
             _tabela(
-                "Lacres ativos por consórcio",
-                ["Consórcio", "Ativos"],
-                [[c or "—", _n(n)] for c, n in por_c.most_common()],
-                "Só contagens: nenhum veículo é identificado neste dossiê.",
+                "Lacres sem baixa por consórcio",
+                ["Consórcio", "Ônibus", "Registros"],
+                [
+                    [c, _n(n["onibus"]), _n(n["registros"])]
+                    for c, n in sorted(por_c.items(), key=lambda x: -x[1]["onibus"])
+                ],
+                "Só contagens: nenhum veículo é identificado neste dossiê. Um ônibus pode ter "
+                "vários registros. O registro pode estar sem baixa, então isto não prova que o "
+                "ônibus siga lacrado nem que rode lacrado.",
             )
         )
     return {

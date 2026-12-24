@@ -1,8 +1,10 @@
 from datetime import date, timedelta
+from pathlib import Path
 
 import pyarrow as pa
+import pyarrow.parquet as pq
 
-from painel import historico, paineis
+from painel import historico, lacracoes, paineis
 
 FIM = date(2026, 11, 20)
 
@@ -180,7 +182,54 @@ def test_fiscalizacao_resume_autuacoes_e_lacres(tmp_path):
     )
     saida = paineis.fiscalizacao(tmp_path)
     assert saida["fiscalizacao/autuacoes_servico.json"]["linhas"] == [["100", 4, 200.0, 4]]
-    assert saida["fiscalizacao/lacres_mensal.json"]["linhas"] == [["2026-11", "Intersul", 1, 1]]
+    assert saida["fiscalizacao/lacres_mes.json"]["linhas"] == [["2026-11", 1, 1, 1, 1]]
+    assert "fiscalizacao/lacres_mensal.json" not in saida
+
+
+def test_lacres_separam_registros_de_onibus(tmp_path):
+    def lacre(onibus, consorcio, inicio, fim, auto):
+        return {
+            "id_veiculo": onibus,
+            "consorcio": consorcio,
+            "data_inicio_lacre": inicio,
+            "data_fim_lacre": fim,
+            "id_auto_infracao": auto,
+        }
+
+    out, nov = date(2026, 10, 5), date(2026, 11, 3)
+    linhas = [
+        lacre("A1", "Intersul", nov, None, "1"),
+        lacre("A1", "Intersul", nov, None, "2"),  # o mesmo lacre com dois autos
+        lacre(" A1", "Intersul", out, date(2026, 10, 6), "3"),  # o mesmo ônibus, com espaço
+        lacre("B2", "Intersul", nov, date(2026, 11, 4), "4"),  # já liberado
+        lacre("C3", None, nov, None, "5"),
+    ]
+    tabela = pa.Table.from_pylist(linhas)
+    historico.gravar_retrato("lacres", FIM, tabela, ("id_auto_infracao",), tmp_path)
+    saida = paineis.fiscalizacao(tmp_path)
+    assert saida["fiscalizacao/lacres_resumo.json"] == {
+        "retrato": FIM.isoformat(),
+        "registros": 5,
+        "onibus": 3,
+        "registros_sem_baixa": 3,
+        "onibus_sem_baixa": 2,
+    }
+    mes = saida["fiscalizacao/lacres_mes.json"]
+    assert mes["colunas"][1:] == ["registros", "onibus", "registros_sem_baixa", "onibus_sem_baixa"]
+    assert mes["linhas"] == [["2026-10", 1, 1, 0, 0], ["2026-11", 4, 3, 3, 2]]
+    assert saida["fiscalizacao/lacres_consorcio.json"]["linhas"] == [
+        ["(não informado)", 1, 1, 1, 1],
+        ["Intersul", 4, 2, 2, 1],
+    ]
+    # Só contagens: nenhum ônibus é identificado nos arquivos da fiscalização.
+    assert "A1" not in str(saida)
+
+
+def test_lacres_do_historico_batem_com_a_nota_tecnica():
+    """Retrato de 18/12/2026: 123 ônibus em 217 registros sem baixa (Nota Técnica v2)."""
+    arquivo = Path(__file__).parents[2] / "dados/historico/lacres/2026-12-18.parquet"
+    conta = lacracoes.contar(pq.read_table(arquivo).to_pylist())
+    assert (conta["onibus_sem_baixa"], conta["registros_sem_baixa"]) == (123, 217)
 
 
 def test_mapa_media_por_dia_por_hexagono(tmp_path):
