@@ -117,6 +117,7 @@ export async function irParaVeiculo(pagina, { zoom = 15, modo = null, centro = [
  */
 export async function controlarVivo(pagina) {
   let fixo = null;
+  let entregueInteiro = null; // último retrato fixo que saiu INTEIRO (sem clusters nem caixa): só esse alimenta o Radar
   await pagina.route(/\/api\/vivo(\/clusters)?(\?.*)?$/, async (rota) => {
     const url = new URL(rota.request().url());
     if (fixo) {
@@ -124,7 +125,9 @@ export async function controlarVivo(pagina) {
       let corpo = fixo;
       if (url.pathname.endsWith('/clusters')) corpo = agruparVivo(fixo, { z: lerZoom(url.searchParams.get('z')) ?? 11, linha });
       else if (url.searchParams.has('bbox') || linha) corpo = recortarVivo(fixo, { bbox: lerBbox(url.searchParams.get('bbox') ?? ''), linha });
-      return rota.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(corpo) });
+      await rota.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(corpo) });
+      if (corpo === fixo) entregueInteiro = corpo;
+      return undefined;
     }
     const r = await fetch(`${API}${url.pathname}${url.search}`);
     return rota.fulfill({ status: r.status, contentType: 'application/json', body: await r.text() });
@@ -134,6 +137,13 @@ export async function controlarVivo(pagina) {
       fixo = obj;
     },
     real: async () => (await fetch(`${API}/api/vivo`)).json(),
+    /** Espera o Radar receber o retrato definido agora. Trocar o retrato antes disso faz uma leitura se perder (e ele fica em "Medindo…"). */
+    chegouInteiro: async () => {
+      const alvo = fixo;
+      for (let t = 0; t < 150 && entregueInteiro !== alvo; t++) await pagina.waitForTimeout(100);
+      if (entregueInteiro !== alvo) throw new Error('O retrato inteiro não chegou à página em 15 s.');
+      await pagina.waitForTimeout(600); // deixa a tela registrar a leitura
+    },
     buscar: async () => {
       // Simula "saiu da aba por 20 s e voltou" (a regra de volta à aba só busca depois de 15 s fora): esconde a aba, adianta o relógio
       // só durante o evento de volta (a decisão é síncrona) e o devolve em seguida, para não mexer na animação nem nas idades das leituras.
@@ -154,6 +164,29 @@ export async function controlarVivo(pagina) {
       await pagina.waitForTimeout(700);
     },
   };
+}
+
+/**
+ * Índices (em `real.linhas`) de `n` linhas de ônibus com traçado nos DOIS sentidos e sem ponta perto de [lon, lat]. O Radar descarta quem
+ * não tem traçado (ex.: sentido 1 de linha circular) ou está no terminal, e a ordem das linhas do retrato real muda a cada minuto.
+ */
+export async function linhasParaRadar(real, n, [lon, lat]) {
+  const achadas = [];
+  for (let i = 0; i < real.linhas.length && achadas.length < n; i++) {
+    if (real.modos?.[i] !== 'onibus') continue;
+    const r = await fetch(`${BASE}/dados/vivo/linhas/${encodeURIComponent(real.linhas[i])}.json`);
+    if (!r.ok) continue;
+    const { sentidos = [] } = await r.json();
+    const serve = (id) => {
+      const t = sentidos.find((s) => s.id === id)?.tracado;
+      if (!t) return false;
+      const pts = decodificarPolilinha(t);
+      return [pts[0], pts.at(-1)].every(([x, y]) => Math.hypot((x - lon) * 102600, (y - lat) * 110540) > 1000);
+    };
+    if (serve(0) && serve(1)) achadas.push(i);
+  }
+  if (achadas.length < n) throw new Error('Não há linhas suficientes com traçado nos dois sentidos no retrato.');
+  return achadas;
 }
 
 /** Decodifica o "encoded polyline" (precisão 5) dos arquivos de linha, como o site faz. */

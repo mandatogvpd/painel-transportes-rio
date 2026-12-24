@@ -9,6 +9,7 @@ import { ArrowRight01Icon, Cancel01Icon, Location01Icon, Pulse01Icon } from '@hu
 import AvisosTransito from './AvisosTransito.jsx';
 import { estiloDoDistintivo, corDaLinha, rotuloDoVeiculo } from '../../lib/mapa-pilula.js';
 import { horaRio, numero } from '../../lib/landing-comum.js';
+import { textoIdade } from '../../lib/mapa-vivo.js';
 
 const Icone = ({ icone, tamanho = 18 }) => <HugeiconsIcon icon={icone} size={tamanho} strokeWidth={1.8} aria-hidden="true" />;
 
@@ -30,7 +31,7 @@ function Pilula({ codigo, modo, cores }) {
 
 export default function RadarMapa({ radar, aba = 'lento', onAba, selecionada = -1, onSelecionar, vivo, nomeDaLinha, coresLinhas, onAbrirLinha, onVoarPara, onFechar }) {
   const [todas, setTodas] = useState(false);
-  const { criticas, retencoes, medidos, analisadas, totalDeLinhas, carregando } = radar;
+  const { criticas, retencoes, medidos, gpsParadoS, analisadas, totalDeLinhas, carregando } = radar;
   const topo = todas ? criticas : criticas.slice(0, LINHAS_VISIVEIS);
   const refs = useRef(new Map());
   // Tocou no ponto do mapa: o item correspondente da lista rola até a vista.
@@ -84,6 +85,8 @@ export default function RadarMapa({ radar, aba = 'lento', onAba, selecionada = -
                 </li>
               ))}
             </ul>
+          ) : gpsParadoS != null ? (
+            <p className="mv-nota" role="status">Sem leitura nova do GPS há {textoIdade(gpsParadoS)}. O Radar volta a medir quando o sinal voltar.</p>
           ) : medidos === 0 ? (
             <p className="mv-nota" role="status">Medindo… em cerca de 2 minutos o Radar compara as leituras do GPS.</p>
           ) : (
