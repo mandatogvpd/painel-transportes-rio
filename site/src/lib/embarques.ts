@@ -1,6 +1,6 @@
 // Prepara, no build, os dados do painel de embarques (abas Demanda e BRT) a partir dos resumos do
 // robô (site/public/dados/demanda/*.json). Só reorganiza: nada é recalculado além de somas.
-import { lerResumo, mesCurto, periodoBR, registros } from "./paineis";
+import { lerResumo, mesCurto, mesesParciais, periodoBR, registros } from "./paineis";
 
 export interface LinhaEmbarque {
   id: string; // "modo|servico_jae": a chave do arquivo linhas_mensal.json
@@ -66,6 +66,7 @@ export function dadosEmbarques(modoFixo?: string) {
   return {
     linhas,
     meses: codigos.map(mesCurto),
+    mesesParciais: mesesParciais(codigos, mensal?.periodo),
     mensalPorModo,
     horasPorModo,
     horasTotal,

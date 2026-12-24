@@ -16,7 +16,7 @@ const linha = (codigo, nota, dias = 28) => ({
   codigo,
   nome: `Linha ${codigo}`,
   consorcio: "A",
-  km: { pct: 0.9, km_planejada: 1000, km_rodada_limitada: 900, dias, faixas: 100, faixas_ate_60: 1 },
+  km: { pct: 0.9, km_planejada: 1000, km_rodada_limitada: 900, dias, faixas: 100, faixas_abaixo_60: 1 },
   nota: nota === null ? null : { trimestre: "2026T3", nota },
   intervalo: { ida: { registrado_min: 10 + nota * 10, planejado_min: 10, intervalos: 50 }, razao: 1 + nota },
 });

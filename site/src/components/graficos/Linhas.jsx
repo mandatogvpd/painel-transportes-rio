@@ -46,7 +46,7 @@ export default function Linhas({
   // Margem direita para os nomes na ponta: acompanha o maior nome (≈7,4px por letra a 13px) e nunca passa de 30% da caixa.
   const maiorNome = Math.max(...series.map(s => s.nome.length), referencia ? referencia.rotulo.length : 0);
   const dir = nomesNaPonta ? Math.min(Math.max(110, maiorNome * 7.4 + 30), L * 0.3) : 16;
-  const m = { topo: 16, dir, base: 28, esq: Math.max(44, larguraRotulo) };
+  const m = { topo: 16, dir, base: 32, esq: Math.max(44, larguraRotulo) };
   const w = L - m.esq - m.dir;
   const h = altura - m.topo - m.base;
   const n = rotulos.length;

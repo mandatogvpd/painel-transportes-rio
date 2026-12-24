@@ -19,7 +19,7 @@ export interface Km {
   km_rodada_limitada: number;
   dias: number;
   faixas: number;
-  faixas_ate_60: number;
+  faixas_abaixo_60: number;
 }
 
 export interface Ar {
@@ -116,8 +116,8 @@ export interface Cidade {
   ar_pct_com_ar: number | null;
   embarques_por_dia_onibus: Record<string, number> | null;
   nota_media_ponderada_km: number | null;
-  /** Faixas horárias (todas as linhas) e quantas rodaram 60% ou menos do km planejado. */
-  km_faixas?: { faixas: number; ate_60: number; pct_ate_60: number | null } | null;
+  /** Faixas horárias (todas as linhas) e quantas rodaram menos de 60% do km planejado. */
+  km_faixas?: { faixas: number; abaixo_60: number; pct_abaixo_60: number | null } | null;
   /** Viagens apuradas da cidade em cada categoria de ar-condicionado. */
   ar_viagens?: {
     viagens: number;
@@ -173,14 +173,12 @@ export interface SubsidioDaLinha {
   viagens_pagas: number;
   viagens_nao_pagas: number;
   pct_viagens_nao_pagas: number | null;
-  viagens_com_glosa: number;
-  valor_glosado_tecnologia: number;
   km_planejada: number;
   km_apurada: number;
   pct_km: number | null;
   faixas: number;
-  faixas_ate_60: number;
-  pct_faixas_ate_60: number | null;
+  faixas_abaixo_60: number;
+  pct_faixas_abaixo_60: number | null;
   nome: string | null;
   consorcio: string | null;
 }

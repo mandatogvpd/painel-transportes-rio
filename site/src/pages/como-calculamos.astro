@@ -49,7 +49,7 @@ const tamanho = rankings?.intervalo.tamanho ?? "—";
     Quilometragem que a linha rodou dividida pela quilometragem planejada, somando todas as faixas
     horárias e os dois sentidos, nos últimos {dias} dias com apuração. Cada faixa conta no máximo
     100%: assim, ônibus a mais numa hora não escondem a falta em outra. Junto, quantas
-    faixas ficaram em 60% ou menos, a regra de penalidade da Prefeitura.
+    faixas ficaram abaixo de 60%, a regra de penalidade da Prefeitura.
   </p>
   <p>
     Fonte: apuração do subsídio da Prefeitura, que chega com cerca de uma semana de atraso e só cobre
@@ -116,7 +116,7 @@ const tamanho = rankings?.intervalo.tamanho ?? "—";
   </p>
   <ul>
     <li><strong>Tempo entre ônibus acima do dobro:</strong> dos intervalos de todas as linhas no pico da manhã dos dias úteis (as mesmas faixas usadas no intervalo de cada linha), a parte que passou do dobro do programado.</li>
-    <li><strong>Horas com pouco serviço:</strong> das faixas horárias de todas as linhas na apuração do subsídio, a parte que rodou 60% ou menos da quilometragem planejada.</li>
+    <li><strong>Horas com pouco serviço:</strong> das faixas horárias de todas as linhas na apuração do subsídio, a parte que rodou menos de 60% da quilometragem planejada.</li>
     <li><strong>Ar quebrado ou multado:</strong> das viagens apuradas de todas as linhas, a parte do grupo “ar com problema”.</li>
     <li><strong>A que horas mais gente embarca:</strong> soma dos embarques de todas as linhas de ônibus em cada hora, dividida pelo número de dias de cada tipo.</li>
   </ul>
@@ -124,7 +124,7 @@ const tamanho = rankings?.intervalo.tamanho ?? "—";
   <ul>
     <li><strong>Tempo entre um ônibus e outro:</strong> intervalo registrado ÷ programado no pico da manhã dos dias úteis, média dos sentidos, mostrado como diferença: 0% é igual ao programado, “+” quer dizer que os ônibus demoraram mais e “−” que passaram mais seguido. Quanto menor, melhor. Atenção: um valor muito abaixo do programado (“−”) nem sempre é bom sinal. Pode indicar ônibus extras ou ser indício de comboio, quando os ônibus saem colados e depois há um vazio.</li>
     <li><strong>Quilometragem cumprida:</strong> parte da quilometragem planejada que foi rodada, com cada faixa limitada a 100%. Quanto maior, melhor.</li>
-    <li><strong>Ar-condicionado:</strong> parte das viagens feitas com ônibus com ar e sem multa pelo ar. Quanto maior, melhor.</li>
+    <li><strong>Ar-condicionado:</strong> parte das viagens feitas com ônibus com ar e sem registro de defeito ou multa pelo ar. Quanto maior, melhor.</li>
   </ul>
   <p>
     Cada ranking mostra as {tamanho} melhores e as {tamanho} piores linhas, com o critério, o período e a amostra

@@ -80,9 +80,16 @@ const principais = (m: Map<string, number>) =>
   [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => k).join(", ");
 
 const anoAtual = Number((rFrota?.periodo?.fim ?? new Date().toISOString()).slice(0, 4));
-const idades = frota.map((v) => v.ano_fabricacao).filter((x): x is number => typeof x === "number");
+// O BRT tem frota própria (a permissão da MobiRio) e fica separado dos ônibus nos cartões: no cadastro, quase
+// todos os articulados constam como "sem ar", o que derrubava a porcentagem dos ônibus de 99% para 87%.
+const permissoesBRT = new Set(frota.filter((v) => /\bBRT\b/.test(v.tipo_veiculo ?? "")).map((v) => v.permissao));
+const ehBRT = (v: Veiculo) => permissoesBRT.has(v.permissao);
+const onibus = frota.filter((v) => !ehBRT(v));
+const brt = frota.filter(ehBRT);
+const brtSemAr = brt.filter((v) => v.indicador_ar_condicionado === false).length;
+const idades = onibus.map((v) => v.ano_fabricacao).filter((x): x is number => typeof x === "number");
 const idadeMedia = idades.length ? anoAtual - idades.reduce((s, x) => s + x, 0) / idades.length : null;
-const comAr = frota.filter((v) => v.indicador_ar_condicionado === true).length;
+const comAr = onibus.filter((v) => v.indicador_ar_condicionado === true).length;
 const lacradosAgora = frota.filter((v) => v.indicador_veiculo_lacrado === true).length;
 const valorAutos = autos.reduce((s, a) => s + (a.valor ?? 0), 0);
 
@@ -108,7 +115,7 @@ const uCadastro = universo({
   periodo: frota[0]?.data ? data(frota[0].data) : undefined,
   ate: { texto: rFrota?.periodo?.fim ? data(rFrota.periodo.fim) : undefined },
   fonte: FONTES.cadastroVeiculos,
-  conta: "veículo licenciado (ar-condicionado e lacre como estão no cadastro)",
+  conta: "veículo licenciado, com ou sem uso no dia (ar-condicionado e lacre como estão no cadastro)",
 });
 const uAutosFrota = universo({
   sobre: "Autos",
@@ -121,7 +128,7 @@ const uAutosFrota = universo({
 
 <Base titulo="Frota">
   <p>
-    Cada ônibus e van pela placa e pela permissão, com cadastro, autuações, lacres e viagens. São dados
+    Cada ônibus licenciado, inclusive os do BRT, pela placa e pela permissão, com cadastro, autuações, lacres e viagens. São dados
     abertos da Prefeitura do Rio sobre veículos do transporte público.
   </p>
 
@@ -138,15 +145,21 @@ const uAutosFrota = universo({
       <>
         <Cartoes
           itens={[
-            { valor: inteiro(frota.length), rotulo: `veículos licenciados em ${data(frota[0]?.data)}` },
-            { valor: idadeMedia === null ? "—" : `${decimal(idadeMedia, 1)} anos`, rotulo: "idade média (pelo ano de fabricação)" },
-            { valor: percentual(comAr, frota.length), rotulo: "com ar-condicionado no cadastro" },
+            { valor: inteiro(onibus.length), rotulo: `ônibus licenciados em ${data(frota[0]?.data)}, sem o BRT` },
+            { valor: idadeMedia === null ? "—" : `${decimal(idadeMedia, 1)} anos`, rotulo: "idade média dos ônibus licenciados, sem o BRT (pelo ano de fabricação)" },
+            { valor: percentual(comAr, onibus.length), rotulo: "dos ônibus têm ar-condicionado no cadastro, sem o BRT" },
+            { valor: inteiro(brt.length), rotulo: "veículos do BRT, contados à parte" },
             { valor: inteiro(lacradosAgora), rotulo: "constam como lacrados no cadastro" },
             { valor: compacto(autos.length), rotulo: `autos de infração ${periodoBR(rAutos?.periodo)}` },
             { valor: `R$ ${compacto(valorAutos)}`, rotulo: `valor desses autos (${reais(valorAutos)})` },
           ]}
           universo={[uCadastro, uAutosFrota]}
         />
+        <p class="nota-de-rodape">
+          É a frota <strong>licenciada</strong>, não a que roda a cada dia. Ter ar-condicionado no cadastro também não quer dizer que
+          ele funcione: para isso, veja os <a href="/rankings/#ranking-linhas">Rankings</a>.
+          {brtSemAr > 0 && ` O BRT fica à parte porque o cadastro marca ${inteiro(brtSemAr)} dos ${inteiro(brt.length)} veículos dele como “sem ar”, o que parece falha de preenchimento.`}
+        </p>
 
         <h2 id="veiculos">Cada veículo</h2>
         <p>
@@ -185,7 +198,7 @@ const uAutosFrota = universo({
                     <th scope="row" class="sigla">{v.placa}</th>
                     <td>{v.id_veiculo}</td>
                     <td>{v.permissao ?? "—"}</td>
-                    <td>{v.modo}</td>
+                    <td>{ehBRT(v) ? "BRT" : v.modo}</td>
                     <td>{v.tipo_veiculo ?? "—"}</td>
                     <td class="num">{v.ano_fabricacao ?? "—"}</td>
                     <td>{sim(v.indicador_ar_condicionado)}</td>

@@ -49,7 +49,7 @@ export default function MovimentoLinha({ linha = '', onde, movimento, periodo })
           />
         </LayoutGroup>
       )}
-      <Barras key={atual.chave} rotulos={valores.map((_, h) => `${h}h`)} series={[{ nome: 'Embarques por hora', valores }]} formato="inteiro" altura={260} />
+      <Barras key={atual.chave} rotulos={valores.map((_, h) => `${h}h`)} series={[{ nome: 'Embarques por hora', valores }]} formato="inteiro" linhaGuia altura={260} />
     </CartaoR>
   );
 }

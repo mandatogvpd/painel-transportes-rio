@@ -114,7 +114,7 @@ def test_subsidio_junta_valor_e_operacao_por_linha_e_mes(tmp_path):
                 "km_planejada": 2109.0,
                 "km_apurada": 3651.21,
                 "faixas": 17,
-                "faixas_pof_ate_60": 0,
+                "faixas_pof_abaixo_60": 0,
             }
         ],
     )
@@ -123,6 +123,47 @@ def test_subsidio_junta_valor_e_operacao_por_linha_e_mes(tmp_path):
     linha = dict(zip(s["colunas"], s["linhas"][0], strict=True))
     assert linha["valor_apurado"] == 7153.59 and linha["consorcio"] == "Intersul"
     assert linha["faixas"] == 17 and linha["km_planejada"] == 2109.0
+    for nome in ("subsidio/linhas.json", "subsidio/mensal_valor.json"):
+        assert not [c for c in saida[nome]["colunas"] if "glosa" in c]
+
+
+def test_pico_so_dia_util_e_desde_que_a_faixa_existe(tmp_path):
+    def linha(d, tipo, consorcio, servico, manha=(100.0, 90.0)):
+        return {
+            "data": d,
+            "tipo_dia": tipo,
+            "consorcio": consorcio,
+            "servico": servico,
+            "km_planejada": 400.0,
+            "km_apurada": 420.0,
+            "km_planejada_manha": manha[0],
+            "km_apurada_manha": manha[1],
+            "km_planejada_tarde": 100.0,
+            "km_apurada_tarde": 80.0,
+        }
+
+    chaves = ("data", "consorcio", "servico")
+    util, util2 = date(2026, 11, 19), date(2026, 11, 18)
+    casos = {
+        date(2024, 10, 31): [linha(date(2024, 10, 31), "Dia Útil", "Intersul", "1", (None, None))],
+        util: [
+            linha(util, "Dia Útil", "Intersul", "1"),
+            linha(util, "Dia Útil", "Internorte", "2"),
+        ],
+        util2: [linha(util2, "Dia Útil", "Intersul", "1")],
+        date(2026, 11, 20): [linha(date(2026, 11, 20), "Ponto Facultativo", "Intersul", "1")],
+        date(2026, 11, 21): [linha(date(2026, 11, 21), "Sabado", "Intersul", "1")],
+    }
+    for d, linhas in casos.items():
+        _gravar(tmp_path, "subsidio_pico_servico_dia", d, linhas, chaves)
+    r = paineis.pico(tmp_path)["subsidio/pico.json"]
+    assert r["periodo"] == {"inicio": "2026-11-01", "fim": "2026-11-21"}
+    dados = {x[1]: dict(zip(r["colunas"], x, strict=True)) for x in r["linhas"]}
+    assert set(dados) == {"Intersul", "Internorte"}
+    assert dados["Intersul"]["dias_uteis"] == 2 and dados["Intersul"]["km_planejada"] == 800.0
+    assert dados["Intersul"]["km_apurada_manha"] == 180.0
+    assert dados["Intersul"]["km_apurada_tarde"] == 160.0
+    assert paineis.pico(tmp_path / "vazio") == {}
 
 
 def test_fiscalizacao_resume_autuacoes_e_lacres(tmp_path):

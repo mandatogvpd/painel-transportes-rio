@@ -3,7 +3,7 @@ import Chamada from "../components/Chamada.astro";
 import Base from "../layouts/Base.astro";
 import Cartoes from "../components/Cartoes.astro";
 import PainelGratuidade from "../components/ilhas/PainelGratuidade.jsx";
-import { compacto, lerResumo, percentual, periodoBR, registros } from "../lib/paineis";
+import { mesesParciais, compacto, lerResumo, percentual, periodoBR, registros } from "../lib/paineis";
 import { FONTES, universo } from "../lib/universo";
 
 const porTransacao = lerResumo("gratuidade/mensal_transacao.json");
@@ -107,6 +107,7 @@ const universos = {
           client:visible
           linhas={linhas}
           meses={transacao.meses}
+          parciais={mesesParciais(transacao.meses, porTransacao.periodo)}
           transacaoPorMes={transacao.saida}
           pagamentoPorMes={pagamento.saida}
           usuarioRecente={usuarioRecente}

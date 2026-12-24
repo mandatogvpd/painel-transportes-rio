@@ -161,7 +161,7 @@ export function metricasDaCidade(c) {
 /**
  * Destaques e pontos de atenção da linha para o relatório. Só o que os números sustentam: estar entre
  * as 10 melhores ou 10 piores de um ranking (as mesmas listas da página inicial) e a nota abaixo de
- * 0,80 (limite que a Prefeitura usa para a exclusividade no novo modelo de ônibus).
+ * 0,80 (a faixa que o site marca em vermelho).
  * @param {object} d  { nota, posNota, posAr, posKm, posIntervalo, tamanho } — `tamanho` é o corte das listas (10)
  */
 export function destaquesDaLinha(d, tamanho = 10) {
@@ -176,7 +176,7 @@ export function destaquesDaLinha(d, tamanho = 10) {
   testar(d.posAr, "Entre as 10 linhas com mais viagens com ar-condicionado funcionando", "Entre as 10 linhas com menos viagens com ar-condicionado funcionando");
   testar(d.posIntervalo, "Entre as 10 linhas em que o ônibus passa mais perto do tempo programado", "Entre as 10 linhas em que o ônibus mais demora em relação ao programado");
   if (d.nota && d.nota.nota < 0.8) {
-    atencao.push(`Nota da Prefeitura abaixo de 0,80 (${numero(d.nota.nota, 2)}): a linha pode perder a exclusividade na troca para o novo modelo de ônibus`);
+    atencao.push(`Nota da Prefeitura abaixo de 0,80 (${numero(d.nota.nota, 2)})`);
   } else if (d.posNota && d.posNota.posicao <= tamanho) {
     positivos.push(`Entre as 10 maiores notas da Prefeitura (${d.posNota.posicao}º de ${numero(d.posNota.total)} linhas)`);
   }

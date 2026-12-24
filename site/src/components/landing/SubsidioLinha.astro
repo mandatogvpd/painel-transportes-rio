@@ -1,7 +1,8 @@
 ---
 // Subsídio × desempenho da linha no último mês completo (Rodada C, 19/12/2026; dados de landing/subsidio_desempenho.json,
-// gerados por pipeline/src/painel/landing.py, `subsidio_desempenho`). Só fatos oficiais: o valor apurado das viagens pagas, as
-// viagens que ficaram sem pagamento, o desconto por tecnologia (glosa) e, ao lado, o que a linha rodou no mesmo mês. As
+// gerados por pipeline/src/painel/landing.py, `subsidio_desempenho`). Só fatos oficiais: o valor apurado das viagens dentro
+// do limite, as que passaram do limite e, ao lado, o que a linha rodou no mesmo mês. É valor apurado, não comprovante de
+// pagamento. O desconto por tecnologia saiu em 24/12/2026: a fonte traz zero em quase todo mês, por falta de dado. As
 // penalidades por faixa horária não têm valor na fonte: aparecem só como contagem de períodos. A Prefeitura revisa o subsídio
 // de 10 a 90 dias para trás, por isso o bloco diz o mês, até que dia vai o dado e a fonte.
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -47,21 +48,14 @@ const kmRuim = s?.pct_km != null && s.pct_km <= 0.7;
             <dt>Subsídio apurado</dt>
             <dd>
               <strong>{reais(s.valor_apurado)}</strong>
-              <span>pelas {numero(s.viagens_pagas)} viagens pagas</span>
+              <span>pelas {numero(s.viagens_pagas)} viagens dentro do limite</span>
             </dd>
           </div>
           <div>
-            <dt>Viagens sem pagamento</dt>
+            <dt>Viagens fora do limite</dt>
             <dd>
               <strong>{numero(s.viagens_nao_pagas)}</strong>
               <span>{pct(s.pct_viagens_nao_pagas)} das {numero(s.viagens_apuradas)} viagens apuradas</span>
-            </dd>
-          </div>
-          <div>
-            <dt>Desconto por tecnologia (glosa)</dt>
-            <dd>
-              <strong>{reais(s.valor_glosado_tecnologia)}</strong>
-              <span>{numero(s.viagens_com_glosa)} {s.viagens_com_glosa === 1 ? "viagem" : "viagens"} com desconto</span>
             </dd>
           </div>
           <div>
@@ -72,8 +66,8 @@ const kmRuim = s?.pct_km != null && s.pct_km <= 0.7;
                 {pct(s.pct_km)}
               </strong>
               <span>
-                do previsto; {numero(s.faixas_ate_60)} de {numero(s.faixas)} períodos do dia ({pct(s.pct_faixas_ate_60)}) com 60% ou
-                menos
+                do previsto; {numero(s.faixas_abaixo_60)} de {numero(s.faixas)} períodos do dia ({pct(s.pct_faixas_abaixo_60)}) abaixo
+                de 60%
               </span>
             </dd>
           </div>
@@ -87,9 +81,9 @@ const kmRuim = s?.pct_km != null && s.pct_km <= 0.7;
           )
         }
         <p class="bloco__texto">
-          O subsídio é o que a Prefeitura paga ao consórcio por quilômetro rodado. "Viagens sem pagamento" são as que a
-          Prefeitura apurou mas não pagou, por ficarem fora do limite de viagens remuneradas. A glosa é o desconto nas viagens feitas
-          com ônibus de tecnologia abaixo da prevista para a linha. O valor das penalidades por período rodado com 60% ou menos do previsto não está na fonte: por isso
+          O subsídio é calculado por quilômetro rodado. "Apurado" é o valor da conta da Prefeitura antes das penalidades: não é
+          comprovante de pagamento. "Viagens fora do limite" são as que passaram do limite de viagens da linha e não entram nessa
+          conta. O valor das penalidades por período rodado com menos de 60% do previsto não está na fonte: por isso
           mostramos só quantos períodos foram.
         </p>
         <p class="bloco__fonte">

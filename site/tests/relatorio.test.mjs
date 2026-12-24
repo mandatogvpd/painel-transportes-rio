@@ -28,7 +28,7 @@ const LINHA = {
   codigo: "249",
   nome: "Água Santa - Carioca",
   nota: { trimestre: "2026T3", nota: 0.94 },
-  km: { pct: 0.949, km_planejada: 105308, km_rodada_limitada: 99904, faixas: 596, faixas_ate_60: 48, dias: 28 },
+  km: { pct: 0.949, km_planejada: 105308, km_rodada_limitada: 99904, faixas: 596, faixas_abaixo_60: 48, dias: 28 },
   ar: { viagens: 7879, com_ar: 7359, ar_com_problema: 167, sem_ar: 0, outros: 353, pct_com_ar: 0.934 },
   intervalo: {
     razao: 0.73,
@@ -93,7 +93,7 @@ test("pontos do sumário: um por indicador com dado, na ordem, com a posição q
   assert.deepEqual(a.map((x) => x.lead), ["Tempo entre ônibus.", "Trajeto rodado.", "Ar-condicionado.", "Nota da Prefeitura.", "Ônibus por dia."]);
   const t = a.map((x) => texto(x.partes));
   assert.match(t[0], /ficou 27% abaixo do programado \(9º de 310 linhas\)\. Demorou mais que o dobro do programado em 4% das vezes na ida e 3% na volta\./);
-  assert.match(t[1], /Foram previstos 105\.308 km e rodados 99\.904 km, 94,9% do previsto \(55º de 405 linhas\)\. Em cerca de 1 de cada 12 períodos do dia \(48 de 596\), a linha rodou 60% ou menos do previsto: nessas horas, passaram bem menos ônibus\.$/);
+  assert.match(t[1], /Foram previstos 105\.308 km e rodados 99\.904 km, 94,9% do previsto \(55º de 405 linhas\)\. Em cerca de 1 de cada 12 períodos do dia \(48 de 596\), a linha rodou menos de 60% do previsto: nessas horas, passaram bem menos ônibus\.$/);
   assert.match(t[2], /^93,4% das viagens em ônibus com ar funcionando \(147º de 400 linhas\); 2,1% com ar quebrado ou multado e 0,0% sem ar\.$/);
   assert.match(t[3], /^Nota 0,94 de 1 no 3º trimestre de 2026, 7º lugar entre 423 linhas com nota\.$/);
   assert.match(t[4], /25 ônibus diferentes .* cerca de 292 viagens diárias\. Não é a frota cadastrada/);
@@ -160,7 +160,7 @@ const CIDADE = {
   ar_pct_com_ar: 0.913,
   nota_media_ponderada_km: 0.83,
   intervalo_pico: { pct_acima_do_dobro: 0.09, acima_do_dobro: 10996, intervalos: 122723 },
-  km_faixas: { pct_ate_60: 0.091, ate_60: 14764, faixas: 162072 },
+  km_faixas: { pct_abaixo_60: 0.091, abaixo_60: 14764, faixas: 162072 },
   ar_viagens: { viagens: 924083, ar_com_problema: 32581 },
   embarques_por_dia_onibus: { dia_util: 2300000, sabado: 1200000, domingo: 897000 },
   periodos: PERIODOS,
@@ -177,7 +177,7 @@ test("relatório da cidade: sumário, pontos e fontes só com o que tem dado", (
 
   const a = achadosDaCidade(CIDADE, FORMATO);
   assert.deepEqual(a.map((x) => x.lead), ["Trajeto rodado.", "Ar-condicionado.", "Tempo entre ônibus.", "Embarques.", "Nota da Prefeitura."]);
-  assert.match(texto(a[0].partes), /9,1% das horas de serviço tiveram 60% ou menos do previsto \(14\.764 de 162\.072 períodos do dia, /);
+  assert.match(texto(a[0].partes), /9,1% das horas de serviço tiveram menos de 60% do previsto \(14\.764 de 162\.072 períodos do dia, /);
   assert.match(texto(a[3].partes), /Cerca de 2,3 mi num dia útil, 1,2 mi num sábado e 897 mil num domingo/);
 
   const f = fontesDaCidade(CIDADE);

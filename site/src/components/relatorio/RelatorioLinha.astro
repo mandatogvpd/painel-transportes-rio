@@ -86,8 +86,8 @@ const picos = [
 const fontes = fontesDaLinha({ linha, periodos, frota });
 const partesAr = linha.ar
   ? ([
-      ["Com ar-condicionado, sem multa", linha.ar.com_ar],
-      ["Ar quebrado ou multado", linha.ar.ar_com_problema],
+      ["Com ar-condicionado, sem defeito ou multa", linha.ar.com_ar],
+      ["Ar com defeito ou multa", linha.ar.ar_com_problema],
       ["Sem ar-condicionado", linha.ar.sem_ar],
       ["Outras classificações", linha.ar.outros],
     ] as [string, number][])
