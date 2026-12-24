@@ -1139,8 +1139,8 @@ ORDER BY mes;
   - **Conta:**
     - Primeiro: soma da km planejada e da km apurada de todas as faixas horárias de cada
       consórcio.
-    - Segundo: quantas faixas tiveram percentual de operação **até 60%**. A consulta do robô usa
-      "menor ou igual a 60", então inclui as de exatamente 60%.
+    - Segundo: quantas faixas tiveram percentual de operação **abaixo de 60%**. Desde 24/12/2026 a consulta do robô usa
+      "menor que 60": as de exatamente 60% ficam fora, como na tabela de penalidades da SMTR.
     - Terceiro: km apurada ÷ km planejada, por consórcio e mês.
 
 ```sql
@@ -1150,7 +1150,7 @@ SELECT FORMAT_DATE('%Y-%m', data) AS mes,
   ROUND(SUM(km_apurada_faixa), 2) AS km_rodada,
   ROUND(100 * SUM(km_apurada_faixa) / SUM(km_planejada_faixa), 1) AS pct_rodada,
   COUNT(*) AS faixas,
-  COUNTIF(pof <= 60) AS faixas_ate_60
+  COUNTIF(pof < 60) AS faixas_abaixo_60
 FROM `rj-smtr.subsidio.percentual_operacao_faixa_horaria`
 WHERE data BETWEEN '2024-10-01' AND '2026-11-16' AND servico IS NOT NULL
 GROUP BY mes, consorcio
@@ -1275,7 +1275,7 @@ ORDER BY consorcio, tipo_dia;
   - **Conta:**
     - Somas do mês por linha, nas duas tabelas do subsídio.
     - Rodada / planejada = km apurada nas faixas ÷ km planejada.
-    - Faixas = "x de y" com operação até 60%.
+    - Faixas = "x de y" com operação abaixo de 60%.
 
 ```sql
 DECLARE inicio DATE DEFAULT '2026-10-01';
@@ -1295,14 +1295,14 @@ operacao AS (
     SUM(km_planejada_faixa) AS km_planejada,
     SUM(km_apurada_faixa) AS km_apurada,
     COUNT(*) AS faixas,
-    COUNTIF(pof <= 60) AS faixas_ate_60
+    COUNTIF(pof < 60) AS faixas_abaixo_60
   FROM `rj-smtr.subsidio.percentual_operacao_faixa_horaria`
   WHERE data BETWEEN inicio AND fim AND servico IS NOT NULL
   GROUP BY servico
 )
 SELECT servico AS linha, o.consorcio, v.subsidio_apurado, v.viagens_remuneradas, v.km_remunerada,
   ROUND(100 * o.km_apurada / NULLIF(o.km_planejada, 0), 1) AS pct_rodada_planejada,
-  CONCAT(CAST(o.faixas_ate_60 AS STRING), ' de ', CAST(o.faixas AS STRING)) AS faixas_ate_60,
+  CONCAT(CAST(o.faixas_abaixo_60 AS STRING), ' de ', CAST(o.faixas AS STRING)) AS faixas_abaixo_60,
   v.glosa_tecnologia
 FROM valor AS v
 FULL OUTER JOIN operacao AS o USING (servico)
@@ -1619,8 +1619,8 @@ ORDER BY data;
   registros ao lado (item 10.4).
 - [ ] **Velocidade sem sábado:** o gráfico *Velocidade média por consórcio e tipo de dia* não
   mostra o sábado. Precisa de correção no site.
-- [ ] **"Abaixo de 60%":** a conta das faixas horárias inclui as de exatamente 60%. Decidir se o
-  texto vira "até 60%" ou se a conta muda.
+- [x] **"Abaixo de 60%":** resolvido em 24/12/2026. A conta mudou para "menor que 60", como na tabela de
+  penalidades da SMTR, e o texto acompanhou.
 - [ ] **Receita de julho e agosto de 2025:** 39 dias desses meses ficaram fora do site. Decidir se
   o robô relê esses dias ou se o gráfico avisa.
 - [ ] **Autos sem linha:** 3.446 autos sem linha informada. São vans?

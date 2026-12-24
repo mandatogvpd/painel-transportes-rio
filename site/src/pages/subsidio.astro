@@ -18,8 +18,8 @@ const mensalOper = lerResumo("subsidio/mensal_operacao.json");
 const porLinha = lerResumo("subsidio/linhas.json");
 
 type MesValor = { mes: string; valor_apurado: number; viagens_remuneradas: number; km_remunerada: number };
-type MesOper = { mes: string; consorcio: string; km_planejada: number; km_apurada: number; faixas: number; faixas_pof_ate_60: number };
-type Linha = MesValor & { servico: string; consorcio: string | null; km_planejada: number | null; km_apurada_faixas: number | null; faixas: number | null; faixas_pof_ate_60: number | null };
+type MesOper = { mes: string; consorcio: string; km_planejada: number; km_apurada: number; faixas: number; faixas_pof_abaixo_60: number };
+type Linha = MesValor & { servico: string; consorcio: string | null; km_planejada: number | null; km_apurada_faixas: number | null; faixas: number | null; faixas_pof_abaixo_60: number | null };
 
 const valores = registros<MesValor>(mensalValor);
 const oper = registros<MesOper>(mensalOper);
@@ -70,7 +70,7 @@ const uViagens = universo({ periodo: resumoViagens?.periodo, ate: "viagens_servi
 const subDes = lerSubsidioDesempenho();
 // A página leva só os campos que as tabelas mostram.
 const soCampos = (l: Record<string, any>, campos: string[]) => Object.fromEntries(campos.map((c) => [c, l[c] ?? null]));
-const subDesLinhas = subDes ? Object.entries(subDes.linhas).map(([codigo, l]) => ({ codigo, ...soCampos(l, ["nome", "consorcio", "valor_apurado", "pct_viagens_nao_pagas", "pct_km", "pct_faixas_ate_60"]) })) : [];
+const subDesLinhas = subDes ? Object.entries(subDes.linhas).map(([codigo, l]) => ({ codigo, ...soCampos(l, ["nome", "consorcio", "valor_apurado", "pct_viagens_nao_pagas", "pct_km", "pct_faixas_abaixo_60"]) })) : [];
 // "Dados até" do próprio arquivo (o mesmo da página da linha), não o da fonte inteira.
 const uSubDes = universo({ periodo: subDes?.periodo, ate: { texto: subDes ? dataBR(subDes.dados_ate.valor) : undefined }, fonte: FONTES.subsidio, conta: "linha no mês: viagens dentro e fora do limite e km rodado" });
 const uSubsidioLinha = universo({ periodo: mesRefTexto, ate: "subsidio_valor_servico_dia", fonte: FONTES.subsidio, conta: "linha (valor, viagens e km de cada uma no mês)" });
@@ -116,8 +116,8 @@ const uPicoMensal = universo({ periodo: periodoDeMeses(mesesPico), ate: "subsidi
             A tabela oficial com o valor pago a cada linha não é aberta ao público. O painel soma a distância
             de cada viagem válida multiplicada pelo subsídio por quilômetro, só das viagens dentro do limite.
             Conferência: linha 100 em 31/10/2026, R$ 7.153,59, igual ao Painel Subsídios da Prefeitura. As
-            penalidades por faixa com 60% ou menos do planejado não vêm em reais nas tabelas
-            públicas: por isso mostramos quantas faixas ficaram em 60% ou menos. Período do valor:
+            penalidades por faixa com menos de 60% do planejado não vêm em reais nas tabelas
+            públicas: por isso mostramos quantas faixas ficaram abaixo de 60%. Período do valor:
             {" "}{periodoBR(mensalValor?.periodo)}.
           </p>
         </Chamada>
@@ -215,18 +215,18 @@ const uPicoMensal = universo({ periodo: periodoDeMeses(mesesPico), ate: "subsidi
               <CartaoGrafico
                 titulo={`Quilômetros previstos e rodados em ${mesCurto(mesRef)}`}
                 descricao="Por consórcio: quanto a Prefeitura previu que os ônibus rodassem e quanto rodaram de fato, nas faixas de horário usadas na conta do subsídio."
-                tabela={{ colunas: ["Consórcio", "Km planejada", "Km rodada", "Rodada / planejada", "Faixas com 60% ou menos"], linhas: consorciosMes.map((c) => [c.consorcio, inteiro(c.km_planejada), inteiro(c.km_apurada), percentual(c.km_apurada, c.km_planejada), `${inteiro(c.faixas_pof_ate_60)} de ${inteiro(c.faixas)}`]) }}
+                tabela={{ colunas: ["Consórcio", "Km planejada", "Km rodada", "Rodada / planejada", "Faixas abaixo de 60%"], linhas: consorciosMes.map((c) => [c.consorcio, inteiro(c.km_planejada), inteiro(c.km_apurada), percentual(c.km_apurada, c.km_planejada), `${inteiro(c.faixas_pof_abaixo_60)} de ${inteiro(c.faixas)}`]) }}
                 universo={uKm}
               >
                 <Barras client:visible horizontal rotulos={consorciosMes.map((c) => c.consorcio)} series={[{ nome: "Km planejada", valores: consorciosMes.map((c) => c.km_planejada) }, { nome: "Km rodada", valores: consorciosMes.map((c) => c.km_apurada) }]} formato="compacto" rotuloValor={false} />
               </CartaoGrafico>
               <CartaoGrafico
                 titulo={`Horários em que se rodou bem menos que o previsto, em ${mesCurto(mesRef)}`}
-                descricao="Faixas de horário em que o consórcio rodou 60% ou menos do previsto: nessas horas, passou bem menos ônibus. A regra do subsídio prevê penalidade nesses casos."
-                tabela={{ colunas: ["Consórcio", "Faixas com 60% ou menos", "Faixas no mês"], linhas: consorciosMes.map((c) => [c.consorcio, inteiro(c.faixas_pof_ate_60), inteiro(c.faixas)]) }}
+                descricao="Faixas de horário em que o consórcio rodou menos de 60% do previsto: nessas horas, passou bem menos ônibus. A regra do subsídio prevê penalidade nesses casos."
+                tabela={{ colunas: ["Consórcio", "Faixas abaixo de 60%", "Faixas no mês"], linhas: consorciosMes.map((c) => [c.consorcio, inteiro(c.faixas_pof_abaixo_60), inteiro(c.faixas)]) }}
                 universo={uFaixas}
               >
-                <Rosca client:visible dados={consorciosMes.map((c) => ({ rotulo: c.consorcio, valor: c.faixas_pof_ate_60 }))} rotuloTotal="faixas até 60%" />
+                <Rosca client:visible dados={consorciosMes.map((c) => ({ rotulo: c.consorcio, valor: c.faixas_pof_abaixo_60 }))} rotuloTotal="faixas abaixo de 60%" />
               </CartaoGrafico>
             </div>
             <CartaoGrafico
@@ -328,7 +328,7 @@ const uPicoMensal = universo({ periodo: periodoDeMeses(mesesPico), ate: "subsidi
                 { chave: "valor_apurado", rotulo: "Subsídio apurado", tipo: "numero", formato: "reais" },
                 { chave: "pct_viagens_nao_pagas", rotulo: "Viagens fora do limite", tipo: "numero", formato: "percentual", barra: true, dica: "Viagens apuradas que passaram do limite de viagens da linha e não entram na conta do subsídio" },
                 { chave: "pct_km", rotulo: "Trajeto rodado", tipo: "numero", formato: "percentual", dica: "Km apurado ÷ km previsto no mês, sem o limite por faixa horária: acima de 100%, a linha rodou mais que o previsto" },
-                { chave: "pct_faixas_ate_60", rotulo: "Períodos com 60% ou menos", tipo: "numero", formato: "percentual" },
+                { chave: "pct_faixas_abaixo_60", rotulo: "Períodos abaixo de 60%", tipo: "numero", formato: "percentual" },
               ]}
               filtros={[{ chave: "consorcio", rotulo: "Consórcio" }]}
               busca={{ chaves: ["codigo", "consorcio", "nome"], exemplo: "Buscar linha (ex.: 474)", rotulo: "Buscar linha" }}
@@ -337,7 +337,7 @@ const uPicoMensal = universo({ periodo: periodoDeMeses(mesesPico), ate: "subsidi
             />
             <p class="nota-de-rodape">
               Mês completo mais recente nas duas fontes do subsídio, com dados até {dataBR(subDes.dados_ate.valor)}.
-              A Prefeitura revisa o subsídio de 10 a 90 dias para trás. O valor das penalidades por período rodado com 60% ou menos não está
+              A Prefeitura revisa o subsídio de 10 a 90 dias para trás. O valor das penalidades por período rodado abaixo de 60% não está
               na fonte: a tabela mostra a parcela desses períodos. "Trajeto rodado" aqui não limita cada faixa horária ao previsto (o ranking
               limita): acima de 100%, a linha rodou mais quilômetros que o previsto no mês. Cada linha tem o mesmo bloco na sua página.
             </p>
@@ -348,7 +348,7 @@ const uPicoMensal = universo({ periodo: periodoDeMeses(mesesPico), ate: "subsidi
         <TabelaInterativa
           client:visible
           titulo={`Subsídio por linha em ${mesCurto(mesRef)}`}
-          linhas={linhasMes.map((l) => ({ ...soCampos(l, ["consorcio", "faixas_pof_ate_60", "km_remunerada", "servico", "valor_apurado", "viagens_remuneradas"]), rodada: l.km_planejada ? (l.km_apurada_faixas ?? 0) / l.km_planejada : null, faixasTexto: l.faixas === null ? "—" : `${inteiro(l.faixas_pof_ate_60)} de ${inteiro(l.faixas)}` }))}
+          linhas={linhasMes.map((l) => ({ ...soCampos(l, ["consorcio", "faixas_pof_abaixo_60", "km_remunerada", "servico", "valor_apurado", "viagens_remuneradas"]), rodada: l.km_planejada ? (l.km_apurada_faixas ?? 0) / l.km_planejada : null, faixasTexto: l.faixas === null ? "—" : `${inteiro(l.faixas_pof_abaixo_60)} de ${inteiro(l.faixas)}` }))}
           colunas={[
             { chave: "servico", rotulo: "Linha", tipo: "texto" },
             { chave: "consorcio", rotulo: "Consórcio", tipo: "texto" },
@@ -356,7 +356,7 @@ const uPicoMensal = universo({ periodo: periodoDeMeses(mesesPico), ate: "subsidi
             { chave: "viagens_remuneradas", rotulo: "Viagens dentro do limite", tipo: "numero" },
             { chave: "km_remunerada", rotulo: "Km dentro do limite", tipo: "numero" },
             { chave: "rodada", rotulo: "Rodada / planejada", tipo: "numero", formato: "percentual" },
-            { chave: "faixas_pof_ate_60", rotulo: "Faixas com 60% ou menos", tipo: "numero" },
+            { chave: "faixas_pof_abaixo_60", rotulo: "Faixas abaixo de 60%", tipo: "numero" },
           ]}
           filtros={[{ chave: "consorcio", rotulo: "Consórcio" }]}
           busca={{ chaves: ["servico", "consorcio"], exemplo: "Buscar linha (ex.: 100)", rotulo: "Buscar linha" }}

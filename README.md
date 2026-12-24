@@ -152,7 +152,7 @@ Para buscar dados no computador é preciso estar logado no Google Cloud
   no rodapé é um link para o site do jornal; os dois cartões finais ficaram um pouco mais translúcidos (o contraste
   do texto foi medido de novo); no celular, o rodapé ficou bem menor, os cartões "Critério" começam recolhidos (na
   página inicial e na da linha) e o painel não mostra o campo de busca na barra do topo; na página da linha, a frase
-  das faixas com pouco serviço virou "Em 1 de cada 14 períodos do dia (32 de 448), a linha rodou 60% ou menos do
+  das faixas com pouco serviço virou "Em 1 de cada 14 períodos do dia (32 de 448), a linha rodou menos de 60% do
   previsto…" (a mesma conta, em palavras mais simples) e "As melhores e as piores linhas" passou a entrar com
   transição ao rolar a página (detalhes em `docs/OPERACAO.md`).
 - **2026-12-04:** na página da linha, o "Tempo entre um ônibus e outro" ganhou a troca "Manhã | Tarde": a manhã

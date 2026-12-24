@@ -54,8 +54,8 @@ const posIntervalo = posicao("intervalo");
 const posNota = posicaoDaNota(dados, linha.codigo);
 // Ônibus que rodam na linha (média de veículos distintos por dia no período; aba Subsídio, mesma fonte).
 const frota = lerFrotaPorLinha().get(linha.codigo) ?? null;
-// "Em 1 de cada 14 períodos do dia (32 de 448), a linha rodou 60% ou menos do previsto..." (landing-comum.js).
-const pouco = linha.km ? periodosComPoucoServico(linha.km.faixas_ate_60, linha.km.faixas) : null;
+// "Em 1 de cada 14 períodos do dia (32 de 448), a linha rodou menos de 60% do previsto..." (landing-comum.js).
+const pouco = linha.km ? periodosComPoucoServico(linha.km.faixas_abaixo_60, linha.km.faixas) : null;
 
 // Ar-condicionado: as quatro classes das viagens, em ordem fixa. O que é bom é verde e o que é ruim é
 // vermelho (o "sem ar" com listras, para não se confundir com o "quebrado" sem depender só da cor; o nome

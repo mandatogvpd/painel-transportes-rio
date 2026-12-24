@@ -309,7 +309,7 @@ def subsidio(base: Path) -> dict[str, dict]:
     # O desconto por tecnologia (glosa) fica só no histórico: a fonte só traz valor de jan. a mar.
     # de 2025 e zero no resto, e "R$ 0,00" num arquivo público seria lido como "não houve falha".
     campos_v += ["valor_apurado"]
-    campos_o = ["km_planejada", "km_apurada", "faixas", "faixas_pof_ate_60"]
+    campos_o = ["km_planejada", "km_apurada", "faixas", "faixas_pof_abaixo_60"]
     if valor is not None:
         saida["subsidio/mensal_valor.json"] = {
             "periodo": _periodo(ini_v, fim_v),
@@ -335,7 +335,7 @@ def subsidio(base: Path) -> dict[str, dict]:
             for c in campos_o:
                 d[renomes.get(c, c)] = r[c]
     colunas = ["mes", "servico", "consorcio", *campos_v, "km_planejada", "km_apurada_faixas"]
-    colunas += ["faixas", "faixas_pof_ate_60"]
+    colunas += ["faixas", "faixas_pof_abaixo_60"]
     saida["subsidio/linhas.json"] = {
         "periodo_valor": _periodo(ini_v, fim_v) if valor is not None else None,
         "periodo_operacao": _periodo(ini_o, fim_o) if oper is not None else None,

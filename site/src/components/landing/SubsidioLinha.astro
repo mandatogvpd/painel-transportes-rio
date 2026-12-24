@@ -66,8 +66,8 @@ const kmRuim = s?.pct_km != null && s.pct_km <= 0.7;
                 {pct(s.pct_km)}
               </strong>
               <span>
-                do previsto; {numero(s.faixas_ate_60)} de {numero(s.faixas)} períodos do dia ({pct(s.pct_faixas_ate_60)}) com 60% ou
-                menos
+                do previsto; {numero(s.faixas_abaixo_60)} de {numero(s.faixas)} períodos do dia ({pct(s.pct_faixas_abaixo_60)}) abaixo
+                de 60%
               </span>
             </dd>
           </div>
@@ -83,7 +83,7 @@ const kmRuim = s?.pct_km != null && s.pct_km <= 0.7;
         <p class="bloco__texto">
           O subsídio é calculado por quilômetro rodado. "Apurado" é o valor da conta da Prefeitura antes das penalidades: não é
           comprovante de pagamento. "Viagens fora do limite" são as que passaram do limite de viagens da linha e não entram nessa
-          conta. O valor das penalidades por período rodado com 60% ou menos do previsto não está na fonte: por isso
+          conta. O valor das penalidades por período rodado com menos de 60% do previsto não está na fonte: por isso
           mostramos só quantos períodos foram.
         </p>
         <p class="bloco__fonte">

@@ -114,7 +114,7 @@ def test_subsidio_junta_valor_e_operacao_por_linha_e_mes(tmp_path):
                 "km_planejada": 2109.0,
                 "km_apurada": 3651.21,
                 "faixas": 17,
-                "faixas_pof_ate_60": 0,
+                "faixas_pof_abaixo_60": 0,
             }
         ],
     )

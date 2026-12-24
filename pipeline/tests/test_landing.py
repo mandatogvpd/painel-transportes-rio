@@ -119,7 +119,7 @@ def test_quilometragem_limita_por_faixa_e_exige_14_dias(tmp_path):
                 "km_apurada": 110.0,
                 "km_apurada_limitada": 90.0,
                 "faixas": 4,
-                "faixas_pof_ate_60": 1,
+                "faixas_pof_abaixo_60": 1,
             }
         ]
         if i < 10:  # a linha 200 só tem 10 dias: fica sem indicador, mas conta na cidade
@@ -127,11 +127,11 @@ def test_quilometragem_limita_por_faixa_e_exige_14_dias(tmp_path):
         _gravar(tmp_path, "subsidio_operacao_servico_dia", d, linhas, ("data", "servico"))
     por_linha, periodo, cidade, faixas = landing.quilometragem(tmp_path)
     assert por_linha["100"]["pct"] == 0.9 and por_linha["100"]["dias"] == 20
-    assert por_linha["100"]["faixas_ate_60"] == 20
+    assert por_linha["100"]["faixas_abaixo_60"] == 20
     assert "200" not in por_linha
     assert cidade == round((20 * 90 + 10 * 50) / (30 * 100), 4)
     # faixas da cidade: as duas linhas, inclusive a que não tem amostra para o indicador
-    assert faixas == {"faixas": 4 * 30, "ate_60": 30, "pct_ate_60": 0.25}
+    assert faixas == {"faixas": 4 * 30, "abaixo_60": 30, "pct_abaixo_60": 0.25}
     assert periodo["fim"] == FIM.isoformat()
 
 
@@ -544,7 +544,7 @@ def test_subsidio_desempenho_no_ultimo_mes_completo(tmp_path):
                     "km_apurada": 150.0,
                     "km_apurada_limitada": 150.0,
                     "faixas": 4,
-                    "faixas_pof_ate_60": 1,
+                    "faixas_pof_abaixo_60": 1,
                 }
             ],
         )
@@ -556,7 +556,7 @@ def test_subsidio_desempenho_no_ultimo_mes_completo(tmp_path):
     assert l100["viagens_apuradas"] == 310 and l100["viagens_pagas"] == 248
     assert l100["viagens_nao_pagas"] == 62 and l100["pct_viagens_nao_pagas"] == 0.2
     assert not [c for c in l100 if "glosa" in c]  # fica só no histórico
-    assert l100["pct_km"] == 0.75 and l100["pct_faixas_ate_60"] == 0.25
+    assert l100["pct_km"] == 0.75 and l100["pct_faixas_abaixo_60"] == 0.25
     assert l100["nome"] == "Linha A"
     assert "Prefeitura do Rio" in r["fonte"]
     assert landing.subsidio_desempenho(tmp_path / "vazio", {}) is None

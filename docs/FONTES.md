@@ -236,7 +236,7 @@ divisão dos serviços compartilhados.
   soma de `distancia_planejada x subsidio_km` das viagens com `indicador_viagem_dentro_limite` em
   `dashboard_subsidio_sppo.viagens_remuneradas`. Conferência: serviço 100 em 31/10/2026 dá
   R$ 7.153,59, 242 viagens e 3.651,21 km, iguais ao Painel Subsídios da SMTR (visto em 25/11/2026).
-  As **penalidades** por faixa horária (POF até 60%) não estão em reais nas tabelas públicas: o painel
+  As **penalidades** por faixa horária (POF abaixo de 60%) não estão em reais nas tabelas públicas: o painel
   mostra quantas faixas ficaram abaixo de 60% (`subsidio_operacao_servico_dia`), sem estimar o valor.
 - **Hexágonos do mapa:** a fonte `hexagonos` foi retirada. A tabela `rj-smtr.br_rj_riodejaneiro_geo.h3_res9`
   é uma view sobre `rj-smtr-staging`, que o robô não pode ler (`403`). O desenho de cada hexágono sai do

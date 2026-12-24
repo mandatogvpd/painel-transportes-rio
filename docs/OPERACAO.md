@@ -2329,3 +2329,5 @@ Código em `pipeline/src/painel/dossie.py`, testes em `pipeline/tests/test_dossi
   existem como faixa própria desde 01/11/2024. O arquivo guarda todos os tipos de dia; o painel usa só "Dia Útil".
 - **Glosa por tecnologia:** saiu de `subsidio/linhas.json`, `subsidio/mensal_valor.json` e `landing/subsidio_desempenho.json`. Continua no
   histórico (`subsidio_valor_servico_dia`), que tem valores de janeiro a março de 2025 e zero no resto.
+- **Faixas abaixo de 60% (24/12/2026):** a conta passou de "60% ou menos" para "menos de 60%", o corte da tabela de penalidades da SMTR.
+  O campo virou `faixas_pof_abaixo_60` e todo o histórico de `subsidio_operacao_servico_dia` foi relido. Seções acima citam a regra antiga.

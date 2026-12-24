@@ -128,8 +128,8 @@ export function achadosDaLinha({ linha, posicoes, frota }) {
     lista.push({ lead: "Tempo entre ônibus.", partes: plano(partes) });
   }
   if (linha.km) {
-    // Mesma frase da página da linha ("Em 1 de cada 14 períodos do dia (32 de 448), a linha rodou 60% ou menos do previsto…").
-    const pouco = periodosComPoucoServico(linha.km.faixas_ate_60, linha.km.faixas);
+    // Mesma frase da página da linha ("Em 1 de cada 14 períodos do dia (32 de 448), a linha rodou menos de 60% do previsto…").
+    const pouco = periodosComPoucoServico(linha.km.faixas_abaixo_60, linha.km.faixas);
     lista.push({
       lead: "Trajeto rodado.",
       partes: plano(
@@ -215,10 +215,10 @@ export function achadosDaCidade(c, f) {
   const p = c.periodos;
   const lista = [];
   const faixas = c.km_faixas;
-  if (faixas?.pct_ate_60 != null) {
+  if (faixas?.pct_abaixo_60 != null) {
     lista.push({
       lead: "Trajeto rodado.",
-      partes: plano(`${pct(faixas.pct_ate_60)} das horas de serviço tiveram 60% ou menos do previsto (${f.inteiro(faixas.ate_60)} de ${f.inteiro(faixas.faixas)} períodos do dia, ${periodoBR(p.km)}).`),
+      partes: plano(`${pct(faixas.pct_abaixo_60)} das horas de serviço tiveram menos de 60% do previsto (${f.inteiro(faixas.abaixo_60)} de ${f.inteiro(faixas.faixas)} períodos do dia, ${periodoBR(p.km)}).`),
     });
   }
   const ar = c.ar_viagens;
