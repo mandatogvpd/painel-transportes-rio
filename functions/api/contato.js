@@ -13,11 +13,14 @@
 //     2b. (alternativa antiga) planilha do Google Sheets, por um Google Apps Script (variáveis SHEETS_URL e SHEETS_SEGREDO do
 //        Pages; script em infra/google-sheets-leads.gs). A chave nunca chega ao navegador.
 // - Captcha Cloudflare Turnstile: se a variável secreta TURNSTILE_SECRET existir, o token do formulário é
-//   conferido aqui no servidor (functions/_lib/turnstile.js); sem o token válido, nada é guardado.
+//   conferido aqui no servidor (functions/_lib/turnstile.js); sem o token válido, nada é guardado. Se a variável
+//   faltar no site publicado ou nas prévias, a rota recusa todo envio (503): esquecer o segredo nunca abre a porta.
+//   Só o ambiente local e os testes funcionam sem ela (functions/_lib/codigo-ip.js, ambienteLocal).
 // - Os dados NUNCA vão para o Git, para o robô nem para os artefatos do GitHub.
 // - Sem nenhum destino ligado, responde 503 e nada é guardado: o formulário mostra que ainda não está
 //   recebendo. Como ligar: docs/OPERACAO.md, "Captação de contatos".
 import { ORIGENS, VERSAO_CONSENTIMENTO, lerCadastro, lerLinha } from "../../site/src/lib/contato.js";
+import { ambienteLocal } from "../_lib/codigo-ip.js";
 import { gravarNaPlanilha } from "../_lib/google-sheets.js";
 import { contarTentativa } from "../_lib/limite.js";
 import { conferirTurnstile } from "../_lib/turnstile.js";
@@ -68,6 +71,12 @@ async function enviarParaPlanilha(env, c, buscar) {
 export async function receberContato({ request, env, agora = new Date(), buscar = fetch, cache }) {
   const origem = request.headers.get("Origin");
   if (!origem || new URL(origem).host !== new URL(request.url).host) return responder({ erro: "origem" }, 403);
+
+  // Sem o segredo do captcha fora do ambiente local: recusa antes de ler o cadastro.
+  if (!env?.TURNSTILE_SECRET && !ambienteLocal(request.url)) {
+    console.error("/api/contato: falta o segredo TURNSTILE_SECRET; o envio foi recusado");
+    return responder({ erro: "indisponivel" }, 503);
+  }
 
   // Limite por IP (8 tentativas por hora); o IP só vira hash, nunca é guardado.
   const limite = await contarTentativa(request.headers.get("CF-Connecting-IP"), cache ? { cache } : {});

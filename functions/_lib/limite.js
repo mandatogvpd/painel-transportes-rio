@@ -20,7 +20,8 @@ export async function contarTentativa(
   ip,
   { cache = globalThis.caches?.default, agoraMs = Date.now(), nome = "contato", maximo = MAXIMO_POR_JANELA, janelaSegundos = JANELA_SEGUNDOS } = {},
 ) {
-  // `nome` separa o contador de cada rota (contato: 8 por hora; enderecos: 40 por minuto, em _lib/enderecos.js).
+  // `nome` separa o contador de cada rota (contato: 8 por hora; enderecos: 40 por minuto, em _lib/enderecos.js;
+  // caminho-pe: 20 por minuto, em _lib/caminho-pe.js).
   if (!ip || !cache) return { liberado: true, esperar: 0 };
   try {
     const chave = new Request(`https://limite.invalid/${nome}/${await hashDoIp(ip, nome)}`);

@@ -1,5 +1,5 @@
 // Confere no servidor o token do Cloudflare Turnstile (captcha gratuito e quase invisível) enviado pelo formulário.
-// Só vale se a variável secreta TURNSTILE_SECRET existir no Pages; sem ela, a função não exige o captcha.
+// Só vale se a variável secreta TURNSTILE_SECRET existir no Pages; sem ela, /api/contato recusa o envio (menos no ambiente local).
 const URL_VERIFICAR = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 
 /** Devolve true só se a Cloudflare confirmar o token (de uso único) para este site. */

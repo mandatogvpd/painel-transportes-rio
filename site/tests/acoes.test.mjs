@@ -252,6 +252,22 @@ test("/api/contato: campo-armadilha e envio rápido demais fingem sucesso e não
   assert.equal((await receberContato({ request: pedido(BOM), env: { SHEETS_URL: "https://script.example/exec" } })).status, 503);
 });
 
+test("/api/contato: em produção, sem o segredo do Turnstile, recusa com 503 e não guarda nada", async () => {
+  const banco = bancoFalso();
+  const naRede = (url) => new Request(`${url}/api/contato`, { method: "POST", headers: { Origin: url, "Content-Type": "application/json" }, body: JSON.stringify(BOM) });
+  for (const url of ["https://mapatransportes.com", "https://noponto.rio", "https://previa.painel.pages.dev"]) {
+    const r = await receberContato({ request: naRede(url), env: { CONTATOS: banco } });
+    assert.equal(r.status, 503, url);
+    assert.deepEqual(await r.json(), { erro: "indisponivel" });
+  }
+  assert.equal(banco.guardados.length, 0);
+  // Com o segredo, quem decide é o Turnstile. No computador, sem segredo, o formulário continua funcionando.
+  const ok = await receberContato({ request: naRede("https://noponto.rio"), env: { CONTATOS: banco, TURNSTILE_SECRET: "s" }, buscar: async () => Response.json({ success: false }) });
+  assert.equal(ok.status, 403);
+  assert.equal((await receberContato({ request: naRede("http://localhost:8788"), env: { CONTATOS: banco } })).status, 200);
+  assert.equal(banco.guardados.length, 1);
+});
+
 test("/api/contato: manda para a planilha do Google com o segredo; fórmulas viram texto; falha de um destino não derruba o outro", async () => {
   const planilha = planilhaFalsa();
   const env = { SHEETS_URL: "https://script.example/exec", SHEETS_SEGREDO: "segredo-de-teste" };

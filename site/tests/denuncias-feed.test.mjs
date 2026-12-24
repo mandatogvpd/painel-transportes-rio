@@ -80,6 +80,16 @@ test("API ligada grava como pendente, nunca como aprovada", async () => {
   assert.ok(!gravados[0].a.includes("1.1.1.1"));
 });
 
+test("sem IP_HASH_SECRET em produção, a denúncia é recusada (503) e nada é gravado; com ele, grava", async () => {
+  const gravados = [];
+  const DENUNCIAS = { prepare: () => ({ bind: (...a) => ({ run: async () => gravados.push(a) }) }) };
+  const post = () => new Request("https://noponto.rio/api/denuncias", { method: "POST", headers: { Origin: "https://noponto.rio", "CF-Connecting-IP": "1.1.1.1" }, body: JSON.stringify(base) });
+  assert.equal((await gravarDenuncia({ request: post(), env: { EXIBIR_FEED_DENUNCIAS: "1", DENUNCIAS } })).status, 503);
+  assert.equal(gravados.length, 0);
+  assert.equal((await gravarDenuncia({ request: post(), env: { EXIBIR_FEED_DENUNCIAS: "1", DENUNCIAS, IP_HASH_SECRET: "s" } })).status, 200);
+  assert.equal(gravados.length, 1);
+});
+
 test("migration: status com só pendente/aprovada/rejeitada, consentimento obrigatório e sem coluna de IP", () => {
   const sql = readFileSync(new URL("../../infra/denuncias.sql", import.meta.url), "utf8");
   assert.match(sql, /CHECK \(status IN \('pendente', 'aprovada', 'rejeitada'\)\)/);

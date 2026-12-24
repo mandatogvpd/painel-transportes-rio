@@ -610,7 +610,7 @@ rodapé.
   escondido, tempo mínimo de 0,8 s entre mostrar o formulário e enviar, e o mesmo telefone não entra duas
   vezes. Limite por IP no código (`functions/_lib/limite.js`): 8 tentativas por hora, depois 429 com `Retry-After`; usa o Cache API
   da Cloudflare (grátis, sem configurar), guarda só o hash do IP e não é global nem exato (vale por data center).
-  No plano gratuito não há regra de limite de taxa útil no WAF; em plano pago, somar uma regra em `/api/contato`.
+  A segunda trava é a regra do WAF: ver "Segurança das APIs e passos de 28/12/2026".
   **Destinos** (vale qualquer combinação; basta um funcionar). Sem nenhum ligado, a função responde 503 e a
   tela avisa que não conseguiu guardar:
   1. *Banco D1* (fonte principal): `npx wrangler d1 create painel-contatos`; no Pages, em Configurações →
@@ -637,7 +637,8 @@ rodapé.
   "Gerenciado", domínio `mapatransportes.com`). A **chave do site** (pública) entra como variável de build
   `PUBLIC_TURNSTILE_SITEKEY` (variável do GitHub Actions/Pages usada no build; o formulário só mostra o widget,
   invisível na maioria dos casos, se ela existir). A **chave secreta** entra no Pages como segredo
-  `TURNSTILE_SECRET`: com ela, a função recusa (403) qualquer envio sem token válido. Ligue as duas juntas.
+  `TURNSTILE_SECRET`: com ela, a função recusa (403) qualquer envio sem token válido. Ligue as duas juntas. Desde 24/12/2026, **sem
+  `TURNSTILE_SECRET` o site publicado e as prévias recusam todo cadastro (503)**; só o ambiente local funciona sem ela.
   Os cadastros **nunca** vão para o Git, o robô ou os artefatos do GitHub (nem a URL e o segredo da planilha).
   O texto de autorização precisa da revisão da assessoria jurídica antes de publicar.
 - **Relatório executivo, diagramação (04/12/2026):** a margem lateral da folha caiu de 20 mm para 14 mm (texto de
@@ -907,8 +908,8 @@ registradas: a aba de recolher do mapa e o "i" do crédito (24 px com mouse, 44 
 **Ações na Cloudflare (painel, não é código):**
 1. SSL/TLS → Edge Certificates → **Always Use HTTPS: ligado** e **Automatic HTTPS Rewrites: ligado**. HSTS já sai pelo `_headers`; só
    acrescente "preload" se o gabinete decidir.
-2. Security → WAF → **Rate limiting rule**: `URI Path equals /api/contato`, método POST, 5 requisições por 10 s por IP, ação "Block"
-   por 1 h (o plano gratuito permite 1 regra; o código já limita 8/h por IP como segunda barreira).
+2. Security → WAF → **Rate limiting rules**: a regra certa para cada plano está em "Segurança das APIs e passos de 28/12/2026" (a
+   orientação antiga filtrava por método POST, o que o plano gratuito não permite).
 3. Turnstile: criar o widget, guardar a chave pública em `PUBLIC_TURNSTILE_SITEKEY` (variável) e a secreta em `TURNSTILE_SECRET`
    (segredo do Pages). Ligar as duas juntas.
 4. Web Analytics: Analytics & Logs → Web Analytics → adicionar o site → copiar o token para a variável `PUBLIC_CF_ANALYTICS_TOKEN`.
@@ -1290,7 +1291,7 @@ Telas novas dentro da janela flutuante do mapa. Tudo é rascunho até a revisão
 
 - **Todas as linhas** (Menu): busca por número ou bairro, chips Todas / Com mapa (tem sinal ao vivo agora) / Ônibus / BRT / Executivo / VLT e contador. A lista vem de `public/dados/mapa/lista-linhas.json`, gerado no build por `site/scripts/gerar-lista-linhas.mjs` (chamado em `scripts/construir-site.sh`). Executivo = código de 4 dígitos começando em 2. O bairro usa `mapa/bairros-linhas.json`.
 - **Cartão da linha** (`CartaoLinha.jsx`): letreiro LED (`LetreiroLed.jsx`, alfabeto em `lib/mapa-led.js`), abas de sentido, contagem ao vivo, relato colaborativo, linha do tempo com a distância real ao próximo ponto (nunca minutos inventados), horários, "Como costuma ser" (espera medida só em dia útil de manhã; `intervalo_tarde` não está no cartão do mapa), IQT (escala avermelhada até 0,60), % de ar-condicionado, bairros e "Cor no seu mapa" (localStorage). Horários do GTFS só existem para o BRT; nas demais linhas usa-se a faixa do quadro oficial (`planejado`).
-- **Relatos** (`/api/relatos-linha`, `functions/_lib/relatos.js`): guardados no Cloudflare D1 por 1 hora, sem dado pessoal (só um hash diário do IP, para limite de 10 por hora e dedupe de 10 min). **Para ligar em produção é preciso criar o banco D1, rodar `infra/relatos.sql` e ligar o binding `RELATOS` no projeto Pages.** Sem o binding a API responde 503 e o mapa guarda o relato só no aparelho (localStorage); é o que acontece no wrangler local.
+- **Relatos** (`/api/relatos-linha`, `functions/_lib/relatos.js`): guardados no Cloudflare D1 por 1 hora, sem dado pessoal (só um código diário do IP, HMAC com o segredo `IP_HASH_SECRET`, para o limite de 10 por hora e um voto por tipo). **Para ligar em produção é preciso criar o banco D1, rodar `infra/relatos.sql`, ligar o binding `RELATOS` e criar o segredo `IP_HASH_SECRET` no projeto Pages.** Sem o binding a API responde 503 e o mapa guarda o relato só no aparelho (localStorage); é o que acontece no wrangler local.
 - **Como chegar** (Menu): 17 destinos em `lib/mapa-destinos.js` (coordenadas de referência, a conferir). Mostra linhas que deixam mais perto, estações e caminho a pé real (`/api/caminho-pe`, que envia só coordenadas arredondadas ao OSRM/OpenStreetMap).
 - **Sino com som** (`lib/mapa-sino.js`, `BotaoSino.jsx`, `AvisosSino.jsx`): avisa quando um ônibus fica a menos de 500 m do ponto ou a 2 pontos ou menos. Som sintetizado (Web Audio, liga por padrão, dá para silenciar e testar), notificação do navegador (se negada, segue só com toast) e selo de alertas ativos. Tudo no aparelho.
 - **Diferenciais**: selo ❄ nas linhas com 90% ou mais de ar-condicionado; "Melhor opção agora" no ponto (proximidade + IQT + ar, `lib/mapa-melhor-opcao.js`). O "Cobrar melhoria desta linha" foi retirado em 23/12/2026: o canal único é o "Denuncie aqui!".
@@ -1401,11 +1402,8 @@ Rodada cirúrgica de correção de bugs e polimento, antes de abrir os PRs de fr
      429 em silêncio: some só a busca remota (as sugestões locais continuam), nada de mensagem de erro e o termo não fica no cache da sessão, então pode ser tentado de novo.
      Termo com menos de 3 ou mais de 120 caracteres é `invalido` (o site nem envia). Como o contador fica no Cache API de cada data center, ele segura rajadas e abuso, mas
      não é exato (mesma limitação do contato).
-  2. **Regra recomendada no WAF da Cloudflare** (Security → WAF → Rate limiting rules; a conta gratuita aceita 1 regra com janela de 10 s; é uma segunda trava, para
-     abuso que o código não vê, como milhares de pedidos por segundo): expressão `(http.request.uri.path eq "/api/enderecos")`, característica de contagem **IP**,
-     **20 requisições por 10 segundos**, ação **Block** por 10 segundos (a resposta de bloqueio da Cloudflare também é tratada pelo site como falha silenciosa da busca remota).
-     Se o gabinete já usa a única regra gratuita em outra rota, manter o limite só no código. **Nenhuma regra foi criada por mim**: é um passo manual de quem administra a
-     conta da Cloudflare.
+  2. **Regra no WAF da Cloudflare**, para abuso que o código não vê: uma regra só cobre esta e as outras rotas (ver "Segurança das APIs e passos de 28/12/2026").
+     A resposta de bloqueio da Cloudflare também é tratada pelo site como falha silenciosa da busca remota.
 
 ## Mapa ao vivo: rodada de 12/12/2026 (acabamento) — branch `mapa-ao-vivo`, sem merge na `main` e sem publicar
 
@@ -2222,7 +2220,7 @@ O que já está no código (sem nada visível no site enquanto as duas flags est
   `denuncias/<id>.<ext>`) e `paraOFeed` (só aprovadas, sem nome original nem contato). Testes em `site/tests/denuncias-feed.test.mjs`.
 - `functions/api/denuncias.js` + `functions/_lib/denuncias.js`: `GET /api/denuncias?linha=474` (até 20 aprovadas) e
   `POST /api/denuncias` (grava como `pendente`; até 5 por pessoa por dia, pelo código embaralhado do IP, que não vai para a
-  tabela). Sem `EXIBIR_FEED_DENUNCIAS=1` no servidor: **404**. Sem o banco: **503**.
+  tabela e exige o segredo `IP_HASH_SECRET`). Sem `EXIBIR_FEED_DENUNCIAS=1` no servidor: **404**. Sem o banco: **503**.
 - `FeedDenuncias.jsx`: lista das aprovadas dentro da gaveta "Denuncie aqui!", só baixada com `PUBLIC_EXIBIR_FEED_DENUNCIAS=1`.
 
 **Contrato de upload (a fazer quando o bucket existir):** o navegador pede `POST /api/denuncias/midia` com tipo e tamanho; a
@@ -2318,3 +2316,66 @@ Código em `pipeline/src/painel/dossie.py`, testes em `pipeline/tests/test_dossi
 - **Duração do trajeto:** auditada no GTFS. É a chegada no último ponto menos a saída do primeiro, em um sentido só. Na 798, dia
   útil às 10h: 70 min na ida (Terminal Deodoro, 76 pontos, 33,8 km). Ida e volta nunca são somadas. A média de todas as linhas fica
   entre 14,5 e 30 km/h (90% dos 776 sentidos conferidos), sem nenhum caso fora de 9 a 45 km/h.
+
+## Segurança das APIs e passos de 28/12/2026
+
+Correções de 24/12/2026 nas rotas `/api/*` (`functions/`). Testes em `site/tests/funcoes/` (`relatos`, `caminho-pe`, `cabecalhos`),
+`site/tests/acoes.test.mjs` e `site/tests/denuncias-feed.test.mjs`.
+
+| Rota | O que mudou |
+|---|---|
+| `/api/relatos-linha` | O limite conta **tentativas** (tabela `relatos_tentativas`), não relatos: criar e apagar em sequência não devolve a vez. São 10 envios e 10 desfeitos por hora |
+| `/api/caminho-pe` | 20 pedidos por minuto por IP que precisem ir ao serviço de rotas (429 com `Retry-After`; o mapa mostra a linha reta). Só aceita a cidade do Rio (400 fora dela). Rota guardada por 1 dia e falha por 1 minuto |
+| `/api/contato` | Sem `TURNSTILE_SECRET`, o site publicado e as prévias recusam o cadastro (503) |
+| Relatos e denúncias | O código do IP usa HMAC com o segredo `IP_HASH_SECRET`. Sem ele, o site publicado e as prévias recusam o envio (503) |
+| Todas | Cabeçalhos de segurança por `functions/api/_middleware.js`, porque `_headers` não vale para Functions. Sem `Cache-Control` próprio, ou em envio, `no-store` |
+
+Ambiente local é só `localhost`, `127.0.0.1`, `[::1]`, `*.localhost` e `*.test`. Os endereços `*.pages.dev` contam como produção.
+
+### Segredos obrigatórios na Cloudflare
+
+Workers & Pages → projeto `painel-transportes-rio` → Settings → Variables and Secrets, tipo **Secret**, em **Production** e em **Preview**:
+
+| Segredo | Para quê | Se faltar |
+|---|---|---|
+| `TURNSTILE_SECRET` | Chave secreta do widget do Turnstile. O nome é este mesmo, **sem `_KEY`** | O formulário recusa todos os cadastros |
+| `IP_HASH_SECRET` (novo) | Embaralhar o IP em relatos e denúncias | Relatos ficam só no aparelho; denúncias são recusadas |
+
+- **Confira os dois antes de publicar esta versão.** Segredo novo só vale na publicação seguinte.
+- `IP_HASH_SECRET` é um texto aleatório de 32 bytes, gerado na hora por quem administra a conta (por exemplo, com
+  `openssl rand -hex 32`) e colado direto no painel. Não vai para o Git, e-mail nem chat. Trocar o segredo zera os limites em curso, sem outro efeito.
+- Já usados e sem mudança: os segredos da planilha (`GOOGLE_SA_EMAIL`, `GOOGLE_SA_CHAVE` e `SHEETS_ID`), se ela for um dos destinos.
+
+### Regra de limite no WAF
+
+Security → WAF → Rate limiting rules. É a segunda trava; os limites por rota do código valem em qualquer plano. O plano que conta é o do
+**domínio**, não o Workers Paid. Filtrar por método (POST) exige o plano Business, então a regra usa só o caminho.
+
+**Plano gratuito (uma regra):** contar por IP, **30 pedidos em 10 segundos**, ação **Block** por 10 segundos.
+
+```
+(http.request.uri.path in {"/api/contato" "/api/relatos-linha" "/api/denuncias" "/api/caminho-pe" "/api/enderecos"})
+```
+
+**Plano Pro (duas regras):**
+
+| Regra | Caminhos | Limite por IP | Bloqueio |
+|---|---|---|---|
+| Envios | `/api/contato`, `/api/relatos-linha`, `/api/denuncias` | 30 em 1 minuto | 10 minutos |
+| Consultas | `/api/caminho-pe`, `/api/enderecos` | 60 em 1 minuto | 1 minuto |
+
+A regra de envios também conta as **leituras** de relatos, feitas ao abrir o cartão de uma linha; por isso não use menos de 30. Use sempre
+**Block**: o desafio com página quebra o mapa. Muitos celulares dividem o mesmo IP da operadora: veja os bloqueios em Security → Events nas
+primeiras 48 horas e aumente o limite se barrar gente de verdade.
+
+### Ordem para segunda-feira (28/12/2026)
+
+1. No Turnstile, incluir `noponto.rio` e `www.noponto.rio` no widget **antes** da troca do domínio (o servidor também confere o domínio).
+2. Conferir `TURNSTILE_SECRET` e criar `IP_HASH_SECRET`, em produção e em prévia.
+3. Rodar `npx wrangler d1 execute painel-relatos --remote --file infra/relatos.sql` antes de ligar o binding `RELATOS` (cria a tabela
+   `relatos_tentativas`; pode rodar de novo sem estragar nada). Se o binding já estiver ligado, rodar antes de publicar.
+4. Publicar e cadastrar a regra do WAF.
+5. Conferir: um cadastro de teste no formulário, um relato e o caminho a pé no mapa; e, no terminal, `curl -sI` não serve para as rotas que só
+   aceitam GET: use `curl -s -D - -o /dev/null https://noponto.rio/api/estilo?tema=claro` e procure `x-content-type-options: nosniff`.
+
+Fica para depois do lançamento: trocar o `unsafe-inline` da CSP por hashes.

@@ -34,7 +34,7 @@ test("fonte do IQT: página oficial da SMTR, sem link para o repositório (que v
 test("privacidade e termos: uma página só, privacidade primeiro, índice no topo e /termos/ redirecionando", () => {
   const t = pagina("privacidade");
   assert.match(t, /titulo="Privacidade e Termos de Uso"/);
-  assert.match(t, /Atualizado em 23\/12\/2026 · \{GABINETE\} · LGPD \(Lei 13\.709\/2018\)/);
+  assert.match(t, /Atualizado em 24\/12\/2026 · \{GABINETE\} · LGPD \(Lei 13\.709\/2018\)/);
   assert.match(t, /mostrarResumo=\{false\}/, "sem subtítulo embaixo do título");
   assert.equal(EMAIL_OFICIAL, "falecomigo@pedroduarte.rio");
   assert.equal(t.split("mailto:${EMAIL_OFICIAL}").length - 1, 2, "e-mail oficial na Privacidade e nos Termos");

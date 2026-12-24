@@ -1,6 +1,7 @@
 // Rodada C, commit C1 (19/12/2026): "Denuncie aqui!" (WhatsApp da Mobilização por variável pública) e atalho de
 // roubo/furto no fluxo de relatos. Rodar: npm --prefix site run testar
 import assert from "node:assert/strict";
+import { d1Local } from "./funcoes/d1-local.mjs";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
@@ -80,18 +81,7 @@ test("roubo_furto é um tipo de relato válido (servidor e aparelho), marcado pa
   assert.ok(IDS_DE_RELATO.includes("roubo_furto"));
   assert.equal(TIPOS_DE_RELATO.find((t) => t.id === "roubo_furto").orientacao, true);
   assert.deepEqual(contarRelatos([{ tipo: "roubo_furto", em: T - 1000 }], T), { total: 1, porTipo: { roubo_furto: 1 } });
-  const linhas = [];
-  const RELATOS = {
-    prepare: (sql) => ({
-      bind: (...a) => ({
-        run: async () => {
-          if (sql.startsWith("INSERT")) linhas.push({ linha: a[0], tipo: a[1], criado_em: a[2] });
-        },
-        all: async () => ({ results: [{ tipo: "roubo_furto", n: linhas.filter((l) => l.tipo === "roubo_furto").length }] }),
-        first: async () => (sql.includes("COUNT") ? { n: 0 } : null),
-      }),
-    }),
-  };
+  const RELATOS = d1Local("relatos.sql");
   const req = new Request("https://x.test/api/relatos-linha", { method: "POST", headers: { Origin: "https://x.test" }, body: JSON.stringify({ linha: "474", tipo: "roubo_furto" }) });
   assert.equal((await gravarRelato({ request: req, env: { RELATOS }, agoraMs: T })).status, 200);
   const r = await (await lerRelatos({ request: new Request("https://x.test/api/relatos-linha?linha=474"), env: { RELATOS }, agoraMs: T })).json();

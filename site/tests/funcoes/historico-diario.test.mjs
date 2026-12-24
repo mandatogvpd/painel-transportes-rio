@@ -99,9 +99,10 @@ test("relatos: com HISTORICO soma o dia; sem ele, o relato grava igual", async (
     prepare: (sql) => ({
       bind: (...a) => ({
         run: async () => {
-          if (sql.startsWith("INSERT")) relatos.push(a);
+          if (sql.startsWith("INSERT INTO relatos ")) relatos.push(a);
+          return { meta: { changes: 1 } };
         },
-        first: async () => (sql.includes("COUNT") ? { n: 0 } : null),
+        first: async () => null,
       }),
     }),
   };

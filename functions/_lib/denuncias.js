@@ -2,20 +2,15 @@
 // Desligado por padrão (EXIBIR_FEED_DENUNCIAS != "1" -> 404). Banco D1 DENUNCIAS (infra/denuncias.sql). A moderação é feita pela
 // equipe direto no banco (comandos em docs/OPERACAO.md); não há rota pública de moderação. Upload de mídia: ver o contrato no
 // OPERACAO.md (a rota de upload para o R2 entra quando o bucket existir; até lá, denúncia só com texto).
+import { codigoDoIp } from "./codigo-ip.js";
 import { linhaValida } from "../../site/src/lib/mapa-relatos.js";
 import { feedLigado, paraOFeed, validarDenuncia } from "../../site/src/lib/denuncias-feed.js";
 
 export const LIMITE_CORPO = 4096;
-export const MAXIMO_POR_DIA = 5; // por código embaralhado do IP (sal diário), que não é gravado na tabela
+export const MAXIMO_POR_DIA = 5; // por código embaralhado do IP (HMAC, muda por dia; ./codigo-ip.js), que não é gravado na tabela
 const CABECALHOS = { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" };
 const responder = (corpo, status = 200, extra = {}) => new Response(JSON.stringify(corpo), { status, headers: { ...CABECALHOS, ...extra } });
 const memoria = new Map(); // limite por isolate (melhor esforço; o banco não guarda IP)
-
-async function hashDoIp(ip, agoraMs) {
-  const dia = new Date(agoraMs).toISOString().slice(0, 10);
-  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`denuncia:${dia}:${ip}`));
-  return Array.from(new Uint8Array(bytes), (b) => b.toString(16).padStart(2, "0")).join("").slice(0, 16);
-}
 
 /** GET /api/denuncias?linha=474 -> { situacao: "ok", denuncias: [...] } (só aprovadas, sem nome original nem contato). */
 export async function lerFeed({ request, env }) {
@@ -47,7 +42,8 @@ export async function gravarDenuncia({ request, env, agoraMs = Date.now() }) {
   const r = validarDenuncia({ ...corpo, midia: null }, { linhaValida });
   if (!r.ok) return responder({ erro: "campo", campos: r.erros }, 400);
   if (!env?.DENUNCIAS) return responder({ erro: "indisponivel" }, 503);
-  const hash = await hashDoIp(request.headers.get("CF-Connecting-IP") ?? "sem-ip", agoraMs);
+  const hash = await codigoDoIp({ request, env, nome: "denuncia", agoraMs });
+  if (!hash) return responder({ erro: "indisponivel" }, 503);
   const n = memoria.get(hash) ?? 0;
   if (n >= MAXIMO_POR_DIA) return responder({ erro: "muitas" }, 429, { "Retry-After": "3600" });
   try {
