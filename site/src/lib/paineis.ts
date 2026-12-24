@@ -69,6 +69,20 @@ export function mesCurto(codigo: unknown): string {
   return `${MESES[Number(m) - 1]}/${a.slice(2)}`;
 }
 
+/**
+ * Índices dos meses que o período pega pela metade (só o primeiro e o último podem estar assim).
+ * Os gráficos por mês pintam esses meses de outro jeito e não os contam como pico nem vale.
+ */
+export function mesesParciais(codigos: string[], p?: Periodo | null): number[] {
+  if (!p?.inicio || !p?.fim) return [];
+  const fim = new Date(`${p.fim.slice(0, 10)}T12:00:00Z`);
+  const amanha = new Date(fim.getTime() + 86_400_000);
+  const parciais = new Set<string>();
+  if (p.inicio.slice(8, 10) !== "01") parciais.add(p.inicio.slice(0, 7));
+  if (amanha.getUTCMonth() === fim.getUTCMonth()) parciais.add(p.fim.slice(0, 7));
+  return codigos.flatMap((c, i) => (parciais.has(c) ? [i] : []));
+}
+
 export function dataBR(iso?: string | null): string {
   if (!iso) return "—";
   const [a, m, d] = iso.slice(0, 10).split("-");

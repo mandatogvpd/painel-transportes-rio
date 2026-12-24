@@ -173,8 +173,6 @@ export interface SubsidioDaLinha {
   viagens_pagas: number;
   viagens_nao_pagas: number;
   pct_viagens_nao_pagas: number | null;
-  viagens_com_glosa: number;
-  valor_glosado_tecnologia: number;
   km_planejada: number;
   km_apurada: number;
   pct_km: number | null;

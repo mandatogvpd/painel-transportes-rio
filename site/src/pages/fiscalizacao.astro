@@ -6,8 +6,9 @@ import CartaoGrafico from "../components/CartaoGrafico.astro";
 import Barras from "../components/graficos/Barras.jsx";
 import Rosca from "../components/graficos/Rosca.jsx";
 import TabelaInterativa from "../components/ilhas/TabelaInterativa.jsx";
-import { compacto, inteiro, lerResumo, mesCurto, percentual, periodoBR, reais, registros, somarPor } from "../lib/paineis";
+import { compacto, inteiro, lerResumo, mesCurto, mesesParciais, percentual, periodoBR, reais, registros, somarPor } from "../lib/paineis";
 import { dataBR } from "../lib/meta";
+import { nomeComVariantes, somarVariantes } from "../lib/variantes.js";
 import { FONTES, periodoDeMeses, universo } from "../lib/universo";
 
 const mensal = lerResumo("fiscalizacao/autuacoes_mensal.json");
@@ -51,11 +52,15 @@ const lacConsorcio = registros<ContaLacres & { consorcio: string }>(lerResumo("f
   .sort((a, b) => b.onibus_sem_baixa - a.onibus_sem_baixa);
 const consorcioCurto = (c: string) => c.replace(/^Consórcio /, "").replace(/ de Transportes$/, "");
 const topInfracoes = infracoes.slice(0, 12);
-// Rótulo do gráfico: código + descrição (o nome inteiro aparece na dica ao passar o mouse).
+// Rótulo do gráfico: código + descrição (quebra em até cinco linhas; o texto inteiro está em “Ver dados”).
 const rotuloInfracao = (i: Agregado) => `${i.infracao ?? "—"}${i.descricao ? ` · ${i.descricao}` : ""}`;
 const semDescricao = infracoes.filter((i) => !i.descricao).length;
 const cortadas = infracoes.filter((i) => i.descricao?.endsWith("…")).length;
-const topLinhas = servicos.filter((s) => s.servico && s.servico !== "(não informado)").slice(0, 12);
+// Variantes (SV, SN, SP…) somadas à linha principal, como na Nota Técnica; a tabela traz cada uma separada.
+const topLinhas = somarVariantes(
+  servicos.filter((s) => s.servico && s.servico !== "(não informado)"),
+  ["autuacoes", "valor"],
+).slice(0, 12);
 
 // Universo de cada cartão. Autuações: cada número é um auto de infração (na versão mais recente).
 // Lacres: cada linha da tabela veiculo_fiscalizacao_lacre é um REGISTRO (veículo + data de início + auto), não um
@@ -128,11 +133,11 @@ const infracoesAr = infracoes.filter((i) => /ar[ -]condicionado/i.test(i.descric
         {codMeses.length > 0 && (
           <CartaoGrafico
             titulo="Multas aplicadas por mês, pela situação de cada uma"
-            descricao="As multas dos meses mais recentes ainda mudam de situação (recurso, pagamento). A linha liga os meses e marca o mais alto (pico) e o mais baixo (vale)."
+            descricao="As multas dos meses mais recentes ainda mudam de situação (recurso, pagamento). A linha marca o mês com mais multas (pico) e o com menos (vale); mês incompleto não entra."
             tabela={{ colunas: ["Mês", ...porSituacao.map((s) => s.nome)], linhas: codMeses.map((m, i) => [mesCurto(m), ...porSituacao.map((s) => inteiro(s.valores[i]))]) }}
             universo={uAutosTudo}
           >
-            <Barras client:visible rotulos={codMeses.map(mesCurto)} series={porSituacao} empilhado formato="inteiro" rotulosTopo linhaGuia altura={300} />
+            <Barras client:visible rotulos={codMeses.map(mesCurto)} series={porSituacao} empilhado formato="inteiro" rotulosTopo linhaGuia parciais={mesesParciais(codMeses, mensal?.periodo)} altura={300} />
           </CartaoGrafico>
         )}
 
@@ -147,7 +152,7 @@ const infracoesAr = infracoes.filter((i) => /ar[ -]condicionado/i.test(i.descric
           </CartaoGrafico>
           <CartaoGrafico
             titulo="As 12 infrações mais frequentes"
-            descricao={`Código da SMTR e o que ele significa, ${periodoBR(porInfracao?.periodo)}. Passe o mouse para ler a descrição inteira; todas estão em “Ver dados”.${infracoesAr.length ? ` ${infracoesAr.map((i) => `${i.infracao} (${inteiro(i.autuacoes)} autuações)`).join(" e ")}: multa por ar-condicionado quebrado ou sem funcionar. Não é o mesmo que viagem em ônibus sem ar, que está nos Rankings.` : ""}`}
+            descricao={`Código da SMTR e o que ele significa, ${periodoBR(porInfracao?.periodo)}. A descrição inteira de cada uma está em “Ver dados”.${infracoesAr.length ? ` ${infracoesAr.map((i) => `${i.infracao} (${inteiro(i.autuacoes)} autuações)`).join(" e ")}: multa por ar-condicionado quebrado ou sem funcionar. Não é o mesmo que viagem em ônibus sem ar, que está nos Rankings.` : ""}`}
             universo={uInfracoes}
             tabela={{
               colunas: ["Código", "Descrição", "Norma", "Autuações", "Valor"],
@@ -155,17 +160,18 @@ const infracoesAr = infracoes.filter((i) => /ar[ -]condicionado/i.test(i.descric
               linhas: infracoes.map((i) => [i.infracao ?? "—", i.descricao ?? "—", i.norma ?? "—", inteiro(i.autuacoes), reais(i.valor)]),
             }}
           >
-            <Barras client:visible horizontal rotulos={topInfracoes.map(rotuloInfracao)} series={[{ nome: "Autuações", valores: topInfracoes.map((i) => i.autuacoes) }]} formato="inteiro" fracaoNomes={0.62} />
+            <Barras client:visible horizontal rotulos={topInfracoes.map(rotuloInfracao)} series={[{ nome: "Autuações", valores: topInfracoes.map((i) => i.autuacoes) }]} formato="inteiro" fracaoNomes={0.62} linhasNome={5} />
           </CartaoGrafico>
         </div>
 
         <h2 id="linhas">Por linha</h2>
         <CartaoGrafico
           titulo="As 12 linhas com mais multas"
-          descricao={`${periodoBR(porServico?.periodo)}. Multas sem linha informada ficam fora deste gráfico (estão na tabela).`}
+          descricao={`${periodoBR(porServico?.periodo)}. As variantes (SV, SN, SP e outras) estão somadas à linha principal; na tabela abaixo, cada uma aparece separada. Multas sem linha informada ficam fora deste gráfico.`}
+          tabela={{ colunas: ["Linha", "Variantes somadas", "Autuações", "Valor"], linhas: topLinhas.map((s) => [s.servico ?? "—", s.variantes.join(", ") || "—", inteiro(s.autuacoes), reais(s.valor)]) }}
           universo={uAutosLinha}
         >
-          <Barras client:visible horizontal rotulos={topLinhas.map((s) => s.servico ?? "—")} series={[{ nome: "Autuações", valores: topLinhas.map((s) => s.autuacoes) }]} formato="inteiro" />
+          <Barras client:visible horizontal rotulos={topLinhas.map(nomeComVariantes)} series={[{ nome: "Autuações", valores: topLinhas.map((s) => s.autuacoes) }]} formato="inteiro" />
         </CartaoGrafico>
         <TabelaInterativa
           client:visible
@@ -193,7 +199,7 @@ const infracoesAr = infracoes.filter((i) => /ar[ -]condicionado/i.test(i.descric
                 tabela={{ colunas: ["Mês", "Ônibus diferentes", "Registros de lacre"], linhas: lacMes.map((m) => [mesCurto(m.mes), inteiro(m.onibus), inteiro(m.registros)]) }}
                 universo={uLacresMes}
               >
-                <Barras client:visible rotulos={lacMes.map((m) => mesCurto(m.mes))} series={[{ nome: "Ônibus diferentes", valores: lacMes.map((m) => m.onibus) }]} formato="inteiro" rotulosTopo linhaGuia />
+                <Barras client:visible rotulos={lacMes.map((m) => mesCurto(m.mes))} series={[{ nome: "Ônibus diferentes", valores: lacMes.map((m) => m.onibus) }]} formato="inteiro" rotulosTopo linhaGuia parciais={lacres ? mesesParciais(lacMes.map((m) => m.mes), { inicio: `${lacMes[0].mes}-01`, fim: lacres.retrato }) : []} />
               </CartaoGrafico>
               <CartaoGrafico
                 titulo="Lacres sem baixa, por consórcio"

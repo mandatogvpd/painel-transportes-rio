@@ -149,7 +149,7 @@ FONTES: tuple[Fonte, ...] = (
     ),
     Fonte(
         nome="subsidio_valor_servico_dia",
-        descricao="Subsídio apurado por linha e dia (reconstruído com a regra da SMTR) e glosas",
+        descricao="Subsídio apurado por linha e dia (reconstruído com a regra da SMTR)",
         tipo="diaria",
         tabelas_origem=("rj-smtr.dashboard_subsidio_sppo.viagens_remuneradas",),
         chaves=("data", "servico"),

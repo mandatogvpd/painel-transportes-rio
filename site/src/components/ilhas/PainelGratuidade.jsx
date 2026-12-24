@@ -30,6 +30,7 @@ function useJson(url, ligado) {
 export default function PainelGratuidade({
   linhas,
   meses,
+  parciais = [],
   transacaoPorMes,
   pagamentoPorMes,
   usuarioRecente,
@@ -148,7 +149,7 @@ export default function PainelGratuidade({
         universo={universos.mensal}
       >
         {mensal.tipo === 'carregando' && <p className="carregando">Carregando os meses de cada linha…</p>}
-        {mensal.tipo === 'barras' && <Barras key={recorte} rotulos={mensal.rotulos} series={mensal.series} empilhado formato="compacto" rotulosTopo linhaGuia altura={300} />}
+        {mensal.tipo === 'barras' && <Barras key={recorte} rotulos={mensal.rotulos} series={mensal.series} empilhado formato="compacto" rotulosTopo linhaGuia parciais={parciais} altura={300} />}
         {mensal.tipo === 'linhas' && <Linhas key={recorte} rotulos={mensal.rotulos} series={mensal.series} formato="percentual" />}
       </CartaoR>
 

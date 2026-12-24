@@ -1,5 +1,6 @@
 ---
 import Chamada from "../components/Chamada.astro";
+import AvisoSistemaRio from "../components/AvisoSistemaRio.astro";
 import Base from "../layouts/Base.astro";
 import TabelaIQT from "../components/TabelaIQT.astro";
 import CartaoGrafico from "../components/CartaoGrafico.astro";
@@ -63,6 +64,7 @@ const uEmpresas = universo({ periodo: periodoUltimo, ate: ateIqt, fonte: FONTES.
         </Chamada>
 
         <h2 id="por-consorcio">Por consórcio</h2>
+        <AvisoSistemaRio />
         <div class="grade-graficos">
           <CartaoGrafico
             titulo={`Nota de qualidade de cada consórcio: ${trimestres.map(trimestreCurto).join(" e ")}`}

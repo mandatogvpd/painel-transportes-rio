@@ -126,7 +126,7 @@ const notaBaixa = linha.nota !== null && linha.nota.nota < NOTA_DE_ALERTA;
             {notaBaixa && (
               <p class="bloco__alerta">
                 <HugeiconsIcon icon={Alert02Icon} size={16} strokeWidth={1.8} aria-hidden="true" />
-                Abaixo de 0,80, a linha pode perder a exclusividade no novo modelo de ônibus.
+                Nota abaixo de 0,80, a faixa que este site marca em vermelho.
               </p>
             )}
             <p class="bloco__texto">
@@ -279,7 +279,7 @@ const notaBaixa = linha.nota !== null && linha.nota.nota < NOTA_DE_ALERTA;
             </ul>
             <p class="bloco__texto">
               {numero(linha.ar.viagens)} viagens contadas pela Prefeitura, {periodoBR(periodos.ar)}. "Com ar"
-              = ônibus com ar-condicionado no cadastro e sem multa por ar quebrado.
+              = ônibus com ar-condicionado no cadastro e sem registro de defeito ou multa pelo ar.
             </p>
           </>
         )

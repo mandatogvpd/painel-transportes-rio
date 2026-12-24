@@ -173,14 +173,22 @@ export function ConteudoDica({ titulo, itens }) {
 }
 
 /** Legenda em pílulas (sempre presente com 2 ou mais séries: a cor nunca é o único sinal). */
-export function Legenda({ series }) {
-  if (!series || series.length < 2) return null;
+// `extras`: o que não é barra (a linha que liga os topos, o mês incompleto). Com eles, a legenda aparece
+// mesmo com uma série só, para ninguém ter de adivinhar o que é cada traço.
+export function Legenda({ series, extras = [] }) {
+  if (!series || (series.length < 2 && !extras.length)) return null;
   return (
     <ul className="legenda" aria-hidden="true">
       {series.map((s, i) => (
         <li key={s.nome}>
           <i style={{ background: viaTema(s.cor) ?? cor(i) }} />
           {s.nome}
+        </li>
+      ))}
+      {extras.map(e => (
+        <li key={e.nome}>
+          <i className={`legenda__${e.tipo}`} />
+          {e.nome}
         </li>
       ))}
     </ul>

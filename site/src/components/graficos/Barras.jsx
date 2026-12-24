@@ -2,11 +2,14 @@
 // séries, lado a lado ou empilhadas (opção "percentual": cada barra soma 100%).
 // As barras crescem a partir da base ao aparecer (cada coluna cresce inteira, presa ao eixo); ao
 // passar o mouse, a dica traz os valores.
-// Verticais: uma linha de trajetória liga o topo das barras e marca o pico (maior valor) e o vale
-// (menor valor acima de zero), com o número escrito ao lado. Fica ligada por padrão
-// (linhaGuia={false} desliga); no modo "percentual" (todas as barras somam 100%) não aparece.
+// Verticais: `linhaGuia` liga uma linha pelo topo das barras (com nome na legenda) e marca o pico (maior
+// valor) e o vale (menor valor acima de zero). Só faz sentido quando as barras são uma sequência
+// (meses, horas, dias): em categorias soltas, ou com séries lado a lado, ela não aparece.
+// `parciais` (índices) são meses incompletos: ficam hachurados e fora da marca de pico e vale.
+// Os números procuram um lugar livre: nunca ficam sobre barra, linha ou outro número.
 // Barras com `destaque` (índices) ficam em vermelho de alerta, sempre com o texto explicando.
 import { motion } from 'motion/react';
+import { useId } from 'react';
 import { ConteudoDica, COR_ALERTA, Dica, Legenda, cor, escala, formatar, useAreaAltura, useDica, useEntrada, useLargura, viaTema } from './comum';
 
 
@@ -19,6 +22,47 @@ function topoArredondado(x, y0, larg, alt, r) {
 function pontaDireita(x0, y, larg, alt, r) {
   const rr = Math.min(r, alt / 2, larg);
   return `M${x0},${y} H${x0 + larg - rr} Q${x0 + larg},${y} ${x0 + larg},${y + rr} V${y + alt - rr} Q${x0 + larg},${y + alt} ${x0 + larg - rr},${y + alt} H${x0} Z`;
+}
+
+// Largura aproximada de um texto do gráfico (letra de ~11,5px).
+const larguraTexto = t => String(t).length * 6.8;
+
+// Quebra um nome em até `maximo` linhas de `cabem` letras, sem cortar palavra; o que passar vira "…".
+export function quebrarNome(texto, cabem, maximo = 2) {
+  const linhas = [''];
+  for (const palavra of String(texto).split(' ')) {
+    const atual = linhas[linhas.length - 1];
+    if (!atual || `${atual} ${palavra}`.length <= cabem) linhas[linhas.length - 1] = atual ? `${atual} ${palavra}` : palavra;
+    else linhas.push(palavra);
+  }
+  const cortou = linhas.length > maximo;
+  const ficam = linhas.slice(0, maximo).map(l => (l.length > cabem ? `${l.slice(0, cabem - 1)}…` : l));
+  if (cortou && !ficam[maximo - 1].endsWith('…')) ficam[maximo - 1] = `${ficam[maximo - 1].slice(0, cabem - 1).trimEnd()}…`;
+  return ficam;
+}
+
+// Escolhe o lugar de cada número: acima de tudo o que há (barras e linha) na largura do texto e, se
+// outro número já estiver ali, um pouco para o lado. Sem lugar livre, o número não aparece (ele está
+// na dica e em "Ver dados"). `obstaculo(x1, x2)` devolve o y mais alto ocupado nesse trecho.
+export function posicionarNumeros(pedidos, { obstaculo, esq, dir, minimo = 11 }) {
+  const postos = [];
+  for (const p of pedidos) {
+    const meia = larguraTexto(p.texto) / 2 + 5;
+    // Pico e vale podem ir um pouco para o lado ou subir acima de outro número: fica o lugar mais perto.
+    const opcoes = [];
+    for (const passo of p.importante ? [0, 0.6, -0.6, 1.2, -1.2] : [0]) {
+      const x = Math.min(Math.max(p.cx + passo * meia, esq + meia), dir - meia);
+      const y0 = Math.min(p.topo, obstaculo(x - meia, x + meia)) - 7;
+      for (const y of p.importante ? [y0, ...postos.map(q => q.y - 19).filter(v => v < y0)] : [y0]) {
+        const bate = postos.some(q => Math.abs(q.x - x) < q.meia + meia && Math.abs(q.y - y) < 18);
+        if (!bate && y >= minimo) opcoes.push({ x, y, custo: Math.abs(x - p.cx) * 1.5 + p.topo - y });
+      }
+    }
+    if (!opcoes.length) continue;
+    const { x, y } = opcoes.reduce((a, o) => (o.custo < a.custo ? o : a));
+    postos.push({ ...p, x, y, meia });
+  }
+  return postos;
 }
 
 const ABSOLUTO = { position: 'absolute', inset: 0, width: '100%', height: '100%' };
@@ -38,8 +82,12 @@ export default function Barras({
   fracaoNomes = 0.4,
   // Verticais: números no topo das barras e linha-guia ligando os topos (picos e vales).
   rotulosTopo = false,
-  linhaGuia = true
+  linhaGuia = false,
+  parciais = [],
+  // Horizontais: em quantas linhas um nome comprido pode quebrar.
+  linhasNome = 3
 }) {
+  const hachura = `parcial${useId().replace(/[^A-Za-z0-9]/g, '')}`;
   const [ref, visto] = useEntrada();
   const { caixa, dica, mostrar, esconder } = useDica();
   const L = useLargura(caixa);
@@ -72,19 +120,20 @@ export default function Barras({
     );
 
   if (horizontal) {
-    const naturalA = altura ?? n * 30 + 24;
+    // Coluna dos nomes: no máximo ~40% da largura do gráfico; nome maior que isso quebra em linhas.
+    const larguraNome = Math.min(Math.max(120, L * fracaoNomes),Math.max(...rotulos.map(r => String(r).length)) * 7 + 16);
+    const cabem = Math.max(6, Math.floor((larguraNome - 16) / 6.6));
+    const nomes = rotulos.map(r => quebrarNome(r, cabem, linhasNome));
+    const minimaLinha = Math.max(30, Math.max(...nomes.map(q => q.length)) * 14 + 8);
+    const naturalA = Math.max(altura ?? 0, n * minimaLinha + 24);
     const A = Math.max(naturalA, livre);
     // Sobrou altura (cartão esticado pela grade): as linhas se afastam um pouco, até 46px, em vez de deixar vão embaixo.
-    const linha = Math.min(46, Math.max(30, (A - 24) / Math.max(n, 1)));
-    // Coluna dos nomes: no máximo ~40% da largura do gráfico; nome maior que isso vira "…" (o nome
-    // inteiro aparece na dica ao passar o mouse e na tabela "Ver dados"). Assim nada esbarra na borda.
-    const larguraNome = Math.min(Math.max(120, L * fracaoNomes),Math.max(...rotulos.map(r => String(r).length)) * 7 + 16);
-    const cabem = Math.max(6, Math.floor((larguraNome - 16) / 7));
-    const curto = r => (String(r).length > cabem ? `${String(r).slice(0, cabem - 1).trimEnd()}…` : String(r));
-    const m = { esq: larguraNome, dir: rotuloValor ? 90 : 16, topo: 8 };
+    const linha = Math.max(minimaLinha, Math.min(46, (A - 24) / Math.max(n, 1)));
+    const maiorValor = Math.max(...rotulos.map((_, i) => larguraTexto(formatar(ns === 1 ? series[0].valores[i] : totais[i], formato))), 0);
+    const m = { esq: larguraNome, dir: rotuloValor ? maiorValor + 22 : 16, topo: 8 };
     const w = L - m.esq - m.dir;
     const xs = v => (v / fim) * w;
-    const alt = Math.min(18 + (linha - 30) * 0.8, linha - 8);
+    const alt = Math.min(18 + Math.max(0, linha - minimaLinha) * 0.8, linha - 8, 30);
     return (
       <div className="grafico-ilha" ref={caixa}>
         <Legenda series={series.map((s, k) => ({ nome: s.nome, cor: viaTema(s.cor) ?? cor(k) }))} />
@@ -96,8 +145,12 @@ export default function Barras({
             return (
               <g key={i} className="grafico__ponto" onPointerMove={e => dicaDe(e, i)}>
                 <rect x={0} y={m.topo + i * linha} width={L} height={linha} className="grafico__alvo" />
-                <text x={m.esq - 10} y={yb + alt / 2 + 4} textAnchor="end" className="grafico__eixo grafico__eixo--nome">
-                  {curto(r)}
+                <text x={m.esq - 10} textAnchor="end" className="grafico__eixo grafico__eixo--nome">
+                  {nomes[i].map((parte, j) => (
+                    <tspan key={j} x={m.esq - 10} y={yb + alt / 2 + 4 + (j - (nomes[i].length - 1) / 2) * 14}>
+                      {parte}
+                    </tspan>
+                  ))}
                 </text>
                 <motion.g
                   initial={{ scaleX: 0 }}
@@ -149,7 +202,7 @@ export default function Barras({
   const naturalV = altura ?? 260;
   const A = Math.max(naturalV, livre);
   const larguraRotulo = Math.max(...ticks.map(t => formatar(t, fmt).length)) * 7 + 14;
-  const m = { topo: rotulosTopo || (linhaGuia && !percentual) ? 30 : 14, dir: 8, base: 28, esq: Math.max(40, larguraRotulo) };
+  const m = { topo: percentual ? 14 : linhaGuia ? 48 : 34, dir: 8, base: 32, esq: Math.max(40, larguraRotulo) };
   const w = L - m.esq - m.dir;
   const h = A - m.topo - m.base;
   const banda = w / Math.max(n, 1);
@@ -157,29 +210,74 @@ export default function Barras({
   const larg = empilhado || ns === 1 ? grupo : grupo / ns;
   const y = v => m.topo + h - (v / fim) * h;
   const base = m.topo + h;
-  const cada = Math.max(1, Math.ceil(n / 12));
+  // Nomes no eixo: só os que cabem na largura de verdade, sem encostar um no outro.
+  const cada = Math.max(1, Math.ceil(n / 12), Math.ceil((Math.max(...rotulos.map(larguraTexto)) + 10) / banda));
   // Topo de cada barra (soma das séries, se empilhadas; a maior, se lado a lado).
   const topos = rotulos.map((_, i) =>
     empilhado || ns === 1 ? series.reduce((s, _, k) => s + val(k, i), 0) : Math.max(...series.map((_, k) => val(k, i)))
   );
-  const iPico = topos.indexOf(Math.max(...topos));
-  const positivos = topos.filter(v => v > 0);
-  const iVale = topos.indexOf(Math.min(...positivos));
+  // Pico e vale só entre as barras completas: um mês pela metade não é o menor de verdade.
+  const completas = topos.map((v, i) => i).filter(i => topos[i] > 0 && !parciais.includes(i));
+  const marca = linhaGuia && !percentual && n > 2 && completas.length > 1 && (ns === 1 || empilhado);
+  const iPico = marca ? completas.reduce((a, i) => (topos[i] > topos[a] ? i : a)) : -1;
+  const iVale = marca ? completas.reduce((a, i) => (topos[i] < topos[a] ? i : a)) : -1;
   // Com muitas barras, número só no pico, no vale e na última (o resto fica na dica e na tabela).
-  const comNumero = i => n <= 14 || i === iPico || i === iVale || i === n - 1;
-  // Sem os números no topo, a trajetória ainda escreve o valor do pico e do vale.
+  const comNumero = i => i === iPico || i === iVale || (rotulosTopo && (n <= 14 || i === n - 1));
   const nomeExtremo = i => (i === iPico ? 'pico' : i === iVale ? 'vale' : '');
   const cx = i => m.esq + i * banda + banda / 2;
-  const comGuia = linhaGuia && !percentual && n > 2 && positivos.length > 1;
   const guia = topos
-    .map((v, i) => `${i === 0 ? 'M' : 'L'}${cx(i).toFixed(1)},${(y(v) - 6).toFixed(1)}`)
+    .map((v, i) => `${i === 0 ? 'M' : 'L'}${cx(i).toFixed(1)},${y(v).toFixed(1)}`)
     .join('');
+  // Ponto mais alto ocupado entre x1 e x2: topo das barras e, se houver, a linha que as liga.
+  const obstaculo = (x1, x2) => {
+    let alto = base;
+    topos.forEach((v, i) => {
+      const meio = cx(i);
+      if (v > 0 && meio + grupo / 2 >= x1 && meio - grupo / 2 <= x2) alto = Math.min(alto, y(v));
+      if (!marca || i === n - 1) return;
+      const [xa, xb] = [Math.max(x1, meio), Math.min(x2, cx(i + 1))];
+      if (xa > xb) return;
+      const na = p => y(v) + ((y(topos[i + 1]) - y(v)) * (p - meio)) / banda;
+      alto = Math.min(alto, na(xa), na(xb));
+    });
+    if (referencia && x2 > L - m.dir - larguraTexto(referencia.rotulo)) {
+      const yr = y(referencia.valor);
+      if (Math.abs(alto - 12 - yr) < 26) alto = Math.min(alto, yr - 18);
+    }
+    return alto;
+  };
+  const fmtTopo = fmt === 'inteiro' ? 'compacto' : fmt;
+  const numeros = percentual
+    ? []
+    : posicionarNumeros(
+        [iPico, iVale, n - 1, ...topos.keys()]
+          .filter((i, k, todos) => i >= 0 && todos.indexOf(i) === k && topos[i] > 0 && comNumero(i))
+          .map(i => ({
+            i,
+            cx: cx(i),
+            topo: y(topos[i]),
+            importante: i === iPico || i === iVale,
+            texto: `${nomeExtremo(i) ? `${nomeExtremo(i)} ` : ''}${formatar(topos[i], fmtTopo)}`
+          })),
+        { obstaculo, esq: m.esq, dir: L }
+      );
 
   return (
     <div className="grafico-ilha" ref={caixa}>
-      <Legenda series={series.map((s, k) => ({ nome: s.nome, cor: viaTema(s.cor) ?? cor(k) }))} />
+      <Legenda
+        series={series.map((s, k) => ({ nome: s.nome, cor: viaTema(s.cor) ?? cor(k) }))}
+        extras={[
+          ...(marca ? [{ tipo: 'linha', nome: 'Linha: liga o topo das barras' }] : []),
+          ...(parciais.length ? [{ tipo: 'parcial', nome: 'Mês incompleto' }] : [])
+        ]}
+      />
       <div className="grafico-ilha__area" ref={areaRef} style={{ minHeight: naturalV }}>
       <svg ref={ref} viewBox={`0 0 ${L} ${A}`} style={ABSOLUTO} role="presentation" onPointerLeave={esconder}>
+        {parciais.length > 0 && (
+          <pattern id={hachura} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <rect width="3" height="6" className="grafico__hachura" />
+          </pattern>
+        )}
         {ticks.map(t => (
           <g key={t}>
             <line x1={m.esq} x2={L - m.dir} y1={y(t)} y2={y(t)} className="grafico__grade" />
@@ -226,11 +324,14 @@ export default function Barras({
                   />
                 );
               })}
+              {parciais.includes(i) && topos[i] > 0 && (
+                <path d={topoArredondado(x0, base, grupo, base - y(topos[i]), 4)} fill={`url(#${hachura})`} />
+              )}
               </motion.g>
             </g>
           );
         })}
-        {comGuia && (
+        {marca && (
           <g className="grafico__guia" aria-hidden="true">
             <motion.path
               d={guia}
@@ -244,51 +345,39 @@ export default function Barras({
                 <motion.circle
                   key={i}
                   cx={cx(i)}
-                  cy={y(v) - 6}
+                  cy={y(v)}
                   r={4}
                   className={i === iPico ? 'grafico__guia-pico' : 'grafico__guia-vale'}
                   initial={{ scale: 0 }}
                   animate={visto ? { scale: 1 } : {}}
                   transition={{ delay: 1.6 }}
-                  style={{ transformOrigin: `${cx(i)}px ${y(v) - 6}px`, transformBox: 'view-box' }}
+                  style={{ transformOrigin: `${cx(i)}px ${y(v)}px`, transformBox: 'view-box' }}
                 />
               ) : null
             )}
           </g>
         )}
-        {comGuia && !rotulosTopo &&
-          [iPico, iVale].map(i => (
-            <motion.text
-              key={`e${i}`}
-              x={Math.min(Math.max(cx(i), m.esq + 24), L - m.dir - 24)}
-              y={y(topos[i]) - 14}
+        {numeros.map(p => (
+          <motion.g
+            key={`n${p.i}`}
+            initial={{ opacity: 0 }}
+            animate={visto ? { opacity: 1 } : {}}
+            transition={{ delay: p.importante ? 1.2 : 0.8 + Math.min(0.025 * p.i, 0.6) }}
+          >
+            {/* Número que subiu ou foi para o lado: um traço fino o liga ao ponto dele. */}
+            {p.importante && (p.topo - p.y > 16 || Math.abs(p.x - p.cx) > p.meia) && (
+              <line x1={p.x} y1={p.y + 3} x2={p.cx} y2={p.topo - 5} className="grafico__chamada" />
+            )}
+            <text
+              x={p.x}
+              y={p.y}
               textAnchor="middle"
-              className={`grafico__eixo grafico__topo${i === iPico ? ' grafico__topo--pico' : ' grafico__topo--vale'}`}
-              initial={{ opacity: 0 }}
-              animate={visto ? { opacity: 1 } : {}}
-              transition={{ delay: 1.6 }}
+              className={`grafico__eixo grafico__topo${p.i === iPico ? ' grafico__topo--pico' : p.i === iVale ? ' grafico__topo--vale' : ''}`}
             >
-              {nomeExtremo(i)} {formatar(topos[i], fmt === 'inteiro' ? 'compacto' : fmt)}
-            </motion.text>
-          ))}
-        {rotulosTopo &&
-          topos.map((v, i) =>
-            v > 0 && comNumero(i) ? (
-              <motion.text
-                key={i}
-                x={cx(i)}
-                y={y(v) - (linhaGuia ? 14 : 6)}
-                textAnchor="middle"
-                className={`grafico__eixo grafico__topo${comGuia && i === iPico ? ' grafico__topo--pico' : comGuia && i === iVale ? ' grafico__topo--vale' : ''}`}
-                initial={{ opacity: 0 }}
-                animate={visto ? { opacity: 1 } : {}}
-                transition={{ delay: 0.8 + Math.min(0.025 * i, 0.6) }}
-              >
-                {comGuia && (i === iPico || i === iVale) ? `${nomeExtremo(i)} ` : ''}
-                {formatar(v, fmt === 'inteiro' ? 'compacto' : fmt)}
-              </motion.text>
-            ) : null
-          )}
+              {p.texto}
+            </text>
+          </motion.g>
+        ))}
         {rotulos.map((r, i) =>
           i % cada === 0 ? (
             <text key={i} x={m.esq + i * banda + banda / 2} y={A - 8} textAnchor="middle" className="grafico__eixo">
