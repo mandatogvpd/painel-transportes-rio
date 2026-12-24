@@ -666,7 +666,6 @@ def resumo_comboio(linhas: dict[str, dict]) -> dict | None:
 CAMPOS_COMBOIO = ["faixas_com_indicio", "faixas_avaliadas", "pct_faixas"]
 
 CAMPOS_SUBSIDIO_VALOR = ["viagens_apuradas", "viagens_remuneradas", "valor_apurado"]
-CAMPOS_SUBSIDIO_VALOR += ["viagens_com_glosa", "valor_glosado_tecnologia"]
 CAMPOS_SUBSIDIO_OPERACAO = ["km_planejada", "km_apurada", "faixas", "faixas_pof_ate_60"]
 
 
@@ -692,9 +691,10 @@ def subsidio_desempenho(base: Path, linhas: dict[str, dict]) -> dict | None:
 
     - Apurado: valor das viagens remuneradas (regra da SMTR, `subsidio_valor_servico_dia`), antes
       das penalidades por faixa horária.
-    - Cortado: viagens apuradas que ficaram SEM pagamento (fora do limite) e o desconto por
-      tecnologia (glosa). As penalidades por faixa horária (POF) não entram no valor: a fonte não
-      traz o valor delas, só a quantidade de faixas rodadas com 60% ou menos do previsto.
+    - Cortado: viagens apuradas que ficaram SEM pagamento (fora do limite). O desconto por
+      tecnologia (glosa) não sai no arquivo público. As penalidades por faixa horária (POF) não
+      entram no valor: a fonte não traz o valor delas, só a quantidade de faixas rodadas com 60%
+      ou menos do previsto.
     - Desempenho: km rodado ÷ km previsto e a parcela das faixas com 60% ou menos.
     A Prefeitura revisa o subsídio de 10 a 90 dias para trás: o arquivo diz até que dia vai o dado.
     """
@@ -724,8 +724,6 @@ def subsidio_desempenho(base: Path, linhas: dict[str, dict]) -> dict | None:
             "viagens_pagas": pagas,
             "viagens_nao_pagas": apuradas - pagas,
             "pct_viagens_nao_pagas": _razao(apuradas - pagas, apuradas),
-            "viagens_com_glosa": int(d["viagens_com_glosa"]),
-            "valor_glosado_tecnologia": round(d["valor_glosado_tecnologia"], 2),
             "km_planejada": round(d["km_planejada"], 2),
             "km_apurada": round(d["km_apurada"], 2),
             "pct_km": _razao(d["km_apurada"], d["km_planejada"]),

@@ -555,7 +555,7 @@ def test_subsidio_desempenho_no_ultimo_mes_completo(tmp_path):
     assert l100["valor_apurado"] == 31 * 500.0
     assert l100["viagens_apuradas"] == 310 and l100["viagens_pagas"] == 248
     assert l100["viagens_nao_pagas"] == 62 and l100["pct_viagens_nao_pagas"] == 0.2
-    assert l100["valor_glosado_tecnologia"] == 31 * 5.0
+    assert not [c for c in l100 if "glosa" in c]  # fica só no histórico
     assert l100["pct_km"] == 0.75 and l100["pct_faixas_ate_60"] == 0.25
     assert l100["nome"] == "Linha A"
     assert "Prefeitura do Rio" in r["fonte"]

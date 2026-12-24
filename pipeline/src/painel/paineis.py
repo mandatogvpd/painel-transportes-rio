@@ -306,7 +306,9 @@ def subsidio(base: Path) -> dict[str, dict]:
         return {}
     saida: dict[str, dict] = {}
     campos_v = ["viagens_apuradas", "viagens_remuneradas", "km_apurada", "km_remunerada"]
-    campos_v += ["valor_apurado", "viagens_com_glosa", "valor_glosado_tecnologia"]
+    # O desconto por tecnologia (glosa) fica só no histórico: a fonte só traz valor de jan. a mar.
+    # de 2025 e zero no resto, e "R$ 0,00" num arquivo público seria lido como "não houve falha".
+    campos_v += ["valor_apurado"]
     campos_o = ["km_planejada", "km_apurada", "faixas", "faixas_pof_ate_60"]
     if valor is not None:
         saida["subsidio/mensal_valor.json"] = {
@@ -341,6 +343,50 @@ def subsidio(base: Path) -> dict[str, dict]:
         "linhas": [[d.get(c) for c in colunas] for _, d in sorted(linhas.items())],
     }
     return saida
+
+
+# ---------------------------------------------------------------- cumprimento nos picos
+
+# Desde quando a Prefeitura mede 6h–9h e 15h–18h como faixas próprias (Resolução SMTR 3.777/2024).
+INICIO_PICOS = date(2024, 11, 1)
+CAMPOS_PICO = [
+    f"km_{medida}{faixa}"
+    for faixa in ("", "_manha", "_tarde")
+    for medida in ("planejada", "apurada")
+]
+
+
+def pico(base: Path) -> dict[str, dict]:
+    """Km planejado e rodado em dia útil: dia inteiro, 6h–9h e 15h–18h, por mês e consórcio.
+
+    A mesma conta da Nota Técnica: soma do km rodado ÷ soma do km planejado, sem limitar cada
+    faixa ao previsto. "Dia útil" é o tipo exato da fonte: ponto facultativo e dias atípicos
+    ficam fora."""
+    t, _, fim = _ler("subsidio_pico_servico_dia", base, desde=INICIO_PICOS)
+    if t is None or t.num_rows == 0:
+        return {}
+    uteis = t.filter(pc.field("tipo_dia") == "Dia Útil")
+    if uteis.num_rows == 0:
+        return {}
+    por_mes: dict[str, set] = {}
+    com_mes = _com_mes(uteis)
+    dias = com_mes.select(["mes", "data"]).group_by(["mes", "data"]).aggregate([]).to_pylist()
+    for r in dias:
+        por_mes.setdefault(r["mes"], set()).add(r["data"])
+    inicio = min(r["data"] for r in dias)
+    soma = _soma(com_mes, ["mes", "consorcio"], CAMPOS_PICO).to_pylist()
+    colunas = ["mes", "consorcio", "dias_uteis", *CAMPOS_PICO]
+    return {
+        "subsidio/pico.json": {
+            "periodo": _periodo(max(INICIO_PICOS, inicio.replace(day=1)), fim),
+            "colunas": colunas,
+            "linhas": [
+                [r["mes"], r["consorcio"], len(por_mes[r["mes"]])]
+                + [round(r[c] or 0, 2) for c in CAMPOS_PICO]
+                for r in soma
+            ],
+        }
+    }
 
 
 # ---------------------------------------------------------------- receita das passagens (Jaé)
@@ -694,7 +740,7 @@ def preparar(base: Path) -> dict[str, dict]:
     from painel import landing
 
     saida: dict[str, dict] = {}
-    for parte in (demanda, gratuidade, subsidio, receita, viagens, fiscalizacao, mapa):
+    for parte in (demanda, gratuidade, subsidio, pico, receita, viagens, fiscalizacao, mapa):
         saida.update(parte(base))
     saida.update(landing.preparar(base))
     return saida
