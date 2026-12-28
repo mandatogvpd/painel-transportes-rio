@@ -94,7 +94,7 @@ const tamanho = rankings?.intervalo.tamanho ?? "—";
   <p>
     Média de embarques registrados nos validadores (cartão ou celular) em cada hora, em cada tipo de
     dia, nos últimos {dias} dias. O tipo de dia segue o calendário da Prefeitura: feriado conta como
-    domingo e ponto facultativo fica de fora. Amostra mínima: {c?.dias_minimos ?? "—"} dias com
+    domingo; ponto facultativo e dia de eleição ficam de fora. Amostra mínima: {c?.dias_minimos ?? "—"} dias com
     embarque. {p?.movimento ? ` Período atual: ${periodoBR(p.movimento)}.` : ""}
   </p>
   <p>

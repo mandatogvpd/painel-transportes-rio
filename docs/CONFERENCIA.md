@@ -65,6 +65,26 @@ período muda. **Use sempre o período escrito no texto da própria aba** (ex.: 
 - **Rosca:** com muitas categorias, as menores se juntam numa fatia cinza "Outros".
 - **Ver dados** abre a tabela com os números do gráfico. **Baixar CSV** salva esses números.
 
+### 0.4.1 Regras antes de publicar uma conta
+
+1. **Limite igual ao da tabela oficial.** A penalidade vale para **menos de** 60% do planejado, e a maior, para **menos
+   de** 40%. Quem rodou exatamente 60% não entra; quem rodou exatamente 40% leva a menor. Contar à parte os casos iguais ao limite.
+2. **Recorte escrito e aplicado igual nos dois lados.** Se o texto fala de "pico", filtrar dia útil e as faixas de 6h e 15h.
+   Conferir: o total tem de ser a média das partes, com peso pelo tamanho de cada uma.
+3. **Olhar o dia antes da média.** Listar o plano e o rodado de cada dia. Domingo de eleição, greve, Enem e grandes eventos
+   mudam a média. A fonte marcou 04/10 e 25/10/2026 como "Domingo" comum. Dizer no texto quais dias saíram.
+4. **O nome do tipo de dia varia** (ex.: "Domingo - Eleição", "Dia Útil - Copa"). Filtro exato exclui esses dias; decidir e anotar.
+5. **Período ao lado do número**, também quando texto e tabela usam meses diferentes.
+6. **Contagem com corte** ("abaixo de 80%"): escrever o limite por faixa, a unidade (sentido ou linha), o mínimo de dias e o
+   que ficou fora. Testar regras vizinhas antes de publicar.
+7. **Frota:** dizer a data, com ou sem BRT, e comparar o mesmo mês, porque a idade usa só o ano de fabricação.
+8. **Multas:** dizer a data da consulta e se as canceladas entram.
+9. **Valor por km:** até 03/01/2026 era R$ 4,08; desde 04/01/2026, R$ 3,06. Usar o valor de cada viagem.
+10. **Variação:** calcular com os números inteiros e arredondar só no fim.
+11. **Ranking:** se um item ficou fora da lista, dizer qual e por quê.
+
+O robô trata o item 3 em `landing.py` (`dia_de_eleicao`), e os testes travam os itens 1, 3 e 8 no site.
+
 ### 0.5 Mapa do menu
 
 | Menu | Aba | Endereço (com o servidor ligado) |

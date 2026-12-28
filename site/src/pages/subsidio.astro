@@ -231,7 +231,7 @@ const uPicoMensal = universo({ periodo: periodoDeMeses(mesesPico), ate: "subsidi
             </div>
             <CartaoGrafico
               titulo="Quanto do trajeto previsto foi rodado, mês a mês"
-              descricao="Por consórcio. 100% quer dizer que rodou tudo o que a Prefeitura previu. O mês mais recente pode estar incompleto."
+              descricao="Por consórcio. 100% quer dizer que rodou tudo o que a Prefeitura previu. O mês mais recente pode estar incompleto. Entram todos os dias: em 4 de outubro de 2026, domingo de eleição, os ônibus rodaram o dobro do previsto, o que puxa o mês para cima."
               tabela={{ colunas: ["Mês", ...consorciosOper], linhas: mesesOper.map((m) => [mesCurto(m), ...consorciosOper.map((c) => { const r = razao(c, m); return r === null ? "—" : `${decimal(r * 100)}%`; })]) }}
               universo={uKmMensal}
             >

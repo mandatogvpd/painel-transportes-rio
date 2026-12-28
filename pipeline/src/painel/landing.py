@@ -57,6 +57,7 @@ TAMANHO_RANKING = 10
 
 # Tipo de dia do calendário da SMTR (feriado segue o domingo). "Ponto Facultativo" fica de fora.
 TIPOS_DIA = {"Dia Útil": "dia_util", "Sabado": "sabado", "Sábado": "sabado", "Domingo": "domingo"}
+ELEICAO = "Eleição"  # fora de TIPOS_DIA: não entra em nenhuma média por tipo de dia
 SENTIDOS = {"I": "ida", "V": "volta", "C": "circular"}
 SEM_INFORMACAO = "(não informado)"
 
@@ -88,8 +89,22 @@ def _janela(fonte: str, base: Path, colunas: list[str] | None = None, fim: date 
 # ---------------------------------------------------------------- calendário e linhas
 
 
+def dia_de_eleicao(d: date) -> bool:
+    """1º e 2º turno: primeiro e último domingo de outubro dos anos pares (Constituição, arts. 28,
+    29 e 77). Em 2026 a fonte marcou os dois como "Domingo" comum, mas em 04/10 os ônibus rodaram o
+    dobro do planejado, com um quinto dos embarques registrados, e em 25/10 o plano foi muito maior.
+    """
+    return d.year % 2 == 0 and d.month == 10 and d.weekday() == 6 and (d.day <= 7 or d.day >= 25)
+
+
+def _tipo_de_dia(rotulo: str | None, d: date) -> str | None:
+    """dia_util, sabado ou domingo; None nos dias atípicos (ponto facultativo, eleição etc.)."""
+    return None if dia_de_eleicao(d) else TIPOS_DIA.get(rotulo)
+
+
 def calendario(base: Path) -> dict[date, str]:
-    """Tipo de dia de cada data pelo calendário da SMTR, como vem nas fontes de viagens."""
+    """Tipo de dia de cada data pelo calendário da SMTR, como vem nas fontes de viagens. Dia de
+    eleição sai como ELEICAO, mesmo que a fonte diga "Domingo"."""
     contagem: dict[date, Counter] = defaultdict(Counter)
     for fonte in ("viagens_servico_dia", "regularidade_servico_dia"):
         dias = historico.dias_existentes(fonte, base)
@@ -100,7 +115,9 @@ def calendario(base: Path) -> dict[date, str]:
         for r in tabela.to_pylist():
             if r["tipo_dia"]:
                 contagem[r["data"]][r["tipo_dia"]] += 1
-    return {d: c.most_common(1)[0][0] for d, c in contagem.items()}
+    return {
+        d: ELEICAO if dia_de_eleicao(d) else c.most_common(1)[0][0] for d, c in contagem.items()
+    }
 
 
 def _nomes(base: Path) -> dict[str, str]:
@@ -412,7 +429,7 @@ def intervalos_completo(base: Path) -> dict:
     ultimo_dia: dict[str, date] = {}
     linhas = recente.to_pylist()
     for r in linhas:
-        tipo = TIPOS_DIA.get(r["tipo_dia"])
+        tipo = _tipo_de_dia(r["tipo_dia"], r["data"])
         if tipo and (tipo not in ultimo_dia or r["data"] > ultimo_dia[tipo]):
             ultimo_dia[tipo] = r["data"]
 
@@ -469,7 +486,7 @@ def intervalos_completo(base: Path) -> dict:
     # Partidas planejadas por faixa: o dia mais recente de cada tipo de dia.
     planejadas: dict[str, dict] = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
     for r in linhas:
-        tipo = TIPOS_DIA.get(r["tipo_dia"])
+        tipo = _tipo_de_dia(r["tipo_dia"], r["data"])
         if not tipo or r["data"] != ultimo_dia.get(tipo):
             continue
         sentido = SENTIDOS.get(r["sentido"], r["sentido"])

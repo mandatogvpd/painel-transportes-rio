@@ -43,6 +43,8 @@ const porSituacao = [...principais, "Outras"].map((s) => ({
 }));
 const servicos = registros<Agregado>(porServico).map((s) => ({ ...s, pPagas: s.autuacoes ? s.pagas / s.autuacoes : null }));
 const infracoes = registros<Agregado>(porInfracao);
+// As canceladas continuam nos totais (a fonte também as mantém): a página diz quantas são.
+const canceladas = situacoes.find((s) => s.chave === "Cancelada")?.valor ?? 0;
 const total12 = servicos.reduce((s, x) => s + x.autuacoes, 0);
 const valor12 = servicos.reduce((s, x) => s + (x.valor ?? 0), 0);
 const pagas12 = servicos.reduce((s, x) => s + (x.pagas ?? 0), 0);
@@ -101,7 +103,9 @@ const infracoesAr = infracoes.filter((i) => /ar[ -]condicionado/i.test(i.descric
           </p>
           <p>
             Táxi, frete e escolar ficam de fora. Autos sem linha aparecem como “(não informado)”. Cada auto
-            conta uma vez, na versão mais recente. A infração aparece pelo código usado pela SMTR, com a
+            conta uma vez, na versão mais recente.
+            {canceladas > 0 && ` Os totais incluem as multas que depois foram canceladas: ${inteiro(canceladas)} em todo o período. `}
+            A infração aparece pelo código usado pela SMTR, com a
             descrição tirada do cadastro de infrações dos veículos (<code>rj-smtr.veiculo.infracao</code>,
             atualizado até jun/2025). Essa fonte guarda só os 100 primeiros caracteres do texto; quando o texto
             veio cortado, ele foi completado com o do próprio inciso do decreto (36.343/2012, 37.154/2013 ou
