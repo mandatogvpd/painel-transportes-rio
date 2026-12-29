@@ -1,0 +1,124 @@
+---
+// Controles da prévia da vinheta (só em /preview-intro/): rever a abertura e trocar a duração. Não vai para a página inicial.
+const DURACOES = [
+  { valor: "1.8s", texto: "1,8 s" },
+  { valor: "2.2s", texto: "2,2 s" },
+  { valor: "2.8s", texto: "2,8 s" },
+];
+---
+
+<aside class="previa" aria-label="Teste da abertura">
+  <fieldset class="previa__duracoes">
+    <legend class="visualmente-oculto">Duração da abertura</legend>
+    {
+      DURACOES.map((d) => (
+        <label>
+          <input type="radio" name="duracao-abertura" value={d.valor} checked={d.valor === "2.2s"} />
+          <span>{d.texto}</span>
+        </label>
+      ))
+    }
+  </fieldset>
+  <button type="button" class="previa__rever" id="rever-abertura">Rever abertura</button>
+  <p class="previa__aviso">"Reduzir movimento" está ligado neste aparelho: a abertura é pulada.</p>
+</aside>
+
+<script>
+  const abertura = document.getElementById("abertura")!;
+  const rever = () => {
+    const escolhida = document.querySelector<HTMLInputElement>('input[name="duracao-abertura"]:checked');
+    abertura.style.setProperty("--abertura-duracao", escolhida?.value ?? "2.2s");
+    abertura.classList.remove("abertura--saindo");
+    // Esconder, forçar o cálculo do estilo e mostrar de novo faz as animações recomeçarem do zero.
+    abertura.hidden = true;
+    void abertura.offsetWidth;
+    abertura.hidden = false;
+  };
+  document.getElementById("rever-abertura")!.addEventListener("click", rever);
+  document.querySelectorAll('input[name="duracao-abertura"]').forEach((i) => i.addEventListener("change", rever));
+</script>
+
+<style>
+  .previa {
+    position: fixed;
+    right: 16px;
+    bottom: calc(16px + env(safe-area-inset-bottom));
+    z-index: 95;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+    max-width: calc(100vw - 32px);
+    padding: 4px;
+    border: 1px solid rgb(255 255 255 / 22%);
+    border-radius: 24px;
+    background: #0e2c4f;
+    color: #fff;
+    font-size: 0.875rem;
+  }
+
+  .previa__duracoes {
+    display: flex;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .previa__duracoes label {
+    position: relative;
+    cursor: pointer;
+  }
+
+  .previa__duracoes input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .previa__duracoes span {
+    display: grid;
+    place-items: center;
+    min-width: 52px;
+    min-height: 44px;
+    border-radius: 18px;
+  }
+
+  .previa__duracoes input:checked + span {
+    background: rgb(255 255 255 / 16%);
+    font-weight: 600;
+  }
+
+  .previa__duracoes input:focus-visible + span,
+  .previa__rever:focus-visible {
+    outline: 2px solid #00bce8;
+    outline-offset: 1px;
+  }
+
+  .previa__rever {
+    min-height: 44px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 18px;
+    background: #fff;
+    color: #0e2c4f;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .previa__aviso {
+    display: none;
+    flex-basis: 100%;
+    margin: 0;
+    padding: 4px 12px 8px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .previa__aviso {
+      display: block;
+    }
+  }
+</style>
