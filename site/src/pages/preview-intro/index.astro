@@ -11,6 +11,7 @@ import Convite from "../../components/landing/Convite.astro";
 import Fechamento from "../../components/landing/Fechamento.astro";
 import Rota from "../../components/landing/Rota.astro";
 import Abertura from "../../components/abertura/Abertura.astro";
+import AberturaPreload from "../../components/abertura/AberturaPreload.astro";
 import ControlesPrevia from "../../components/abertura/ControlesPrevia.astro";
 import { NOME } from "../../lib/identidade.js";
 import { dataDoDadoEmPartes, lerLanding, textoDataDoDado } from "../../lib/landing";
@@ -41,6 +42,7 @@ const quadros = quadrosIniciais(lerManifestoDosQuadros());
   comMapa
 >
   <meta slot="cabeca" name="robots" content="noindex, nofollow" />
+  <AberturaPreload slot="cabeca" />
   <Abertura slot="sobreposicao" umaVezPorSessao={false} />
   <ControlesPrevia slot="sobreposicao" />
   {

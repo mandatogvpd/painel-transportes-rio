@@ -1,11 +1,13 @@
 ---
-// Vinheta de abertura (EM TESTE, só em /preview-intro/): retrato do Pedro, logo do projeto e assinatura, por cima da página já
-// pronta. É só uma camada visual (aria-hidden: o rodapé já diz em texto quem faz o site), animada em CSS; sem JavaScript ela
-// também some sozinha. O script só cuida de pular (toque, clique, Esc) e de mostrar uma vez por sessão.
-// Uso: <Abertura slot="sobreposicao" /> dentro de Landing.astro. Com "reduzir movimento", não aparece.
+// Vinheta de abertura (EM TESTE, só em /preview-intro/): a foto do Pedro na tela inteira chega aos poucos, com a logo do projeto, a
+// assinatura e a logo oficial do Pedro (branca, em SVG no próprio HTML) por cima, sobre a página já pronta. É só uma camada visual (aria-hidden: o rodapé já diz em texto quem faz o site),
+// animada em CSS; sem JavaScript ela também some sozinha. O script cuida de esperar a foto, de pular (toque, clique, Esc) e de
+// mostrar uma vez por sessão. Uso, dentro de Landing.astro: <Abertura slot="sobreposicao" /> e <AberturaPreload slot="cabeca" />.
+// Com "reduzir movimento", não aparece.
 import LogoNoPonto from "../marca/LogoNoPonto.astro";
-// Embutido no HTML (?inline): em 4G lento, como arquivo separado, o retrato só chegava quando a vinheta já estava saindo.
-import retrato from "../../assets/marca/pedro-duarte-intro.webp?inline";
+import fotoCelular from "../../assets/marca/pedro-duarte-intro-celular.webp";
+import fotoComputador from "../../assets/marca/pedro-duarte-intro-computador.webp";
+import { logoSvg } from "../../lib/marca.js";
 import { ASSINATURA_ABERTURA } from "../../lib/identidade.js";
 
 interface Props {
@@ -16,12 +18,22 @@ const { umaVezPorSessao = true } = Astro.props;
 ---
 
 <div class="abertura" id="abertura" aria-hidden="true" data-uma-vez={umaVezPorSessao ? "" : undefined}>
-  <div class="abertura__centro">
-    <div class="abertura__retrato">
-      <img src={retrato} width="424" height="424" alt="" loading="eager" fetchpriority="high" decoding="sync" />
-    </div>
+  <picture>
+    <source media="(max-aspect-ratio: 5/4)" srcset={fotoCelular.src} />
+    <img
+      class="abertura__foto"
+      src={fotoComputador.src}
+      width={fotoComputador.width}
+      height={fotoComputador.height}
+      alt=""
+      loading="eager"
+      fetchpriority="high"
+    />
+  </picture>
+  <div class="abertura__texto">
     <div class="abertura__logo"><LogoNoPonto /></div>
     <p class="abertura__assinatura">{ASSINATURA_ABERTURA}</p>
+    <div class="abertura__pedro" set:html={logoSvg({ variante: "branca" })} />
   </div>
   <p class="abertura__aviso">Toque para entrar</p>
 </div>
@@ -37,6 +49,17 @@ const { umaVezPorSessao = true } = Astro.props;
       } catch (e) {
         /* sem armazenamento: a vinheta aparece normalmente */
       }
+    }
+    // A foto e a contagem do tempo só começam quando a foto chega (ou depois de 3 s, para nunca prender ninguém).
+    var foto = el.querySelector("img");
+    function pronta() {
+      el.classList.add("abertura--pronta");
+    }
+    if (foto.complete) pronta();
+    else {
+      foto.addEventListener("load", pronta);
+      foto.addEventListener("error", pronta);
+      setTimeout(pronta, 3000);
     }
     function pular() {
       // Já esmaecendo sozinha: deixa terminar, para não voltar a ficar opaca.
@@ -57,68 +80,65 @@ const { umaVezPorSessao = true } = Astro.props;
 </script>
 
 <style>
-  /* Linha do tempo com --abertura-duracao = 2.2s: entrada 0–0,45s, pausa até 1,75s, saída até 2,25s. */
+  /* Linha do tempo com --abertura-duracao = 3.5s: a foto chega de 0 a 1,6s, o texto entra de 0,5 a 1,3s, pausa até 2,9s, saída até 3,5s. */
   .abertura {
-    --abertura-duracao: 2.2s;
+    --abertura-duracao: 3.5s;
     position: fixed;
     inset: 0;
     z-index: 1000;
-    display: grid;
-    place-items: center;
-    padding: 24px 24px 72px;
-    background: radial-gradient(circle at 50% 38%, #14406b 0%, #0e2c4f 52%, #0a2240 100%);
+    overflow: hidden;
+    background: radial-gradient(ellipse 90% 70% at 50% 32%, #1f73a5 0%, #005a91 34%, #0e2c4f 100%);
     color: #fff;
     text-align: center;
     cursor: pointer;
     user-select: none;
     -webkit-tap-highlight-color: transparent;
-    animation: abertura-sai 0.5s ease-in-out calc(var(--abertura-duracao) - 0.45s) forwards;
+    animation: abertura-sai 0.6s ease-in-out calc(var(--abertura-duracao) - 0.6s) forwards;
   }
 
   .abertura[hidden] {
     display: none;
   }
 
-  .abertura--saindo {
-    animation: abertura-pula 0.25s ease-out forwards;
+  /* A foto (fundo transparente) fica apoiada na borda de baixo da tela, maior que a largura do celular. */
+  .abertura__foto {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    width: auto;
+    max-width: none;
+    height: 88%;
+    translate: -50% 0;
+    transform-origin: 50% 100%;
+    animation: abertura-foto 1.6s cubic-bezier(0.22, 0.61, 0.36, 1) backwards;
   }
 
-  .abertura__centro {
+  /* Véu marinho sobre a camisa, para o texto branco ter contraste. */
+  .abertura::after {
+    content: "";
+    position: absolute;
+    inset: 42% 0 0;
+    background: linear-gradient(180deg, rgb(14 44 79 / 0%) 0%, rgb(14 44 79 / 82%) 42%, #0e2c4f 100%);
+  }
+
+  .abertura__texto {
+    position: absolute;
+    z-index: 1;
+    inset: auto 24px calc(84px + env(safe-area-inset-bottom));
     display: flex;
     flex-direction: column;
     align-items: center;
   }
 
-  .abertura__retrato,
   .abertura__logo,
   .abertura__assinatura,
+  .abertura__pedro,
   .abertura__aviso {
-    animation: abertura-entra 0.3s cubic-bezier(0.22, 1, 0.36, 1) backwards;
-  }
-
-  /* O retrato tem fundo transparente: o azul do círculo aparece atrás dele. */
-  .abertura__retrato {
-    width: clamp(120px, min(46vw, 28vh), 212px);
-    aspect-ratio: 1;
-    border-radius: 50%;
-    background: linear-gradient(180deg, #2b86b8 0%, #005a91 100%);
-    box-shadow:
-      0 0 0 5px #0e2c4f,
-      0 0 0 7px #00bce8;
-    overflow: hidden;
-  }
-
-  .abertura__retrato img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
+    animation: abertura-entra 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.5s backwards;
   }
 
   .abertura__logo {
-    --logo-noponto-altura: clamp(72px, 15vh, 112px);
-    margin-top: clamp(18px, 3.6vh, 32px);
-    animation-delay: 0.07s;
+    --logo-noponto-altura: clamp(96px, 16vh, 168px);
   }
 
   .abertura__logo :global(.logo-noponto) {
@@ -129,27 +149,116 @@ const { umaVezPorSessao = true } = Astro.props;
     max-width: 19rem;
     margin: clamp(14px, 2.6vh, 24px) 0 0;
     color: #fff;
-    font-size: 1.0625rem;
+    font-size: 1.1875rem;
     font-weight: 500;
-    line-height: 1.4;
+    line-height: 1.35;
     text-wrap: balance;
-    animation-delay: 0.15s;
+    animation-delay: 0.7s;
+  }
+
+  /* Logo oficial, menor que a do projeto; a margem respeita a área de proteção do guia. */
+  .abertura__pedro {
+    width: 184px;
+    margin-top: 18px;
+    animation-delay: 0.9s;
+  }
+
+  .abertura__pedro :global(svg) {
+    display: block;
+    width: 100%;
+    height: auto;
   }
 
   .abertura__aviso {
     position: absolute;
+    z-index: 1;
     inset: auto 0 calc(24px + env(safe-area-inset-bottom));
     max-width: none;
     margin: 0;
-    color: rgb(255 255 255 / 68%);
+    color: rgb(255 255 255 / 72%);
     font-size: 0.875rem;
-    animation-delay: 0.15s;
+    animation-delay: 0.7s;
   }
 
-  @media (min-width: 768px) {
+  /* Celular pequeno em pé: a logo não encosta no colarinho. */
+  @media (max-height: 640px) and (max-aspect-ratio: 5/4) {
+    .abertura__logo {
+      --logo-noponto-altura: 68px;
+    }
+
     .abertura__assinatura {
-      max-width: none;
-      font-size: 1.1875rem;
+      margin-top: 10px;
+      font-size: 1rem;
+    }
+
+    .abertura__pedro {
+      width: 150px;
+      margin-top: 12px;
+    }
+
+    .abertura__texto {
+      bottom: calc(56px + env(safe-area-inset-bottom));
+    }
+  }
+
+  /* Tela deitada: a foto vai para a direita, na altura toda, e o texto fica à esquerda, centralizado na altura. */
+  @media (min-aspect-ratio: 1251/1000) {
+    .abertura {
+      background: radial-gradient(ellipse 60% 85% at 69% 40%, #1f73a5 0%, #005a91 38%, #0e2c4f 100%);
+      text-align: left;
+    }
+
+    .abertura__foto {
+      left: 69%;
+      height: 97%;
+    }
+
+    .abertura::after {
+      inset: 0;
+      background: linear-gradient(90deg, #0e2c4f 0%, rgb(14 44 79 / 78%) 34%, rgb(14 44 79 / 0%) 58%);
+    }
+
+    .abertura__texto {
+      inset: 0 auto 0 clamp(32px, 9vw, 176px);
+      justify-content: center;
+      align-items: flex-start;
+      width: 36vw;
+    }
+
+    .abertura__logo {
+      --logo-noponto-altura: clamp(96px, 28vh, 300px);
+    }
+
+    .abertura__assinatura {
+      max-width: 22rem;
+      font-size: clamp(1.0625rem, 1.75vw, 1.625rem);
+    }
+
+    .abertura__pedro {
+      width: clamp(170px, 18vw, 300px);
+      margin-top: clamp(16px, 3.4vh, 32px);
+    }
+
+    .abertura__aviso {
+      left: clamp(32px, 9vw, 176px);
+    }
+  }
+
+  /* Enquanto a foto não chega, só o texto entra: a foto e a saída esperam (sem JavaScript, nada espera). */
+  :global(.js) .abertura:not(.abertura--pronta),
+  :global(.js) .abertura:not(.abertura--pronta) .abertura__foto {
+    animation-play-state: paused;
+  }
+
+  :global(html) .abertura.abertura--saindo.abertura--saindo {
+    animation: abertura-pula 0.25s ease-out forwards;
+    animation-play-state: running;
+  }
+
+  @keyframes abertura-foto {
+    from {
+      opacity: 0;
+      transform: translateY(4%) scale(1.07);
     }
   }
 

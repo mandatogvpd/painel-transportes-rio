@@ -1,9 +1,9 @@
 ---
 // Controles da prévia da vinheta (só em /preview-intro/): rever a abertura e trocar a duração. Não vai para a página inicial.
 const DURACOES = [
-  { valor: "1.8s", texto: "1,8 s" },
-  { valor: "2.2s", texto: "2,2 s" },
   { valor: "2.8s", texto: "2,8 s" },
+  { valor: "3.5s", texto: "3,5 s" },
+  { valor: "4.5s", texto: "4,5 s" },
 ];
 ---
 
@@ -13,7 +13,7 @@ const DURACOES = [
     {
       DURACOES.map((d) => (
         <label>
-          <input type="radio" name="duracao-abertura" value={d.valor} checked={d.valor === "2.2s"} />
+          <input type="radio" name="duracao-abertura" value={d.valor} checked={d.valor === "3.5s"} />
           <span>{d.texto}</span>
         </label>
       ))
@@ -27,7 +27,7 @@ const DURACOES = [
   const abertura = document.getElementById("abertura")!;
   const rever = () => {
     const escolhida = document.querySelector<HTMLInputElement>('input[name="duracao-abertura"]:checked');
-    abertura.style.setProperty("--abertura-duracao", escolhida?.value ?? "2.2s");
+    abertura.style.setProperty("--abertura-duracao", escolhida?.value ?? "3.5s");
     abertura.classList.remove("abertura--saindo");
     // Esconder, forçar o cálculo do estilo e mostrar de novo faz as animações recomeçarem do zero.
     abertura.hidden = true;
