@@ -20,7 +20,8 @@ const DURACOES = [
     }
   </fieldset>
   <button type="button" class="previa__rever" id="rever-abertura">Rever abertura</button>
-  <p class="previa__aviso">"Reduzir movimento" está ligado neste aparelho: a abertura é pulada.</p>
+  <p class="previa__aviso previa__aviso--rede">Conexão lenta ou economia de dados: a abertura foi pulada. Toque em "Rever abertura" para ver.</p>
+  <p class="previa__aviso previa__aviso--movimento">"Reduzir movimento" está ligado neste aparelho: a abertura é pulada.</p>
 </aside>
 
 <script>
@@ -29,6 +30,8 @@ const DURACOES = [
     const escolhida = document.querySelector<HTMLInputElement>('input[name="duracao-abertura"]:checked');
     abertura.style.setProperty("--abertura-duracao", escolhida?.value ?? "3.5s");
     abertura.classList.remove("abertura--saindo");
+    delete document.documentElement.dataset.abertura;
+    abertura.dispatchEvent(new Event("abertura:mostrar"));
     // Esconder, forçar o cálculo do estilo e mostrar de novo faz as animações recomeçarem do zero.
     abertura.hidden = true;
     void abertura.offsetWidth;
@@ -117,8 +120,12 @@ const DURACOES = [
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .previa__aviso {
+    .previa__aviso--movimento {
       display: block;
     }
+  }
+
+  :global(html[data-rede-lenta]) .previa__aviso--rede {
+    display: block;
   }
 </style>

@@ -1,35 +1,31 @@
 ---
 // Vinheta de abertura (EM TESTE, só em /preview-intro/): a foto do Pedro na tela inteira chega aos poucos, com a logo do projeto, a
-// assinatura e a logo oficial do Pedro (branca, em SVG no próprio HTML) por cima, sobre a página já pronta. É só uma camada visual (aria-hidden: o rodapé já diz em texto quem faz o site),
-// animada em CSS; sem JavaScript ela também some sozinha. O script cuida de esperar a foto, de pular (toque, clique, Esc) e de
-// mostrar uma vez por sessão. Uso, dentro de Landing.astro: <Abertura slot="sobreposicao" /> e <AberturaPreload slot="cabeca" />.
-// Com "reduzir movimento", não aparece.
+// assinatura e a logo oficial do Pedro (branca, em SVG no próprio HTML) por cima, sobre a página já pronta. É só uma camada visual
+// (aria-hidden: o rodapé já diz em texto quem faz o site), animada em CSS; sem JavaScript ela também some sozinha.
+// A foto tem duas camadas: uma miniatura de 5 KB embutida no HTML, que aparece na hora em qualquer rede, e a nítida, que entra por cima
+// quando chega. O tempo nunca espera a rede. Uso, dentro de Landing.astro, sempre os dois juntos: <AberturaCabeca slot="cabeca" />
+// (decide se aparece) e <Abertura slot="sobreposicao" />.
 import LogoNoPonto from "../marca/LogoNoPonto.astro";
-import fotoCelular from "../../assets/marca/pedro-duarte-intro-celular.webp";
-import fotoComputador from "../../assets/marca/pedro-duarte-intro-computador.webp";
+import celularAvif from "../../assets/marca/pedro-duarte-intro-celular.avif";
+import celularWebp from "../../assets/marca/pedro-duarte-intro-celular.webp";
+import computadorAvif from "../../assets/marca/pedro-duarte-intro-computador.avif";
+import computadorWebp from "../../assets/marca/pedro-duarte-intro-computador.webp";
+import miniatura from "../../assets/marca/pedro-duarte-intro-mini.webp?inline";
 import { logoSvg } from "../../lib/marca.js";
 import { ASSINATURA_ABERTURA } from "../../lib/identidade.js";
-
-interface Props {
-  /** Só na primeira página aberta de cada sessão do navegador (padrão). A prévia desliga, para mostrar sempre. */
-  umaVezPorSessao?: boolean;
-}
-const { umaVezPorSessao = true } = Astro.props;
 ---
 
-<div class="abertura" id="abertura" aria-hidden="true" data-uma-vez={umaVezPorSessao ? "" : undefined}>
-  <picture>
-    <source media="(max-aspect-ratio: 5/4)" srcset={fotoCelular.src} />
-    <img
-      class="abertura__foto"
-      src={fotoComputador.src}
-      width={fotoComputador.width}
-      height={fotoComputador.height}
-      alt=""
-      loading="eager"
-      fetchpriority="high"
-    />
-  </picture>
+<div class="abertura" id="abertura" aria-hidden="true">
+  <div class="abertura__foto">
+    <img class="abertura__mini" src={miniatura} alt="" decoding="sync" />
+    {/* Endereços em data-*: o script abaixo só os liga quando a vinheta aparece (quem não vê não baixa). */}
+    <picture>
+      <source type="image/avif" media="(max-aspect-ratio: 5/4)" data-srcset={celularAvif.src} />
+      <source type="image/avif" data-srcset={computadorAvif.src} />
+      <source type="image/webp" media="(max-aspect-ratio: 5/4)" data-srcset={celularWebp.src} />
+      <img class="abertura__nitida" data-src={computadorWebp.src} alt="" loading="eager" fetchpriority="high" />
+    </picture>
+  </div>
   <div class="abertura__texto">
     <div class="abertura__logo"><LogoNoPonto /></div>
     <p class="abertura__assinatura">{ASSINATURA_ABERTURA}</p>
@@ -40,26 +36,20 @@ const { umaVezPorSessao = true } = Astro.props;
   (function () {
     var el = document.getElementById("abertura");
     if (!el) return;
-    if (el.hasAttribute("data-uma-vez")) {
-      // Antes da primeira pintura: quem já viu nesta sessão não vê nem um quadro da vinheta.
-      try {
-        if (sessionStorage.getItem("abertura-vista")) el.hidden = true;
-        sessionStorage.setItem("abertura-vista", "1");
-      } catch (e) {
-        /* sem armazenamento: a vinheta aparece normalmente */
-      }
+    var nitida = el.querySelector(".abertura__nitida");
+    function ligarFoto() {
+      if (nitida.src) return;
+      nitida.addEventListener("load", function () {
+        el.classList.add("abertura--nitida");
+      });
+      el.querySelectorAll("source").forEach(function (s) {
+        s.srcset = s.dataset.srcset;
+      });
+      nitida.src = nitida.dataset.src;
     }
-    // A foto e a contagem do tempo só começam quando a foto chega (ou depois de 3 s, para nunca prender ninguém).
-    var foto = el.querySelector("img");
-    function pronta() {
-      el.classList.add("abertura--pronta");
-    }
-    if (foto.complete) pronta();
-    else {
-      foto.addEventListener("load", pronta);
-      foto.addEventListener("error", pronta);
-      setTimeout(pronta, 3000);
-    }
+    if (document.documentElement.dataset.abertura !== "nao") ligarFoto();
+    // "Rever abertura" da prévia, quando ela tinha sido pulada na chegada.
+    el.addEventListener("abertura:mostrar", ligarFoto);
     function pular() {
       // Já esmaecendo sozinha: deixa terminar, para não voltar a ficar opaca.
       if (!el.hidden && getComputedStyle(el).opacity === "1") el.classList.add("abertura--saindo");
@@ -95,6 +85,7 @@ const { umaVezPorSessao = true } = Astro.props;
     animation: abertura-sai 0.6s ease-in-out calc(var(--abertura-duracao) - 0.6s) forwards;
   }
 
+  :global(html[data-abertura="nao"]) .abertura,
   .abertura[hidden] {
     display: none;
   }
@@ -104,12 +95,38 @@ const { umaVezPorSessao = true } = Astro.props;
     position: absolute;
     bottom: 0;
     left: 50%;
-    width: auto;
-    max-width: none;
     height: 88%;
+    aspect-ratio: 895 / 1200;
     translate: -50% 0;
     transform-origin: 50% 100%;
     animation: abertura-foto 1.6s cubic-bezier(0.22, 0.61, 0.36, 1) backwards;
+  }
+
+  .abertura__mini,
+  .abertura__nitida {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+  }
+
+  /* A nítida entra por cima; só depois a miniatura sai, para não sobrar contorno borrado. */
+  .abertura__mini {
+    transition: opacity 0.2s linear 0.5s;
+  }
+
+  .abertura__nitida {
+    opacity: 0;
+    transition: opacity 0.5s ease-out;
+  }
+
+  .abertura--nitida .abertura__nitida {
+    opacity: 1;
+  }
+
+  .abertura--nitida .abertura__mini {
+    opacity: 0;
   }
 
   /* Véu marinho sobre a camisa, para o texto branco ter contraste. */
@@ -227,15 +244,8 @@ const { umaVezPorSessao = true } = Astro.props;
     }
   }
 
-  /* Enquanto a foto não chega, só o texto entra: a foto e a saída esperam (sem JavaScript, nada espera). */
-  :global(.js) .abertura:not(.abertura--pronta),
-  :global(.js) .abertura:not(.abertura--pronta) .abertura__foto {
-    animation-play-state: paused;
-  }
-
-  :global(html) .abertura.abertura--saindo.abertura--saindo {
+  .abertura.abertura--saindo {
     animation: abertura-pula 0.25s ease-out forwards;
-    animation-play-state: running;
   }
 
   @keyframes abertura-foto {

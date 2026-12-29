@@ -1,0 +1,44 @@
+---
+// Parte da vinheta que roda no <head>, antes de tudo: decide se ela aparece e, só nesse caso, já pede a foto nítida (AVIF, no formato
+// da tela). Quem não vai ver a vinheta não baixa a foto. scripts/otimizar-html.mjs põe este script na frente dos outros pedidos.
+// Não aparece (html[data-abertura="nao"]): com "reduzir movimento"; em conexão muito lenta (2G/3G) ou com economia de dados, quando o
+// navegador informa isso (o Safari não informa); e da segunda página em diante, na mesma sessão.
+// Uso: <AberturaCabeca slot="cabeca" />, junto de <Abertura slot="sobreposicao" />.
+import celular from "../../assets/marca/pedro-duarte-intro-celular.avif";
+import computador from "../../assets/marca/pedro-duarte-intro-computador.avif";
+
+interface Props {
+  /** Só na primeira página aberta de cada sessão do navegador (padrão). A prévia desliga, para mostrar sempre. */
+  umaVezPorSessao?: boolean;
+}
+const { umaVezPorSessao = true } = Astro.props;
+---
+
+<script is:inline data-abertura-cabeca data-uma-vez={umaVezPorSessao ? "" : undefined} data-celular={celular.src} data-computador={computador.src}>
+  (function () {
+    var eu = document.currentScript.dataset;
+    var rede = navigator.connection || {};
+    var lenta = rede.saveData === true || /^(slow-2g|2g|3g)$/.test(rede.effectiveType || "");
+    var vista = false;
+    if ("umaVez" in eu) {
+      try {
+        vista = !!sessionStorage.getItem("abertura-vista");
+        sessionStorage.setItem("abertura-vista", "1");
+      } catch (e) {
+        /* sem armazenamento: a vinheta aparece normalmente */
+      }
+    }
+    if (lenta) document.documentElement.dataset.redeLenta = "";
+    if (lenta || vista || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      document.documentElement.dataset.abertura = "nao";
+      return;
+    }
+    var pedido = document.createElement("link");
+    pedido.rel = "preload";
+    pedido.as = "image";
+    pedido.type = "image/avif"; // navegador sem AVIF ignora o pedido e usa o WebP do <picture>
+    pedido.setAttribute("fetchpriority", "high");
+    pedido.href = matchMedia("(max-aspect-ratio: 5/4)").matches ? eu.celular : eu.computador;
+    document.head.appendChild(pedido);
+  })();
+</script>
