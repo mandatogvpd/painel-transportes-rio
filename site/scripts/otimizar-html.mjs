@@ -165,6 +165,13 @@ for (const rel of paginas()) {
     cabeca.unshift(roteiro[0]);
   }
 
+  // Vinheta de abertura (components/abertura/AberturaCabeca.astro, na página inicial): decide e pede a foto antes dos módulos.
+  const abertura = html.match(/<script data-abertura-cabeca[^>]*>[\s\S]*?<\/script>/);
+  if (abertura) {
+    html = html.replace(abertura[0], "");
+    cabeca.unshift(abertura[0]);
+  }
+
   if (cabeca.length) {
     const ancora = html.match(/<meta name="viewport"[^>]*>/);
     if (ancora) html = html.replace(ancora[0], () => `${ancora[0]}${cabeca.join("")}`);

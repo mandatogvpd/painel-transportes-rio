@@ -1,0 +1,294 @@
+---
+// Vinheta de abertura da página inicial (aprovada em 29/12/2026): a foto do Pedro na tela inteira chega aos poucos, com a logo do projeto, a
+// assinatura e a logo oficial do Pedro (branca, em SVG no próprio HTML) por cima, sobre a página já pronta. É só uma camada visual
+// (aria-hidden: o rodapé já diz em texto quem faz o site), animada em CSS; sem JavaScript ela também some sozinha.
+// A foto tem duas camadas: uma miniatura de 5 KB embutida no HTML, que aparece na hora em qualquer rede, e a nítida, que entra por cima
+// quando chega. O tempo nunca espera a rede. Uso, dentro de Landing.astro, sempre os dois juntos: <AberturaCabeca slot="cabeca" />
+// (decide se aparece) e <Abertura slot="sobreposicao" />.
+import LogoNoPonto from "../marca/LogoNoPonto.astro";
+import celularAvif from "../../assets/marca/pedro-duarte-intro-celular.avif";
+import celularWebp from "../../assets/marca/pedro-duarte-intro-celular.webp";
+import computadorAvif from "../../assets/marca/pedro-duarte-intro-computador.avif";
+import computadorWebp from "../../assets/marca/pedro-duarte-intro-computador.webp";
+import miniatura from "../../assets/marca/pedro-duarte-intro-mini.webp?inline";
+import { logoSvg } from "../../lib/marca.js";
+import { ASSINATURA_ABERTURA } from "../../lib/identidade.js";
+---
+
+<div class="abertura" id="abertura" aria-hidden="true">
+  <div class="abertura__foto">
+    <img class="abertura__mini" src={miniatura} alt="" decoding="sync" />
+    {/* Endereços em data-*: o script abaixo só os liga quando a vinheta aparece (quem não vê não baixa). */}
+    <picture>
+      <source type="image/avif" media="(max-aspect-ratio: 5/4)" data-srcset={celularAvif.src} />
+      <source type="image/avif" data-srcset={computadorAvif.src} />
+      <source type="image/webp" media="(max-aspect-ratio: 5/4)" data-srcset={celularWebp.src} />
+      <img class="abertura__nitida" data-src={computadorWebp.src} alt="" loading="eager" fetchpriority="high" />
+    </picture>
+  </div>
+  <div class="abertura__texto">
+    <div class="abertura__logo"><LogoNoPonto /></div>
+    <p class="abertura__assinatura">{ASSINATURA_ABERTURA}</p>
+    <div class="abertura__pedro" set:html={logoSvg({ variante: "branca" })} />
+  </div>
+</div>
+<script is:inline>
+  (function () {
+    var el = document.getElementById("abertura");
+    if (!el) return;
+    var nitida = el.querySelector(".abertura__nitida");
+    function ligarFoto() {
+      if (nitida.src) return;
+      nitida.addEventListener("load", function () {
+        el.classList.add("abertura--nitida");
+      });
+      el.querySelectorAll("source").forEach(function (s) {
+        s.srcset = s.dataset.srcset;
+      });
+      nitida.src = nitida.dataset.src;
+    }
+    if (document.documentElement.dataset.abertura !== "nao") ligarFoto();
+    function pular() {
+      // Já esmaecendo sozinha: deixa terminar, para não voltar a ficar opaca.
+      if (!el.hidden && getComputedStyle(el).opacity === "1") el.classList.add("abertura--saindo");
+    }
+    // "click", e não "pointerdown": assim o toque que pula nunca aciona um link da página embaixo.
+    el.addEventListener("click", pular);
+    // Tab também pula, para o foco do teclado nunca ficar escondido atrás da vinheta.
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" || e.key === "Tab") pular();
+    });
+    el.addEventListener("animationend", function (e) {
+      if (e.target !== el) return;
+      el.hidden = true;
+      el.classList.remove("abertura--saindo");
+    });
+  })();
+</script>
+
+<style>
+  /* Linha do tempo com --abertura-duracao = 3.5s: a foto chega de 0 a 1,6s, o texto entra de 0,5 a 1,3s, pausa até 2,9s, saída até 3,5s. */
+  .abertura {
+    --abertura-duracao: 3.5s;
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    overflow: hidden;
+    background: radial-gradient(ellipse 90% 70% at 50% 32%, #1f73a5 0%, #005a91 34%, #0e2c4f 100%);
+    color: #fff;
+    text-align: center;
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    animation: abertura-sai 0.6s ease-in-out calc(var(--abertura-duracao) - 0.6s) forwards;
+  }
+
+  :global(html[data-abertura="nao"]) .abertura,
+  .abertura[hidden] {
+    display: none;
+  }
+
+  /* A foto (fundo transparente) fica apoiada na borda de baixo da tela, maior que a largura do celular. */
+  .abertura__foto {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    height: 88%;
+    aspect-ratio: 895 / 1200;
+    translate: -50% 0;
+    transform-origin: 50% 100%;
+    animation: abertura-foto 1.6s cubic-bezier(0.22, 0.61, 0.36, 1) backwards;
+  }
+
+  .abertura__mini,
+  .abertura__nitida {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+  }
+
+  /* A nítida entra por cima; só depois a miniatura sai, para não sobrar contorno borrado. */
+  .abertura__mini {
+    transition: opacity 0.2s linear 0.5s;
+  }
+
+  .abertura__nitida {
+    opacity: 0;
+    transition: opacity 0.5s ease-out;
+  }
+
+  .abertura--nitida .abertura__nitida {
+    opacity: 1;
+  }
+
+  .abertura--nitida .abertura__mini {
+    opacity: 0;
+  }
+
+  /* Véu marinho sobre a camisa, para o texto branco ter contraste. */
+  .abertura::after {
+    content: "";
+    position: absolute;
+    inset: 42% 0 0;
+    background: linear-gradient(180deg, rgb(14 44 79 / 0%) 0%, rgb(14 44 79 / 82%) 42%, #0e2c4f 100%);
+  }
+
+  .abertura__texto {
+    position: absolute;
+    z-index: 1;
+    inset: auto 24px calc(56px + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .abertura__logo,
+  .abertura__assinatura,
+  .abertura__pedro {
+    animation: abertura-entra 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.5s backwards;
+  }
+
+  .abertura__logo {
+    --logo-noponto-altura: clamp(96px, 16vh, 168px);
+  }
+
+  .abertura__logo :global(.logo-noponto) {
+    color: #fff;
+  }
+
+  .abertura__assinatura {
+    max-width: 19rem;
+    margin: clamp(14px, 2.6vh, 24px) 0 0;
+    color: #fff;
+    font-size: 1.1875rem;
+    font-weight: 500;
+    line-height: 1.35;
+    text-wrap: balance;
+    animation-delay: 0.7s;
+  }
+
+  /* Logo oficial, menor que a do projeto; a margem respeita a área de proteção do guia. */
+  .abertura__pedro {
+    width: 184px;
+    margin-top: 18px;
+    animation-delay: 0.9s;
+  }
+
+  .abertura__pedro :global(svg) {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  /* Celular pequeno em pé: a logo não encosta no colarinho. */
+  @media (max-height: 640px) and (max-aspect-ratio: 5/4) {
+    .abertura__logo {
+      --logo-noponto-altura: 68px;
+    }
+
+    .abertura__assinatura {
+      margin-top: 10px;
+      font-size: 1rem;
+    }
+
+    .abertura__pedro {
+      width: 150px;
+      margin-top: 12px;
+    }
+
+    .abertura__texto {
+      bottom: calc(36px + env(safe-area-inset-bottom));
+    }
+  }
+
+  /* Tela deitada: a foto vai para a direita, na altura toda, e o texto fica à esquerda, centralizado na altura. */
+  @media (min-aspect-ratio: 1251/1000) {
+    .abertura {
+      background: radial-gradient(ellipse 60% 85% at 69% 40%, #1f73a5 0%, #005a91 38%, #0e2c4f 100%);
+      text-align: left;
+    }
+
+    .abertura__foto {
+      left: 69%;
+      height: 97%;
+    }
+
+    .abertura::after {
+      inset: 0;
+      background: linear-gradient(90deg, #0e2c4f 0%, rgb(14 44 79 / 78%) 34%, rgb(14 44 79 / 0%) 58%);
+    }
+
+    .abertura__texto {
+      inset: 0 auto 0 clamp(32px, 9vw, 176px);
+      justify-content: center;
+      align-items: flex-start;
+      width: 36vw;
+    }
+
+    .abertura__logo {
+      --logo-noponto-altura: clamp(96px, 28vh, 300px);
+    }
+
+    .abertura__assinatura {
+      max-width: 22rem;
+      font-size: clamp(1.0625rem, 1.75vw, 1.625rem);
+    }
+
+    .abertura__pedro {
+      width: clamp(170px, 18vw, 300px);
+      margin-top: clamp(16px, 3.4vh, 32px);
+    }
+  }
+
+  .abertura.abertura--saindo {
+    animation: abertura-pula 0.25s ease-out forwards;
+  }
+
+  @keyframes abertura-foto {
+    from {
+      opacity: 0;
+      transform: translateY(4%) scale(1.07);
+    }
+  }
+
+  @keyframes abertura-entra {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+
+  @keyframes abertura-sai {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+  }
+
+  /* Outro nome (mesmo efeito) para o navegador recomeçar a animação ao pular. */
+  @keyframes abertura-pula {
+    to {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .abertura {
+      display: none;
+    }
+  }
+
+  @media print {
+    .abertura {
+      display: none;
+    }
+  }
+</style>

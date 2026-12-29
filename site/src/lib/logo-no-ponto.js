@@ -13,24 +13,51 @@ export const LETRAS_LOGO =
   PINO_LOGO;
 export const PONTO_LOGO = { x: 183.8, y: 300.3, raio: 16.8 };
 
+/** Quanto cada linha da logo anda (x, y) para as três ficarem em uma só, na mesma linha de base e com as palavras juntas
+ *  (pedido de 29/12/2026: entre elas, só o espaço que já existe entre as letras). O nome em TEXTO continua "No Ponto Rio", com espaços. */
+const LINHAS_NA_HORIZONTAL = [
+  { ate: 118, dx: -13.3, dy: 0 }, // NO
+  { ate: 240, dx: 190.2, dy: -122 }, // PONTO
+  { ate: Infinity, dx: 647.5, dy: -244 }, // RIO
+];
+const emLinha = (y) => LINHAS_NA_HORIZONTAL.find((l) => y < l.ate);
+
+/**
+ * Versão horizontal (em uma linha, com as palavras juntas), para a barra do topo da landing: as MESMAS curvas da logo, só mudadas de lugar
+ * (nada redesenhado nem digitado com fonte). Os caminhos usam só comandos absolutos (M, L, C, Z), então basta somar o deslocamento.
+ */
+export const CAIXA_LOGO_HORIZONTAL = { largura: 886, altura: 144 };
+export const LETRAS_LOGO_HORIZONTAL = LETRAS_LOGO.split(/(?<=Z)/)
+  .map((letra) => {
+    const { dx, dy } = emLinha(Number(letra.match(/^M\S+ ([\d.]+)/)[1]));
+    let eixoX = false;
+    return letra.replace(/\d+(?:\.\d+)?/g, (n) => {
+      eixoX = !eixoX;
+      return String(Math.round((Number(n) + (eixoX ? dx : dy)) * 10) / 10);
+    });
+  })
+  .join("");
+export const PONTO_LOGO_HORIZONTAL = { x: PONTO_LOGO.x + 647.5, y: Math.round((PONTO_LOGO.y - 244) * 10) / 10, raio: PONTO_LOGO.raio };
+
 /** Cor das letras: marinho em fundo claro, branco em fundo escuro. O ponto é ciano nas duas. */
 export const CORES_LOGO = { "fundo-claro": "#081b45", "fundo-escuro": "#ffffff" };
 export const CIANO_LOGO = "#00bce8";
 
 /** Os desenhos da logo já coloridos, para entrar dentro de outro SVG (imagens de compartilhar). */
-export function desenhosLogoNoPonto(versao = "fundo-claro") {
+export function desenhosLogoNoPonto(versao = "fundo-claro", { horizontal = false } = {}) {
+  const ponto = horizontal ? PONTO_LOGO_HORIZONTAL : PONTO_LOGO;
   return (
-    `<path fill="${CORES_LOGO[versao]}" fill-rule="evenodd" d="${LETRAS_LOGO}"/>` +
-    `<circle cx="${PONTO_LOGO.x}" cy="${PONTO_LOGO.y}" r="${PONTO_LOGO.raio}" fill="${CIANO_LOGO}"/>`
+    `<path fill="${CORES_LOGO[versao]}" fill-rule="evenodd" d="${horizontal ? LETRAS_LOGO_HORIZONTAL : LETRAS_LOGO}"/>` +
+    `<circle cx="${ponto.x}" cy="${ponto.y}" r="${ponto.raio}" fill="${CIANO_LOGO}"/>`
   );
 }
 
-/** Arquivo SVG completo (fundo transparente) de uma das versões de CORES_LOGO. */
-export function logoNoPontoSvg(versao = "fundo-claro") {
-  const { largura, altura } = CAIXA_LOGO;
+/** Arquivo SVG completo (fundo transparente) de uma das versões de CORES_LOGO, em três linhas ou na horizontal. */
+export function logoNoPontoSvg(versao = "fundo-claro", { horizontal = false } = {}) {
+  const { largura, altura } = horizontal ? CAIXA_LOGO_HORIZONTAL : CAIXA_LOGO;
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${largura} ${altura}" width="${largura}" height="${altura}" role="img" aria-label="${NOME}">` +
-    `${desenhosLogoNoPonto(versao)}</svg>`
+    `${desenhosLogoNoPonto(versao, { horizontal })}</svg>`
   );
 }
 

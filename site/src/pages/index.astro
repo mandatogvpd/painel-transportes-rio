@@ -14,6 +14,8 @@ import RankingsPassos from "../components/landing/RankingsPassos.astro";
 import Convite from "../components/landing/Convite.astro";
 import Fechamento from "../components/landing/Fechamento.astro";
 import Rota from "../components/landing/Rota.astro";
+import Abertura from "../components/abertura/Abertura.astro";
+import AberturaCabeca from "../components/abertura/AberturaCabeca.astro";
 import { NOME } from "../lib/identidade.js";
 import { dataDoDadoEmPartes, lerLanding, textoDataDoDado } from "../lib/landing";
 import { metricasDaCidade, textoWhatsAppDaCidade, urlCurta, urlWhatsApp } from "../lib/compartilhar-texto.js";
@@ -47,6 +49,9 @@ const quadros = quadrosIniciais(lerManifestoDosQuadros());
   <script is:inline slot="cabeca">
     if (/[?&](linha|sentido|ponto|cel)=/.test(location.search)) location.replace("/mapa/" + location.search + location.hash);
   </script>
+  {/* Vinheta de abertura, uma vez por sessão (components/abertura/). */}
+  <AberturaCabeca slot="cabeca" />
+  <Abertura slot="sobreposicao" />
   {
     quadros.map((q) => (
       <link

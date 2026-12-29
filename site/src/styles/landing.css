@@ -128,6 +128,32 @@ html.js .lp[data-com-mapa] .barra-progresso {
   gap: 8px;
 }
 
+/* Logo do projeto em uma linha (29/12/2026): 25 px de altura (global.css), tamanho aprovado no teste. Só em telas estreitas ela encolhe,
+   para sobrar pelo menos 10 px até os links. O slogan só entra quando há lugar para ele. */
+@media (max-width: 767px) {
+  .lp-topo .slogan-barra {
+    display: none;
+  }
+}
+
+@media (max-width: 374px) {
+  .lp-topo__inicio {
+    --logo-noponto-altura: 24px;
+  }
+}
+
+@media (max-width: 359px) {
+  .lp-topo__inicio {
+    --logo-noponto-altura: 22px;
+  }
+}
+
+@media (max-width: 339px) {
+  .lp-topo__inicio {
+    --logo-noponto-altura: 19px;
+  }
+}
+
 /* Links de navegação (.topo-nav) e botão de tema (.lp-topo__tema): desenho único em global.css, igual ao do mapa e do painel (11/12/2026). */
 
 .lp-topo__tema svg {
@@ -258,15 +284,17 @@ html:not(.js) .lp-topo__tema {
   padding: 40px 0 8px;
 }
 
-/* Logo do Pedro acima da pergunta (22/12/2026): menor que o título, para a pergunta continuar sendo a primeira leitura. */
+/* Logo do Pedro na base da abertura, como assinatura, depois de "Ver a lista com todas as linhas" (29/12/2026; antes ficava acima do
+   título). Alinhada ao recuo dos dois textos de cima. */
 .lp-pergunta__pedro {
   --logo-pedro-altura: 30px;
-  margin-bottom: 0.75rem;
+  margin: 1.5rem 0 0 1rem;
 }
 
 @media (max-width: 599px) {
   .lp-pergunta__pedro {
     --logo-pedro-altura: 24px;
+    margin-top: 0.75rem;
   }
 }
 
@@ -668,9 +696,10 @@ html.js .hm[data-hero-mapa] .hm__conteudo {
     background: linear-gradient(
       to bottom,
       color-mix(in srgb, var(--hm-fundo) 90%, transparent) 0,
-      color-mix(in srgb, var(--hm-fundo) 82%, transparent) 40%,
-      color-mix(in srgb, var(--hm-fundo) 45%, transparent) 56%,
-      color-mix(in srgb, var(--hm-fundo) 0%, transparent) 74%
+      /* Os mínimos em px garantem o véu atrás do bloco inteiro também em celular baixo. */
+      color-mix(in srgb, var(--hm-fundo) 82%, transparent) max(40%, 460px),
+      color-mix(in srgb, var(--hm-fundo) 45%, transparent) max(56%, 540px),
+      color-mix(in srgb, var(--hm-fundo) 0%, transparent) max(74%, 640px)
     );
   }
 
@@ -727,6 +756,19 @@ html.js .hm[data-hero-mapa] .hm__conteudo {
 
   .hm .lp-pergunta__lista {
     margin-top: 0.5rem;
+  }
+
+  .hm .lp-pergunta__escopo {
+    margin-top: 0.6rem;
+  }
+
+  .hm .lp-pergunta__escopo + .lp-pergunta__lista {
+    margin-top: 0;
+  }
+
+  .hm .lp-pergunta__pedro {
+    --logo-pedro-altura: 22px;
+    margin-top: 0;
   }
 }
 

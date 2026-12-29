@@ -23,7 +23,6 @@ const { totalDeLinhas } = Astro.props;
 ---
 
 <div class="lp-pergunta">
-  <LogoPedro class="lp-pergunta__pedro" />
   <h1 id="pergunta-titulo" class="lp-pergunta__titulo">Como está a sua linha?</h1>
   <div class="lp-pergunta__destaque">
     <TextoRotativo client:visible frases={FRASES} className="lp-pergunta__rotativo" />
@@ -48,4 +47,6 @@ const { totalDeLinhas } = Astro.props;
       {totalDeLinhas ? `Ver a lista com todas as ${totalDeLinhas} linhas` : "Ver a lista com todas as linhas"}
     </a>
   </p>
+  <!-- Assinatura na base da abertura, abaixo da lista de linhas (29/12/2026). -->
+  <LogoPedro class="lp-pergunta__pedro" />
 </div>
