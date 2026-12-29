@@ -5,6 +5,7 @@
 // troca sozinha, de cima para baixo, mostrando o que a pessoa encontra no cartão da linha
 // (TextoRotativo.jsx: troca sem parar e espera com o mouse em cima; leitores de tela ouvem todas as
 // frases). A instrução da busca é o rótulo do próprio campo.
+import LogoPedro from "../marca/LogoPedro.astro";
 import BuscaLinha from "../ilhas/BuscaLinha.jsx";
 import TextoRotativo from "../ilhas/TextoRotativo.jsx";
 
@@ -46,4 +47,6 @@ const { totalDeLinhas } = Astro.props;
       {totalDeLinhas ? `Ver a lista com todas as ${totalDeLinhas} linhas` : "Ver a lista com todas as linhas"}
     </a>
   </p>
+  <!-- Assinatura na base da abertura, abaixo da lista de linhas (29/12/2026). -->
+  <LogoPedro class="lp-pergunta__pedro" />
 </div>

@@ -526,7 +526,7 @@ test('barra do topo: logo do projeto primeiro (leva ao início), depois o slogan
     await topo.locator('.logo-noponto').waitFor({ state: 'visible' });
     const [slogan, logo] = await Promise.all([topo.getByText('De olho no transporte').boundingBox(), topo.locator('.logo-noponto').boundingBox()]);
     assert.ok(logo.x + logo.width <= slogan.x, 'a logo do projeto vem antes do slogan');
-    assert.equal(await topo.locator('.logo-pedro').count(), 0, 'a logo do Pedro fica só no rodapé');
+    assert.equal(await topo.locator('.logo-pedro').count(), 0, 'a logo do Pedro fica na base da abertura da página inicial e no rodapé');
     const botao = pagina.locator('.mapa-topo [data-alternar-tema]');
     const caixa = await botao.boundingBox();
     assert.ok(caixa.x + caixa.width > 1280 - 24, 'o botão de tema fica no canto direito da barra');

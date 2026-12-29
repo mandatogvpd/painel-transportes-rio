@@ -59,9 +59,9 @@ test("logo horizontal: as mesmas curvas da logo, só mudadas de lugar, em uma li
   assert.match(logoNoPontoSvg("fundo-escuro", { horizontal: true }), /fill="#ffffff"[\s\S]*fill="#00bce8"/);
 });
 
-test("landing: a logo do Pedro fica só no rodapé, fora da abertura", () => {
-  assert.doesNotMatch(readFileSync(join(raiz, "components/landing/Pergunta.astro"), "utf8"), /LogoPedro/);
-  assert.match(readFileSync(join(raiz, "components/landing/Rodape.astro"), "utf8"), /<LogoPedro /);
+test("abertura da landing: a pergunta vem primeiro e a logo do Pedro assina a base, depois da lista de linhas", () => {
+  const p = readFileSync(join(raiz, "components/landing/Pergunta.astro"), "utf8");
+  assert.ok(p.indexOf("<h1") < p.indexOf("lp-pergunta__lista") && p.indexOf("lp-pergunta__lista") < p.indexOf("<LogoPedro "));
 });
 
 test("vinheta de abertura: só na página inicial, uma vez por sessão, sem cobrir os links antigos do mapa", () => {
@@ -90,7 +90,7 @@ test("nenhuma tela fala do 1746", () => {
   assert.deepEqual(comTexto(/(^|\D)1746(\D|$)/m), []);
 });
 
-test("a logo do Pedro (no rodapé) leva ao Instagram, e nenhuma barra tem mais 'Nossa Plataforma'", () => {
+test("a logo do Pedro (na base da abertura e no rodapé) leva ao Instagram, e nenhuma barra tem mais 'Nossa Plataforma'", () => {
   assert.equal(INSTAGRAM_PEDRO, "https://www.instagram.com/pedroduarterio/");
   const logo = readFileSync(join(raiz, "components/marca/LogoPedro.astro"), "utf8");
   assert.match(logo, /href=\{INSTAGRAM_PEDRO\} target="_blank" rel="noopener noreferrer"/);

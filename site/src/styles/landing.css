@@ -284,6 +284,20 @@ html:not(.js) .lp-topo__tema {
   padding: 40px 0 8px;
 }
 
+/* Logo do Pedro na base da abertura, como assinatura, depois de "Ver a lista com todas as linhas" (29/12/2026; antes ficava acima do
+   título). Alinhada ao recuo dos dois textos de cima. */
+.lp-pergunta__pedro {
+  --logo-pedro-altura: 30px;
+  margin: 1.5rem 0 0 1rem;
+}
+
+@media (max-width: 599px) {
+  .lp-pergunta__pedro {
+    --logo-pedro-altura: 24px;
+    margin-top: 0.75rem;
+  }
+}
+
 .lp-pergunta__titulo {
   margin: 0 0 1rem;
   font-size: clamp(2.85rem, 1.1rem + 5.4vw, 5.25rem);
@@ -624,7 +638,7 @@ html.js .hm[data-hero-mapa].hm--desenhando .hm__quadro {
   width: 100%;
   max-width: var(--lp-coluna);
   margin: 0 auto;
-  padding: 24px 16px calc(10vh + 68px); /* acima do centro (subiu em 29/12/2026): sobra espaço para a lista da busca */
+  padding: 24px 16px 10vh; /* um pouco acima do centro: sobra espaço para a lista da busca */
 }
 
 .hm:has(.hm__quadro) .lp-pergunta {
@@ -742,6 +756,19 @@ html.js .hm[data-hero-mapa] .hm__conteudo {
 
   .hm .lp-pergunta__lista {
     margin-top: 0.5rem;
+  }
+
+  .hm .lp-pergunta__escopo {
+    margin-top: 0.6rem;
+  }
+
+  .hm .lp-pergunta__escopo + .lp-pergunta__lista {
+    margin-top: 0;
+  }
+
+  .hm .lp-pergunta__pedro {
+    --logo-pedro-altura: 22px;
+    margin-top: 0;
   }
 }
 

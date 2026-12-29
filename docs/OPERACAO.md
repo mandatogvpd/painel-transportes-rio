@@ -2309,10 +2309,10 @@ Código em `pipeline/src/painel/dossie.py`, testes em `pipeline/tests/test_dossi
 - **Ícone do site e do app (provisório):** o pino do "O" de RIO, branco com miolo ciano, em quadrado marinho `#0E2C4F` (`iconeSvg` em
   `logo-no-ponto.js`). Substitui o ícone "PD". Gera favicon SVG e ICO (16, 32 e 48 px), Apple e os maskable de 192 e 512 px. As páginas pedem
   os favicons com `?v=noponto`; ao trocar o ícone outra vez, mude esse texto em `CabecaComum.astro` e em `site.webmanifest.ts`.
-- **Logo horizontal e logo do Pedro só no rodapé (29/12/2026):** a barra do topo da landing usa a logo do projeto em uma linha, com as palavras juntas
+- **Logo horizontal e logo do Pedro na base da abertura (29/12/2026):** a barra do topo da landing usa a logo do projeto em uma linha, com as palavras juntas
   (`<LogoNoPonto horizontal />`, as mesmas curvas reposicionadas em `lib/logo-no-ponto.js`), com altura por faixa de largura em
   `landing.css`; ali o slogan só aparece a partir de 768 px. O mapa e o painel seguem com a logo em três linhas. A logo do Pedro saiu de
-  cima de "Como está a sua linha?" e fica só no rodapé; o bloco da pergunta subiu.
+  cima de "Como está a sua linha?" e fica abaixo de "Ver a lista com todas as linhas"; o bloco da pergunta subiu.
 - **Vinheta de abertura (29/12/2026):** só na página inicial (`components/abertura/`), 3,5 s, uma vez por sessão do navegador; pula com
   toque, clique, Esc ou Tab e não aparece com "reduzir movimento", em 2G/3G, com economia de dados nem nos links antigos `/?linha=`.
   Para rever: aba anônima. A logo horizontal (25 px) vale para a landing, o mapa e o painel (no painel, 20 px no celular e sem
