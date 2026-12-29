@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { ASSINATURA, INSTAGRAM_PEDRO, NOME, NOME_CURTO, SLOGAN } from "../src/lib/identidade.js";
-import { logoNoPontoSvg } from "../src/lib/logo-no-ponto.js";
+import { LETRAS_LOGO, LETRAS_LOGO_HORIZONTAL, CAIXA_LOGO_HORIZONTAL, logoNoPontoSvg } from "../src/lib/logo-no-ponto.js";
 
 const raiz = fileURLToPath(new URL("../src/", import.meta.url));
 const arquivos = [];
@@ -40,6 +40,30 @@ test("logo provisória: letras marinho no claro e brancas no escuro, ponto ciano
   assert.match(logoNoPontoSvg("fundo-escuro"), /fill="#ffffff"[\s\S]*fill="#00bce8"/);
 });
 
+test("logo horizontal: as mesmas curvas da logo, só mudadas de lugar, em uma linha e nas mesmas cores", () => {
+  const letras = (d) => d.split(/(?<=Z)/).map((l) => {
+    const n = l.match(/\d+(?:\.\d+)?/g).map(Number);
+    const caixa = (v) => [Math.min(...v), Math.max(...v)];
+    return { comandos: l.replace(/[\d. ]/g, ""), x: caixa(n.filter((_, i) => i % 2 === 0)), y: caixa(n.filter((_, i) => i % 2)), n };
+  });
+  const antes = letras(LETRAS_LOGO);
+  const depois = letras(LETRAS_LOGO_HORIZONTAL);
+  assert.equal(depois.length, antes.length);
+  depois.forEach((l, i) => {
+    assert.equal(l.comandos, antes[i].comandos, "mesmo desenho");
+    // Cada ponto anda exatamente o mesmo que o primeiro ponto da letra: nada esticado nem deformado.
+    l.n.forEach((v, k) => assert.ok(Math.abs(v - antes[i].n[k] - (l.n[k % 2] - antes[i].n[k % 2])) < 0.11, `letra ${i} deformada`));
+    assert.ok(l.x[0] >= 0 && l.x[1] <= CAIXA_LOGO_HORIZONTAL.largura, `letra ${i} fora da caixa`);
+  });
+  assert.match(logoNoPontoSvg("fundo-claro", { horizontal: true }), /viewBox="0 0 886 144"[\s\S]*fill="#081b45"[\s\S]*fill="#00bce8"/);
+  assert.match(logoNoPontoSvg("fundo-escuro", { horizontal: true }), /fill="#ffffff"[\s\S]*fill="#00bce8"/);
+});
+
+test("landing: a logo do Pedro fica só no rodapé, fora da abertura", () => {
+  assert.doesNotMatch(readFileSync(join(raiz, "components/landing/Pergunta.astro"), "utf8"), /LogoPedro/);
+  assert.match(readFileSync(join(raiz, "components/landing/Rodape.astro"), "utf8"), /<LogoPedro /);
+});
+
 test("a assinatura só está escrita em identidade.js, e a Comissão de Assuntos Urbanos só aparece nela, em texto (sem logo)", () => {
   assert.deepEqual(comTexto(new RegExp(ASSINATURA)), ["lib/identidade.js"]);
   assert.equal(ASSINATURA, "Idealizado pelo mandato do vereador Pedro Duarte, presidente da Comissão de Assuntos Urbanos");
@@ -57,7 +81,7 @@ test("nenhuma tela fala do 1746", () => {
   assert.deepEqual(comTexto(/(^|\D)1746(\D|$)/m), []);
 });
 
-test("a logo do Pedro (acima da pergunta e no rodapé) leva ao Instagram, e nenhuma barra tem mais 'Nossa Plataforma'", () => {
+test("a logo do Pedro (no rodapé) leva ao Instagram, e nenhuma barra tem mais 'Nossa Plataforma'", () => {
   assert.equal(INSTAGRAM_PEDRO, "https://www.instagram.com/pedroduarterio/");
   const logo = readFileSync(join(raiz, "components/marca/LogoPedro.astro"), "utf8");
   assert.match(logo, /href=\{INSTAGRAM_PEDRO\} target="_blank" rel="noopener noreferrer"/);
@@ -66,7 +90,7 @@ test("a logo do Pedro (acima da pergunta e no rodapé) leva ao Instagram, e nenh
     const t = readFileSync(join(raiz, `layouts/${l}.astro`), "utf8");
     assert.match(t, /<SloganBarra \/>/, `${l}: slogan na barra`);
     assert.match(t, /class="(lp-topo__inicio|mapa-topo__inicio|marca) logo-link" href="\/"/, `${l}: a logo do projeto leva ao início`);
-    assert.match(t, /<LogoNoPonto \/>/, `${l}: logo do projeto na barra`);
+    assert.match(t, l === "Landing" ? /<LogoNoPonto horizontal \/>/ : /<LogoNoPonto \/>/, `${l}: logo do projeto na barra`);
   }
 });
 

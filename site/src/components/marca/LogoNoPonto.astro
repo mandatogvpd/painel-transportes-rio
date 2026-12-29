@@ -1,11 +1,27 @@
 ---
 // Logo do projeto na barra do topo: marinho no claro, branca no escuro (classe .logo-noponto, em global.css), ponto ciano nas duas.
+// `horizontal`: a mesma logo em uma linha só (barra do topo da landing, 29/12/2026); sem ela, as três linhas de sempre.
 // Provisória até o arquivo da Comunicação (lib/logo-no-ponto.js). O nome vai em texto para leitores de tela; quem põe o link é a barra.
 import { NOME } from "../../lib/identidade.js";
-import { CAIXA_LOGO, CIANO_LOGO, LETRAS_LOGO, PONTO_LOGO } from "../../lib/logo-no-ponto.js";
+import {
+  CAIXA_LOGO,
+  CAIXA_LOGO_HORIZONTAL,
+  CIANO_LOGO,
+  LETRAS_LOGO,
+  LETRAS_LOGO_HORIZONTAL,
+  PONTO_LOGO,
+  PONTO_LOGO_HORIZONTAL,
+} from "../../lib/logo-no-ponto.js";
+
+interface Props {
+  horizontal?: boolean;
+}
+const { horizontal = false } = Astro.props;
+const caixa = horizontal ? CAIXA_LOGO_HORIZONTAL : CAIXA_LOGO;
+const ponto = horizontal ? PONTO_LOGO_HORIZONTAL : PONTO_LOGO;
 ---
 
-<span class="logo-brilho logo-brilho--noponto"><svg class="logo-noponto" viewBox={`0 0 ${CAIXA_LOGO.largura} ${CAIXA_LOGO.altura}`} aria-hidden="true" focusable="false">
-  <path fill="currentColor" fill-rule="evenodd" d={LETRAS_LOGO}></path>
-  <circle cx={PONTO_LOGO.x} cy={PONTO_LOGO.y} r={PONTO_LOGO.raio} fill={CIANO_LOGO}></circle>
+<span class:list={["logo-brilho logo-brilho--noponto", horizontal && "logo-brilho--horizontal"]}><svg class:list={["logo-noponto", horizontal && "logo-noponto--horizontal"]} viewBox={`0 0 ${caixa.largura} ${caixa.altura}`} aria-hidden="true" focusable="false">
+  <path fill="currentColor" fill-rule="evenodd" d={horizontal ? LETRAS_LOGO_HORIZONTAL : LETRAS_LOGO}></path>
+  <circle cx={ponto.x} cy={ponto.y} r={ponto.raio} fill={CIANO_LOGO}></circle>
 </svg></span><span class="visualmente-oculto">{NOME}</span>

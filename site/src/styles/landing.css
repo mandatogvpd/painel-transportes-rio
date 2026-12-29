@@ -128,6 +128,36 @@ html.js .lp[data-com-mapa] .barra-progresso {
   gap: 8px;
 }
 
+/* Logo do projeto em uma linha (29/12/2026): letras de 22 px de altura no computador e de 13 a 16 px no celular. As faixas deixam pelo menos
+   10 px até os links em qualquer largura. O slogan só entra quando sobra lugar para ele. */
+.lp-topo__inicio {
+  --logo-noponto-altura: 30px;
+}
+
+@media (max-width: 767px) {
+  .lp-topo .slogan-barra {
+    display: none;
+  }
+}
+
+@media (max-width: 599px) {
+  .lp-topo__inicio {
+    --logo-noponto-altura: 22px;
+  }
+}
+
+@media (max-width: 374px) {
+  .lp-topo__inicio {
+    --logo-noponto-altura: 20px;
+  }
+}
+
+@media (max-width: 339px) {
+  .lp-topo__inicio {
+    --logo-noponto-altura: 18px;
+  }
+}
+
 /* Links de navegação (.topo-nav) e botão de tema (.lp-topo__tema): desenho único em global.css, igual ao do mapa e do painel (11/12/2026). */
 
 .lp-topo__tema svg {
@@ -256,18 +286,6 @@ html:not(.js) .lp-topo__tema {
   display: grid;
   justify-items: start;
   padding: 40px 0 8px;
-}
-
-/* Logo do Pedro acima da pergunta (22/12/2026): menor que o título, para a pergunta continuar sendo a primeira leitura. */
-.lp-pergunta__pedro {
-  --logo-pedro-altura: 30px;
-  margin-bottom: 0.75rem;
-}
-
-@media (max-width: 599px) {
-  .lp-pergunta__pedro {
-    --logo-pedro-altura: 24px;
-  }
 }
 
 .lp-pergunta__titulo {
@@ -610,7 +628,7 @@ html.js .hm[data-hero-mapa].hm--desenhando .hm__quadro {
   width: 100%;
   max-width: var(--lp-coluna);
   margin: 0 auto;
-  padding: 24px 16px 10vh; /* um pouco acima do centro: sobra espaço para a lista da busca */
+  padding: 24px 16px calc(10vh + 68px); /* acima do centro (subiu em 29/12/2026): sobra espaço para a lista da busca */
 }
 
 .hm:has(.hm__quadro) .lp-pergunta {
@@ -668,9 +686,10 @@ html.js .hm[data-hero-mapa] .hm__conteudo {
     background: linear-gradient(
       to bottom,
       color-mix(in srgb, var(--hm-fundo) 90%, transparent) 0,
-      color-mix(in srgb, var(--hm-fundo) 82%, transparent) 40%,
-      color-mix(in srgb, var(--hm-fundo) 45%, transparent) 56%,
-      color-mix(in srgb, var(--hm-fundo) 0%, transparent) 74%
+      /* Os mínimos em px garantem o véu atrás do bloco inteiro também em celular baixo. */
+      color-mix(in srgb, var(--hm-fundo) 82%, transparent) max(40%, 460px),
+      color-mix(in srgb, var(--hm-fundo) 45%, transparent) max(56%, 540px),
+      color-mix(in srgb, var(--hm-fundo) 0%, transparent) max(74%, 640px)
     );
   }
 

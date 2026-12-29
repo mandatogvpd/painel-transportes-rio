@@ -593,6 +593,10 @@ html:not(.js) .split-parent {
   --mascara: url("/marca/no-ponto-rio-fundo-claro.svg");
 }
 
+.logo-brilho--horizontal {
+  --mascara: url("/marca/no-ponto-rio-horizontal-fundo-claro.svg");
+}
+
 .logo-brilho--pedro {
   --mascara: url("/marca/pd2027-preta.svg");
 }
@@ -689,6 +693,15 @@ html:not(.js) .split-parent {
   height: var(--logo-noponto-altura, 46px);
   aspect-ratio: 456 / 387;
   color: #081b45;
+}
+
+/* Em uma linha só. O pino desce abaixo das letras: a margem negativa centraliza as LETRAS (e não a caixa) com os links ao lado. */
+.logo-noponto--horizontal {
+  aspect-ratio: 886 / 144;
+}
+
+.logo-brilho--horizontal {
+  margin-bottom: calc(var(--logo-noponto-altura, 46px) * -0.22);
 }
 
 :root[data-theme="dark"] .logo-noponto {
