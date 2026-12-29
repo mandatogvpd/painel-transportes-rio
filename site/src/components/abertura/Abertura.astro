@@ -35,7 +35,6 @@ const { umaVezPorSessao = true } = Astro.props;
     <p class="abertura__assinatura">{ASSINATURA_ABERTURA}</p>
     <div class="abertura__pedro" set:html={logoSvg({ variante: "branca" })} />
   </div>
-  <p class="abertura__aviso">Toque para entrar</p>
 </div>
 <script is:inline>
   (function () {
@@ -124,7 +123,7 @@ const { umaVezPorSessao = true } = Astro.props;
   .abertura__texto {
     position: absolute;
     z-index: 1;
-    inset: auto 24px calc(84px + env(safe-area-inset-bottom));
+    inset: auto 24px calc(56px + env(safe-area-inset-bottom));
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -132,8 +131,7 @@ const { umaVezPorSessao = true } = Astro.props;
 
   .abertura__logo,
   .abertura__assinatura,
-  .abertura__pedro,
-  .abertura__aviso {
+  .abertura__pedro {
     animation: abertura-entra 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.5s backwards;
   }
 
@@ -169,17 +167,6 @@ const { umaVezPorSessao = true } = Astro.props;
     height: auto;
   }
 
-  .abertura__aviso {
-    position: absolute;
-    z-index: 1;
-    inset: auto 0 calc(24px + env(safe-area-inset-bottom));
-    max-width: none;
-    margin: 0;
-    color: rgb(255 255 255 / 72%);
-    font-size: 0.875rem;
-    animation-delay: 0.7s;
-  }
-
   /* Celular pequeno em pé: a logo não encosta no colarinho. */
   @media (max-height: 640px) and (max-aspect-ratio: 5/4) {
     .abertura__logo {
@@ -197,7 +184,7 @@ const { umaVezPorSessao = true } = Astro.props;
     }
 
     .abertura__texto {
-      bottom: calc(56px + env(safe-area-inset-bottom));
+      bottom: calc(36px + env(safe-area-inset-bottom));
     }
   }
 
@@ -237,10 +224,6 @@ const { umaVezPorSessao = true } = Astro.props;
     .abertura__pedro {
       width: clamp(170px, 18vw, 300px);
       margin-top: clamp(16px, 3.4vh, 32px);
-    }
-
-    .abertura__aviso {
-      left: clamp(32px, 9vw, 176px);
     }
   }
 
