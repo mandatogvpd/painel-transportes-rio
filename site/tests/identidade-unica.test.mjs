@@ -64,6 +64,15 @@ test("landing: a logo do Pedro fica só no rodapé, fora da abertura", () => {
   assert.match(readFileSync(join(raiz, "components/landing/Rodape.astro"), "utf8"), /<LogoPedro /);
 });
 
+test("vinheta de abertura: só na página inicial, uma vez por sessão, sem cobrir os links antigos do mapa", () => {
+  assert.deepEqual(comTexto(/<Abertura /), ["pages/index.astro"]);
+  assert.deepEqual(comTexto(/<AberturaCabeca /), ["pages/index.astro"]);
+  const cabeca = readFileSync(join(raiz, "components/abertura/AberturaCabeca.astro"), "utf8");
+  assert.match(cabeca, /sessionStorage\.setItem\("abertura-vista"/);
+  assert.match(cabeca, /prefers-reduced-motion: reduce/);
+  assert.match(cabeca, /linha\|sentido\|ponto\|cel/);
+});
+
 test("a assinatura só está escrita em identidade.js, e a Comissão de Assuntos Urbanos só aparece nela, em texto (sem logo)", () => {
   assert.deepEqual(comTexto(new RegExp(ASSINATURA)), ["lib/identidade.js"]);
   assert.equal(ASSINATURA, "Idealizado pelo mandato do vereador Pedro Duarte, presidente da Comissão de Assuntos Urbanos");
@@ -90,7 +99,7 @@ test("a logo do Pedro (no rodapé) leva ao Instagram, e nenhuma barra tem mais '
     const t = readFileSync(join(raiz, `layouts/${l}.astro`), "utf8");
     assert.match(t, /<SloganBarra \/>/, `${l}: slogan na barra`);
     assert.match(t, /class="(lp-topo__inicio|mapa-topo__inicio|marca) logo-link" href="\/"/, `${l}: a logo do projeto leva ao início`);
-    assert.match(t, l === "Landing" ? /<LogoNoPonto horizontal \/>/ : /<LogoNoPonto \/>/, `${l}: logo do projeto na barra`);
+    assert.match(t, /<LogoNoPonto horizontal \/>/, `${l}: logo do projeto na barra`);
   }
 });
 

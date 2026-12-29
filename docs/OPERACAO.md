@@ -2313,6 +2313,10 @@ Código em `pipeline/src/painel/dossie.py`, testes em `pipeline/tests/test_dossi
   (`<LogoNoPonto horizontal />`, as mesmas curvas reposicionadas em `lib/logo-no-ponto.js`), com altura por faixa de largura em
   `landing.css`; ali o slogan só aparece a partir de 768 px. O mapa e o painel seguem com a logo em três linhas. A logo do Pedro saiu de
   cima de "Como está a sua linha?" e fica só no rodapé; o bloco da pergunta subiu.
+- **Vinheta de abertura (29/12/2026):** só na página inicial (`components/abertura/`), 3,5 s, uma vez por sessão do navegador; pula com
+  toque, clique, Esc ou Tab e não aparece com "reduzir movimento", em 2G/3G, com economia de dados nem nos links antigos `/?linha=`.
+  Para rever: aba anônima. A logo horizontal (25 px) vale para a landing, o mapa e o painel (no painel, 20 px no celular e sem
+  slogan abaixo de 1000 px).
 - **Hierarquia das marcas nas peças geradas:** No Ponto Rio é a marca do produto; a logo do Pedro Duarte é a assinatura do mandato; o Diário do
   Rio fica só onde já estava combinado; sem logo da Comissão. Vale para as imagens de compartilhar, o Stories, o relatório executivo, as
   boas-vindas e o Menu do mapa e o rodapé do painel. A Poppins saiu do site: o nome é sempre a logo em curvas.

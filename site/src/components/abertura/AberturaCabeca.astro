@@ -2,25 +2,23 @@
 // Parte da vinheta que roda no <head>, antes de tudo: decide se ela aparece e, só nesse caso, já pede a foto nítida (AVIF, no formato
 // da tela). Quem não vai ver a vinheta não baixa a foto. scripts/otimizar-html.mjs põe este script na frente dos outros pedidos.
 // Não aparece (html[data-abertura="nao"]): com "reduzir movimento"; em conexão muito lenta (2G/3G) ou com economia de dados, quando o
-// navegador informa isso (o Safari não informa); e da segunda página em diante, na mesma sessão.
+// navegador informa isso (o Safari não informa); da segunda vez em diante, na mesma sessão; e nos links antigos do mapa na raiz
+// (/?linha=…), que seguem direto para /mapa/.
 // Uso: <AberturaCabeca slot="cabeca" />, junto de <Abertura slot="sobreposicao" />.
 import celular from "../../assets/marca/pedro-duarte-intro-celular.avif";
 import computador from "../../assets/marca/pedro-duarte-intro-computador.avif";
 
-interface Props {
-  /** Só na primeira página aberta de cada sessão do navegador (padrão). A prévia desliga, para mostrar sempre. */
-  umaVezPorSessao?: boolean;
-}
-const { umaVezPorSessao = true } = Astro.props;
 ---
 
-<script is:inline data-abertura-cabeca data-uma-vez={umaVezPorSessao ? "" : undefined} data-celular={celular.src} data-computador={computador.src}>
+<script is:inline data-abertura-cabeca data-celular={celular.src} data-computador={computador.src}>
   (function () {
     var eu = document.currentScript.dataset;
     var rede = navigator.connection || {};
     var lenta = rede.saveData === true || /^(slow-2g|2g|3g)$/.test(rede.effectiveType || "");
+    // Mesma regra do redirecionamento de index.astro: não marca como vista nem baixa a foto.
+    var linkAntigo = /[?&](linha|sentido|ponto|cel)=/.test(location.search);
     var vista = false;
-    if ("umaVez" in eu) {
+    if (!linkAntigo) {
       try {
         vista = !!sessionStorage.getItem("abertura-vista");
         sessionStorage.setItem("abertura-vista", "1");
@@ -28,8 +26,7 @@ const { umaVezPorSessao = true } = Astro.props;
         /* sem armazenamento: a vinheta aparece normalmente */
       }
     }
-    if (lenta) document.documentElement.dataset.redeLenta = "";
-    if (lenta || vista || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (linkAntigo || lenta || vista || matchMedia("(prefers-reduced-motion: reduce)").matches) {
       document.documentElement.dataset.abertura = "nao";
       return;
     }

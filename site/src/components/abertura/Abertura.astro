@@ -1,5 +1,5 @@
 ---
-// Vinheta de abertura (EM TESTE, só em /preview-intro/): a foto do Pedro na tela inteira chega aos poucos, com a logo do projeto, a
+// Vinheta de abertura da página inicial (aprovada em 29/12/2026): a foto do Pedro na tela inteira chega aos poucos, com a logo do projeto, a
 // assinatura e a logo oficial do Pedro (branca, em SVG no próprio HTML) por cima, sobre a página já pronta. É só uma camada visual
 // (aria-hidden: o rodapé já diz em texto quem faz o site), animada em CSS; sem JavaScript ela também some sozinha.
 // A foto tem duas camadas: uma miniatura de 5 KB embutida no HTML, que aparece na hora em qualquer rede, e a nítida, que entra por cima
@@ -48,8 +48,6 @@ import { ASSINATURA_ABERTURA } from "../../lib/identidade.js";
       nitida.src = nitida.dataset.src;
     }
     if (document.documentElement.dataset.abertura !== "nao") ligarFoto();
-    // "Rever abertura" da prévia, quando ela tinha sido pulada na chegada.
-    el.addEventListener("abertura:mostrar", ligarFoto);
     function pular() {
       // Já esmaecendo sozinha: deixa terminar, para não voltar a ficar opaca.
       if (!el.hidden && getComputedStyle(el).opacity === "1") el.classList.add("abertura--saindo");

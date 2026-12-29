@@ -25,12 +25,9 @@ function paginas(rel = "") {
   return achadas;
 }
 
-/** Prévias internas que levam noindex de propósito (a vinheta de abertura em teste). A publicação (publicar.yml) continua barrando. */
-const PREVIAS = new Set(["preview-intro/index.html"]);
-
 const lista = paginas();
 if (!travar) {
-  const travadas = lista.filter((p) => !PREVIAS.has(p) && fs.readFileSync(path.join(dist, p), "utf8").includes('content="noindex'));
+  const travadas = lista.filter((p) => fs.readFileSync(path.join(dist, p), "utf8").includes('content="noindex'));
   if (travadas.length) {
     console.error(`trava-indexacao: ${travadas.length} página(s) com noindex sem PUBLIC_BLOQUEAR_INDEXACAO=1 (ex.: ${travadas[0]}).`);
     process.exit(1);

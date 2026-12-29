@@ -128,33 +128,29 @@ html.js .lp[data-com-mapa] .barra-progresso {
   gap: 8px;
 }
 
-/* Logo do projeto em uma linha (29/12/2026): letras de 22 px de altura no computador e de 13 a 16 px no celular. As faixas deixam pelo menos
-   10 px até os links em qualquer largura. O slogan só entra quando sobra lugar para ele. */
-.lp-topo__inicio {
-  --logo-noponto-altura: 30px;
-}
-
+/* Logo do projeto em uma linha (29/12/2026): 25 px de altura (global.css), tamanho aprovado no teste. Só em telas estreitas ela encolhe,
+   para sobrar pelo menos 10 px até os links. O slogan só entra quando há lugar para ele. */
 @media (max-width: 767px) {
   .lp-topo .slogan-barra {
     display: none;
   }
 }
 
-@media (max-width: 599px) {
+@media (max-width: 374px) {
+  .lp-topo__inicio {
+    --logo-noponto-altura: 24px;
+  }
+}
+
+@media (max-width: 359px) {
   .lp-topo__inicio {
     --logo-noponto-altura: 22px;
   }
 }
 
-@media (max-width: 374px) {
-  .lp-topo__inicio {
-    --logo-noponto-altura: 20px;
-  }
-}
-
 @media (max-width: 339px) {
   .lp-topo__inicio {
-    --logo-noponto-altura: 18px;
+    --logo-noponto-altura: 19px;
   }
 }
 

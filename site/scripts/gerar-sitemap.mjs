@@ -7,8 +7,7 @@ import path from "node:path";
 
 const dist = path.resolve(process.argv[2] ?? "dist");
 const site = (process.argv[3] ?? "https://mapatransportes.com").replace(/\/$/, "");
-// /preview-intro/: prévia da vinheta de abertura, só para aprovação.
-const FORA = new Set(["/preview-intro/"]);
+const FORA = new Set([]);
 
 function paginas(pasta, rel = "") {
   const achadas = [];

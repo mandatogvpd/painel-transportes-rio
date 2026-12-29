@@ -32,6 +32,7 @@ export async function abrirNavegador() {
       await ctx.addInitScript(() => {
         try {
           localStorage.setItem('mapa-boas-vindas', '1');
+          sessionStorage.setItem('abertura-vista', '1'); // a vinheta da página inicial não cobre a tela nos testes
         } catch {
           /* about:blank não tem armazenamento */
         }

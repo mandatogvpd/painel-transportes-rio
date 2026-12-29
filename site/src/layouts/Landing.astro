@@ -90,7 +90,7 @@ const imagemAbsoluta = new URL(imagem, Astro.site);
   </head>
   <body class="lp" data-com-mapa={comMapa ? "" : undefined}>
     <a class="pular" href="#conteudo">Pular para o conteúdo</a>
-    {/* Camada por cima da página inteira (vinheta de abertura, em teste em /preview-intro/). Vazia nas outras páginas. */}
+    {/* Camada por cima da página inteira (vinheta de abertura, só na página inicial). Vazia nas outras páginas. */}
     <slot name="sobreposicao" />
     <BarraProgresso client:idle />
 
