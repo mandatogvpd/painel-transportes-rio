@@ -2612,6 +2612,19 @@ details.bloco > .corpo {
   font-size: 11.5px;
 }
 
+/* Traço fino que liga o número ao ponto dele, quando o número precisou se afastar. */
+.grafico__chamada {
+  stroke: var(--cinza);
+  stroke-width: 1;
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+.grafico__hachura {
+  fill: var(--papel);
+  opacity: 0.55;
+}
+
 /* Vale da trajetória: mesmo peso, cor mais calma (o texto "vale" já diz o que é). */
 .grafico__topo--vale {
   font-weight: 700;
@@ -2828,6 +2841,18 @@ details.bloco > .corpo {
   border-radius: 3px;
 }
 
+.legenda i.legenda__linha {
+  width: 16px;
+  height: 2px;
+  background: var(--marinho);
+  opacity: 0.7;
+}
+
+.legenda i.legenda__parcial {
+  background: repeating-linear-gradient(45deg, var(--azul) 0 2px, transparent 2px 4px);
+  box-shadow: inset 0 0 0 1px var(--azul);
+}
+
 /* Dica que segue o cursor. */
 .dica {
   position: absolute;
@@ -2916,7 +2941,8 @@ abbr.abbr-palavra {
 /* Rosca: anel à esquerda, legenda com valor e parte à direita. */
 .rosca {
   display: grid;
-  grid-template-columns: minmax(150px, 220px) minmax(0, 1fr);
+  /* Em cartão estreito a legenda desce para baixo da rosca: ao lado, os nomes ficavam cortados. */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
   align-items: center;
   gap: 1.25rem;
   margin-top: 0.75rem;
@@ -2925,7 +2951,9 @@ abbr.abbr-palavra {
 .rosca__svg {
   display: block;
   width: 100%;
+  max-width: 220px;
   height: auto;
+  margin: 0 auto;
   overflow: visible;
 }
 
@@ -2973,9 +3001,7 @@ abbr.abbr-palavra {
 }
 
 .rosca__nome {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .rosca__num,
@@ -3821,11 +3847,14 @@ abbr.abbr-palavra {
 }
 
 .ranking__nome span {
+  /* O nome quebra em até duas linhas: cortado, não dava para saber que linha era. */
+  display: -webkit-box;
   overflow: hidden;
   font-size: 0.78rem;
   color: var(--cinza);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 
 .ranking__trilho {

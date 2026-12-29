@@ -1,10 +1,12 @@
 ---
 import Chamada from "../components/Chamada.astro";
+import AvisoSistemaRio from "../components/AvisoSistemaRio.astro";
 import Base from "../layouts/Base.astro";
 import RankingInterativo from "../components/ilhas/RankingInterativo.jsx";
 import RankingsLinhas from "../components/ilhas/RankingsLinhas.jsx";
 import { lerLanding } from "../lib/landing";
 import { lerServicos } from "../lib/iqt";
+import { linhasDoSistemaRio } from "../lib/sistema-rio";
 import { INDICADORES, filtrar, trimestreCurto } from "../lib/linhas";
 import { resumoDoTrimestre } from "../lib/estatisticas";
 import Universo from "../components/graficos/Universo.jsx";
@@ -15,8 +17,9 @@ const ultimo = dados?.trimestres[dados.trimestres.length - 1];
 const doTrimestre =
   dados && ultimo ? filtrar(dados.servicos, { trimestre: ultimo, busca: "", faixa: "todas", consorcio: "" }) : [];
 
+const sistemaRio = linhasDoSistemaRio();
 // Só o que a ilha precisa: notas do último trimestre, IQT de cada trimestre e as médias.
-const servicos = doTrimestre.map((s) => ({ servico: s.servico, consorcio: s.consorcio, km: s.km, notas: s.notas }));
+const servicos = doTrimestre.map((s) => ({ servico: s.servico, consorcio: s.consorcio, km: s.km, notas: s.notas, hoje: sistemaRio[s.servico] ?? null }));
 const historico: Record<string, (number | null)[]> = {};
 if (dados) {
   for (const s of doTrimestre) historico[s.servico] = dados.trimestres.map(() => null);
@@ -103,10 +106,12 @@ const universosLinhas = rankingsLinhas
           trimestre={trimestreCurto(ultimo)}
         />
         {uIqt && <Universo universo={uIqt} />}
+        <AvisoSistemaRio />
 
         <p class="nota-de-rodape">
           ⚠ = IQT abaixo de 0,80. A média é a simples de todos os serviços do trimestre, calculada pelo
           painel. Fonte: relatório do IQT da SMTR do {trimestreCurto(ultimo)}, sem alteração.
+          Cada variante (SV, SN, SP e outras) aparece com a própria nota, como a SMTR publica: notas não se somam.
         </p>
       </>
     )

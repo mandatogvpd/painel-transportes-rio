@@ -15,7 +15,7 @@ from pathlib import Path
 import pyarrow as pa
 import pyarrow.compute as pc
 
-from painel import historico, infracoes
+from painel import historico, infracoes, lacracoes
 
 # Período "recente" mostrado por linha: os últimos 28 dias com dado (quatro semanas inteiras).
 DIAS_RECENTES = 28
@@ -306,8 +306,10 @@ def subsidio(base: Path) -> dict[str, dict]:
         return {}
     saida: dict[str, dict] = {}
     campos_v = ["viagens_apuradas", "viagens_remuneradas", "km_apurada", "km_remunerada"]
-    campos_v += ["valor_apurado", "viagens_com_glosa", "valor_glosado_tecnologia"]
-    campos_o = ["km_planejada", "km_apurada", "faixas", "faixas_pof_ate_60"]
+    # O desconto por tecnologia (glosa) fica só no histórico: a fonte só traz valor de jan. a mar.
+    # de 2025 e zero no resto, e "R$ 0,00" num arquivo público seria lido como "não houve falha".
+    campos_v += ["valor_apurado"]
+    campos_o = ["km_planejada", "km_apurada", "faixas", "faixas_pof_abaixo_60"]
     if valor is not None:
         saida["subsidio/mensal_valor.json"] = {
             "periodo": _periodo(ini_v, fim_v),
@@ -333,7 +335,7 @@ def subsidio(base: Path) -> dict[str, dict]:
             for c in campos_o:
                 d[renomes.get(c, c)] = r[c]
     colunas = ["mes", "servico", "consorcio", *campos_v, "km_planejada", "km_apurada_faixas"]
-    colunas += ["faixas", "faixas_pof_ate_60"]
+    colunas += ["faixas", "faixas_pof_abaixo_60"]
     saida["subsidio/linhas.json"] = {
         "periodo_valor": _periodo(ini_v, fim_v) if valor is not None else None,
         "periodo_operacao": _periodo(ini_o, fim_o) if oper is not None else None,
@@ -341,6 +343,50 @@ def subsidio(base: Path) -> dict[str, dict]:
         "linhas": [[d.get(c) for c in colunas] for _, d in sorted(linhas.items())],
     }
     return saida
+
+
+# ---------------------------------------------------------------- cumprimento nos picos
+
+# Desde quando a Prefeitura mede 6h–9h e 15h–18h como faixas próprias (Resolução SMTR 3.777/2024).
+INICIO_PICOS = date(2024, 11, 1)
+CAMPOS_PICO = [
+    f"km_{medida}{faixa}"
+    for faixa in ("", "_manha", "_tarde")
+    for medida in ("planejada", "apurada")
+]
+
+
+def pico(base: Path) -> dict[str, dict]:
+    """Km planejado e rodado em dia útil: dia inteiro, 6h–9h e 15h–18h, por mês e consórcio.
+
+    A mesma conta da Nota Técnica: soma do km rodado ÷ soma do km planejado, sem limitar cada
+    faixa ao previsto. "Dia útil" é o tipo exato da fonte: ponto facultativo e dias atípicos
+    ficam fora."""
+    t, _, fim = _ler("subsidio_pico_servico_dia", base, desde=INICIO_PICOS)
+    if t is None or t.num_rows == 0:
+        return {}
+    uteis = t.filter(pc.field("tipo_dia") == "Dia Útil")
+    if uteis.num_rows == 0:
+        return {}
+    por_mes: dict[str, set] = {}
+    com_mes = _com_mes(uteis)
+    dias = com_mes.select(["mes", "data"]).group_by(["mes", "data"]).aggregate([]).to_pylist()
+    for r in dias:
+        por_mes.setdefault(r["mes"], set()).add(r["data"])
+    inicio = min(r["data"] for r in dias)
+    soma = _soma(com_mes, ["mes", "consorcio"], CAMPOS_PICO).to_pylist()
+    colunas = ["mes", "consorcio", "dias_uteis", *CAMPOS_PICO]
+    return {
+        "subsidio/pico.json": {
+            "periodo": _periodo(max(INICIO_PICOS, inicio.replace(day=1)), fim),
+            "colunas": colunas,
+            "linhas": [
+                [r["mes"], r["consorcio"], len(por_mes[r["mes"]])]
+                + [round(r[c] or 0, 2) for c in CAMPOS_PICO]
+                for r in soma
+            ],
+        }
+    }
 
 
 # ---------------------------------------------------------------- receita das passagens (Jaé)
@@ -487,19 +533,38 @@ def fiscalizacao(base: Path) -> dict[str, dict]:
             "periodo": _periodo(ini_ano, fim),
             **_colunar(por_infracao),
         }
-    lacres = historico.ultimo_retrato("lacres", base)
-    if lacres is not None and lacres.num_rows:
-        lacres = lacres.append_column(
-            "mes", pc.strftime(pc.cast(lacres["data_inicio_lacre"], pa.timestamp("s")), "%Y-%m")
-        )
-        lacres = lacres.append_column(
-            "ativos", pc.cast(pc.is_null(lacres["data_fim_lacre"]), pa.int64())
-        )
-        lacres = lacres.append_column("lacres", pa.array([1] * lacres.num_rows, pa.int64()))
-        saida["fiscalizacao/lacres_mensal.json"] = _colunar(
-            _soma(lacres, ["mes", "consorcio"], ["lacres", "ativos"])
-        )
+    saida.update(_lacres(base))
     return saida
+
+
+def _lacres(base: Path) -> dict[str, dict]:
+    """Lacres do último retrato: registros da tabela e ônibus diferentes (ver lacracoes.py)."""
+    retratos = historico.retratos("lacres", base)
+    t = historico.ultimo_retrato("lacres", base)
+    if not retratos or t is None or not t.num_rows:
+        return {}
+    registros = t.to_pylist()
+
+    def tabela(nome: str, grupos: dict[str, dict]) -> dict:
+        colunas = ["registros", "onibus", "registros_sem_baixa", "onibus_sem_baixa"]
+        return {
+            "colunas": [nome, *colunas],
+            "linhas": [[k, *(v[c] for c in colunas)] for k, v in grupos.items()],
+        }
+
+    return {
+        "fiscalizacao/lacres_resumo.json": {
+            "retrato": retratos[-1].stem,
+            **lacracoes.contar(registros),
+        },
+        "fiscalizacao/lacres_mes.json": tabela(
+            "mes", lacracoes.contar_por(registros, lambda r: f"{r['data_inicio_lacre']:%Y-%m}")
+        ),
+        "fiscalizacao/lacres_consorcio.json": tabela(
+            "consorcio",
+            lacracoes.contar_por(registros, lambda r: r["consorcio"] or "(não informado)"),
+        ),
+    }
 
 
 # ---------------------------------------------------------------- mapa de calor
@@ -675,7 +740,7 @@ def preparar(base: Path) -> dict[str, dict]:
     from painel import landing
 
     saida: dict[str, dict] = {}
-    for parte in (demanda, gratuidade, subsidio, receita, viagens, fiscalizacao, mapa):
+    for parte in (demanda, gratuidade, subsidio, pico, receita, viagens, fiscalizacao, mapa):
         saida.update(parte(base))
     saida.update(landing.preparar(base))
     return saida

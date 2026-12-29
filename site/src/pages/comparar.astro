@@ -1,5 +1,6 @@
 ---
 import Chamada from "../components/Chamada.astro";
+import AvisoSistemaRio from "../components/AvisoSistemaRio.astro";
 import Base from "../layouts/Base.astro";
 import CompararIQT from "../components/ilhas/CompararIQT.jsx";
 import { lerTabela, lerServicos, trimestreCurto, numeroBR, NOTA_DE_ALERTA } from "../lib/iqt";
@@ -65,6 +66,7 @@ desvioMaximo = Math.round(desvioMaximo * 1000) / 1000;
         </Chamada>
 
         <h2 id="comparar">Lado a lado</h2>
+        <AvisoSistemaRio />
         <CompararIQT
           client:load
           consorcios={consorcios}

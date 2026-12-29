@@ -103,14 +103,14 @@ test("períodos do dia com pouco serviço: a frase simples e os números de verd
   assert.equal(l232.destaque, "1 de cada 14 períodos do dia");
   assert.equal(
     l232.texto,
-    `Em 1 de cada 14 períodos do dia (32 de 448), a linha rodou 60% ou menos do previsto: ${EFEITO}.`,
+    `Em 1 de cada 14 períodos do dia (32 de 448), a linha rodou menos de 60% do previsto: ${EFEITO}.`,
   );
   // O texto completo é sempre "Em " + destaque + resto (a tela põe o destaque em negrito).
   assert.equal(l232.texto, `Em ${l232.destaque}${l232.resto}`);
   // Conta que não fecha: "cerca de".
   assert.equal(
     periodosComPoucoServico(48, 596).texto,
-    `Em cerca de 1 de cada 12 períodos do dia (48 de 596), a linha rodou 60% ou menos do previsto: ${EFEITO}.`,
+    `Em cerca de 1 de cada 12 períodos do dia (48 de 596), a linha rodou menos de 60% do previsto: ${EFEITO}.`,
   );
   // Fração grande: 1 de cada 3 (a metade para baixo entra em "cerca de metade").
   assert.equal(periodosComPoucoServico(10, 30).destaque, "1 de cada 3 períodos do dia");
@@ -119,11 +119,11 @@ test("períodos do dia com pouco serviço: a frase simples e os números de verd
   // Fração minúscula: "1 de cada 149" não ajuda; diz os números.
   const pouquinho = periodosComPoucoServico(3, 448);
   assert.equal(pouquinho.destaque, "apenas 3 dos 448 períodos do dia");
-  assert.equal(pouquinho.texto, `Em apenas 3 dos 448 períodos do dia, a linha rodou 60% ou menos do previsto: ${EFEITO}.`);
+  assert.equal(pouquinho.texto, `Em apenas 3 dos 448 períodos do dia, a linha rodou menos de 60% do previsto: ${EFEITO}.`);
   // Nenhum período: sem o "nessas horas", que não teria de quê falar.
   assert.equal(
     periodosComPoucoServico(0, 448).texto,
-    "Em nenhum dos 448 períodos do dia, a linha rodou 60% ou menos do previsto.",
+    "Em nenhum dos 448 períodos do dia, a linha rodou menos de 60% do previsto.",
   );
   // Mais da metade e quase tudo.
   assert.equal(periodosComPoucoServico(60, 100).destaque, "mais da metade dos períodos do dia");

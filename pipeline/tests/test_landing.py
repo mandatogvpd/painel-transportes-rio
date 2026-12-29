@@ -119,7 +119,7 @@ def test_quilometragem_limita_por_faixa_e_exige_14_dias(tmp_path):
                 "km_apurada": 110.0,
                 "km_apurada_limitada": 90.0,
                 "faixas": 4,
-                "faixas_pof_ate_60": 1,
+                "faixas_pof_abaixo_60": 1,
             }
         ]
         if i < 10:  # a linha 200 só tem 10 dias: fica sem indicador, mas conta na cidade
@@ -127,11 +127,11 @@ def test_quilometragem_limita_por_faixa_e_exige_14_dias(tmp_path):
         _gravar(tmp_path, "subsidio_operacao_servico_dia", d, linhas, ("data", "servico"))
     por_linha, periodo, cidade, faixas = landing.quilometragem(tmp_path)
     assert por_linha["100"]["pct"] == 0.9 and por_linha["100"]["dias"] == 20
-    assert por_linha["100"]["faixas_ate_60"] == 20
+    assert por_linha["100"]["faixas_abaixo_60"] == 20
     assert "200" not in por_linha
     assert cidade == round((20 * 90 + 10 * 50) / (30 * 100), 4)
     # faixas da cidade: as duas linhas, inclusive a que não tem amostra para o indicador
-    assert faixas == {"faixas": 4 * 30, "ate_60": 30, "pct_ate_60": 0.25}
+    assert faixas == {"faixas": 4 * 30, "abaixo_60": 30, "pct_abaixo_60": 0.25}
     assert periodo["fim"] == FIM.isoformat()
 
 
@@ -544,7 +544,7 @@ def test_subsidio_desempenho_no_ultimo_mes_completo(tmp_path):
                     "km_apurada": 150.0,
                     "km_apurada_limitada": 150.0,
                     "faixas": 4,
-                    "faixas_pof_ate_60": 1,
+                    "faixas_pof_abaixo_60": 1,
                 }
             ],
         )
@@ -555,8 +555,8 @@ def test_subsidio_desempenho_no_ultimo_mes_completo(tmp_path):
     assert l100["valor_apurado"] == 31 * 500.0
     assert l100["viagens_apuradas"] == 310 and l100["viagens_pagas"] == 248
     assert l100["viagens_nao_pagas"] == 62 and l100["pct_viagens_nao_pagas"] == 0.2
-    assert l100["valor_glosado_tecnologia"] == 31 * 5.0
-    assert l100["pct_km"] == 0.75 and l100["pct_faixas_ate_60"] == 0.25
+    assert not [c for c in l100 if "glosa" in c]  # fica só no histórico
+    assert l100["pct_km"] == 0.75 and l100["pct_faixas_abaixo_60"] == 0.25
     assert l100["nome"] == "Linha A"
     assert "Prefeitura do Rio" in r["fonte"]
     assert landing.subsidio_desempenho(tmp_path / "vazio", {}) is None
@@ -568,3 +568,52 @@ def test_ultimo_mes_completo_exige_todas_as_fontes():
     assert landing._ultimo_mes_completo(out, out) == (date(2026, 10, 1), date(2026, 10, 31))
     assert landing._ultimo_mes_completo(out, falta) is None
     assert landing._ultimo_mes_completo([], out) is None
+
+
+def test_dia_de_eleicao_so_primeiro_e_ultimo_domingo_de_outubro_de_ano_par():
+    sim = [date(2024, 10, 6), date(2024, 10, 27), date(2026, 10, 4), date(2026, 10, 25)]
+    nao = [date(2026, 10, 11), date(2026, 10, 18), date(2025, 10, 5), date(2026, 11, 1)]
+    assert all(landing.dia_de_eleicao(d) for d in [*sim, date(2028, 10, 1), date(2028, 10, 29)])
+    assert not any(landing.dia_de_eleicao(d) for d in [*nao, date(2026, 10, 5)])
+
+
+def test_eleicao_nao_entra_na_media_de_domingo(tmp_path):
+    """Em 04/10 e 25/10/2026 a fonte disse "Domingo", mas a operação foi outra."""
+    eleicao = date(2026, 10, 25)
+    dias = [eleicao - timedelta(days=i) for i in range(28)]  # 28/09 a 25/10: os dois turnos
+    turnos = {date(2026, 10, 4), eleicao}
+    _viagens(tmp_path, dias)
+    _jae(tmp_path, [d for d in dias if d not in turnos], [("100", 7, 10)])
+    _jae(tmp_path, sorted(turnos), [("100", 7, 9999)])
+    cal = landing.calendario(tmp_path)
+    assert {cal[d] for d in turnos} == {landing.ELEICAO}
+    por_linha, periodo, cidade, _ = landing.movimento(tmp_path, cal)
+    assert periodo["dias"]["domingo"] == 2
+    assert por_linha["100"]["domingo"][7] == 10.0 and cidade["domingo"] == 10
+
+
+def test_quadro_de_domingo_nao_usa_o_dia_da_eleicao(tmp_path):
+    for d, partidas in ((date(2026, 10, 18), 4), (date(2026, 10, 25), 99)):
+        _gravar(
+            tmp_path,
+            "regularidade_servico_dia",
+            d,
+            [
+                {
+                    "data": d,
+                    "tipo_dia": "Domingo",
+                    "servico": "100",
+                    "sentido": "I",
+                    "faixa_inicio": f"{d} 06:00",
+                    "faixa_fim": f"{d} 08:59",
+                    "partidas_planejadas": partidas,
+                    "partidas_registradas": 0,
+                    "intervalo_planejado_min": 45.0,
+                    "intervalo_mediano_min": None,
+                    "intervalos": 0,
+                    "intervalos_acima_do_dobro": 0,
+                }
+            ],
+        )
+    _, planejadas, *_ = landing.intervalos(tmp_path)
+    assert planejadas["100"]["domingo"]["ida"][0][2] == 4

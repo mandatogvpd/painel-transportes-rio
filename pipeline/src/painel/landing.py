@@ -57,6 +57,7 @@ TAMANHO_RANKING = 10
 
 # Tipo de dia do calendário da SMTR (feriado segue o domingo). "Ponto Facultativo" fica de fora.
 TIPOS_DIA = {"Dia Útil": "dia_util", "Sabado": "sabado", "Sábado": "sabado", "Domingo": "domingo"}
+ELEICAO = "Eleição"  # fora de TIPOS_DIA: não entra em nenhuma média por tipo de dia
 SENTIDOS = {"I": "ida", "V": "volta", "C": "circular"}
 SEM_INFORMACAO = "(não informado)"
 
@@ -88,8 +89,22 @@ def _janela(fonte: str, base: Path, colunas: list[str] | None = None, fim: date 
 # ---------------------------------------------------------------- calendário e linhas
 
 
+def dia_de_eleicao(d: date) -> bool:
+    """1º e 2º turno: primeiro e último domingo de outubro dos anos pares (Constituição, arts. 28,
+    29 e 77). Em 2026 a fonte marcou os dois como "Domingo" comum, mas em 04/10 os ônibus rodaram o
+    dobro do planejado, com um quinto dos embarques registrados, e em 25/10 o plano foi muito maior.
+    """
+    return d.year % 2 == 0 and d.month == 10 and d.weekday() == 6 and (d.day <= 7 or d.day >= 25)
+
+
+def _tipo_de_dia(rotulo: str | None, d: date) -> str | None:
+    """dia_util, sabado ou domingo; None nos dias atípicos (ponto facultativo, eleição etc.)."""
+    return None if dia_de_eleicao(d) else TIPOS_DIA.get(rotulo)
+
+
 def calendario(base: Path) -> dict[date, str]:
-    """Tipo de dia de cada data pelo calendário da SMTR, como vem nas fontes de viagens."""
+    """Tipo de dia de cada data pelo calendário da SMTR, como vem nas fontes de viagens. Dia de
+    eleição sai como ELEICAO, mesmo que a fonte diga "Domingo"."""
     contagem: dict[date, Counter] = defaultdict(Counter)
     for fonte in ("viagens_servico_dia", "regularidade_servico_dia"):
         dias = historico.dias_existentes(fonte, base)
@@ -100,7 +115,9 @@ def calendario(base: Path) -> dict[date, str]:
         for r in tabela.to_pylist():
             if r["tipo_dia"]:
                 contagem[r["data"]][r["tipo_dia"]] += 1
-    return {d: c.most_common(1)[0][0] for d, c in contagem.items()}
+    return {
+        d: ELEICAO if dia_de_eleicao(d) else c.most_common(1)[0][0] for d, c in contagem.items()
+    }
 
 
 def _nomes(base: Path) -> dict[str, str]:
@@ -209,13 +226,13 @@ def quilometragem(
     """Quilometragem rodada (cada faixa limitada ao planejado) ÷ planejada, nos últimos 28 dias.
 
     Devolve o resultado por linha, o período, o resultado da cidade (todas as linhas somadas) e,
-    para a cidade, quantas faixas horárias rodaram 60% ou menos do planejado.
+    para a cidade, quantas faixas horárias rodaram menos de 60% do planejado.
     """
     tabela, inicio, fim = _janela("subsidio_operacao_servico_dia", base)
     if tabela is None or "km_apurada_limitada" not in tabela.column_names:
         return {}, None, None, None
     soma: dict[str, dict] = defaultdict(
-        lambda: {"dias": set(), "planejada": 0.0, "limitada": 0.0, "faixas": 0, "ate_60": 0}
+        lambda: {"dias": set(), "planejada": 0.0, "limitada": 0.0, "faixas": 0, "abaixo_60": 0}
     )
     for r in tabela.to_pylist():
         if r["km_apurada_limitada"] is None or not r["km_planejada"]:
@@ -225,7 +242,7 @@ def quilometragem(
         d["planejada"] += r["km_planejada"]
         d["limitada"] += r["km_apurada_limitada"]
         d["faixas"] += r.get("faixas") or 0
-        d["ate_60"] += r.get("faixas_pof_ate_60") or 0
+        d["abaixo_60"] += r.get("faixas_pof_abaixo_60") or 0
     saida = {}
     for servico, d in soma.items():
         if len(d["dias"]) < DIAS_MINIMOS:
@@ -236,15 +253,15 @@ def quilometragem(
             "km_rodada_limitada": round(d["limitada"], 1),
             "dias": len(d["dias"]),
             "faixas": d["faixas"],
-            "faixas_ate_60": d["ate_60"],
+            "faixas_abaixo_60": d["abaixo_60"],
         }
     cidade = _razao(
         sum(d["limitada"] for d in soma.values()), sum(d["planejada"] for d in soma.values())
     )
     faixas = sum(d["faixas"] for d in soma.values())
-    ate_60 = sum(d["ate_60"] for d in soma.values())
+    abaixo_60 = sum(d["abaixo_60"] for d in soma.values())
     faixas_cidade = (
-        {"faixas": faixas, "ate_60": ate_60, "pct_ate_60": _razao(ate_60, faixas)}
+        {"faixas": faixas, "abaixo_60": abaixo_60, "pct_abaixo_60": _razao(abaixo_60, faixas)}
         if faixas
         else None
     )
@@ -412,7 +429,7 @@ def intervalos_completo(base: Path) -> dict:
     ultimo_dia: dict[str, date] = {}
     linhas = recente.to_pylist()
     for r in linhas:
-        tipo = TIPOS_DIA.get(r["tipo_dia"])
+        tipo = _tipo_de_dia(r["tipo_dia"], r["data"])
         if tipo and (tipo not in ultimo_dia or r["data"] > ultimo_dia[tipo]):
             ultimo_dia[tipo] = r["data"]
 
@@ -469,7 +486,7 @@ def intervalos_completo(base: Path) -> dict:
     # Partidas planejadas por faixa: o dia mais recente de cada tipo de dia.
     planejadas: dict[str, dict] = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
     for r in linhas:
-        tipo = TIPOS_DIA.get(r["tipo_dia"])
+        tipo = _tipo_de_dia(r["tipo_dia"], r["data"])
         if not tipo or r["data"] != ultimo_dia.get(tipo):
             continue
         sentido = SENTIDOS.get(r["sentido"], r["sentido"])
@@ -666,8 +683,7 @@ def resumo_comboio(linhas: dict[str, dict]) -> dict | None:
 CAMPOS_COMBOIO = ["faixas_com_indicio", "faixas_avaliadas", "pct_faixas"]
 
 CAMPOS_SUBSIDIO_VALOR = ["viagens_apuradas", "viagens_remuneradas", "valor_apurado"]
-CAMPOS_SUBSIDIO_VALOR += ["viagens_com_glosa", "valor_glosado_tecnologia"]
-CAMPOS_SUBSIDIO_OPERACAO = ["km_planejada", "km_apurada", "faixas", "faixas_pof_ate_60"]
+CAMPOS_SUBSIDIO_OPERACAO = ["km_planejada", "km_apurada", "faixas", "faixas_pof_abaixo_60"]
 
 
 def _ultimo_mes_completo(*fontes: list[date]) -> tuple[date, date] | None:
@@ -692,10 +708,11 @@ def subsidio_desempenho(base: Path, linhas: dict[str, dict]) -> dict | None:
 
     - Apurado: valor das viagens remuneradas (regra da SMTR, `subsidio_valor_servico_dia`), antes
       das penalidades por faixa horária.
-    - Cortado: viagens apuradas que ficaram SEM pagamento (fora do limite) e o desconto por
-      tecnologia (glosa). As penalidades por faixa horária (POF) não entram no valor: a fonte não
-      traz o valor delas, só a quantidade de faixas rodadas com 60% ou menos do previsto.
-    - Desempenho: km rodado ÷ km previsto e a parcela das faixas com 60% ou menos.
+    - Cortado: viagens apuradas que ficaram SEM pagamento (fora do limite). O desconto por
+      tecnologia (glosa) não sai no arquivo público. As penalidades por faixa horária (POF) não
+      entram no valor: a fonte não traz o valor delas, só a quantidade de faixas rodadas com 60%
+      ou menos do previsto.
+    - Desempenho: km rodado ÷ km previsto e a parcela das faixas abaixo de 60%.
     A Prefeitura revisa o subsídio de 10 a 90 dias para trás: o arquivo diz até que dia vai o dado.
     """
     dias_v = historico.dias_existentes("subsidio_valor_servico_dia", base)
@@ -724,14 +741,12 @@ def subsidio_desempenho(base: Path, linhas: dict[str, dict]) -> dict | None:
             "viagens_pagas": pagas,
             "viagens_nao_pagas": apuradas - pagas,
             "pct_viagens_nao_pagas": _razao(apuradas - pagas, apuradas),
-            "viagens_com_glosa": int(d["viagens_com_glosa"]),
-            "valor_glosado_tecnologia": round(d["valor_glosado_tecnologia"], 2),
             "km_planejada": round(d["km_planejada"], 2),
             "km_apurada": round(d["km_apurada"], 2),
             "pct_km": _razao(d["km_apurada"], d["km_planejada"]),
             "faixas": int(d["faixas"]),
-            "faixas_ate_60": int(d["faixas_pof_ate_60"]),
-            "pct_faixas_ate_60": _razao(d["faixas_pof_ate_60"], d["faixas"]),
+            "faixas_abaixo_60": int(d["faixas_pof_abaixo_60"]),
+            "pct_faixas_abaixo_60": _razao(d["faixas_pof_abaixo_60"], d["faixas"]),
             "nome": (linhas.get(servico) or {}).get("nome"),
             "consorcio": (linhas.get(servico) or {}).get("consorcio"),
         }

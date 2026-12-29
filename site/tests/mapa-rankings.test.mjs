@@ -32,7 +32,7 @@ function linha(codigo, { nota = null, dias = 28, km = 1000, intervalo = null, no
     nome: nome ?? `Linha ${codigo}`,
     consorcio,
     sistema: "SPPO",
-    km: dias === null ? null : { pct: 0.9, km_planejada: km, km_rodada_limitada: km * 0.9, dias, faixas: 100, faixas_ate_60: 1 },
+    km: dias === null ? null : { pct: 0.9, km_planejada: km, km_rodada_limitada: km * 0.9, dias, faixas: 100, faixas_abaixo_60: 1 },
     intervalo,
     nota: nota === null ? null : { trimestre: "2026T3", nota },
   };

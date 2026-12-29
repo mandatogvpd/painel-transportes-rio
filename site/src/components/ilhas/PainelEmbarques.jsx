@@ -12,6 +12,7 @@ import CartaoR from '../graficos/CartaoR';
 import { cor, formatar } from '../graficos/comum';
 import SeletorLinhas from './SeletorLinhas';
 import TabelaInterativa from './TabelaInterativa';
+import { nomeComVariantes, somarVariantes } from '../../lib/variantes.js';
 
 const MOLA = { type: 'spring', stiffness: 380, damping: 34 };
 export const ORDEM_MODOS = ['Ônibus', 'BRT', 'Van', 'Metrô', 'VLT'];
@@ -47,6 +48,7 @@ export function Segmentos({ opcoes, valor, aoMudar, nome, rotulo }) {
 export default function PainelEmbarques({
   linhas,
   meses,
+  parciais = [],
   mensalPorModo,
   horasPorModo,
   semanaPorModo,
@@ -117,11 +119,14 @@ export default function PainelEmbarques({
   // ---------------------------------------------------------------- dia da semana e divisão
   const semana = modosVisiveis.map(m => ({ nome: m, valores: semanaPorModo?.[m] ?? SEMANA.map(() => 0), cor: corModo(m) }));
   const daVez = linhas.filter(l => !modo || l.modo === modo);
-  const top = [...daVez].sort((a, b) => b.media - a.media).slice(0, 10);
+  // Ranking por linha: as variantes (SV, SN, SP…) entram somadas na linha principal, como na Nota Técnica.
+  // A tabela de baixo continua com cada variante separada. Estações do BRT não têm variante.
+  const top = (termo === 'estação' ? [...daVez].sort((a, b) => b.media - a.media) : somarVariantes(daVez, ['media', 'embarques'])).slice(0, 10);
+  const comVariantes = top.filter(l => l.variantes?.length);
   const divisao = sel.length
     ? sel.map(l => ({ rotulo: l.servico, valor: l.embarques }))
     : modo || modoFixo
-      ? top.slice(0, 6).map(l => ({ rotulo: termo === 'estação' ? l.descricao : l.servico, valor: l.embarques }))
+      ? top.slice(0, 6).map(l => ({ rotulo: termo === 'estação' ? l.descricao : nomeComVariantes(l), valor: l.embarques }))
       : modos.map(m => ({ rotulo: m, valor: linhas.filter(l => l.modo === m).reduce((s, l) => s + l.embarques, 0) }));
   const coresDivisao = !sel.length && !modo && !modoFixo ? Object.fromEntries(modos.map(m => [m, corModo(m)])) : undefined;
 
@@ -154,13 +159,13 @@ export default function PainelEmbarques({
 
       <CartaoR
         titulo={`Embarques por mês · ${recorte}`}
-        descricao={`Validações no Jaé ${periodoMensal}. O primeiro e o último mês podem estar incompletos. A linha marca os picos e os vales.`}
+        descricao={`Validações no Jaé ${periodoMensal}. Os meses incompletos ficam de fora do pico e do vale.`}
         tabela={mensal.rotulos ? tabelaSerie(mensal.rotulos, mensal.series) : undefined}
         universo={universos.mensal}
       >
         {mensal.tipo === 'carregando' && <p className="carregando">Carregando os meses de cada {termo}…</p>}
         {mensal.tipo === 'barras' && (
-          <Barras key={recorte} rotulos={mensal.rotulos} series={mensal.series} empilhado={mensal.empilhado} formato="compacto" rotulosTopo linhaGuia altura={300} />
+          <Barras key={recorte} rotulos={mensal.rotulos} series={mensal.series} empilhado={mensal.empilhado} formato="compacto" rotulosTopo linhaGuia parciais={parciais} altura={300} />
         )}
         {mensal.tipo === 'linhas' && <Linhas key={recorte} rotulos={mensal.rotulos} series={mensal.series} formato="compacto" />}
       </CartaoR>
@@ -201,15 +206,18 @@ export default function PainelEmbarques({
           </CartaoR>
         )}
         <CartaoR
-          titulo={`As 10 ${termo === 'estação' ? 'estações' : 'linhas'} com mais embarques · ${modo || modoFixo || 'todos os modos'}`}
-          descricao={`Média por dia ${periodo}. Clique numa ${termo} da tabela abaixo para vê-la nos gráficos.`}
-          tabela={{ colunas: [termo, 'Média por dia'], linhas: top.map(l => [`${l.servico} · ${l.descricao}`, formatar(l.media, 'inteiro')]) }}
+          titulo={`As 10 ${termo === 'estação' ? 'estações' : modo || modoFixo ? 'linhas' : 'linhas e estações'} com mais embarques · ${modo || modoFixo || 'todos os modos'}`}
+          descricao={`Média por dia ${periodo}. ${comVariantes.length ? 'As variantes (SV, SN, SP e outras) estão somadas à linha principal; na tabela abaixo, cada uma aparece separada. ' : ''}Clique numa ${termo} da tabela abaixo para vê-la nos gráficos.`}
+          tabela={{
+            colunas: [termo, 'Média por dia', ...(comVariantes.length ? ['Variantes somadas'] : [])],
+            linhas: top.map(l => [`${l.servico} · ${l.descricao}`, formatar(l.media, 'inteiro'), ...(comVariantes.length ? [l.variantes?.join(', ') || '—'] : [])])
+          }}
           universo={universos.recente}
         >
           <Barras
             key={`t${modo}`}
             horizontal
-            rotulos={top.map(l => (termo === 'estação' ? l.descricao : `${l.servico} · ${l.descricao}`).slice(0, 34))}
+            rotulos={top.map(l => (termo === 'estação' ? l.descricao : `${nomeComVariantes(l)} · ${l.descricao}`))}
             series={[{ nome: 'Média por dia', valores: top.map(l => l.media), cor: modo ? corModo(modo) : undefined }]}
             formato="inteiro"
           />

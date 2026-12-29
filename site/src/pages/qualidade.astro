@@ -10,6 +10,7 @@ import Radar from "../components/graficos/Radar.jsx";
 import Barras from "../components/graficos/Barras.jsx";
 import Rosca from "../components/graficos/Rosca.jsx";
 import Dispersao from "../components/graficos/Dispersao.jsx";
+import AvisoSistemaRio from "../components/AvisoSistemaRio.astro";
 import Base from "../layouts/Base.astro";
 import { lerServicos } from "../lib/iqt";
 import { histograma, resumoDoTrimestre } from "../lib/estatisticas";
@@ -159,6 +160,7 @@ const uDemanda = universo({ sobre: "Passageiros", periodo: periodoDemanda, ate: 
 
         <h2 id="panorama">Panorama no {trimestreCurto(ultimo)}</h2>
         <Cartoes itens={cartoes} universo={uIqtUltimo} />
+        <AvisoSistemaRio />
 
         <div class="grade-graficos">
           <CartaoGrafico
@@ -216,6 +218,7 @@ const uDemanda = universo({ sobre: "Passageiros", periodo: periodoDemanda, ate: 
               client:visible
               rotulos={faixasHist.map((f) => numeroBR(f.inicio))}
               series={[{ nome: "Serviços", valores: faixasHist.map((f) => f.quantidade) }]}
+              rotulosTopo
               destaque={faixasHist.flatMap((f, i) => (f.fim <= NOTA_DE_ALERTA + 1e-9 ? [i] : []))}
             />
           </CartaoGrafico>

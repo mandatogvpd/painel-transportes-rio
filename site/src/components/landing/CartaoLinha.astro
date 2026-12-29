@@ -54,8 +54,8 @@ const posIntervalo = posicao("intervalo");
 const posNota = posicaoDaNota(dados, linha.codigo);
 // Ônibus que rodam na linha (média de veículos distintos por dia no período; aba Subsídio, mesma fonte).
 const frota = lerFrotaPorLinha().get(linha.codigo) ?? null;
-// "Em 1 de cada 14 períodos do dia (32 de 448), a linha rodou 60% ou menos do previsto..." (landing-comum.js).
-const pouco = linha.km ? periodosComPoucoServico(linha.km.faixas_ate_60, linha.km.faixas) : null;
+// "Em 1 de cada 14 períodos do dia (32 de 448), a linha rodou menos de 60% do previsto..." (landing-comum.js).
+const pouco = linha.km ? periodosComPoucoServico(linha.km.faixas_abaixo_60, linha.km.faixas) : null;
 
 // Ar-condicionado: as quatro classes das viagens, em ordem fixa. O que é bom é verde e o que é ruim é
 // vermelho (o "sem ar" com listras, para não se confundir com o "quebrado" sem depender só da cor; o nome
@@ -126,7 +126,7 @@ const notaBaixa = linha.nota !== null && linha.nota.nota < NOTA_DE_ALERTA;
             {notaBaixa && (
               <p class="bloco__alerta">
                 <HugeiconsIcon icon={Alert02Icon} size={16} strokeWidth={1.8} aria-hidden="true" />
-                Abaixo de 0,80, a linha pode perder a exclusividade no novo modelo de ônibus.
+                Nota abaixo de 0,80, a faixa que este site marca em vermelho.
               </p>
             )}
             <p class="bloco__texto">
@@ -279,7 +279,7 @@ const notaBaixa = linha.nota !== null && linha.nota.nota < NOTA_DE_ALERTA;
             </ul>
             <p class="bloco__texto">
               {numero(linha.ar.viagens)} viagens contadas pela Prefeitura, {periodoBR(periodos.ar)}. "Com ar"
-              = ônibus com ar-condicionado no cadastro e sem multa por ar quebrado.
+              = ônibus com ar-condicionado no cadastro e sem registro de defeito ou multa pelo ar.
             </p>
           </>
         )

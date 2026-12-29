@@ -1,0 +1,23 @@
+---
+// Aviso das páginas com nota por consórcio: parte das linhas que o relatório do IQT põe no Santa Cruz hoje é
+// do Sistema RIO. No 3º trimestre de 2026 a nota mistura os dois operadores, então não se atribui a um só.
+import { lerServicos, trimestreCurto } from "../lib/iqt";
+import { linhasDoSistemaRio } from "../lib/sistema-rio";
+
+const dados = lerServicos();
+const ultimo = dados?.trimestres[dados.trimestres.length - 1];
+const hoje = linhasDoSistemaRio();
+const santaCruz = (dados?.servicos ?? []).filter((s) => s.trimestre === ultimo && s.consorcio === "Santa Cruz");
+const passaram = santaCruz.filter((s) => hoje[s.servico]);
+---
+
+{
+  passaram.length > 0 && ultimo && (
+    <p class="nota-de-rodape" data-aviso="sistema-rio">
+      <strong>Santa Cruz e Sistema RIO:</strong> {passaram.length} dos {santaCruz.length} serviços que o relatório do{" "}
+      {trimestreCurto(ultimo)} lista no Consórcio Santa Cruz hoje são do Sistema RIO, o novo modelo, que os assumiu em 24 e
+      30/08/2026.
+      {ultimo === "2026T3" && " A nota desse trimestre mistura os dois períodos: não dá para atribuí-la a um só operador."}
+    </p>
+  )
+}

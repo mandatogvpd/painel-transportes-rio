@@ -62,9 +62,9 @@ consórcio vem das viagens, do subsídio ou do IQT.
 
 - **Definição:** quilometragem que a linha rodou ÷ quilometragem planejada, somando todas as
   faixas horárias e os dois sentidos, com cada faixa limitada a 100% *(proposta: assim, sobra numa
-  hora não esconde falta em outra)*. Junto, quantas faixas ficaram em 60% ou menos (regra de
+  hora não esconde falta em outra)*. Junto, quantas faixas ficaram abaixo de 60% (regra de
   penalidade da SMTR). Na tela, a "faixa horária" aparece como "período do dia" (um bloco de horas de um dia): "Em
-  1 de cada 14 períodos do dia (32 de 448), a linha rodou 60% ou menos do previsto: nessas horas, passaram bem menos
+  1 de cada 14 períodos do dia (32 de 448), a linha rodou menos de 60% do previsto: nessas horas, passaram bem menos
   ônibus." É a mesma fração com outras palavras (`periodosComPoucoServico`, `landing-comum.js`); os números de
   verdade ficam entre parênteses.
 - **Fonte:** `rj-smtr.subsidio.percentual_operacao_faixa_horaria`. Já está no histórico
@@ -257,7 +257,7 @@ Somas de todas as linhas, com as mesmas janelas e filtros dos indicadores por li
   passaram do dobro do planejado. Na página: "das vezes, o tempo entre um ônibus e o seguinte passou
   do dobro do que a Prefeitura programou", com "cerca de 1 em cada N" (N = 1 ÷ fração, arredondado).
   O texto fala em tempo entre ônibus, não em espera no ponto (ver os cuidados do indicador 3).
-- `km_faixas`: faixas horárias da apuração do subsídio e quantas rodaram 60% ou menos do planejado.
+- `km_faixas`: faixas horárias da apuração do subsídio e quantas rodaram menos de 60% do planejado.
 - `ar_viagens`: viagens apuradas em cada grupo de ar-condicionado (com ar, ar com problema, sem ar,
   outras).
 - `embarques_por_hora_onibus`: média de embarques em ônibus em cada hora, por tipo de dia (gráfico

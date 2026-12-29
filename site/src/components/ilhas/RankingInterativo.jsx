@@ -51,7 +51,7 @@ function Lista({ titulo, resultado, chave, selecionado, aoEscolher, lado, cascat
                     <span className="ranking__pos">{i + 1}</span>
                     <span className="ranking__nome">
                       <strong>{s.servico}</strong>
-                      <span>{s.consorcio ?? '—'} · {formatar(s.km, 'compacto')} km</span>
+                      <span>{s.hoje ? 'Hoje no Sistema RIO' : (s.consorcio ?? '—')} · {formatar(s.km, 'compacto')} km</span>
                     </span>
                     <span className="ranking__trilho" aria-hidden="true">
                       <motion.span
@@ -75,8 +75,8 @@ function Lista({ titulo, resultado, chave, selecionado, aoEscolher, lado, cascat
       )}
       {empate && (
         <p className="nota-de-rodape">
-          {empate.quantidade} serviços empatam com nota {formatar(empate.valor, 'nota')}: aparecem os {empate.mostrados} de
-          maior km planejada.
+          {empate.quantidade} serviços empatam com nota {formatar(empate.valor, 'nota')}:{' '}
+          {empate.mostrados === 1 ? 'aparece o' : `aparecem os ${empate.mostrados}`} de maior km planejada.
         </p>
       )}
     </section>
@@ -195,7 +195,7 @@ export default function RankingInterativo({ servicos, historico, trimestres, med
                   </button>
                 </div>
                 <p className="ranking__detalhe-sub">
-                  {atual.consorcio ?? 'consórcio não informado'} · {formatar(atual.km, 'inteiro')} km planejados ·
+                  {atual.consorcio ?? 'consórcio não informado'}{atual.hoje ? ` no relatório; hoje no Sistema RIO (${atual.hoje})` : ''} · {formatar(atual.km, 'inteiro')} km planejados ·
                   IQT{' '}
                   <strong className={atual.notas.iqt !== null && atual.notas.iqt < ALERTA ? 'nota--baixa' : ''}>
                     {atual.notas.iqt !== null && atual.notas.iqt < ALERTA ? '⚠ ' : ''}

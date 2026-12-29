@@ -80,6 +80,9 @@ BRT e vans, alimentado por um robô que lê as fontes oficiais.
 - **Nunca invente ou digite números.** Todo número do site sai do histórico em
   `dados/historico/`, gerado pelo robô a partir das fontes oficiais. Sem dado, a aba diz
   "em construção" ou "sem dado no período".
+- **Antes de publicar uma conta** (site, nota ou relatório), seguir as regras de `docs/CONFERENCIA.md`, seção 0.4.1: limite
+  igual ao da tabela oficial ("menos de 60%"), recorte escrito, dias atípicos (eleição, greve, eventos) olhados um a um,
+  período ao lado do número, data da consulta e itens excluídos à vista.
 - **Estimativas liberadas (17/12/2026):** tempo de chegada ("a x minutos daqui") e lotação podem aparecer, **sempre
   rotulados como estimativa**, com o método explicado e sem dado individual de cartão. **Rodada B (18/12/2026):** o
   "a X min daqui (estimativa)" está feito (`lib/mapa-estimativa.js`, velocidade média programada do GTFS; método em

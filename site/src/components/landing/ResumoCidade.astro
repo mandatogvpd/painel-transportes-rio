@@ -30,7 +30,7 @@ function umEmCada(fracao: number | null | undefined) {
   return Math.round(1 / fracao);
 }
 const esperaUm = umEmCada(espera?.pct_acima_do_dobro);
-const faixasUm = umEmCada(faixas?.pct_ate_60);
+const faixasUm = umEmCada(faixas?.pct_abaixo_60);
 const arProblema = ar && ar.viagens ? ar.ar_com_problema / ar.viagens : null;
 
 const itens = [
@@ -54,22 +54,22 @@ const itens = [
     sentido: "maior",
     periodo: periodoBR(p.km),
   },
-  faixas?.pct_ate_60 != null && {
-    valor: pct(faixas.pct_ate_60),
+  faixas?.pct_abaixo_60 != null && {
+    valor: pct(faixas.pct_abaixo_60),
     titulo: "Horas com poucos ônibus",
     curto: "horas",
     rotulo:
-      `das horas de serviço tiveram 60% ou menos dos ônibus previstos` +
+      `das horas de serviço tiveram menos de 60% dos ônibus previstos` +
       `${faixasUm ? ` (1 em cada ${faixasUm})` : ""}.`,
     sentido: "menor",
-    dica: `${inteiro(faixas.ate_60)} de ${inteiro(faixas.faixas)} períodos do dia, somando todas as linhas`,
+    dica: `${inteiro(faixas.abaixo_60)} de ${inteiro(faixas.faixas)} períodos do dia, somando todas as linhas`,
     periodo: periodoBR(p.km),
   },
   cidade.ar_pct_com_ar != null && {
     valor: pct(cidade.ar_pct_com_ar),
     titulo: "Ar-condicionado em dia",
     curto: "ar-condicionado",
-    rotulo: `das viagens foram em ônibus com ar-condicionado e sem multa por ar quebrado.`,
+    rotulo: `das viagens foram em ônibus com ar-condicionado e sem registro de defeito ou multa pelo ar.`,
     sentido: "maior",
     periodo: periodoBR(p.ar),
   },

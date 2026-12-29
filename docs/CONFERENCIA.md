@@ -65,6 +65,26 @@ período muda. **Use sempre o período escrito no texto da própria aba** (ex.: 
 - **Rosca:** com muitas categorias, as menores se juntam numa fatia cinza "Outros".
 - **Ver dados** abre a tabela com os números do gráfico. **Baixar CSV** salva esses números.
 
+### 0.4.1 Regras antes de publicar uma conta
+
+1. **Limite igual ao da tabela oficial.** A penalidade vale para **menos de** 60% do planejado, e a maior, para **menos
+   de** 40%. Quem rodou exatamente 60% não entra; quem rodou exatamente 40% leva a menor. Contar à parte os casos iguais ao limite.
+2. **Recorte escrito e aplicado igual nos dois lados.** Se o texto fala de "pico", filtrar dia útil e as faixas de 6h e 15h.
+   Conferir: o total tem de ser a média das partes, com peso pelo tamanho de cada uma.
+3. **Olhar o dia antes da média.** Listar o plano e o rodado de cada dia. Domingo de eleição, greve, Enem e grandes eventos
+   mudam a média. A fonte marcou 04/10 e 25/10/2026 como "Domingo" comum. Dizer no texto quais dias saíram.
+4. **O nome do tipo de dia varia** (ex.: "Domingo - Eleição", "Dia Útil - Copa"). Filtro exato exclui esses dias; decidir e anotar.
+5. **Período ao lado do número**, também quando texto e tabela usam meses diferentes.
+6. **Contagem com corte** ("abaixo de 80%"): escrever o limite por faixa, a unidade (sentido ou linha), o mínimo de dias e o
+   que ficou fora. Testar regras vizinhas antes de publicar.
+7. **Frota:** dizer a data, com ou sem BRT, e comparar o mesmo mês, porque a idade usa só o ano de fabricação.
+8. **Multas:** dizer a data da consulta e se as canceladas entram.
+9. **Valor por km:** até 03/01/2026 era R$ 4,08; desde 04/01/2026, R$ 3,06. Usar o valor de cada viagem.
+10. **Variação:** calcular com os números inteiros e arredondar só no fim.
+11. **Ranking:** se um item ficou fora da lista, dizer qual e por quê.
+
+O robô trata o item 3 em `landing.py` (`dia_de_eleicao`), e os testes travam os itens 1, 3 e 8 no site.
+
 ### 0.5 Mapa do menu
 
 | Menu | Aba | Endereço (com o servidor ligado) |
@@ -1139,8 +1159,8 @@ ORDER BY mes;
   - **Conta:**
     - Primeiro: soma da km planejada e da km apurada de todas as faixas horárias de cada
       consórcio.
-    - Segundo: quantas faixas tiveram percentual de operação **até 60%**. A consulta do robô usa
-      "menor ou igual a 60", então inclui as de exatamente 60%.
+    - Segundo: quantas faixas tiveram percentual de operação **abaixo de 60%**. Desde 24/12/2026 a consulta do robô usa
+      "menor que 60": as de exatamente 60% ficam fora, como na tabela de penalidades da SMTR.
     - Terceiro: km apurada ÷ km planejada, por consórcio e mês.
 
 ```sql
@@ -1150,7 +1170,7 @@ SELECT FORMAT_DATE('%Y-%m', data) AS mes,
   ROUND(SUM(km_apurada_faixa), 2) AS km_rodada,
   ROUND(100 * SUM(km_apurada_faixa) / SUM(km_planejada_faixa), 1) AS pct_rodada,
   COUNT(*) AS faixas,
-  COUNTIF(pof <= 60) AS faixas_ate_60
+  COUNTIF(pof < 60) AS faixas_abaixo_60
 FROM `rj-smtr.subsidio.percentual_operacao_faixa_horaria`
 WHERE data BETWEEN '2024-10-01' AND '2026-11-16' AND servico IS NOT NULL
 GROUP BY mes, consorcio
@@ -1275,7 +1295,7 @@ ORDER BY consorcio, tipo_dia;
   - **Conta:**
     - Somas do mês por linha, nas duas tabelas do subsídio.
     - Rodada / planejada = km apurada nas faixas ÷ km planejada.
-    - Faixas = "x de y" com operação até 60%.
+    - Faixas = "x de y" com operação abaixo de 60%.
 
 ```sql
 DECLARE inicio DATE DEFAULT '2026-10-01';
@@ -1295,14 +1315,14 @@ operacao AS (
     SUM(km_planejada_faixa) AS km_planejada,
     SUM(km_apurada_faixa) AS km_apurada,
     COUNT(*) AS faixas,
-    COUNTIF(pof <= 60) AS faixas_ate_60
+    COUNTIF(pof < 60) AS faixas_abaixo_60
   FROM `rj-smtr.subsidio.percentual_operacao_faixa_horaria`
   WHERE data BETWEEN inicio AND fim AND servico IS NOT NULL
   GROUP BY servico
 )
 SELECT servico AS linha, o.consorcio, v.subsidio_apurado, v.viagens_remuneradas, v.km_remunerada,
   ROUND(100 * o.km_apurada / NULLIF(o.km_planejada, 0), 1) AS pct_rodada_planejada,
-  CONCAT(CAST(o.faixas_ate_60 AS STRING), ' de ', CAST(o.faixas AS STRING)) AS faixas_ate_60,
+  CONCAT(CAST(o.faixas_abaixo_60 AS STRING), ' de ', CAST(o.faixas AS STRING)) AS faixas_abaixo_60,
   v.glosa_tecnologia
 FROM valor AS v
 FULL OUTER JOIN operacao AS o USING (servico)
@@ -1361,7 +1381,7 @@ SELECT COUNT(*) AS autuacoes,
 FROM autos;
 ```
 
-- [ ] **"ônibus lacrados ainda sem data de liberação"**: ver item 10.4.
+- [ ] **"ônibus com lacre sem baixa no registro"**: ver item 10.4.
 
 ### 10.2 Seção "Autuações"
 
@@ -1440,30 +1460,35 @@ ORDER BY autuacoes DESC;
 
 Base: [rj-smtr.monitoramento.veiculo_fiscalizacao_lacre](https://console.cloud.google.com/bigquery?p=rj-smtr&d=monitoramento&t=veiculo_fiscalizacao_lacre&page=table),
 retrato de 25/11/2026, lacres desde 01/10/2024.
-- **Atenção:** a tabela tem **uma linha por lacre e auto de infração**. O site conta linhas. Um
-  lacre ligado a dois autos conta duas vezes.
+- **Atenção:** a tabela tem **uma linha por lacre e auto de infração**. Desde 24/12/2026 o site separa
+  **ônibus diferentes** (número principal) de **registros** (linhas da tabela), em `pipeline/src/painel/lacracoes.py`.
+  O número do ônibus é comparado sem espaços, porque a fonte traz alguns com espaço na frente.
+- Registro sem data de fim é "sem baixa". Não prova que o ônibus siga lacrado nem que rode lacrado.
 - Em 25/11/2026 eram 2.297 linhas para 1.418 lacres diferentes (veículo + data de início).
 
-- [ ] **Gráfico "Lacres por mês de início"**, **rosca "Lacres por consórcio"** e **cartão "ônibus
-  lacrados ainda sem data de liberação"**
+- [ ] **Gráfico "Ônibus lacrados por mês"**, **barras "Lacres sem baixa, por consórcio"** e **cartão "ônibus com
+  lacre sem baixa no registro"**
   - **Conta:**
-    - Linhas por mês de início e por consórcio.
-    - O cartão conta as linhas sem data de fim.
+    - Ônibus diferentes por mês de início (registros em "Ver dados").
+    - Ônibus diferentes e registros sem data de fim, por consórcio e no total.
+    - Ônibus não se somam entre meses nem entre consórcios: o mesmo pode aparecer em mais de um.
+  - **Referência:** no retrato de 18/12/2026, 123 ônibus em 217 registros (Nota Técnica v2). O site usa o último retrato.
 
 ```sql
 SELECT FORMAT_DATE('%Y-%m', data_inicio_lacre) AS mes,
   COALESCE(consorcio, '(não informado)') AS consorcio,
-  COUNT(*) AS linhas_como_no_site,
-  COUNT(DISTINCT CONCAT(id_veiculo, '|', CAST(data_inicio_lacre AS STRING))) AS lacres_diferentes,
-  COUNTIF(data_fim_lacre IS NULL) AS sem_data_de_liberacao
+  COUNT(*) AS registros,
+  COUNT(DISTINCT TRIM(id_veiculo)) AS onibus,
+  COUNTIF(data_fim_lacre IS NULL) AS registros_sem_baixa,
+  COUNT(DISTINCT IF(data_fim_lacre IS NULL, TRIM(id_veiculo), NULL)) AS onibus_sem_baixa
 FROM `rj-smtr.monitoramento.veiculo_fiscalizacao_lacre`
 WHERE data_inicio_lacre >= '2024-10-01'
 GROUP BY mes, consorcio
 ORDER BY mes, consorcio;
 ```
 
-Some `linhas_como_no_site` por mês para o gráfico, por consórcio para a rosca, e
-`sem_data_de_liberacao` inteira para o cartão.
+Os registros podem ser somados. Os ônibus, não: para o gráfico por mês, tire o consórcio do `GROUP BY`; para as barras, tire o
+mês; para o cartão, tire os dois.
 
 ---
 
@@ -1610,13 +1635,12 @@ ORDER BY data;
 - [ ] **Autuações sem "modo":** 30 dias de autuações foram gravados antes de existir a coluna
   "modo" e ficam fora do site (Apêndice B). O robô pode reler esses dias pelo fluxo "Atualizar
   dados", com uma data de início.
-- [ ] **Lacres:** o site conta linhas da tabela (lacre + auto de infração), não lacres nem
-  ônibus: 2.297 linhas para 1.418 lacres. Decidir se os gráficos e o cartão passam a contar
-  lacres (ou ônibus) e corrigir o texto.
+- [x] **Lacres:** resolvido em 24/12/2026. O número principal passou a ser o de ônibus diferentes, com os
+  registros ao lado (item 10.4).
 - [ ] **Velocidade sem sábado:** o gráfico *Velocidade média por consórcio e tipo de dia* não
   mostra o sábado. Precisa de correção no site.
-- [ ] **"Abaixo de 60%":** a conta das faixas horárias inclui as de exatamente 60%. Decidir se o
-  texto vira "até 60%" ou se a conta muda.
+- [x] **"Abaixo de 60%":** resolvido em 24/12/2026. A conta mudou para "menor que 60", como na tabela de
+  penalidades da SMTR, e o texto acompanhou.
 - [ ] **Receita de julho e agosto de 2025:** 39 dias desses meses ficaram fora do site. Decidir se
   o robô relê esses dias ou se o gráfico avisa.
 - [ ] **Autos sem linha:** 3.446 autos sem linha informada. São vans?

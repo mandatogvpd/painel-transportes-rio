@@ -191,7 +191,7 @@ export default function RankingsLinhas({ rankings, inicial = 'intervalo', univer
         {chave === 'ar' && (
           <p className="ranking__indice">
             <strong>Este ranking conta viagens, não multas.</strong> Entram como “com ar funcionando” só as viagens em ônibus com ar no
-            cadastro e sem multa pelo ar; viagem em ônibus sem ar, ou com o ar multado ou inoperante, conta contra. As multas pelo
+            cadastro e sem registro de defeito ou multa pelo ar; viagem em ônibus sem ar, ou com o ar multado ou inoperante, conta contra. As multas pelo
             ar-condicionado quebrado estão em <a href="/fiscalizacao/">Fiscalização</a>.
           </p>
         )}
@@ -249,7 +249,8 @@ export default function RankingsLinhas({ rankings, inicial = 'intervalo', univer
 
       <PainelDados titulo={`Ranking: ${r.titulo}${filtro ? ` (${filtro})` : ''}`} colunas={tabela.colunas} linhas={tabela.linhas} alinhar={tabela.alinhar} />
       <p className="nota-de-rodape">
-        Linha sem dado ou sem a amostra mínima não entra. Linhas com o mesmo valor ficam na mesma posição (empate). A posição é a
+        Linha sem dado ou sem a amostra mínima não entra. Cada variante (SV, SN, SP e outras) conta sozinha: porcentagens não se
+        somam. Linhas com o mesmo valor ficam na mesma posição (empate). A posição é a
         do ranking da cidade inteira. Como cada número é calculado: <a href="/como-calculamos/#rankings">Como calculamos</a>.
       </p>
     </div>
